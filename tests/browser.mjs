@@ -56,7 +56,8 @@ try {
   await page.close();
   }
 
-  for (const viewport of [{ width: 390, height: 844 }, { width: 360, height: 640 }, { width: 844, height: 390 }]) {
+  const viewports = process.env.TEST_VIEWPORT === 'landscape' ? [{ width: 844, height: 390 }] : [{ width: 390, height: 844 }, { width: 360, height: 640 }, { width: 844, height: 390 }];
+  for (const viewport of viewports) {
     const context = await browser.newContext({ viewport, isMobile: true, hasTouch: true, deviceScaleFactor: 1 });
     const mobile = await context.newPage(); watch(mobile);
     await mobile.goto(baseURL, { waitUntil: 'domcontentloaded', timeout: 60000 }); await mobile.waitForSelector('#start:not([disabled])');
@@ -73,6 +74,11 @@ try {
     const castBox = await mobile.locator('#cast').boundingBox();
     assert.ok(castBox.x >= 0 && castBox.x + castBox.width <= viewport.width && castBox.y + castBox.height <= viewport.height);
     assert.equal(await mobile.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);
+    assert.equal(await mobile.evaluate(() => document.documentElement.scrollHeight <= innerHeight && scrollY === 0), true);
+    for (const selector of ['#help', '[data-zone="shop"]', '#joystick']) {
+      const bounds = await mobile.locator(selector).boundingBox();
+      assert.ok(bounds && bounds.y >= 0 && bounds.y + bounds.height <= viewport.height, `${selector} is inside the viewport`);
+    }
     await mobile.waitForTimeout(700); await mobile.screenshot({ path: `artifacts/game-${viewport.width}.png` });
     await context.close();
     console.log(`Touch ${viewport.width}×${viewport.height}: navigation, capture, hiding, responsive controls.`);
