@@ -1,0 +1,10 @@
+Textures from Poly Haven, licensed CC0 1.0 Universal.
+https://polyhaven.com/license
+
+Forest Ground 04: https://polyhaven.com/a/forest_ground_04
+Bark Brown 02: https://polyhaven.com/a/bark_brown_02
+Mossy Rock: https://polyhaven.com/a/mossy_rock
+
+Original 1K diffuse and OpenGL normal maps, used without image modifications.
+
+Leafy Grass: https://polyhaven.com/a/leafy_grass

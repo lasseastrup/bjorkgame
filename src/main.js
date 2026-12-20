@@ -1,229 +1,412 @@
-import '@fontsource/dm-sans/400.css';
-import '@fontsource/dm-sans/500.css';
-import '@fontsource/dm-sans/600.css';
-import '@fontsource/dm-sans/700.css';
-import '@fontsource/outfit/500.css';
-import '@fontsource/outfit/600.css';
-import './style.css';
-import './child-ui.css';
-import * as THREE from 'three';
-import { icon } from './icons.js';
-import { picture } from './pictures.js';
-import { newGame, restoreGame, DEFAULT_HERO, TASKS, MONSTERS, MAX_ENERGY } from './state.js';
-import { createGame } from './game.js';
-import { makeHero } from './world.js';
+import "@fontsource/dm-sans/500.css";
+import "@fontsource/dm-sans/700.css";
+import "@fontsource/outfit/600.css";
+import "./app.css";
+import * as THREE from "three";
+import { icon } from "./icons.js";
+import { picture } from "./pictures.js";
+import { newGame, restoreGame, DEFAULT_HERO, MONSTERS } from "./state.js";
+import { createGame } from "./game.js";
+import { makeHero } from "./models.js";
 
-const SAVE_KEY = 'bjorkgame.pote-og-magi.v1';
+const SAVE_KEY = "bjorkgame.pote-og-magi.v1";
 let saved = null;
-try { saved = restoreGame(localStorage.getItem(SAVE_KEY)); } catch { /* The game also works without storage. */ }
+try {
+  saved = restoreGame(localStorage.getItem(SAVE_KEY));
+} catch {
+  /* Storage is optional. */
+}
 const state = saved || newGame();
-let draftHero = { ...state.hero }, started = false, soundOn = false, audioContext, toastTimer, game, currentZone = 'shop', nearbyMonster = null;
-const $ = selector => document.querySelector(selector);
-const app = $('#app');
-
+const $ = (s) => document.querySelector(s),
+  app = $("#app");
+let game,
+  started = false,
+  soundOn = false,
+  eveningOn = false,
+  audioContext,
+  toastTimer,
+  previewCleanup = null;
 app.innerHTML = `
-  <canvas id="world" aria-label="3D-verden med dyrehandel, monstre og en hemmelig kælder"></canvas>
+  <canvas id="world" aria-label="Gå på stien. Hjælp dyrene. Fang monstre."></canvas>
   <div class="vignette" aria-hidden="true"></div>
-  <header class="topbar">
-    <a class="brand" href="#" aria-label="Pote og magi"> <span class="brand-mark">${icon('paw')}</span><span>Pote <i>&</i> magi<small>BJØRKS VERDEN</small></span></a>
-    <nav class="locations playing" aria-label="Vælg sted">
-      <button data-zone="shop" class="selected">${picture('shop', true)}<span>Butik</span></button>
-      <button data-zone="garden">${picture('forest', true)}<span>Skov</span></button>
-      <button data-zone="basement">${picture('cage', true)}<span>Bur</span></button>
-    </nav>
-    <div class="utilities"><button id="mood" class="icon-button" aria-label="Skift til skumring" title="Skift til skumring">${icon('moon')}</button><button id="sound" class="icon-button" aria-label="Slå lyd til" title="Slå lyd til">${icon('mute')}</button><button id="help" class="icon-button" aria-label="Sådan spiller du" title="Sådan spiller du">${icon('help')}</button></div>
-  </header>
-
-  <section id="welcome" aria-labelledby="welcome-title">
-    <div class="welcome-copy">
-      <h1 id="welcome-title">Din butik.<br><em>Dit eventyr.</em></h1>
-      <div class="picture-story" aria-label="Pas dyr, brug magi, fang monstre">${picture('food')}${icon('arrow')}${picture('bubble')}${icon('arrow')}${picture('cage')}</div>
-      <section class="creator" aria-label="Lav din egen figur">
-        <div class="creator-top"><h2>Lav din helt</h2><span class="tiny-star">✦</span></div>
-        <div class="creator-main"><div class="hero-preview"><canvas id="hero-preview" aria-label="Din figurs udseende"></canvas><span>Din helt</span></div>
-        <div class="creator-fields"><label for="hero-name">Navn</label><input id="hero-name" maxlength="18" autocomplete="off" placeholder="Dit heltenavn" />
-          <fieldset><legend>Tøj</legend><div class="swatches" id="outfit-colors"></div></fieldset>
-          <fieldset><legend>Hår</legend><div class="swatches" id="hair-colors"></div></fieldset>
-          <fieldset><legend>Hud</legend><div class="swatches" id="skin-colors"></div></fieldset>
-        </div></div>
-        <div class="hairstyles" role="group" aria-label="Frisure"><button data-style="buns">To knolde</button><button data-style="short">Kort hår</button><button data-style="long">Langt hår</button></div>
-      </section>
-      <button id="start" class="primary start-button"><span>${saved ? 'Spil videre' : 'Spil'}</span>${icon('arrow')}</button>
-    </div>
-    <div class="secret-note">${picture('cage')}<strong>Shhh …</strong></div>
+  <section id="welcome" aria-label="Pote og magi">
+    <div class="title-mark" aria-hidden="true">${icon("paw")}</div>
+    <h1>Pote <span>&</span><br>magi</h1>
+    <div class="start-actions"><button id="start" class="primary" disabled>Skoven vågner …</button><button id="hero-start" class="quiet">Din helt</button></div>
   </section>
-
-  <main class="playing" aria-label="Spillets knapper">
-    <div class="stats"><div class="stat energy">${icon('bolt')}<span><b id="energy">4</b><small> magi</small></span><div id="energy-dots" aria-hidden="true"></div></div><button class="stat collection-stat" id="collection" aria-label="Dine monstre"><div id="collection-faces"></div><span><b id="caught">0</b><small>/5</small></span></button></div>
-    <aside class="quest-card">
-      <button class="quest-heading" id="toggle-quests" aria-expanded="true">${picture('food', true)}<span><strong>Pas dyr</strong></span><span class="quest-chevron">−</span></button>
-      <div class="quest-body"><div class="mission"><span>Fang 5 monstre</span><b id="mission-count">0/5</b></div><div class="mission-track"><span id="mission-progress"></span></div>
-      <p class="task-title">Få magi ${icon('bolt')}</p><div class="task-list">${TASKS.map(t => `<button class="task" data-task="${t.id}" aria-label="${t.label}">${picture(t.id, true)}<span>${t.short}</span><b>+3 ${icon('bolt')}</b></button>`).join('')}</div></div>
-    </aside>
-    <div class="radar">${picture('drone', true)}<div><strong id="radar-label">Du er sikker</strong><div class="radar-track"><span id="radar-fill"></span></div></div><span class="radar-dot"></span></div>
-    <div class="scene-label"><span class="scene-dot"></span><span id="scene-name">DYREHANDLEN</span><span class="scene-divider">/</span><span id="scene-detail">En helt almindelig arbejdsdag</span></div>
-    <div class="controls-help"><span><kbd>W A S D</kbd> gå</span><span><kbd>mellemrum</kbd> magi</span><span>eller klik for at gå</span></div>
-    <div class="bottom-controls">
-      <div class="joystick" id="joystick" role="group" aria-label="Hold og træk for at gå"><span class="joystick-ring"></span><span id="joystick-knob">${icon('paw')}</span></div>
-      <div class="action-stack"><div id="target-hint" class="target-hint">${picture('muffin', true)}<span>Find et monster</span></div><div class="action-row"><button id="hide" class="hide-button">${picture('hide', true)}<span>Gem</span><kbd>H</kbd></button><button id="cast" class="cast-button">${picture('bubble', true)}<span>Fang</span><kbd>␣</kbd></button><button id="interact" class="interact-button" hidden>${picture('food', true)}<span>Hjælp</span></button></div></div>
-    </div>
-    <div class="save-status" id="save-status">${icon('check')} Gemt</div>
-  </main>
-  <div id="toast" role="status" aria-live="polite"></div>
-  <dialog id="modal"><button class="modal-close icon-button" aria-label="Luk">${icon('close')}</button><div id="modal-content"></div></dialog>
-  <div id="webgl-error" hidden><h1>Spillet kunne ikke starte</h1><p>Prøv at åbne det i en nyere Chrome- eller Safari-browser med 3D slået til.</p></div>
-`;
-
-$('#hero-name').value = draftHero.name;
-const palettes = {
-  outfit: [['#9b83cb', 'Lilla'], ['#73a899', 'Grøn'], ['#de927e', 'Koral'], ['#e4ba65', 'Gul'], ['#80aabe', 'Blå']],
-  hair: [['#654538', 'Brunt'], ['#dcb566', 'Blondt'], ['#342f38', 'Sort'], ['#cc837f', 'Rosa'], ['#a0633c', 'Rødt']],
-  skin: [['#f7d1af', 'Lys'], ['#e9b18a', 'Gylden'], ['#bd805a', 'Brun'], ['#80533f', 'Mørk']],
-};
-for (const [key, colors] of Object.entries(palettes)) {
-  $(`#${key}-colors`).innerHTML = colors.map(([color, label]) => `<button style="--swatch:${color}" data-color="${color}" aria-label="${label}" aria-pressed="${draftHero[key] === color}" title="${label}">${draftHero[key] === color ? icon('check') : ''}</button>`).join('');
-  $(`#${key}-colors`).addEventListener('click', event => { const b = event.target.closest('button'); if (!b) return; draftHero[key] = b.dataset.color; updateAppearance(); });
-}
-document.querySelectorAll('[data-style]').forEach(b => b.addEventListener('click', () => { draftHero.style = b.dataset.style; updateAppearance(); }));
-
-let previewRenderer, previewScene, previewCamera, previewHero, previewFrame;
-function initializeHeroPreview() {
-  previewRenderer = new THREE.WebGLRenderer({ canvas: $('#hero-preview'), antialias: true, alpha: true });
-  previewRenderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.7)); previewRenderer.setSize(138, 165, false);
-  previewRenderer.outputColorSpace = THREE.SRGBColorSpace;
-  previewScene = new THREE.Scene(); previewScene.add(new THREE.HemisphereLight('#fff8eb', '#8e9c85', 3));
-  const light = new THREE.DirectionalLight('#fff7e8', 3); light.position.set(-3, 5, 6); previewScene.add(light);
-  previewCamera = new THREE.PerspectiveCamera(29, 138 / 165, 0.1, 50); previewCamera.position.set(1.9, 1.8, 4.7); previewCamera.lookAt(0, 1, 0);
-  function draw(t) { if (started) return; previewFrame = requestAnimationFrame(draw); if (previewHero) previewHero.rotation.y = Math.sin(t * 0.0007) * 0.2; previewRenderer.render(previewScene, previewCamera); } draw(0);
-}
-function updateAppearance() {
-  for (const key of Object.keys(palettes)) document.querySelectorAll(`#${key}-colors button`).forEach(b => { const selected = b.dataset.color === draftHero[key]; b.setAttribute('aria-pressed', selected); b.innerHTML = selected ? icon('check') : ''; });
-  document.querySelectorAll('[data-style]').forEach(b => b.setAttribute('aria-pressed', b.dataset.style === draftHero.style));
-  if (previewScene) { if (previewHero) previewScene.remove(previewHero); previewHero = makeHero(draftHero); previewScene.add(previewHero); }
-}
+  <div id="hud" hidden>
+    <button id="pause" class="round-button" aria-label="Pause"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14M16 5v14"/></svg></button>
+    <button id="action" aria-label="Hjælp"><span class="action-icon">${icon("paw")}</span><span class="action-label">Hjælp</span><span class="action-pips" aria-hidden="true"></span></button>
+  </div>
+  <div id="hint" role="status" aria-live="polite"></div>
+  <div id="stick" hidden aria-hidden="true"><i></i></div>
+  <dialog id="modal" aria-labelledby="modal-title"><button id="close-modal" class="round-button" aria-label="Luk">${icon("close")}</button><div id="modal-content"></div></dialog>
+  <div id="webgl-error" hidden><p>Skoven kunne ikke åbne.</p><p>Prøv at åbne spillet i Safari eller Chrome.</p><button class="primary" id="reload">Prøv igen</button></div>`;
 function save() {
-  if (!started) return;
-  try { localStorage.setItem(SAVE_KEY, JSON.stringify(state)); $('#save-status').innerHTML = `${icon('check')} Gemt`; }
-  catch { $('#save-status').textContent = 'Spillet er ikke gemt'; }
+  try {
+    localStorage.setItem(SAVE_KEY, JSON.stringify(state));
+  } catch {
+    /* A private tab can still play. */
+  }
 }
-function refresh() {
-  $('#energy').textContent = state.energy; $('#caught').textContent = state.captured.length;
-  $('#collection-faces').innerHTML = MONSTERS.map(m => `<span class="${state.captured.includes(m.id) ? 'caught' : ''}">${picture(m.id, true)}</span>`).join('');
-  $('#collection').setAttribute('aria-label', `${state.captured.length} af 5 monstre`);
-  $('#energy-dots').innerHTML = Array.from({ length: MAX_ENERGY }, (_, i) => `<i class="${i < state.energy ? 'full' : ''}"></i>`).join('');
-  $('#mission-count').textContent = `${state.captured.length}/5`; $('#mission-progress').style.width = `${state.captured.length * 20}%`;
-  $('.energy').classList.toggle('empty', state.energy === 0);
-  if (nearbyMonster) showTarget(nearbyMonster);
-  if (currentZone === 'basement') $('#cast span').textContent = state.shield ? 'Låst' : 'Lås';
-  save();
-}
-function toast(message, symbol = 'spark') {
-  const pictures = { lock: 'cage', eye: 'drone', leaf: 'hide', paw: 'food', monster: 'muffin', spark: 'bubble' };
-  const art = pictures[symbol] || (['food', 'water', 'boxes', ...MONSTERS.map(m => m.id)].includes(symbol) ? symbol : null);
-  clearTimeout(toastTimer); $('#toast').innerHTML = `${art ? picture(art, true) : icon(symbol)}<span></span>`; $('#toast span').textContent = message;
-  $('#toast').classList.add('visible'); toastTimer = setTimeout(() => $('#toast').classList.remove('visible'), 3400); speak(message);
-}
-function showTarget(monster) {
-  $('#target-hint').innerHTML = `${picture(monster.id, true)}<span>${monster.name}</span><span class="bubble-pips" aria-label="${monster.danger - (state.hits[monster.id] || 0)} bobler">${'○'.repeat(monster.danger - (state.hits[monster.id] || 0))}</span>`;
-}
-function setQuestsExpanded(expanded) { $('.quest-card').classList.toggle('collapsed', !expanded); $('#toggle-quests').setAttribute('aria-expanded', expanded); $('.quest-chevron').textContent = expanded ? '−' : '+'; }
-function danishVoice() { return window.speechSynthesis?.getVoices().find(v => /^da([-_]|$)/i.test(v.lang)); }
 function speak(text) {
-  const voice = danishVoice(); if (!soundOn || !voice) return;
-  window.speechSynthesis.cancel(); const speech = new SpeechSynthesisUtterance(text); speech.lang = 'da-DK'; speech.voice = voice; speech.rate = 0.88; window.speechSynthesis.speak(speech);
+  const voice = window.speechSynthesis
+    ?.getVoices()
+    .find((v) => /^da([-_]|$)/i.test(v.lang));
+  if (!soundOn || !voice) return;
+  window.speechSynthesis.cancel();
+  const s = new SpeechSynthesisUtterance(text);
+  s.voice = voice;
+  s.lang = "da-DK";
+  s.rate = 0.88;
+  window.speechSynthesis.speak(s);
 }
-function soundButton() { $('#sound').innerHTML = icon(soundOn ? 'sound' : 'mute'); $('#sound').setAttribute('aria-label', soundOn ? 'Slå lyd fra' : 'Slå lyd til'); $('#sound').title = soundOn ? 'Slå lyd fra' : 'Slå lyd til'; }
-window.speechSynthesis?.addEventListener('voiceschanged', () => { if ($('#hear-guide')) $('#hear-guide').hidden = !danishVoice(); });
+function toast(text) {
+  clearTimeout(toastTimer);
+  $("#hint").textContent = text;
+  $("#hint").classList.add("visible");
+  toastTimer = setTimeout(() => $("#hint").classList.remove("visible"), 3600);
+  speak(text);
+}
 function playSound(type) {
   if (!soundOn) return;
   try {
-    audioContext ||= new (window.AudioContext || window.webkitAudioContext)(); if (audioContext.state === 'suspended') audioContext.resume();
-    const notes = type === 'catch' ? [523, 659, 784, 1047] : type === 'task' ? [440, 554, 659] : type === 'alert' ? [294, 247] : [659, 880];
-    notes.forEach((f, i) => { const osc = audioContext.createOscillator(), gain = audioContext.createGain(), start = audioContext.currentTime + i * 0.09; osc.type = 'sine'; osc.frequency.setValueAtTime(f, start); gain.gain.setValueAtTime(0, start); gain.gain.linearRampToValueAtTime(0.06, start + 0.015); gain.gain.exponentialRampToValueAtTime(0.001, start + 0.25); osc.connect(gain); gain.connect(audioContext.destination); osc.start(start); osc.stop(start + 0.3); });
-  } catch { soundOn = false; }
+    audioContext ||= new (window.AudioContext || window.webkitAudioContext)();
+    if (audioContext.state === "suspended") audioContext.resume();
+    const notes =
+      type === "catch"
+        ? [523, 659, 784, 1047]
+        : type === "task"
+          ? [440, 554, 659]
+          : type === "alert"
+            ? [294, 247]
+            : [659, 880];
+    notes.forEach((f, i) => {
+      const o = audioContext.createOscillator(),
+        g = audioContext.createGain(),
+        t = audioContext.currentTime + i * 0.09;
+      o.type = "sine";
+      o.frequency.setValueAtTime(f, t);
+      g.gain.setValueAtTime(0, t);
+      g.gain.linearRampToValueAtTime(0.055, t + 0.015);
+      g.gain.exponentialRampToValueAtTime(0.001, t + 0.3);
+      o.connect(g);
+      g.connect(audioContext.destination);
+      o.start(t);
+      o.stop(t + 0.32);
+    });
+  } catch {
+    soundOn = false;
+  }
 }
-function openModal(html) { $('#modal-content').innerHTML = html; $('#modal').showModal(); game?.pause(true); }
-function closeModal() { $('#modal').close(); game?.pause(false); window.speechSynthesis?.cancel(); }
-$('.modal-close').addEventListener('click', closeModal);
-$('#modal').addEventListener('cancel', () => game?.pause(false));
-$('#modal').addEventListener('click', e => { if (e.target === $('#modal')) { const r = $('#modal').getBoundingClientRect(); if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) closeModal(); } });
-
-try {
-  initializeHeroPreview(); updateAppearance();
-  game = createGame($('#world'), state, {
-    change: refresh, toast, sound: playSound,
-    zone(zone) {
-      currentZone = zone; nearbyMonster = null;
-      document.querySelectorAll('[data-zone]').forEach(b => { b.classList.toggle('selected', b.dataset.zone === zone); b.setAttribute('aria-pressed', b.dataset.zone === zone); });
-      const labels = { shop: ['DYREHANDLEN', 'En helt almindelig arbejdsdag'], garden: ['MONSTERHAVEN', 'Her gemmer det mærkelige sig'], basement: ['DEN HEMMELIGE KÆLDER', 'Shhh … ingen må vide det'] };
-      $('#scene-name').textContent = labels[zone][0]; $('#scene-detail').textContent = labels[zone][1];
-      $('#hide').hidden = zone === 'basement'; $('.radar').hidden = zone === 'basement';
-      $('#cast').innerHTML = zone === 'basement' ? `${picture('cage', true)}<span>${state.shield ? 'Låst' : 'Lås'}</span>` : `${picture('bubble', true)}<span>Fang</span><kbd>␣</kbd>`;
-      $('#target-hint').innerHTML = zone === 'basement' ? `${picture('cage', true)}<span>Lås buret</span>` : `${picture('muffin', true)}<span>Find et monster</span>`;
-    },
-    hide(hidden) { $('#hide').classList.toggle('active', hidden); $('#hide').setAttribute('aria-pressed', hidden); $('#hide span').textContent = hidden ? 'Skjult' : 'Gem'; $('#radar-label').textContent = hidden ? 'Du er gemt' : 'Du er sikker'; },
-    radar(value, hidden) { $('#radar-fill').style.width = `${value}%`; $('.radar').classList.toggle('warning', value > 20); $('#hide').classList.toggle('attention', value > 20 && !hidden); $('#radar-label').textContent = hidden ? 'Du er gemt' : value > 20 ? 'Gem dig!' : 'Du er sikker'; },
-    nearby(monster, task, zone) {
-      nearbyMonster = monster;
-      if (monster) showTarget(monster);
-      else $('#target-hint').innerHTML = zone === 'basement' ? `${picture('cage', true)}<span>Lås buret</span>` : task ? `${picture(task.id, true)}<span>Hjælp her</span>` : `${picture('muffin', true)}<span>Find et monster</span>`;
-      $('#interact').hidden = !task || zone === 'basement'; if (task) $('#interact').innerHTML = `${picture(task.id, true)}<span>${task.short}</span>`;
-    },
-    needsMagic() { game.teleport('shop'); setQuestsExpanded(true); toast('Giv mad. Få magi!', 'food'); },
-    win() { setTimeout(() => { openModal(`<h2>Du klarede det! ${icon('spark')}</h2><div class="win-monsters">${MONSTERS.map(m => picture(m.id)).join('')}</div><button class="primary" id="visit-cage">Se dine monstre ${icon('arrow')}</button>`); $('#visit-cage').onclick = () => { closeModal(); game.teleport('basement'); }; }, 850); },
-  });
-} catch (error) {
-  console.error(error); $('#webgl-error').hidden = false; $('#start').disabled = true;
+function closeModal() {
+  previewCleanup?.();
+  previewCleanup = null;
+  $("#modal").close();
+  app.classList.remove("modal-open");
+  game?.pause(false);
+  window.speechSynthesis?.cancel();
 }
-if (import.meta.env.DEV) window.bjorkDiagnostics = () => game?.inspect();
-
-$('#start').addEventListener('click', () => {
-  draftHero.name = $('#hero-name').value.trim().slice(0, 18) || DEFAULT_HERO.name; state.hero = { ...draftHero }; game.updateHero(draftHero);
-  started = true; app.classList.add('started'); cancelAnimationFrame(previewFrame); previewRenderer?.dispose(); game.start(); save();
-  if (window.innerWidth <= 760 || window.innerHeight < 550) setQuestsExpanded(false);
-  let firstTime = true; try { firstTime = localStorage.getItem(`${SAVE_KEY}.guide`) !== '1'; } catch { /* Picture guide works without storage. */ }
-  if (firstTime) showGuide(true); else toast(`Hej ${state.hero.name}!`, 'paw');
+function openModal(html) {
+  previewCleanup?.();
+  previewCleanup = null;
+  $("#modal-content").innerHTML = html;
+  if (!$("#modal").open) $("#modal").showModal();
+  app.classList.add("modal-open");
+  game?.pause(true);
+  $("#hint").classList.remove("visible");
+}
+$("#close-modal").onclick = closeModal;
+$("#modal").addEventListener("cancel", (e) => {
+  e.preventDefault();
+  closeModal();
 });
-$('.brand').addEventListener('click', e => { e.preventDefault(); if (started) $('#help').click(); });
-document.querySelectorAll('[data-zone]').forEach(b => b.addEventListener('click', () => game?.teleport(b.dataset.zone)));
-document.querySelectorAll('[data-task]').forEach(b => b.addEventListener('click', () => { game?.goToTask(b.dataset.task); if (window.innerWidth <= 760 || window.innerHeight < 550) setQuestsExpanded(false); }));
-$('#cast').addEventListener('click', () => game?.cast()); $('#hide').addEventListener('click', () => game?.toggleHide()); $('#interact').addEventListener('click', () => game?.interact());
-$('#toggle-quests').addEventListener('click', () => { const isCollapsed = $('.quest-card').classList.toggle('collapsed'); $('#toggle-quests').setAttribute('aria-expanded', !isCollapsed); $('.quest-chevron').textContent = isCollapsed ? '+' : '−'; });
-$('#sound').addEventListener('click', () => { soundOn = !soundOn; soundButton(); playSound('task'); if (soundOn) speak('Lyd er slået til.'); else window.speechSynthesis?.cancel(); });
-let eveningOn = false;
-$('#mood').addEventListener('click', () => { eveningOn = !eveningOn; game?.setEvening(eveningOn); $('#mood').innerHTML = icon(eveningOn ? 'sun' : 'moon'); $('#mood').setAttribute('aria-label', eveningOn ? 'Skift til solskin' : 'Skift til skumring'); $('#mood').title = eveningOn ? 'Skift til solskin' : 'Skift til skumring'; toast(eveningOn ? 'Nu er det aften.' : 'Nu er det dag.', eveningOn ? 'moon' : 'sun'); });
-function showGuide(intro = false) {
-  openModal(`<h2>Sådan gør du</h2><div class="picture-guide"><div>${picture('food')}<strong>1. Giv mad</strong><small>Få magi ${icon('bolt')}</small></div><div>${picture('bubble')}<strong>2. Fang monstre</strong><small>Tryk på Fang</small></div><div>${picture('hide')}<strong>3. Gem dig</strong><small>Stå stille</small></div><div>${picture('cage')}<strong>4. Lås buret</strong><small>Tryk på Lås</small></div></div><div class="walk-guide"><span aria-hidden="true">☝️</span> Tryk for at gå</div><div class="guide-actions"><button id="hear-guide" class="hear-button" ${danishVoice() ? '' : 'hidden'}>${icon('sound')} Hør</button><button id="guide-play" class="primary">${started ? 'Spil' : 'OK'} ${icon('arrow')}</button></div>${started && !intro ? '<details class="parent-tools"><summary>Til voksne</summary><p>WASD: gå · mellemrum: fang · H: gem</p><button id="restart" class="text-button">Nyt spil</button></details>' : ''}`);
-  $('#guide-play').onclick = () => { try { localStorage.setItem(`${SAVE_KEY}.guide`, '1'); } catch { /* Optional local persistence. */ } closeModal(); if (intro) toast('Tryk på et billede.', 'food'); };
-  $('#hear-guide').onclick = () => { soundOn = true; soundButton(); speak('Tryk der, hvor du vil gå. Giv dyrene mad. Så får du magi. Find et monster, og tryk Fang. Når dronen kommer, tryk Gem, og stå stille. Dine monstre bor i buret. Tryk Lås for at passe på dem.'); };
-  if ($('#restart')) $('#restart').onclick = () => {
-    $('#modal-content').innerHTML = `<h2>Start forfra?</h2><p>Alle monstre bliver fri.</p><button class="primary" id="confirm-restart">Ja</button><button class="text-button" id="cancel-restart">Nej</button>`;
-    $('#cancel-restart').onclick = closeModal;
-    $('#confirm-restart').onclick = () => { Object.assign(state, newGame(state.hero)); game.reset(); closeModal(); toast('Et nyt spil!', 'spark'); };
+$("#modal").addEventListener("click", (e) => {
+  if (e.target !== $("#modal")) return;
+  const r = $("#modal").getBoundingClientRect();
+  if (
+    e.clientX < r.left ||
+    e.clientX > r.right ||
+    e.clientY < r.top ||
+    e.clientY > r.bottom
+  )
+    closeModal();
+});
+function showMenu() {
+  openModal(`<h2 id="modal-title">En lille pause</h2><button class="primary resume" id="resume">Spil ${icon("arrow")}</button>
+  <div class="menu-grid"><button id="edit-hero">${icon("heart")}<span>Din helt</span></button><button id="collection">${picture("muffin", true)}<span>Monstre <small>${state.captured.length}/5</small></span></button></div>
+  <div class="travel-row" aria-label="Gå til"><button data-zone="shop">${picture("shop", true)}Butik</button><button data-zone="garden">${picture("forest", true)}Skov</button><button data-zone="basement">${picture("cage", true)}Kælder</button></div>
+  <div class="settings-row"><button id="sound" aria-pressed="${soundOn}">${icon(soundOn ? "sound" : "mute")} Lyd</button><button id="mood" aria-pressed="${eveningOn}">${icon(eveningOn ? "sun" : "moon")} ${eveningOn ? "Dag" : "Aften"}</button><button id="help">${icon("help")} Hjælp</button></div>`);
+  $("#resume").onclick = closeModal;
+  $("#edit-hero").onclick = showHero;
+  $("#collection").onclick = showCollection;
+  document.querySelectorAll("#modal button[data-zone]").forEach(
+    (b) =>
+      (b.onclick = () => {
+        closeModal();
+        game.teleport(b.dataset.zone);
+      }),
+  );
+  $("#sound").onclick = () => {
+    soundOn = !soundOn;
+    playSound("task");
+    showMenu();
+  };
+  $("#mood").onclick = () => {
+    eveningOn = !eveningOn;
+    game.setEvening(eveningOn);
+    closeModal();
+  };
+  $("#help").onclick = showHelp;
+}
+function showCollection() {
+  openModal(
+    `<h2 id="modal-title">Dine monstre</h2><div class="collection-grid">${MONSTERS.map((m) => `<div class="${state.captured.includes(m.id) ? "found" : "missing"}">${picture(m.id)}<span>${m.name}</span>${state.captured.includes(m.id) ? icon("check") : ""}</div>`).join("")}</div><button id="visit-cage" class="primary">Se buret ${icon("arrow")}</button>`,
+  );
+  $("#visit-cage").onclick = () => {
+    closeModal();
+    game.teleport("basement");
   };
 }
-$('#help').addEventListener('click', () => showGuide());
-$('#collection').addEventListener('click', () => {
-  openModal(`<h2>Dine monstre</h2><div class="monster-list">${MONSTERS.map(m => `<div class="monster-row ${state.captured.includes(m.id) ? 'found' : ''}">${picture(m.id)}<div><strong>${m.name}</strong><small class="bubble-pips" aria-label="${m.danger} bobler">${'○'.repeat(m.danger)}</small></div><b>${state.captured.includes(m.id) ? icon('check') : ''}</b></div>`).join('')}</div><button class="primary" id="see-basement">${picture('cage', true)} Se buret ${icon('arrow')}</button>`);
-  $('#see-basement').onclick = () => { closeModal(); game.teleport('basement'); };
+function showHelp() {
+  openModal(
+    `<h2 id="modal-title">Sådan gør du</h2><div class="help-grid"><div>${picture("food")}<span>Hjælp dyrene</span></div><div>${picture("bubble")}<span>Fang monstre</span></div><div>${picture("hide")}<span>Gem dig</span></div></div><p class="walk-hint">Tryk der, hvor du vil gå.</p><button id="help-play" class="primary">Spil ${icon("arrow")}</button><details class="parent-tools"><summary>Til voksne</summary><p>Gå: WASD, piletaster eller træk på skærmen.<br>Handling: mellemrum. Gem: H. Pause: Esc.</p><p>Spillet gemmer selv på denne enhed.</p><button id="restart" class="quiet">Nyt spil</button></details>`,
+  );
+  $("#help-play").onclick = closeModal;
+  $("#restart").onclick = () => {
+    openModal(
+      '<h2 id="modal-title">Start forfra?</h2><p>Alle monstre bliver fri.</p><button id="confirm-restart" class="primary">Ja</button><button id="cancel-restart" class="quiet">Nej</button>',
+    );
+    $("#cancel-restart").onclick = closeModal;
+    $("#confirm-restart").onclick = () => {
+      Object.assign(state, newGame(state.hero));
+      game.reset();
+      closeModal();
+      toast("Hjælp kaninen.");
+    };
+  };
+}
+const palettes = {
+  outfit: ["#9b83cb", "#d58e8c", "#769b79", "#779fb9", "#e2b960"],
+  hair: ["#654538", "#302a29", "#c1985b", "#d3c4a0", "#b66e4c"],
+  skin: ["#f3c9ac", "#e9b18a", "#c58b65", "#976249", "#634134"],
+};
+function showHero() {
+  const draft = { ...state.hero };
+  openModal(
+    `<h2 id="modal-title">Din helt</h2><div class="hero-editor"><canvas id="hero-preview" aria-label="Din helt i 3D"></canvas><div class="hero-options"><label class="name-label" for="hero-name">Navn</label><input id="hero-name" maxlength="18" autocomplete="off"><div class="swatch-groups">${Object.entries(
+      palettes,
+    )
+      .map(
+        ([key, colors]) =>
+          `<fieldset><legend>${{ outfit: "Tøj", hair: "Hår", skin: "Hud" }[key]}</legend><div class="swatches">${colors.map((c, i) => `<button data-color="${c}" data-part="${key}" style="--swatch:${c}" aria-label="${{ outfit: "Tøj", hair: "Hår", skin: "Hud" }[key]} ${i + 1}" aria-pressed="${draft[key] === c}"></button>`).join("")}</div></fieldset>`,
+      )
+      .join("")}</div><div class="hair-styles" aria-label="Frisure">${[
+      ["buns", "● ●"],
+      ["short", "◖"],
+      ["long", "♧"],
+    ]
+      .map(
+        ([key, symbol]) =>
+          `<button data-style="${key}" aria-label="${{ buns: "Knolde", short: "Kort hår", long: "Langt hår" }[key]}" aria-pressed="${draft.style === key}">${symbol}</button>`,
+      )
+      .join(
+        "",
+      )}</div></div></div><button id="save-hero" class="primary">Klar ${icon("check")}</button>`,
+  );
+  $("#hero-name").value = draft.name;
+  const c = $("#hero-preview"),
+    r = new THREE.WebGLRenderer({ canvas: c, alpha: true, antialias: true });
+  r.setPixelRatio(Math.min(devicePixelRatio, 1.5));
+  r.setSize(c.clientWidth, c.clientHeight, false);
+  r.toneMapping = THREE.ACESFilmicToneMapping;
+  const s = new THREE.Scene(),
+    cam = new THREE.PerspectiveCamera(
+      35,
+      c.clientWidth / c.clientHeight,
+      0.1,
+      30,
+    );
+  cam.position.set(1.7, 1.5, 4.4);
+  cam.lookAt(0, 1.05, 0);
+  s.add(new THREE.HemisphereLight("#fff8dc", "#6a7e63", 2.2));
+  const light = new THREE.DirectionalLight("#fff0ce", 3);
+  light.position.set(-3, 6, 5);
+  s.add(light);
+  let model = makeHero(draft);
+  s.add(model);
+  let frame;
+  const render = (t) => {
+    model.rotation.y = Math.sin(t * 0.0005) * 0.24;
+    model.userData.body.position.y = Math.sin(t * 0.002) * 0.025;
+    r.render(s, cam);
+    frame = requestAnimationFrame(render);
+  };
+  frame = requestAnimationFrame(render);
+  previewCleanup = () => {
+    cancelAnimationFrame(frame);
+    r.dispose();
+    r.forceContextLoss();
+  };
+  function update() {
+    s.remove(model);
+    model = makeHero(draft);
+    s.add(model);
+    document
+      .querySelectorAll("[data-color]")
+      .forEach((b) =>
+        b.setAttribute(
+          "aria-pressed",
+          draft[b.dataset.part] === b.dataset.color,
+        ),
+      );
+    document
+      .querySelectorAll("[data-style]")
+      .forEach((b) =>
+        b.setAttribute("aria-pressed", draft.style === b.dataset.style),
+      );
+  }
+  document.querySelectorAll("[data-color]").forEach(
+    (b) =>
+      (b.onclick = () => {
+        draft[b.dataset.part] = b.dataset.color;
+        update();
+      }),
+  );
+  document.querySelectorAll("[data-style]").forEach(
+    (b) =>
+      (b.onclick = () => {
+        draft.style = b.dataset.style;
+        update();
+      }),
+  );
+  $("#save-hero").onclick = () => {
+    draft.name = $("#hero-name").value.trim().slice(0, 18) || DEFAULT_HERO.name;
+    game.updateHero(draft);
+    save();
+    closeModal();
+  };
+}
+try {
+  game = createGame($("#world"), state, {
+    change: save,
+    toast,
+    sound: playSound,
+    ready() {
+      $("#start").disabled = false;
+      $("#start").innerHTML = `Spil ${icon("arrow")}`;
+      app.classList.add("ready");
+    },
+    context(action) {
+      const b = $("#action");
+      b.dataset.action = action.id;
+      b.disabled = !!action.disabled;
+      b.setAttribute("aria-label", action.label);
+      b.classList.toggle("alert", !!action.alert);
+      b.querySelector(".action-icon").innerHTML = icon(action.icon);
+      b.querySelector(".action-label").textContent = action.label;
+      b.querySelector(".action-pips").innerHTML =
+        action.pips > 1 ? "<i></i>".repeat(action.pips) : "";
+    },
+    zone(zone) {
+      app.dataset.location = zone;
+    },
+    hide(hidden) {
+      app.classList.toggle("hiding", hidden);
+    },
+    radar(value) {
+      app.classList.toggle("danger", value > 15);
+    },
+    win() {
+      setTimeout(() => {
+        openModal(
+          `<h2 id="modal-title">Du klarede det!</h2><div class="win-monsters">${MONSTERS.map((m) => picture(m.id)).join("")}</div><button class="primary" id="win-visit">Se dine monstre ${icon("arrow")}</button>`,
+        );
+        $("#win-visit").onclick = () => {
+          closeModal();
+          game.teleport("basement");
+        };
+      }, 900);
+    },
+  });
+} catch (error) {
+  console.error(error);
+  $("#webgl-error").hidden = false;
+  $("#start").disabled = true;
+}
+if (import.meta.env.DEV) window.bjorkDiagnostics = () => game?.inspect();
+$("#reload").onclick = () => location.reload();
+$("#start").onclick = () => {
+  started = true;
+  app.classList.add("started");
+  $("#welcome").hidden = true;
+  $("#hud").hidden = false;
+  game.start();
+  save();
+  toast(state.chores ? "Tryk på stien for at gå." : "Tryk på kaninen.");
+};
+$("#hero-start").onclick = showHero;
+$("#pause").onclick = showMenu; // A second touch is not always converted to a browser click. Handle the
+// pointer directly, retaining click activation for keyboards and assistive tools.
+$("#action").onpointerdown = (e) => {
+  if (e.button > 0 || e.currentTarget.disabled) return;
+  e.preventDefault();
+  game.interact();
+};
+$("#action").onclick = (e) => {
+  if (e.detail === 0) game.interact();
+};
+window.addEventListener("keydown", (e) => {
+  if (e.key === "Escape" && started && !$("#modal").open) {
+    e.preventDefault();
+    showMenu();
+  }
 });
 
-// Pointer capture supports one finger walking while a second finger casts a spell.
-let joystickPointer = null;
-const joystick = $('#joystick'), knob = $('#joystick-knob');
-function moveJoystick(e) {
-  if (e.pointerId !== joystickPointer) return;
-  const r = joystick.getBoundingClientRect(), max = r.width * 0.31;
-  let x = e.clientX - r.left - r.width / 2, y = e.clientY - r.top - r.height / 2;
-  const length = Math.hypot(x, y); if (length > max) { x = x / length * max; y = y / length * max; }
-  knob.style.transform = `translate(${x}px, ${y}px)`; game?.setJoystick(x / max, y / max);
+// A tap walks to a place. A drag becomes a thumbstick only while it is needed.
+let finger = null,
+  origin = null,
+  dragging = false;
+const canvas = $("#world"),
+  stick = $("#stick");
+canvas.addEventListener("contextmenu", (e) => e.preventDefault());
+canvas.addEventListener("pointerdown", (e) => {
+  if (!started || $("#modal").open || finger !== null || e.button > 0) return;
+  finger = e.pointerId;
+  origin = { x: e.clientX, y: e.clientY };
+  dragging = false;
+  canvas.setPointerCapture(e.pointerId);
+});
+canvas.addEventListener("pointermove", (e) => {
+  if (e.pointerId !== finger) return;
+  let x = e.clientX - origin.x,
+    y = e.clientY - origin.y;
+  const d = Math.hypot(x, y);
+  if (d > 12) dragging = true;
+  if (!dragging) return;
+  stick.hidden = false;
+  stick.style.left = `${origin.x}px`;
+  stick.style.top = `${origin.y}px`;
+  if (d > 42) {
+    x = (x / d) * 42;
+    y = (y / d) * 42;
+  }
+  stick.querySelector("i").style.transform = `translate(${x}px,${y}px)`;
+  game.setJoystick(x / 42, y / 42);
+});
+function release(e, cancel = false) {
+  if (e && e.pointerId !== finger) return;
+  if (!cancel && finger !== null && !dragging) {
+    const r = canvas.getBoundingClientRect();
+    game.tap(origin.x - r.left, origin.y - r.top);
+  }
+  finger = null;
+  origin = null;
+  dragging = false;
+  stick.hidden = true;
+  game?.setJoystick(0, 0);
 }
-joystick.addEventListener('pointerdown', e => { if (joystickPointer !== null) return; e.preventDefault(); joystickPointer = e.pointerId; joystick.setPointerCapture(e.pointerId); moveJoystick(e); });
-joystick.addEventListener('pointermove', moveJoystick);
-function releaseJoystick(e) { if (e && e.pointerId !== joystickPointer) return; joystickPointer = null; knob.style.transform = ''; game?.setJoystick(0, 0); }
-joystick.addEventListener('pointerup', releaseJoystick); joystick.addEventListener('pointercancel', releaseJoystick); joystick.addEventListener('lostpointercapture', releaseJoystick);
-window.addEventListener('blur', () => releaseJoystick());
-window.setInterval(() => {
-  if (!started || document.hidden) return;
-  for (const task of TASKS) { const remaining = Math.max(0, 20 - Math.floor((Date.now() - (state.tasks[task.id] || 0)) / 1000)), b = $(`[data-task="${task.id}"]`); b.classList.toggle('done', remaining > 0); b.disabled = remaining > 0; b.querySelector('b').innerHTML = remaining ? `${remaining}s` : `+3 ${icon('bolt')}`; }
-}, 500);
+canvas.addEventListener("pointerup", (e) => release(e));
+canvas.addEventListener("pointercancel", (e) => release(e, true));
+canvas.addEventListener("lostpointercapture", (e) => release(e, true));
+window.addEventListener("blur", () => release(null, true));
