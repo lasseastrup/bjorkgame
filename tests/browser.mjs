@@ -1,0 +1,73 @@
+import { chromium } from 'playwright';
+import assert from 'node:assert/strict';
+import { mkdir } from 'node:fs/promises';
+
+const baseURL = process.env.TEST_BASE_URL || 'http://127.0.0.1:3000';
+const saveKey = 'bjorkgame.pote-og-magi.v1';
+await mkdir('artifacts', { recursive: true });
+const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH || '/usr/bin/chromium', args: ['--no-sandbox', '--enable-unsafe-swiftshader', '--use-gl=angle', '--use-angle=swiftshader'] });
+const errors = [];
+async function savedState(page) { return page.evaluate(key => JSON.parse(localStorage.getItem(key)), saveKey); }
+async function expectSave(page, condition) { await page.waitForFunction(({ key, expression }) => { const s = JSON.parse(localStorage.getItem(key)); return s && Function('s', `return (${expression})`)(s); }, { key: saveKey, expression: condition }); }
+function watch(page) { page.on('pageerror', e => errors.push(e.message)); }
+try {
+  const page = await browser.newPage({ viewport: { width: 1440, height: 1000 } }); page.setDefaultTimeout(30000); watch(page);
+  await page.goto(baseURL, { waitUntil: 'domcontentloaded' }); await page.waitForSelector('#start:not([disabled])');
+  console.log('Desktop game loaded.');
+  await page.waitForTimeout(1400);
+  await page.screenshot({ path: 'artifacts/welcome-desktop.png' });
+  console.log('Welcome screen captured.');
+  await page.locator('#hero-name').fill('Testhelt');
+  await page.locator('#outfit-colors button[aria-label="Grøn"]').click();
+  await page.locator('[data-style="long"]').click();
+  await page.locator('#start').click();
+  console.log('Game started.');
+  assert.equal((await savedState(page)).hero.name, 'Testhelt');
+  assert.equal((await savedState(page)).hero.outfit, '#73a899');
+  assert.equal((await savedState(page)).hero.style, 'long');
+  await page.locator('[data-task="food"]').click();
+  console.log('Walking to the food task.');
+  await expectSave(page, 's.chores === 1');
+  assert.equal((await savedState(page)).energy, 7);
+  await page.locator('[data-zone="garden"]').click();
+  await page.waitForTimeout(300);
+  await page.locator('#cast').click();
+  await expectSave(page, 's.captured.includes("muffin")');
+  await page.waitForTimeout(1000);
+  await page.screenshot({ path: 'artifacts/game-desktop.png' });
+  await page.locator('#mood').click();
+  await page.waitForTimeout(1600);
+  await page.screenshot({ path: 'artifacts/game-desktop-dusk.png' });
+  await page.locator('#mood').click();
+  await page.locator('#hide').click(); assert.equal(await page.locator('#hide').getAttribute('aria-pressed'), 'true');
+  await page.keyboard.press('h'); assert.equal(await page.locator('#hide').getAttribute('aria-pressed'), 'false');
+  await page.locator('[data-zone="basement"]').click();
+  await page.locator('#cast').click(); await expectSave(page, 's.shield === true');
+  await page.waitForTimeout(600); await page.screenshot({ path: 'artifacts/cellar-desktop.png' });
+  await page.locator('#collection').click(); assert.equal(await page.locator('.monster-row.found').count(), 1);
+  await page.locator('.modal-close').click();
+  await page.reload(); await page.locator('#start').click();
+  assert.equal((await savedState(page)).captured.length, 1); assert.equal((await savedState(page)).shield, true);
+  await page.keyboard.down('ArrowRight'); await page.waitForTimeout(800); await page.keyboard.up('ArrowRight');
+  await page.locator('#help').click(); assert.equal(await page.locator('#modal').evaluate(d => d.open), true);
+  await page.locator('#restart').click(); await page.locator('#cancel-restart').click(); assert.equal((await savedState(page)).captured.length, 1);
+  console.log('Desktop: customized hero, completed chore, captured monster, hide keyboard shortcut, protected cellar, collection, reload persistence, reset cancellation.');
+
+  for (const viewport of [{ width: 390, height: 844 }, { width: 360, height: 640 }, { width: 844, height: 390 }]) {
+    const context = await browser.newContext({ viewport, isMobile: true, hasTouch: true, deviceScaleFactor: 1 });
+    const mobile = await context.newPage(); watch(mobile);
+    await mobile.goto(baseURL, { waitUntil: 'domcontentloaded' }); await mobile.waitForSelector('#start:not([disabled])');
+    await mobile.waitForTimeout(500); await mobile.screenshot({ path: `artifacts/welcome-${viewport.width}.png` });
+    await mobile.locator('#start').tap(); await mobile.locator('[data-zone="garden"]').tap();
+    await mobile.locator('#cast').tap(); await expectSave(mobile, 's.captured.includes("muffin")');
+    await mobile.locator('#hide').tap(); assert.equal(await mobile.locator('#hide').getAttribute('aria-pressed'), 'true');
+    const castBox = await mobile.locator('#cast').boundingBox();
+    assert.ok(castBox.x >= 0 && castBox.x + castBox.width <= viewport.width && castBox.y + castBox.height <= viewport.height);
+    assert.equal(await mobile.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);
+    await mobile.waitForTimeout(700); await mobile.screenshot({ path: `artifacts/game-${viewport.width}.png` });
+    await context.close();
+    console.log(`Touch ${viewport.width}×${viewport.height}: navigation, capture, hiding, responsive controls.`);
+  }
+  assert.deepEqual(errors, [], 'Browser runtime errors');
+  console.log('No browser runtime errors.');
+} finally { await browser.close(); }
