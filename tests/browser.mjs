@@ -9,7 +9,19 @@ const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PAT
 const errors = [];
 async function savedState(page) { return page.evaluate(key => JSON.parse(localStorage.getItem(key)), saveKey); }
 async function expectSave(page, condition) { await page.waitForFunction(({ key, expression }) => { const s = JSON.parse(localStorage.getItem(key)); return s && Function('s', `return (${expression})`)(s); }, { key: saveKey, expression: condition }); }
-function watch(page) { page.on('pageerror', e => errors.push(e.message)); }
+function watch(page) {
+  page.on('pageerror', e => errors.push(e.message));
+  page.on('response', r => { if (r.url().startsWith(baseURL) && r.status() >= 400) errors.push(`Asset ${r.status()}: ${r.url()}`); });
+}
+async function dismissGuide(page, suffix, touch = false) {
+  const play = page.locator('#guide-play');
+  if (!await play.isVisible()) return;
+  await page.waitForFunction(() => [...document.querySelectorAll('.picture-guide img')].length === 4 && [...document.querySelectorAll('.picture-guide img')].every(img => img.complete && img.naturalWidth > 0));
+  const bounds = await play.boundingBox();
+  assert.ok(bounds.y >= 0 && bounds.y + bounds.height <= page.viewportSize().height, 'The guide play button fits the screen');
+  await page.screenshot({ path: `artifacts/guide-${suffix}.png` });
+  if (touch) await play.tap(); else await play.click();
+}
 try {
   if (process.env.TEST_MODE !== 'mobile') {
   const page = await browser.newPage({ viewport: { width: 1440, height: 1000 } }); page.setDefaultTimeout(30000); watch(page);
@@ -22,6 +34,7 @@ try {
   await page.locator('#outfit-colors button[aria-label="Grøn"]').click();
   await page.locator('[data-style="long"]').click();
   await page.locator('#start').click();
+  await dismissGuide(page, 'desktop');
   console.log('Game started.');
   assert.equal((await savedState(page)).hero.name, 'Testhelt');
   assert.equal((await savedState(page)).hero.outfit, '#73a899');
@@ -49,10 +62,16 @@ try {
   await page.locator('.modal-close').click();
   await page.reload(); await page.locator('#start').click();
   assert.equal((await savedState(page)).captured.length, 1); assert.equal((await savedState(page)).shield, true);
+  await page.evaluate(key => { const s = JSON.parse(localStorage.getItem(key)); s.energy = 0; localStorage.setItem(key, JSON.stringify(s)); }, saveKey);
+  await page.reload(); await page.locator('#start').click();
+  await page.locator('[data-zone="garden"]').click(); await page.locator('#cast').click();
+  assert.equal(await page.locator('[data-zone="shop"]').getAttribute('aria-pressed'), 'true');
+  assert.equal(await page.locator('#toggle-quests').getAttribute('aria-expanded'), 'true');
+  await page.locator('[data-task="water"]').click(); await expectSave(page, 's.energy === 3');
   await page.keyboard.down('ArrowRight'); await page.waitForTimeout(800); await page.keyboard.up('ArrowRight');
   await page.locator('#help').click(); assert.equal(await page.locator('#modal').evaluate(d => d.open), true);
-  await page.locator('#restart').click(); await page.locator('#cancel-restart').click(); assert.equal((await savedState(page)).captured.length, 1);
-  console.log('Desktop: customized hero, completed chore, captured monster, hide keyboard shortcut, protected cellar, collection, reload persistence, reset cancellation.');
+  await page.locator('.parent-tools summary').click(); await page.locator('#restart').click(); await page.locator('#cancel-restart').click(); assert.equal((await savedState(page)).captured.length, 1);
+  console.log('Desktop: picture guide, customized hero, chores, capture, hiding, cellar, persistence, no-magic recovery, parent reset cancellation.');
   await page.close();
   }
 
@@ -63,6 +82,7 @@ try {
     await mobile.goto(baseURL, { waitUntil: 'domcontentloaded', timeout: 60000 }); await mobile.waitForSelector('#start:not([disabled])');
     await mobile.waitForTimeout(500); await mobile.screenshot({ path: `artifacts/welcome-${viewport.width}.png` });
     await mobile.locator('#start').tap();
+    await dismissGuide(mobile, viewport.width, true);
     assert.equal(await mobile.locator('#toggle-quests').getAttribute('aria-expanded'), 'false');
     await mobile.locator('#toggle-quests').tap();
     assert.equal(await mobile.locator('[data-task="food"]').isVisible(), true);

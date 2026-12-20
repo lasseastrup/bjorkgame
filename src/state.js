@@ -7,9 +7,9 @@ export const MONSTERS = [
   { id: 'boble', name: 'Boble', color: '#82c7d2', kind: 'weird', danger: 1, mood: 'Mærkelig', x: 0, z: 8 },
 ];
 export const TASKS = [
-  { id: 'food', label: 'Giv kaninen mad', short: 'Kaninfoder', x: -7, z: 0.6, icon: 'carrot' },
-  { id: 'water', label: 'Fyld vandskålen', short: 'Frisk vand', x: -3.2, z: 0.5, icon: 'drop' },
-  { id: 'boxes', label: 'Pak dyrefoder', short: 'Dyrefoder', x: -7.5, z: -3.6, icon: 'box' },
+  { id: 'food', label: 'Giv mad', short: 'Mad', x: -7, z: 0.6, icon: 'carrot' },
+  { id: 'water', label: 'Giv vand', short: 'Vand', x: -3.2, z: 0.5, icon: 'drop' },
+  { id: 'boxes', label: 'Pak mad', short: 'Pak', x: -7.5, z: -3.6, icon: 'box' },
 ];
 export const DEFAULT_HERO = { name: 'Bjørk', outfit: '#9b83cb', hair: '#654538', skin: '#e9b18a', style: 'buns' };
 export function newGame(hero = DEFAULT_HERO) {

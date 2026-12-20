@@ -30,12 +30,15 @@ Deploy `dist/` to a static web host. If serving under a subpath, build with `npm
 - Click/tap the ground to walk. On a phone, the joystick also supports moving while pressing a spell button with another finger.
 - On a keyboard: **WASD/arrows** move, **Space** casts, **H** hides, and **E** helps a nearby animal or opens the nearby cellar hatch.
 - Select a chore to walk there and complete it automatically. Each gives three magic points, capped at eight. Chores can be repeated after 20 seconds.
-- Get within range of a monster and use bubble magic: strange harmless monsters need one bubble; silly medium-danger monsters need two; scary Skyggehorn needs three and can steal magic if it gets close.
+- Get within range of a monster and press **Fang**: strange harmless monsters need one bubble; silly medium-danger monsters need two; scary Skyggehorn needs three and can steal magic if it gets close.
 - Hide and stay still when a drone's scanning light reaches you. Four seconds of detection triggers a raid that frees one captured monster.
 - Visit the cellar to see your collection. The free magical lock blocks one raid, then needs renewing.
 - Catch all five monsters to win. You can continue visiting the cellar and playing after winning.
 - Progress is saved on the current browser/device using `localStorage`. The game stays playable if storage is unavailable. Help offers a confirmed progress reset.
 - The moon/sun button switches between warm daylight and an atmospheric dusk, with glowing mushrooms, lanterns, and fireflies.
+- A first-play picture guide shows the game loop using original colorful illustrations. Navigation uses **Butik**, **Skov**, and **Bur**; actions use **Fang**, **Gem**, and **Lås**. Chores are large picture buttons that close the phone's task panel after selection.
+- Empty magic automatically brings the hero back to the shop and opens the chore pictures. Progress reset is tucked inside **Til voksne** and still needs confirmation.
+- **Hør** appears in the picture guide only when the browser has a Danish speech-synthesis voice. It enables optional Danish spoken guidance; the game also works entirely through pictures and short labels when speech isn't available.
 
 ## The world
 

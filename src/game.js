@@ -53,7 +53,7 @@ export function createGame(canvas, state, events) {
     else if (zone === 'garden') hero.position.set(3.1, 0.22, 3.6);
     else hero.position.set(-2.2, 0.22, 3);
     raidGrace = Math.max(raidGrace, 5); detection = 0; events.zone(zone); events.hide(false); events.radar(0, false);
-    if (zone === 'basement') events.toast(state.captured.length ? 'Her bor dine fangede monstre. Lås buret med magi!' : 'Her er dit hemmelige bur. Fang et monster i haven!', 'lock');
+    if (zone === 'basement') events.toast(state.captured.length ? 'Her er dine monstre!' : 'Buret er tomt. Fang et monster!', 'lock');
     sync();
   }
   function nearestMonster() {
@@ -64,10 +64,10 @@ export function createGame(canvas, state, events) {
   }
   function cast() {
     if (!active || paused || castCooldown > 0) return;
-    if (zone === 'basement') { secureCage(state); sync(); burst(new THREE.Vector3(0, 1.5, 0), '#c9e6a4'); events.sound('task'); events.toast('Magisk lås! Buret kan nu modstå ét droneangreb.', 'lock'); return; }
+    if (zone === 'basement') { secureCage(state); sync(); burst(new THREE.Vector3(0, 1.5, 0), '#c9e6a4'); events.sound('task'); events.toast('Buret er låst!', 'lock'); return; }
+    if (!state.energy) { events.needsMagic(); return; }
     const monster = nearestMonster();
-    if (!monster || monster.distance > 4.5) { events.toast('Gå lidt tættere på et monster, og brug boblemagi.', 'spark'); return; }
-    if (!state.energy) { events.toast('Du mangler magi. Hjælp et dyr i butikken for at få mere!', 'bolt'); return; }
+    if (!monster || monster.distance > 4.5) { events.toast('Gå tættere på.', 'spark'); return; }
     hiding = false; events.hide(false); castCooldown = 0.65;
     hero.rotation.y = Math.atan2(monster.mesh.position.x - hero.position.x, monster.mesh.position.z - hero.position.z);
     const result = castAt(state, monster.def.id);
@@ -76,16 +76,16 @@ export function createGame(canvas, state, events) {
     projectiles.push({ mesh: bubble, start: bubble.position.clone(), end: monster.mesh.position.clone().add(new THREE.Vector3(0, 0.8, 0)), t: 0, color: monster.def.color });
     events.sound('cast'); sync();
     if (result.caught) {
-      events.toast(`${monster.def.name} er fanget! Dit monster venter i kælderen.`, 'monster'); events.sound('catch');
+      events.toast(`${monster.def.name} fanget!`, monster.def.id); events.sound('catch');
       if (result.won) { burst(hero.position, '#f4c778', 50); events.win(); }
     } else events.toast(`${monster.def.name}: ${monster.def.danger - state.hits[monster.def.id]} bobler mere!`, 'spark');
   }
   function taskAction(id) {
     const result = completeTask(state, id);
-    if (!result.ok) { events.toast('Det har du lige ordnet. Prøv en anden opgave!', 'heart'); return; }
+    if (!result.ok) { events.toast('Vælg et andet billede.', 'heart'); return; }
     const task = TASKS.find(t => t.id === id);
     burst(new THREE.Vector3(task.x, 0.5, task.z), '#fbe095'); sync(); events.sound('task');
-    events.toast(`${task.label} — klaret! Du fik 3 magi.`, 'bolt');
+    events.toast('+3 magi. Tak!', task.id);
   }
   function goToTask(id) {
     if (!active || paused) return;
@@ -99,9 +99,9 @@ export function createGame(canvas, state, events) {
     const task = TASKS.find(t => Math.hypot(hero.position.x - t.x, hero.position.z - t.z) < 2);
     if (task) taskAction(task.id);
     else if (Math.hypot(hero.position.x + 5, hero.position.z + 1.4) < 2.1) teleport('basement');
-    else events.toast('Tryk på en opgave, så går din figur derhen.', 'paw');
+    else events.toast('Tryk på et billede.', 'paw');
   }
-  function toggleHide() { if (!active || paused || zone === 'basement') return; hiding = !hiding; events.hide(hiding); if (hiding) { target = null; pendingTask = null; marker.visible = false; events.toast('Du er skjult! Bliv stille, til dronen er væk.', 'leaf'); } }
+  function toggleHide() { if (!active || paused || zone === 'basement') return; hiding = !hiding; events.hide(hiding); if (hiding) { target = null; pendingTask = null; marker.visible = false; events.toast('Du er gemt. Stå stille.', 'leaf'); } }
   function onKeyDown(e) {
     if (e.target.closest('input, select, textarea, dialog') || !active || paused) return;
     if ([' ', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.key)) e.preventDefault();
@@ -164,9 +164,9 @@ export function createGame(canvas, state, events) {
         detection = THREE.MathUtils.clamp(detection + dt * (seen ? 26 : -32), 0, 100);
         if (detection >= 100) {
           const result = droneRaid(state); detection = 0; raidGrace = 12; sync();
-          if (result.blocked) events.toast('Din magiske lås stoppede dronen! Lås buret igen i kælderen.', 'lock');
-          else if (result.escaped) events.toast(`Åh! Dronen befriede ${MONSTERS.find(m => m.id === result.escaped).name}. Du kan fange det igen.`, 'eye');
-          else events.toast('Dronen kiggede i dit tomme bur og fløj væk. Pyha!', 'eye');
+          if (result.blocked) events.toast('Låsen holdt! Lås igen.', 'lock');
+          else if (result.escaped) events.toast(`${MONSTERS.find(m => m.id === result.escaped).name} slap fri!`, 'eye');
+          else events.toast('Dronen fløj væk. Pyha!', 'eye');
           events.sound('alert');
         }
         const radarValue = Math.round(detection);
@@ -188,7 +188,7 @@ export function createGame(canvas, state, events) {
         if (m.mesh.position.distanceTo(hero.position) < 1.3 && bumpCooldown === 0) {
           bumpCooldown = 4; state.energy = Math.max(0, state.energy - 1);
           const push = hero.position.clone().sub(m.mesh.position).normalize(); hero.position.addScaledVector(push, 1.6); clampPosition(hero.position);
-          events.toast('Uha! Skyggehorn stjal 1 magi. Brug bobler, eller løb væk!', 'bolt'); events.sound('alert'); sync();
+          events.toast('Av! Fang det, eller løb!', 'bolt'); events.sound('alert'); sync();
         }
       } else {
         m.mesh.position.x = THREE.MathUtils.lerp(m.mesh.position.x, m.def.x + Math.sin(time * 0.38 + phase) * 0.65, Math.min(1, dt * 2));
