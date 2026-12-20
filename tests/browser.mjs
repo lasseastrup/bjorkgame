@@ -11,6 +11,7 @@ async function savedState(page) { return page.evaluate(key => JSON.parse(localSt
 async function expectSave(page, condition) { await page.waitForFunction(({ key, expression }) => { const s = JSON.parse(localStorage.getItem(key)); return s && Function('s', `return (${expression})`)(s); }, { key: saveKey, expression: condition }); }
 function watch(page) { page.on('pageerror', e => errors.push(e.message)); }
 try {
+  if (process.env.TEST_MODE !== 'mobile') {
   const page = await browser.newPage({ viewport: { width: 1440, height: 1000 } }); page.setDefaultTimeout(30000); watch(page);
   await page.goto(baseURL, { waitUntil: 'domcontentloaded' }); await page.waitForSelector('#start:not([disabled])');
   console.log('Desktop game loaded.');
@@ -52,13 +53,21 @@ try {
   await page.locator('#help').click(); assert.equal(await page.locator('#modal').evaluate(d => d.open), true);
   await page.locator('#restart').click(); await page.locator('#cancel-restart').click(); assert.equal((await savedState(page)).captured.length, 1);
   console.log('Desktop: customized hero, completed chore, captured monster, hide keyboard shortcut, protected cellar, collection, reload persistence, reset cancellation.');
+  await page.close();
+  }
 
   for (const viewport of [{ width: 390, height: 844 }, { width: 360, height: 640 }, { width: 844, height: 390 }]) {
     const context = await browser.newContext({ viewport, isMobile: true, hasTouch: true, deviceScaleFactor: 1 });
     const mobile = await context.newPage(); watch(mobile);
-    await mobile.goto(baseURL, { waitUntil: 'domcontentloaded' }); await mobile.waitForSelector('#start:not([disabled])');
+    await mobile.goto(baseURL, { waitUntil: 'domcontentloaded', timeout: 60000 }); await mobile.waitForSelector('#start:not([disabled])');
     await mobile.waitForTimeout(500); await mobile.screenshot({ path: `artifacts/welcome-${viewport.width}.png` });
-    await mobile.locator('#start').tap(); await mobile.locator('[data-zone="garden"]').tap();
+    await mobile.locator('#start').tap();
+    assert.equal(await mobile.locator('#toggle-quests').getAttribute('aria-expanded'), 'false');
+    await mobile.locator('#toggle-quests').tap();
+    assert.equal(await mobile.locator('[data-task="food"]').isVisible(), true);
+    await mobile.locator('#toggle-quests').tap();
+    assert.equal(await mobile.locator('[data-task="food"]').isVisible(), false);
+    await mobile.locator('[data-zone="garden"]').tap();
     await mobile.locator('#cast').tap(); await expectSave(mobile, 's.captured.includes("muffin")');
     await mobile.locator('#hide').tap(); assert.equal(await mobile.locator('#hide').getAttribute('aria-pressed'), 'true');
     const castBox = await mobile.locator('#cast').boundingBox();

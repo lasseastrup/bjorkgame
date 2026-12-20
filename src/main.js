@@ -56,7 +56,7 @@ app.innerHTML = `
   <main class="playing" aria-label="Spillets knapper">
     <div class="stats"><div class="stat energy">${icon('bolt')}<span><b id="energy">4</b><small> / 8 magi</small></span><div id="energy-dots" aria-hidden="true"></div></div><button class="stat collection-stat" id="collection">${icon('monster')}<span><b id="caught">0</b><small> / 5 monstre</small></span></button></div>
     <aside class="quest-card">
-      <button class="quest-heading" id="toggle-quests" aria-expanded="true"><span class="quest-icon">${icon('paw')}</span><span><small>DIN DOBBELTE IDENTITET</small><strong>Butiksejer & monsterfanger</strong></span><span class="quest-chevron">−</span></button>
+      <button class="quest-heading" id="toggle-quests" aria-expanded="true"><span class="quest-icon">${icon('paw')}</span><span><small>DYREHANDLEN</small><strong>Dine opgaver</strong></span><span class="quest-chevron">−</span></button>
       <div class="quest-body"><div class="mission"><span>Fang alle 5 monstre</span><b id="mission-count">0/5</b></div><div class="mission-track"><span id="mission-progress"></span></div>
       <p class="task-title">SMÅ OPGAVER. STORE KRÆFTER.</p><div class="task-list">${TASKS.map(t => `<button class="task" data-task="${t.id}"><span class="task-symbol">${icon(t.icon)}</span><span>${t.label}</span><b>+3 ${icon('bolt')}</b></button>`).join('')}</div>
       <div class="quest-note">${icon('spark')}<span>Tryk på en opgave. Din helt går selv hen og hjælper!</span></div></div>
@@ -156,6 +156,7 @@ if (import.meta.env.DEV) window.bjorkDiagnostics = () => game?.inspect();
 $('#start').addEventListener('click', () => {
   draftHero.name = $('#hero-name').value.trim().slice(0, 18) || DEFAULT_HERO.name; state.hero = { ...draftHero }; game.updateHero(draftHero);
   started = true; app.classList.add('started'); cancelAnimationFrame(previewFrame); previewRenderer?.dispose(); game.start(); save();
+  if (window.innerWidth <= 760 || window.innerHeight < 550) { $('.quest-card').classList.add('collapsed'); $('#toggle-quests').setAttribute('aria-expanded', 'false'); $('.quest-chevron').textContent = '+'; }
   toast(`Hej ${state.hero.name}! Hjælp dyrene for at få magi — og fang dit første monster.`, 'paw');
 });
 $('.brand').addEventListener('click', e => { e.preventDefault(); if (started) $('#help').click(); });
