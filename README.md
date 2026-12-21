@@ -4,7 +4,9 @@ A Danish Three.js adventure made from Bjørk's idea: help the animals in a pet s
 
 **Play: https://lasseastrup.github.io/bjorkgame/**
 
-The game uses a close perspective camera, a wooded clearing with a timber cottage, wind-blown leaves and grass, textured terrain, a pond, fireflies, and a hidden cellar. Characters and scenery are modeled in code. The ground, bark, and moss materials are real CC0 textures from [Poly Haven](https://polyhaven.com/); attribution and source links are in `public/materials/CREDITS.txt`. Fonts and Three.js licenses are included in `public/THIRD_PARTY_LICENSES.txt`.
+The game uses Three.js with a wider perspective camera and a 160 × 144 metre playable forest, 48 times the original area. Winding trails link the pet shop, a fern glade, a flower meadow, lakes, a lookout, and a softly glowing stone ruin. More than 1,600 trees surround the paths, with wind-blown leaves, dense grass, ferns, flowers, mossy rocks, and logs.
+
+The forest includes real CC0 glTF models and textures from [Poly Haven](https://polyhaven.com/). Sources and license links are in `public/models/CREDITS.txt` and `public/materials/CREDITS.txt`. All assets are served locally with the game. Characters, trees, grass, and buildings are generated in code. Fonts and Three.js licenses are included in `public/THIRD_PARTY_LICENSES.txt`.
 
 ## Play
 
@@ -15,7 +17,7 @@ The only permanent controls are **Pause** and **one action button**. Its picture
 - Approach a monster and press **Fang**. Harmless strange monsters need one bubble; silly monsters need two; Skyggehorn needs three.
 - If a drone approaches, the action becomes **Gem**. Hide and stand still. Moving reveals the hero again.
 - Walk to the shop's wooden hatch and press **Ned**. **Lås** protects the cellar against one drone raid. Tap the stairs or approach them and press **Op** to leave.
-- **Hjælp/Mad** finds an available animal task when magic is empty. **Find** helps the player approach the next monster.
+- **Hjælp/Mad** finds an available animal task when magic is empty. **Find** guides the player to the next monster, routing around trees, buildings, and lakes. Use **Pause → Butik** to return home quickly.
 - Open **Pause** to customize the hero, see the monster collection, use travel shortcuts, toggle evening or sound, or get picture help. Reset is behind **Hjælp → Til voksne** and requires confirmation.
 - Keyboard: **WASD/arrows** walk, **Space/E** use the current action, **H** hides, and **Esc** pauses.
 
@@ -38,18 +40,21 @@ With the dev server running and system Chromium installed:
 
 ```sh
 npm run test:browser
+npm run test:forest
 ```
 
-Set `CHROMIUM_PATH` or `TEST_BASE_URL` when needed. `TEST_MODE=desktop` or `TEST_MODE=mobile` selects a subset. Browser checks cover the minimal HUD, customization, touching physical pet stations, the cellar hatch, capture, hiding, saves, recovery from empty magic, and phone portrait/landscape layouts. Screenshots go to ignored `artifacts/`.
+Set `CHROMIUM_PATH` or `TEST_BASE_URL` when needed. `TEST_MODE=desktop` or `TEST_MODE=mobile` selects a subset. Browser checks cover the minimal HUD, customization, touching physical pet stations, the cellar hatch, capture, hiding, saves, recovery from empty magic, and phone portrait/landscape layouts. The forest check follows the helper beyond the original map, catches a distant monster, and returns home. Use `TEST_MODE=mobile npm run test:forest` for the phone version. Screenshots go to ignored `artifacts/`.
 
 ## Structure and performance
 
-- `src/scene.js`: terrain, cottage, plants, water, lighting, and postprocessing.
+- `src/scene.js`: terrain, cottage, landmarks, water, lighting, and postprocessing.
+- `src/forest.js`: tree batches, streamed grass patches, and downloaded plant/rock models.
+- `src/geography.js`: shared map, terrain elevations, obstacles, and walking routes.
 - `src/models.js`: character models and shared geometry/material helpers.
 - `src/game.js`: movement, context actions, world picking, camera, monsters, and drones.
 - `src/main.js` / `src/app.css`: Danish menus, temporary thumbstick, storage, and audio.
 - `src/state.js`: game rules and save validation, independent of rendering.
 
-Vegetation uses instancing; static meshes are merged by material. Static scenery shadows are cached and characters use soft contact shadows. Hardware renderers get ambient occlusion, antialiasing, and restrained bloom. Software renderers use simpler lighting, fewer distant plants, and a lower resolution. Rendering stops while paused. Hardware-accelerated WebGL provides the best experience; a software-only cloud browser is much slower and is not representative of a phone's GPU.
+Vegetation is instanced in spatial chunks and culled by distance. Distant trees use lightweight crown cards; the detailed leaves are reserved for nearby trees. Twenty-five grass patches are recycled around the player as she explores. Foreground branches and crowns clear the view of the hero; nearby trunk bases remain visible so obstacles are easy to see. Static meshes are merged by material, scenery shadows follow the player and are cached between moves, and characters use soft contact shadows. Hardware renderers get ambient occlusion, antialiasing, and restrained bloom. Software renderers use simpler lighting, fewer distant plants, and a lower resolution. Rendering stops while paused. Hardware-accelerated WebGL provides the best experience; a software-only cloud browser is much slower and is not representative of a phone's GPU.
 
-There is one clearing, one patrolling drone, and one cellar. There is no multiplayer or cross-device cloud save.
+There are six clearings, three ponds/lakes, one patrolling drone, and one cellar. There is no multiplayer or cross-device cloud save.

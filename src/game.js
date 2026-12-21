@@ -2,6 +2,15 @@ import * as THREE from "three";
 import { setupScene, buildWorld } from "./scene.js";
 import { makeHero, ball } from "./models.js";
 import {
+  WORLD,
+  CLEARINGS,
+  terrainHeight,
+  floorHeight,
+  findRoute,
+  moveSafely,
+  nearestWalkable,
+} from "./geography.js";
+import {
   MONSTERS,
   TASKS,
   castAt,
@@ -43,6 +52,7 @@ export function createGame(canvas, state, events) {
     zone = "shop",
     hiding = false,
     target = null,
+    route = [],
     pendingTask = null;
   let detection = 0,
     raidGrace = 18,
@@ -66,7 +76,9 @@ export function createGame(canvas, state, events) {
     pointer = new THREE.Vector2(),
     plane = new THREE.Plane(new THREE.Vector3(0, 1, 0), -0.22);
   const cameraTarget = new THREE.Vector3(-5, 1.4, -2.6),
-    cameraOffset = new THREE.Vector3(6, 6, 12);
+    cameraOffset = new THREE.Vector3(9, 10, 18);
+  const droneAnchor = new THREE.Vector2(4.5, 2);
+  let shadowAnchor = "";
   const marker = new THREE.Mesh(
     new THREE.RingGeometry(0.19, 0.23, 24),
     new THREE.MeshBasicMaterial({
@@ -110,7 +122,7 @@ export function createGame(canvas, state, events) {
     composer.setPixelRatio(renderer.getPixelRatio());
     composer.setSize(width, height);
     camera.aspect = width / height;
-    camera.fov = mobile ? 53 : 43;
+    camera.fov = mobile ? 55 : 45;
     camera.updateProjectionMatrix();
   }
   const resizeObserver = new ResizeObserver(resize);
@@ -167,6 +179,7 @@ export function createGame(canvas, state, events) {
     if (!active) return;
     zone = nextZone;
     target = null;
+    route = [];
     pendingTask = null;
     marker.visible = false;
     hiding = false;
@@ -209,11 +222,22 @@ export function createGame(canvas, state, events) {
     return !state.tasks[task.id] || Date.now() - state.tasks[task.id] >= 20000;
   }
   function walkTo(x, z, task = null) {
-    target = new THREE.Vector3(x, 0.22, z);
+    route =
+      zone === "basement" ? [{ x, z }] : findRoute(hero.position, { x, z });
+    if (!route.length) return;
+    const destination = route.at(-1),
+      first = route.shift();
+    target = new THREE.Vector3(first.x, 0, first.z);
     pendingTask = task;
     hiding = false;
     events.hide(false);
-    marker.position.set(x, 0.29, z);
+    marker.position.set(
+      destination.x,
+      zone === "basement"
+        ? 0.29
+        : floorHeight(destination.x, destination.z) + 0.06,
+      destination.z,
+    );
     marker.visible = true;
   }
   function goToTask(id) {
@@ -234,6 +258,7 @@ export function createGame(canvas, state, events) {
     events.hide(false);
     castCooldown = 0.65;
     target = null;
+    route = [];
     marker.visible = false;
     hero.rotation.y = Math.atan2(
       monster.mesh.position.x - hero.position.x,
@@ -295,6 +320,7 @@ export function createGame(canvas, state, events) {
     events.hide(hiding);
     if (hiding) {
       target = null;
+      route = [];
       pendingTask = null;
       marker.visible = false;
       events.toast("Shhh … stå stille.");
@@ -416,7 +442,7 @@ export function createGame(canvas, state, events) {
                 id: m.def.id,
                 x: m.mesh.position.x,
                 z: m.mesh.position.z,
-                y: 1.1,
+                y: m.mesh.position.y + 1.1,
                 monster: true,
               })),
             { id: "down", x: -5, y: 0.35, z: -1.4 },
@@ -456,37 +482,24 @@ export function createGame(canvas, state, events) {
     pointer.set((x / r.width) * 2 - 1, (-y / r.height) * 2 + 1);
     raycaster.setFromCamera(pointer, camera);
     const hit = new THREE.Vector3();
-    if (!raycaster.ray.intersectPlane(plane, hit)) return;
+    if (zone === "basement") {
+      if (!raycaster.ray.intersectPlane(plane, hit)) return;
+    } else {
+      const ground = raycaster.intersectObject(world.terrainMesh, false)[0];
+      if (!ground) return;
+      hit.copy(ground.point);
+    }
     clampPosition(hit);
     walkTo(hit.x, hit.z);
   }
   function clampPosition(pos) {
-    pos.x = THREE.MathUtils.clamp(
-      pos.x,
-      zone === "basement" ? -7.5 : -11,
-      zone === "basement" ? 7.5 : 13,
-    );
-    pos.z = THREE.MathUtils.clamp(
-      pos.z,
-      zone === "basement" ? 0.8 : -9,
-      zone === "basement" ? 6.5 : 11,
-    );
-    if (zone !== "basement") {
-      const dx = (pos.x - 9.4) / 2.9,
-        dz = (pos.z + 6.5) / 2.3;
-      if (Math.hypot(dx, dz) < 1) {
-        const a = Math.atan2(dz, dx);
-        pos.x = 9.4 + Math.cos(a) * 2.9;
-        pos.z = -6.5 + Math.sin(a) * 2.3;
-      }
-      if (pos.x > -10.7 && pos.x < -1.7 && pos.z < -3.95 && pos.z > -8.7) {
-        const d = [pos.x + 10.7, -1.7 - pos.x, pos.z + 8.7, -3.95 - pos.z];
-        const i = d.indexOf(Math.min(...d));
-        if (i === 0) pos.x = -10.7;
-        else if (i === 1) pos.x = -1.7;
-        else if (i === 2) pos.z = -8.7;
-        else pos.z = -3.95;
-      }
+    if (zone === "basement") {
+      pos.x = THREE.MathUtils.clamp(pos.x, -7.5, 7.5);
+      pos.z = THREE.MathUtils.clamp(pos.z, 0.8, 6.5);
+    } else {
+      const point = nearestWalkable(pos.x, pos.z);
+      pos.x = point.x;
+      pos.z = point.z;
     }
   }
   let renderedPaused = false,
@@ -518,22 +531,29 @@ export function createGame(canvas, state, events) {
       );
       if (direction.length() > 0.1) {
         target = null;
+        route = [];
         pendingTask = null;
         marker.visible = false;
       } else if (target) {
         direction.subVectors(target, hero.position);
         direction.y = 0;
-        if (direction.length() < 0.32) {
-          target = null;
-          marker.visible = false;
+        if (direction.length() < 0.09) {
+          const next = route.shift();
+          target = next ? new THREE.Vector3(next.x, 0, next.z) : null;
           direction.set(0, 0, 0);
-          if (pendingTask) {
-            taskAction(pendingTask);
-            pendingTask = null;
+          if (target) {
+            direction.subVectors(target, hero.position);
+            direction.y = 0;
+          } else {
+            marker.visible = false;
+            if (pendingTask) {
+              taskAction(pendingTask);
+              pendingTask = null;
+            }
           }
         }
       }
-      const moving = direction.length() > 0.1;
+      const moving = direction.length() > (target ? 0.01 : 0.1);
       if (moving) {
         if (hiding) {
           hiding = false;
@@ -541,8 +561,17 @@ export function createGame(canvas, state, events) {
         }
         const step = target ? Math.min(direction.length(), dt * 4.1) : dt * 4.1;
         direction.normalize();
-        hero.position.addScaledVector(direction, step);
-        clampPosition(hero.position);
+        const desiredPosition = hero.position
+          .clone()
+          .addScaledVector(direction, step);
+        if (zone === "basement") {
+          hero.position.copy(desiredPosition);
+          clampPosition(hero.position);
+        } else {
+          const point = moveSafely(hero.position, desiredPosition);
+          hero.position.x = point.x;
+          hero.position.z = point.z;
+        }
         const desired = Math.atan2(direction.x, direction.z),
           diff = Math.atan2(
             Math.sin(desired - hero.rotation.y),
@@ -551,13 +580,9 @@ export function createGame(canvas, state, events) {
         hero.rotation.y += diff * Math.min(dt * 14, 1);
       }
       hero.position.y =
-        zone !== "basement" &&
-        hero.position.x > -10.8 &&
-        hero.position.x < -1.6 &&
-        hero.position.z < 1.2 &&
-        hero.position.z > -4
-          ? 0.27
-          : 0.11;
+        zone === "basement"
+          ? 0.11
+          : floorHeight(hero.position.x, hero.position.z);
       hero.userData.body.position.y = hiding
         ? -0.3
         : moving
@@ -613,7 +638,8 @@ export function createGame(canvas, state, events) {
       );
       if (selection.visible) {
         selection.position.copy(near.mesh.position);
-        selection.position.y = 0.24;
+        selection.position.y =
+          terrainHeight(near.mesh.position.x, near.mesh.position.z) + 0.04;
       }
     } else selection.visible = false;
     for (const m of world.monsters) {
@@ -658,28 +684,46 @@ export function createGame(canvas, state, events) {
           Math.min(1, dt * 2),
         );
       }
+      m.mesh.position.y =
+        terrainHeight(m.mesh.position.x, m.mesh.position.z) + 0.08;
       m.mesh.userData.body.position.y = Math.sin(time * 2.5 + phase) * 0.12;
       m.mesh.rotation.y = Math.sin(time * 0.55 + phase) * 0.45 + 0.35;
     }
     for (const [i, m] of world.caged.entries())
       m.mesh.userData.body.position.y = Math.sin(time * 2 + i) * 0.08;
     const a = time * 0.19;
+    const nearbyClearing = CLEARINGS.reduce(
+      (best, c) =>
+        Math.hypot(c.x - hero.position.x, c.z - hero.position.z) <
+        Math.hypot(best.x - hero.position.x, best.z - hero.position.z)
+          ? c
+          : best,
+      CLEARINGS[0],
+    );
+    const patrolCenter =
+      nearbyClearing.id === "village" ? { x: 4.5, z: 2 } : nearbyClearing;
+    droneAnchor.lerp(
+      new THREE.Vector2(patrolCenter.x, patrolCenter.z),
+      Math.min(1, dt * 0.025),
+    );
+    const droneX = droneAnchor.x + Math.sin(a) * 6.2,
+      droneZ = droneAnchor.y + Math.cos(a) * 4.6;
     world.drone.position.set(
-      4.5 + Math.sin(a) * 6.2,
-      4.1 + Math.sin(time * 2) * 0.1,
-      2 + Math.cos(a) * 4.6,
+      droneX,
+      terrainHeight(droneX, droneZ) + 4.1 + Math.sin(time * 2) * 0.1,
+      droneZ,
     );
     world.drone.rotation.y = Math.cos(a) * 0.3;
     world.rotors.forEach((r) => (r.rotation.y = time * 35));
     world.scanRing.position.set(
       world.drone.position.x,
-      0.24,
+      terrainHeight(world.drone.position.x, world.drone.position.z) + 0.04,
       world.drone.position.z,
     );
     world.beam.material.color.set(detection > 0 ? "#f4af83" : "#fbe8ab");
     world.scanRing.material.opacity = detection > 0 ? 0.5 : 0.15;
     world.fireflies.position.y = Math.sin(time * 0.5) * 0.15;
-    world.update(time, hero.position);
+    world.update(time, hero.position, camera.position, cameraTarget);
     world.taskMarkers.forEach(({ mesh, jewel, task }, i) => {
       mesh.position.y = 1.6 + Math.sin(time * 2 + i) * 0.1;
       jewel.rotation.y = time;
@@ -721,31 +765,43 @@ export function createGame(canvas, state, events) {
     const offset = active
       ? zone === "basement"
         ? new THREE.Vector3(3.3, 7, 10)
-        : new THREE.Vector3(4.2, 4.6, 7.4)
-      : new THREE.Vector3(mobile ? 6 : 9, mobile ? 6.6 : 6.5, mobile ? 15 : 16);
+        : new THREE.Vector3(10, 11.5, 17.5)
+      : new THREE.Vector3(mobile ? 8 : 11, 10, mobile ? 19 : 21);
     cameraOffset.lerp(offset, Math.min(1, dt * 3));
     camera.position.copy(cameraTarget).add(cameraOffset);
     camera.lookAt(cameraTarget);
     evening = THREE.MathUtils.lerp(evening, targetEvening, Math.min(1, dt * 2));
     scene.background.copy(daySky).lerp(nightSky, evening);
     scene.fog.color.copy(scene.background);
-    scene.fog.density = zone === "basement" ? 0.035 : 0.019;
+    scene.fog.density = zone === "basement" ? 0.035 : 0.012;
     ambient.intensity = zone === "basement" ? 0.6 : 1.15 - evening * 0.6;
     sun.intensity = zone === "basement" ? 0.65 : 3.4 - evening * 2.2;
     sun.color.copy(daySun).lerp(nightSun, evening);
     fill.intensity = 0.55 + evening * 0.15;
+    const shadowX = Math.round(hero.position.x / 8) * 8,
+      shadowZ = Math.round(hero.position.z / 8) * 8;
+    const nextShadowAnchor = `${shadowX},${shadowZ},${zone}`;
+    if (shadowAnchor !== nextShadowAnchor) {
+      shadowAnchor = nextShadowAnchor;
+      sun.target.position.set(shadowX, 0, shadowZ);
+      sun.position.set(shadowX - 14, 28, shadowZ + 12);
+      sun.target.updateMatrixWorld();
+      sun.shadow.needsUpdate = true;
+    }
     renderer.info.reset();
     const renderStart = performance.now();
     composer.render();
     frameMs = performance.now() - renderStart;
   }
   sync();
-  world.ready.then(() => {
-    sun.shadow.autoUpdate = false;
-    sun.shadow.needsUpdate = true;
-    events.ready();
-    animId = requestAnimationFrame(tick);
-  });
+  world.ready
+    .then(() => {
+      sun.shadow.autoUpdate = false;
+      sun.shadow.needsUpdate = true;
+      events.ready();
+      animId = requestAnimationFrame(tick);
+    })
+    .catch((error) => events.error(error));
   return {
     inspect() {
       return {
@@ -758,6 +814,12 @@ export function createGame(canvas, state, events) {
         target: target?.toArray(),
         player: hero.position.toArray(),
         pendingTask,
+        route: route.map((p) => [p.x, p.z]),
+        world: {
+          bounds: WORLD,
+          forest: { ...world.forest.stats },
+          cameraDistance: cameraOffset.length(),
+        },
         action: currentAction,
         state: JSON.parse(JSON.stringify(state)),
         drawCalls: renderer.info.render.calls,
@@ -769,7 +831,11 @@ export function createGame(canvas, state, events) {
           ...Object.fromEntries(
             world.monsters.map((m) => [
               m.def.id,
-              screenPoint(m.mesh.position.x, 1.1, m.mesh.position.z),
+              screenPoint(
+                m.mesh.position.x,
+                m.mesh.position.y + 1.1,
+                m.mesh.position.z,
+              ),
             ]),
           ),
         },

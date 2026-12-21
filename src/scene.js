@@ -4,7 +4,6 @@ import { EffectComposer } from "three/addons/postprocessing/EffectComposer.js";
 import { RenderPass } from "three/addons/postprocessing/RenderPass.js";
 import { UnrealBloomPass } from "three/addons/postprocessing/UnrealBloomPass.js";
 import { SSAOPass } from "three/addons/postprocessing/SSAOPass.js";
-import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import { OutputPass } from "three/addons/postprocessing/OutputPass.js";
 import {
   box,
@@ -21,6 +20,14 @@ import {
   mat,
 } from "./models.js";
 import { MONSTERS, TASKS } from "./state.js";
+import {
+  PATHS,
+  PONDS,
+  terrainHeight,
+  waterHeight,
+  pathDistance,
+} from "./geography.js";
+import { buildForest } from "./forest.js";
 
 let highQuality = true;
 const clock = { value: 0 };
@@ -73,21 +80,6 @@ function put(parent, geo, mat, x, y, z) {
   parent.add(m);
   return m;
 }
-export function terrainHeight(x, z) {
-  const edge = THREE.MathUtils.smoothstep(
-    Math.max(Math.abs(x) / 15, Math.abs(z) / 13),
-    1,
-    2.4,
-  );
-  return (
-    0.12 +
-    edge *
-      (1.5 +
-        Math.sin(x * 0.14) * 2 +
-        Math.cos(z * 0.17) * 1.5 +
-        Math.sin((x + z) * 0.11) * 1.5)
-  );
-}
 function curve(parent, points, radius, material, segments = 12) {
   const c = new THREE.CatmullRomCurve3(
     points.map((p) => new THREE.Vector3(...p)),
@@ -100,236 +92,6 @@ function curve(parent, points, radius, material, segments = 12) {
     0,
     0,
   );
-}
-function plantTexture() {
-  const c = document.createElement("canvas");
-  c.width = 64;
-  c.height = 128;
-  const ctx = c.getContext("2d"),
-    gradient = ctx.createLinearGradient(0, 0, 64, 100);
-  gradient.addColorStop(0, "#deecae");
-  gradient.addColorStop(0.45, "#8fb45d");
-  gradient.addColorStop(1, "#476a35");
-  ctx.fillStyle = gradient;
-  ctx.beginPath();
-  ctx.moveTo(32, 0);
-  ctx.bezierCurveTo(63, 38, 61, 83, 32, 128);
-  ctx.bezierCurveTo(2, 83, 0, 38, 32, 0);
-  ctx.fill();
-  ctx.strokeStyle = "#d5df9766";
-  ctx.lineWidth = 1.5;
-  ctx.beginPath();
-  ctx.moveTo(32, 10);
-  ctx.lineTo(32, 120);
-  ctx.stroke();
-  for (let i = 0; i < 7; i++) {
-    const y = 20 + i * 13;
-    ctx.beginPath();
-    ctx.moveTo(32, y + 13);
-    ctx.lineTo(13, y);
-    ctx.moveTo(32, y + 13);
-    ctx.lineTo(51, y);
-    ctx.stroke();
-  }
-  const t = new THREE.CanvasTexture(c);
-  t.colorSpace = THREE.SRGBColorSpace;
-  return t;
-}
-function windMaterial(color, map, amount = 0.07) {
-  const m = new THREE.MeshLambertMaterial({
-    color,
-    map,
-    alphaTest: 0.35,
-    side: THREE.DoubleSide,
-  });
-  m.onBeforeCompile = (shader) => {
-    shader.uniforms.uForestTime = clock;
-    shader.vertexShader =
-      "uniform float uForestTime;\nvarying float vForestDepth;\n" +
-      shader.vertexShader;
-    shader.vertexShader = shader.vertexShader.replace(
-      "#include <project_vertex>",
-      "#include <project_vertex>\nvForestDepth=-mvPosition.z;",
-    );
-    shader.fragmentShader =
-      "varying float vForestDepth;\n" + shader.fragmentShader;
-    shader.fragmentShader = shader.fragmentShader.replace(
-      "#include <alphatest_fragment>",
-      "diffuseColor.a *= smoothstep(1.0,3.8,vForestDepth);\n#include <alphatest_fragment>",
-    );
-    shader.vertexShader = shader.vertexShader.replace(
-      "#include <begin_vertex>",
-      `#include <begin_vertex>\n#ifdef USE_INSTANCING\ntransformed.x += sin(uForestTime*1.1 + instanceMatrix[3].x*.7 + instanceMatrix[3].z*.6) * uv.y * ${amount.toFixed(3)};\n#endif`,
-    );
-  };
-  return m;
-}
-function foliage(parent, bark) {
-  const leafGeo = new THREE.PlaneGeometry(0.48, 0.68, 1, 2);
-  const p = leafGeo.attributes.position;
-  for (let i = 0; i < p.count; i++)
-    p.setZ(i, Math.sin((p.getY(i) + 0.475) * 3.3) * 0.1);
-  leafGeo.computeVertexNormals();
-  const leafMat = windMaterial("#b9cb98", plantTexture());
-  const leaves = new THREE.InstancedMesh(leafGeo, leafMat, 19000),
-    dummy = new THREE.Object3D();
-  let count = 0;
-  const treePositions = [
-    [-13, 1, 1.1],
-    [-13, -7, 1.1],
-    [-11, 8, 1],
-    [-7, 12, 1],
-    [-2, 14, 1.1],
-    [6, 14, 1.2],
-    [14, 9, 1.2],
-    [15, 1, 1],
-    [14, -7, 1.2],
-    [9, -12, 1.2],
-    [3, -12, 1.1],
-    [-4, -13, 1.3],
-    [-13, -14, 1.4],
-  ];
-  for (let i = 0; i < 24; i++) {
-    const a = (i / 24) * Math.PI * 2;
-    treePositions.push([
-      Math.sin(a) * 26,
-      Math.cos(a) * 25,
-      1.2 + random() * 0.7,
-    ]);
-  }
-  for (const [x, z, s] of treePositions) {
-    const y = terrainHeight(x, z),
-      height = (5 + random() * 1.5) * s;
-    curve(
-      parent,
-      [
-        [x, y, z],
-        [x + 0.25, y + height * 0.4, z + 0.08],
-        [x - 0.2, y + height * 0.8, z + 0.3],
-        [x + 0.15, y + height, z],
-      ],
-      0.26 * s,
-      bark,
-    );
-    for (let i = 0; i < 5; i++) {
-      const a = (i / 5) * Math.PI * 2 + random() * 0.4;
-      curve(
-        parent,
-        [
-          [x, y + 0.25, z],
-          [x + Math.cos(a) * 0.6 * s, y + 0.05, z + Math.sin(a) * 0.6 * s],
-          [x + Math.cos(a) * 1.5 * s, y - 0.02, z + Math.sin(a) * 1.5 * s],
-        ],
-        0.13 * s,
-        bark,
-        6,
-      );
-    }
-    for (let b = 0; b < 6; b++) {
-      const a = (b / 6) * Math.PI * 2,
-        r = (b === 5 ? 0.1 : 1.55) * s;
-      const cx = x + Math.cos(a) * r,
-        cz = z + Math.sin(a) * r,
-        cy = y + height + (b === 5 ? 0.8 : -0.35) * s;
-      curve(
-        parent,
-        [
-          [x, y + height * 0.55, z],
-          [x + Math.cos(a) * r * 0.4, y + height * 0.85, cz * 0.25 + z * 0.75],
-          [cx, cy, cz],
-        ],
-        0.1 * s,
-        bark,
-        6,
-      );
-      for (let j = 0; j < 68 && count < 19000; j++) {
-        const theta = random() * Math.PI * 2,
-          v = random() * 2 - 1,
-          r2 = Math.cbrt(random()) * 1.35 * s;
-        dummy.position.set(
-          cx + Math.cos(theta) * Math.sqrt(1 - v * v) * r2,
-          cy + v * r2 * 0.65,
-          cz + Math.sin(theta) * Math.sqrt(1 - v * v) * r2,
-        );
-        dummy.rotation.set(random() * 2.2, random() * 6.28, random() * 6.28);
-        dummy.scale.setScalar((0.75 + random() * 0.8) * s);
-        dummy.updateMatrix();
-        leaves.setMatrixAt(count, dummy.matrix);
-        leaves.setColorAt(
-          count++,
-          new THREE.Color().setHSL(
-            0.19 + random() * 0.09,
-            0.24 + random() * 0.16,
-            0.55 + random() * 0.3,
-          ),
-        );
-      }
-    }
-  }
-  leaves.count = highQuality ? count : Math.floor(count * 0.58);
-  leaves.receiveShadow = true;
-  leaves.castShadow = true;
-  parent.add(leaves);
-  return leaves;
-}
-function pathDistance(x, z) {
-  return Math.min(
-    Math.abs(z - 2.6 - Math.sin(x * 0.28) * 0.65),
-    Math.abs(x - 0.5 - Math.sin(z * 0.25) * 0.7),
-  );
-}
-function groundCover(parent) {
-  const g = new THREE.PlaneGeometry(0.065, 0.4, 1, 3),
-    p = g.attributes.position;
-  for (let i = 0; i < p.count; i++) {
-    const y = p.getY(i) + 0.2;
-    p.setXYZ(i, p.getX(i) * (1 - y / 0.4), y, Math.pow(y / 0.4, 2) * 0.12);
-  }
-  g.computeVertexNormals();
-  const colors = [];
-  for (let i = 0; i < p.count; i++) {
-    const v = 0.4 + p.getY(i) * 1.5;
-    colors.push(v * 0.92, v, v * 0.82);
-  }
-  g.setAttribute("color", new THREE.Float32BufferAttribute(colors, 3));
-  const blades = [
-    g,
-    g.clone().rotateY(2.1).translate(0.055, 0, 0.03),
-    g.clone().rotateY(4.2).translate(-0.055, 0, -0.03),
-  ];
-  const tuft = mergeGeometries(blades);
-  blades.forEach((b) => b.dispose());
-  const mat = windMaterial("#91b466", null, 0.13);
-  mat.vertexColors = true;
-  const grass = new THREE.InstancedMesh(tuft, mat, 17000),
-    d = new THREE.Object3D();
-  let count = 0;
-  for (let i = 0; i < 24000 && count < 17000; i++) {
-    const x = (random() - 0.5) * 53,
-      z = (random() - 0.5) * 48;
-    if (
-      (x < -1.3 && x > -11 && z < 1.6 && z > -8.7) ||
-      pathDistance(x, z) < 1.15 ||
-      Math.pow((x - 9.4) / 3, 2) + Math.pow((z + 6.5) / 2.5, 2) < 1
-    )
-      continue;
-    d.position.set(x, terrainHeight(x, z), z);
-    d.rotation.set(0, random() * Math.PI, 0);
-    d.scale.setScalar(0.65 + random() * 0.85);
-    d.updateMatrix();
-    grass.setMatrixAt(count, d.matrix);
-    grass.setColorAt(
-      count++,
-      new THREE.Color().setHSL(
-        0.2 + random() * 0.07,
-        0.3 + random() * 0.18,
-        0.45 + random() * 0.22,
-      ),
-    );
-  }
-  grass.count = highQuality ? count : Math.floor(count * 0.38);
-  grass.receiveShadow = true;
-  parent.add(grass);
 }
 function flower(parent, x, z, color, scale = 1) {
   const g = group(parent, x, terrainHeight(x, z), z);
@@ -814,6 +576,191 @@ function ambientDetails(parent, rockMat) {
   parent.add(fireflies);
   return { fireflies, water };
 }
+function forestLandmarks(parent, rock, waterMaterial) {
+  const waters = [],
+    root = parent,
+    sections = [];
+  function section() {
+    parent = group(root);
+    sections.push(parent);
+  }
+  for (const pond of PONDS.slice(1)) {
+    section();
+    const shape = new THREE.Shape();
+    for (let i = 0; i <= 80; i++) {
+      const a = (i / 80) * Math.PI * 2,
+        r = 1 + Math.sin(a * 5) * 0.025;
+      const x = pond.x + Math.cos(a) * pond.rx * r,
+        z = pond.z + Math.sin(a) * pond.rz * r;
+      if (!i) shape.moveTo(x, -z);
+      else shape.lineTo(x, -z);
+    }
+    const water = put(
+      parent,
+      new THREE.ShapeGeometry(shape),
+      waterMaterial,
+      0,
+      waterHeight(pond),
+      0,
+    );
+    water.rotation.x = -Math.PI / 2;
+    water.castShadow = false;
+    waters.push(water);
+    for (let i = 0; i < 32; i++) {
+      const a = (i / 32) * Math.PI * 2,
+        x = pond.x + Math.cos(a) * pond.rx * 1.07,
+        z = pond.z + Math.sin(a) * pond.rz * 1.07;
+      const stone = put(
+        parent,
+        new THREE.IcosahedronGeometry(0.48, 1),
+        rock,
+        x,
+        terrainHeight(x, z) + 0.12,
+        z,
+      );
+      stone.scale.set(1.3 + random(), 0.6 + random() * 0.4, 1.1);
+      stone.rotation.y = a;
+      if (i % 2 === 0)
+        for (let j = 0; j < 3; j++) {
+          const h = 0.55 + random() * 0.65,
+            px = x + random() * 0.45,
+            pz = z + random() * 0.45,
+            y = terrainHeight(px, pz);
+          cylinder(parent, 0.025, h, "#7b9257", px, y + h * 0.5, pz);
+          cylinder(parent, 0.065, 0.26, "#826444", px, y + h, pz);
+        }
+    }
+    for (let i = 0; i < 9; i++) {
+      const a = i * 2.4,
+        x = pond.x + Math.cos(a) * pond.rx * 0.65,
+        z = pond.z + Math.sin(a) * pond.rz * 0.6;
+      cylinder(parent, 0.32, 0.025, "#629365", x, waterHeight(pond) + 0.035, z);
+      ball(
+        parent,
+        0.12,
+        "#e4b7c8",
+        x,
+        waterHeight(pond) + 0.11,
+        z,
+        [1, 0.65, 1],
+      );
+    }
+  }
+  section();
+  // A small wooden dock overlooks the western lake.
+  const dock = group(parent, -29, waterHeight(PONDS[1]) + 0.19, 36);
+  for (let i = 0; i < 11; i++)
+    box(dock, 2.4, 0.12, 0.33, "#ae8b63", 0, 0, -i * 0.34, 0.035);
+  for (const x of [-1.12, 1.12])
+    for (const z of [0.2, -3.6]) {
+      cylinder(dock, 0.1, 1.4, "#755c40", x, -0.15, z);
+      ball(dock, 0.14, "#dbc89b", x, 0.58, z);
+    }
+  section();
+  // The moon garden: worn stone arches, soft purple mushrooms, and fireflies.
+  const ruin = group(parent, 47, terrainHeight(47, -43), -43);
+  for (const side of [-1, 1])
+    for (let row = 0; row < 5; row++) {
+      const stone = box(
+        ruin,
+        0.9,
+        0.67,
+        1.1,
+        "#93a38c",
+        side * 2.2,
+        row * 0.65 + 0.3,
+        0,
+        0.16,
+      );
+      stone.rotation.y = (random() - 0.5) * 0.1;
+    }
+  const arch = put(
+    ruin,
+    new THREE.TorusGeometry(2.2, 0.43, 7, 18, Math.PI),
+    rock,
+    0,
+    3.05,
+    0,
+  );
+  arch.castShadow = true;
+  for (let i = 0; i < 12; i++) {
+    const a = i * 2.4,
+      x = 47 + Math.cos(a) * (3 + random() * 3),
+      z = -39 + Math.sin(a) * (3 + random() * 3),
+      y = terrainHeight(x, z),
+      h = 0.4 + random() * 0.6;
+    cylinder(parent, 0.07, h, "#d7c7b1", x, y + h * 0.5, z);
+    ball(parent, 0.35, "#9b93c4", x, y + h, z, [1, 0.55, 1]);
+    glow(parent, x, y + h + 0.12, z, "#b5a7ff", 1.1);
+  }
+  // Flower meadow and picnic glade, with simple visual landmarks.
+  for (const [x, z] of [
+    [54, 33],
+    [23, -10],
+  ]) {
+    section();
+    const table = group(parent, x, terrainHeight(x, z), z);
+    for (const side of [-1, 1]) {
+      box(table, 0.18, 1, 0.65, "#795d43", side * 0.85, 0.5, 0);
+      box(table, 2.8, 0.12, 0.46, "#b9946b", 0, 0.55, side * 0.95);
+    }
+    for (let i = -2; i <= 2; i++)
+      box(table, 2.8, 0.12, 0.22, "#c8a576", 0, 1.05, i * 0.23);
+    box(table, 0.55, 0.42, 0.4, "#b27754", 0.55, 1.3, 0);
+    ball(table, 0.12, "#d99b86", -0.2, 1.24, 0.15);
+  }
+  section();
+  for (let i = 0; i < 85; i++) {
+    const a = random() * 6.28,
+      r = 3 + random() * 6,
+      x = 54 + Math.cos(a) * r,
+      z = 29 + Math.sin(a) * r;
+    if (pathDistance(x, z) > 0.3)
+      flower(
+        parent,
+        x,
+        z,
+        ["#f2d89a", "#e9c2a8", "#ac96d3"][i % 3],
+        0.8 + random() * 0.6,
+      );
+  }
+  section();
+  const lookout = group(parent, -34, terrainHeight(-34, -40), -40);
+  for (let i = -3; i <= 3; i++)
+    box(lookout, 5, 0.15, 0.55, "#ac8c68", 0, 0.2, i * 0.55);
+  for (const x of [-2.35, 2.35]) {
+    for (const z of [-1.7, 1.7])
+      cylinder(lookout, 0.13, 1.4, "#7e694c", x, 0.8, z);
+    box(lookout, 0.12, 0.15, 3.5, "#c1a17a", x, 1.4, 0);
+  }
+  const telescope = cylinder(lookout, 0.16, 1.15, "#a7b3a5", 0, 1.5, -0.4);
+  telescope.rotation.x = -0.8;
+  for (const x of [-0.35, 0.35]) {
+    const leg = cylinder(lookout, 0.045, 1.1, "#76654e", x, 0.76, -0.15);
+    leg.rotation.z = x * 0.7;
+  }
+  section();
+  // Distant hills close the horizon beyond the playable forest.
+  const hillMaterial = mat("#688d7b");
+  for (let i = 0; i < 18; i++) {
+    const a = (i / 18) * Math.PI * 2,
+      x = 8 + Math.cos(a) * 125,
+      z = Math.sin(a) * 115;
+    const hill = put(
+      parent,
+      new THREE.IcosahedronGeometry(1, 2),
+      hillMaterial,
+      x,
+      -5,
+      z,
+    );
+    hill.scale.set(24 + random() * 16, 15 + random() * 20, 22 + random() * 12);
+    hill.castShadow = false;
+  }
+  for (const area of sections) batchScenery(area, new Set(waters));
+  return { waters, root };
+}
+
 function cellar(parent) {
   box(parent, 18, 0.3, 15, "#8b8178", 0, -0.08, 0);
   box(parent, 18, 4, 0.3, "#827c87", 0, 2, -7.2);
@@ -880,32 +827,37 @@ export function buildWorld(scene) {
   const outside = group(scene),
     basement = group(scene);
   basement.visible = false;
-  const earth = materialMaps("grass", "#b6d59b", 24),
+  const earth = materialMaps("grass", "#abc68c", 55),
     bark = materialMaps("bark", "#9e8976", 1),
     rock = materialMaps("rock", "#aeb7a2", 1);
-  const terrain = new THREE.PlaneGeometry(110, 110, 110, 110);
+  const terrain = new THREE.PlaneGeometry(240, 220, 192, 176);
   terrain.rotateX(-Math.PI / 2);
   const p = terrain.attributes.position;
   for (let i = 0; i < p.count; i++)
     p.setY(i, terrainHeight(p.getX(i), p.getZ(i)));
   terrain.computeVertexNormals();
-  put(outside, terrain, earth, 0, 0, 0).castShadow = false;
+  const terrainMesh = put(outside, terrain, earth, 0, 0, 0);
+  terrainMesh.castShadow = false;
   const trail = materialMaps("ground", "#d8bc8e", 1);
-  for (const axis of [0, 1]) {
+  for (const path of PATHS) {
     const positions = [],
       uvs = [],
       indices = [];
-    for (let i = 0; i <= 90; i++) {
-      const t = -30 + (i * 60) / 90,
-        center = Math.sin(t * (axis ? 0.25 : 0.28)) * 0.7 + (axis ? 0.5 : 2.6),
-        w = 1.1 + Math.sin(t * 0.8) * 0.12;
+    for (let i = 0; i < path.points.length; i++) {
+      const [x, z] = path.points[i],
+        a = path.points[Math.max(0, i - 1)],
+        b = path.points[Math.min(path.points.length - 1, i + 1)];
+      const dx = b[0] - a[0],
+        dz = b[1] - a[1],
+        length = Math.hypot(dx, dz),
+        w = path.width * (1 + Math.sin(i * 0.8) * 0.04);
       for (const side of [-1, 1]) {
-        const x = axis ? center + w * side : t,
-          z = axis ? t : center + w * side;
-        positions.push(x, terrainHeight(x, z) + 0.015, z);
-        uvs.push((side + 1) * 0.5, i * 0.28);
+        const px = x - (dz / length) * w * side,
+          pz = z + (dx / length) * w * side;
+        positions.push(px, terrainHeight(px, pz) + 0.035, pz);
+        uvs.push((side + 1) * 0.5, i * 0.33);
       }
-      if (i < 90) {
+      if (i < path.points.length - 1) {
         const j = i * 2;
         indices.push(j, j + 2, j + 1, j + 1, j + 2, j + 3);
       }
@@ -919,10 +871,14 @@ export function buildWorld(scene) {
     m.material.side = THREE.DoubleSide;
     m.castShadow = false;
   }
-  const leaves = foliage(outside, bark);
-  groundCover(outside);
+  const forest = buildForest(outside, { bark, clock, highQuality });
   const { bunny, awningMaterials } = cottage(outside);
   const ambient = ambientDetails(outside, rock);
+  const landmarks = forestLandmarks(
+    group(outside),
+    rock,
+    ambient.water.material,
+  );
   const taskMarkers = TASKS.map((task) => {
     const g = group(outside, task.x, 1.3, task.z);
     const jewel = mesh(g, new THREE.OctahedronGeometry(0.085), "#e9d39a");
@@ -931,7 +887,7 @@ export function buildWorld(scene) {
   });
   const monsters = MONSTERS.map((def) => {
     const m = makeMonster(def);
-    m.position.set(def.x, 0.2, def.z);
+    m.position.set(def.x, terrainHeight(def.x, def.z) + 0.08, def.z);
     outside.add(m);
     return { def, mesh: m };
   });
@@ -974,7 +930,9 @@ export function buildWorld(scene) {
   batchScenery(
     outside,
     new Set([
-      leaves,
+      forest.root,
+      terrainMesh,
+      landmarks.root,
       ambient.fireflies,
       ambient.water,
       bunny,
@@ -991,6 +949,8 @@ export function buildWorld(scene) {
   return {
     outside,
     basement,
+    terrainMesh,
+    forest,
     ...room,
     monsters,
     taskMarkers,
@@ -1001,9 +961,10 @@ export function buildWorld(scene) {
     fireflies: ambient.fireflies,
     ripples: [],
     bunny,
-    ready: Promise.all(pending),
-    update(t, hero) {
+    ready: Promise.all([...pending, forest.ready]),
+    update(t, hero, camera, focus) {
       clock.value = t;
+      if (hero && outside.visible) forest.update(hero, camera, focus);
       bunny.rotation.y = Math.sin(t * 0.6) * 0.12;
       const inside =
         hero && hero.x > -10.6 && hero.x < -1.6 && hero.z < -0.9 && hero.z > -4;
@@ -1040,7 +1001,7 @@ export function setupScene(canvas) {
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
   const scene = new THREE.Scene();
   scene.background = new THREE.Color("#a9c5be");
-  scene.fog = new THREE.FogExp2("#a9c5be", 0.019);
+  scene.fog = new THREE.FogExp2("#a9c5be", 0.012);
   if (highQuality) {
     const pmrem = new THREE.PMREMGenerator(renderer);
     const env = pmrem.fromScene(new RoomEnvironment(), 0.08);
@@ -1051,25 +1012,25 @@ export function setupScene(canvas) {
   const ambient = new THREE.HemisphereLight("#cfdfd8", "#475741", 1.25);
   scene.add(ambient);
   const sun = new THREE.DirectionalLight("#ffe3b1", 3.5);
-  sun.position.set(-10, 22, 9);
+  sun.position.set(-14, 28, 12);
   sun.castShadow = true;
   sun.shadow.mapSize.set(highQuality ? 2048 : 512, highQuality ? 2048 : 512);
   Object.assign(sun.shadow.camera, {
-    left: -24,
-    right: 24,
-    top: 24,
-    bottom: -24,
+    left: -34,
+    right: 34,
+    top: 34,
+    bottom: -34,
     near: 1,
-    far: 65,
+    far: 100,
   });
   sun.shadow.normalBias = 0.035;
   sun.shadow.bias = -0.0002;
   sun.shadow.radius = 3;
-  scene.add(sun);
+  scene.add(sun, sun.target);
   const fill = new THREE.DirectionalLight("#b7cbdc", 0.65);
   fill.position.set(12, 6, -14);
   scene.add(fill);
-  const camera = new THREE.PerspectiveCamera(43, 1, 0.1, 140);
+  const camera = new THREE.PerspectiveCamera(45, 1, 0.1, 240);
   camera.position.set(13, 9, 18);
   camera.lookAt(-4, 1, -2);
   const composer = new EffectComposer(renderer);

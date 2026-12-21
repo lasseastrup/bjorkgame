@@ -292,6 +292,11 @@ try {
     change: save,
     toast,
     sound: playSound,
+    error(error) {
+      console.error(error);
+      $("#webgl-error").hidden = false;
+      $("#start").disabled = true;
+    },
     ready() {
       $("#start").disabled = false;
       $("#start").innerHTML = `Spil ${icon("arrow")}`;
