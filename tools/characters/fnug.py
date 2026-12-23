@@ -72,25 +72,27 @@ nose.add(ball((0, 1.668, 1.178), (.046, .034, .036)), "face")
 
 # --- Small hands with careful fingers, in shaggy sleeves ---
 sleeve = m.part("sleeve", "#d2dce9", 1300, 100, trans=.5, fur=.13, soft=.08)
-sleeve.both(limb(S, E, .235, .200), "armL", k=.05).both(limb(E, H + (.035, -.02, -.02), .200, .135), "foreL", k=.05)
-for t, r in ((.55, .17), (.85, .15)):
+aL = (H - E) / np.linalg.norm(H - E); CUFF = H - aL * .125   # the wrist looks out, so that the sleeve never hides what the hand is doing
+sleeve.both(limb(S, E, .230, .190), "armL", k=.05).both(limb(E, CUFF, .190, .108), "foreL", k=.05)
+for t, r in ((.42, .16), (.62, .13)):
     for q in range(5):
         a = q / 5 * 2 * np.pi; d = (H - E) / np.linalg.norm(H - E); u = np.cross(d, (0, 1, 0)); u /= np.linalg.norm(u); w = np.cross(d, u); o = u * np.cos(a) + w * np.sin(a); c = E + (H - E) * (t - .3); sleeve.both(near(limb(c + o * r * .7, c + d * .22 + o * (r + .03), .085, .030), .09), "foreL", k=.07, color="#e9edf3")
-sleeve.paint(ball(H, .12), "#c3d4ea", .10, fur=.03)
-hand = m.part("hand", "#6f9fcd", 2100, 108, trans=.35, gloss=.08, soft=.018)
+sleeve.paint(ball(CUFF, .13), "#d5e0ee", .12, fur=.045)
+hand = m.part("hand", "#4d86cb", 2150, 108, trans=.30, gloss=.08, soft=.018)
+hand.both(limb(H - aL * .20, H, .056, .064), "foreL")
 hand.both(limb(H + (0, -.02, 0), H + (0, .06, 0), .068, .082), "handL").both(ball(H + (-.002, .105, .0), (.118, .105, .062)), "handL", k=.05)
 for i, (x, L) in enumerate(F): r = H + (x, .185, 0); hand.both(limb(r + (0, -.05, 0), r + (x * .25, L * .55, -.010), .050, .047), f"f{i}L", k=.022).both(limb(r + (x * .25, L * .55, -.010), r + (x * .32, L - .045, -.030), .047, .044), f"f{i}L", k=.010)
 hand.both(limb(H + (.070, .070, .01), H + (.150, .165, .005), .050, .043), "thumbL", k=.025)
-hand.paint(everywhere(lambda p: (H[1] + .28) - p[..., 1]), "#5f90c2", .20)
+hand.paint(everywhere(lambda p: (H[1] + .22) - p[..., 1]), "#3f74ba", .22)
 for i, (x, L) in enumerate(F):
-    for s in (1, -1): hand.paint(ball((H + (x * 1.32, .185 + L - .03, 0)) * (s, 1, 1), .052), "#a9cfea", .04)
+    for s in (1, -1): hand.paint(ball((H + (x * 1.32, .185 + L - .03, 0)) * (s, 1, 1), .052), "#74abe2", .05)
 
 # --- Big feet ---
-feet = m.part("feet", "#6c9ac8", 1250, 100, trans=.3, gloss=.10, soft=.03)
+feet = m.part("feet", "#4f86c6", 1250, 100, trans=.3, gloss=.10, soft=.03)
 feet.both(ball((.50, .195, .56), (.290, .235, .420)), "legL").both(limb((.46, .42, .22), (.49, .20, .46), .24, .22), "legL", k=.10)
-for x, z, r in ((.33, .93, .115), (.515, .985, .125), (.695, .90, .105)): feet.both(ball((x, .118, z), (r, r * .98, r * 1.05)), "legL", k=.035, color="#7fabd6")
+for x, z, r in ((.33, .93, .115), (.515, .985, .125), (.695, .90, .105)): feet.both(ball((x, .118, z), (r, r * .98, r * 1.05)), "legL", k=.035, color="#639bd6")
 for x, z in ((.33, 1.035), (.515, 1.10), (.695, .995)): feet.both(near(ball((x, .150, z), (.052, .040, .030))), "legL", k=.008, color="#d6e6f2")
-feet.cut(plane((0, 1, 0), .004), .02); feet.paint(everywhere(lambda p: p[..., 1] - .055), "#4f7cad", .07)
+feet.cut(plane((0, 1, 0), .004), .02); feet.paint(everywhere(lambda p: p[..., 1] - .055), "#3d6aa5", .07)
 
 # --- A tuft that froze into icicles one winter ---
 ice = m.part("ice", "#8ccbe8", 1000, 92, kind="jelly", gloss=.8, trans=.9, soft=.06)

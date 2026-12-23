@@ -1,6 +1,7 @@
 // The last chapter. The whole family sings, the grey machine comes, and the hill wakes up.
 import * as THREE from "three";
-import { want, beat, flat, yawTo, until, over, v3, TILE, lerp, clamp, damp, smooth, ease, all, race, meet, TAU, pick } from "./kit.js";
+import { want, beat, flat, yawTo, until, over, v3, TILE, lerp, clamp, damp, smooth, ease, all, race, meet, TAU, pick, wrapAngle } from "./kit.js";
+import { item } from "../game/items.js";
 import { atWord } from "./home.js";
 import { freeSpot } from "./quest.js";
 import { mount, land } from "./flying.js";
@@ -13,7 +14,8 @@ const EAST = Math.PI / 2; // everybody faces the machine (and the giant faces th
 export const COLOUR = { muffin: "#ff8fc4", boble: "#58d8e8", mos: "#8fdc4a", sol: "#ffd23c", fnug: "#cfe8ff", prut: "#ff9a3c", horn: "#a98cff" };
 const ORDER = ["muffin", "boble", "mos", "sol", "fnug", "prut", "horn"];
 // Where they stand in the yard to sing: x, z
-const CHOIR = { muffin: [8.3, 6.0], boble: [5.6, 3.0], mos: [6.7, 8.4], sol: [8.5, 7.4], fnug: [3.9, 7.0], prut: [5.1, 5.3], horn: [9.6, -1.4] };
+const CHOIR = { muffin: [8.6, 5.9], boble: [6.7, 2.4], mos: [6.4, 10.1], sol: [8.4, 8.4], fnug: [3.6, 6.9], prut: [7.5, 4.9], horn: [8.7, -0.7] };
+const LEAD = { x: 7.5, z: 7.0 }; // the child
 /** Joins the clock of a one-shot piece of music, so that pictures and orchestra arrive together. */
 class Cue {
   constructor(g, id) {
@@ -157,16 +159,16 @@ export class Finale {
     yield* g.scene(
       function* () {
         g.mood.tune = { set: "cellar", gains: Object.fromEntries(["cellar_base", ...ORDER.map((o) => `cellar_${o}`)].map((k) => [k, k === "cellar_base" ? 0.55 : 0.35])) };
-        const R = 7.5;
-        let w = 0.9;
+        const R = 9;
+        let w = 0.85;
         let on = true;
-        g.cam.cut([centre.x + Math.sin(w) * R, centre.y + 3.4, centre.z + Math.cos(w) * R], [centre.x, centre.y + 0.8, centre.z], 46);
+        g.cam.cut([centre.x + Math.sin(w) * R, centre.y + 4.4, centre.z + Math.cos(w) * R], [centre.x, centre.y + 1.4, centre.z], 46);
         g.sched.run(
           (function* () {
             yield (dt) => {
               w += dt * 0.09;
               const s = g.cam.shot;
-              if (s && on) s.pos.set(centre.x + Math.sin(w) * R, centre.y + 3.2, centre.z + Math.cos(w) * R);
+              if (s && on) s.pos.set(centre.x + Math.sin(w) * R, centre.y + 4.4, centre.z + Math.cos(w) * R);
               return !on;
             };
           })(),
@@ -187,7 +189,8 @@ export class Finale {
         g.audio.sfx("giant_step", { gain: 0.8 });
         g.cam.shake(0.6);
         c.shakeDust?.();
-        g.cam.cut([centre.x - 2.6, centre.y + 1.0, centre.z + 5.4], [centre.x, centre.y + 2.6, centre.z - 1], 52);
+        // Seen from the ceiling: everybody looks up, and the nearest eyes are the biggest
+        g.cam.cut([centre.x - 2.5, centre.y + 7.6, centre.z + 2.2], [centre.x + 0.4, centre.y + 0.8, centre.z - 0.2], 58);
         for (const id of ORDER) {
           const a = this.cast[id]?.actor;
           a?.feel("scared");
@@ -214,7 +217,7 @@ export class Finale {
     list.forEach((id, i) => {
       const b = id === "mormor" ? home.mormor : this.cast[id];
       if (!b) return;
-      const a = 0.62 + (i / list.length) * TAU * 0.88 + 0.35,
+      const a = (i / list.length) * TAU * 0.88 - 0.13, // the biggest one sits opposite the camera
         r = R[id] ?? 2.5;
       b.stop();
       b.brain = null;
@@ -226,6 +229,7 @@ export class Finale {
       b.actor.shown = true;
       b.wasNear = undefined;
       b.actor.knitting = 0;
+      if (id === "horn") b.actor.sit = 1; // cats sit in a circle, too
     });
   }
   /** Everyone sings: mouths, bodies and notes move with the waltz (132 beats a minute). */
@@ -272,7 +276,7 @@ export class Finale {
       K = this.machine,
       m = st.home.mormor.actor,
       gr = g.world.ground;
-    yield* g.enter("island", { x: 7.4, z: 6.6 }, { yaw: EAST, before: () => this.yard() });
+    yield* g.enter("island", LEAD, { yaw: EAST, before: () => this.yard() });
     yield* g.scene(
       function* () {
         g.mood.hour = 15.4;
@@ -289,11 +293,14 @@ export class Finale {
         // It wades ashore
         const a = v3(K.x, 0, K.z),
           b = v3(146, 0, -14);
-        cam.cut([112, 9, 34], [220, 24, -28], 48);
+        const walk = () => [K.x * 0.8 + 30, 17 + (440 - K.x) * 0.012, K.z + 3];
+        cam.cut([150, 8.2, 37], walk(), 50);
+        const beach = cam.shot;
         let step = 0;
         yield* all(
           over(beat(g, 6.2), (t) => {
             K.go(lerp(a.x, b.x, t), lerp(a.z, b.z, t));
+            if (cam.shot === beach) beach.look.set(...walk());
             const n = Math.floor(t * 9);
             if (n !== step) {
               step = n;
@@ -304,7 +311,7 @@ export class Finale {
           }, ease.sine),
           (function* () {
             yield beat(g, 2.6);
-            cam.cut([10.5, 25.0, 10.5], [60, 31, -4], 44);
+            cam.cut([4.9, 25.5, 9.2], [60, 33, -9], 34);
             g.hero.gesture("cower");
             yield* g.say("mac_3", { actor: null });
           })(),
@@ -324,8 +331,8 @@ export class Finale {
         yield beat(g, 1.6);
         // In the yard the colours go out one after another
         g.circleSize = 1.0;
-        cam.cut([15.6, 26.2, 9.4], [6.4, 24.9, 4.6], 44);
-        g.sched.run(cam.move([14.2, 25.9, 8.6], [6.4, 24.8, 4.9], { time: 7, fov: 42 }));
+        cam.cut([18.6, 26.8, 5.3], [5, 26.2, 3.4], 46);
+        g.sched.run(cam.move([15.4, 25.7, 5.7], [6.4, 25.0, 5.5], { time: 6, fov: 42 }));
         for (const id of ["horn", "fnug", "boble", "prut", "sol", "mos"]) {
           const a0 = this.cast[id]?.actor;
           if (!a0) continue;
@@ -382,10 +389,11 @@ export class Finale {
       b.actor.scaleNow = id === "muffin" ? g.muffin.size : 1;
       b.wasNear = undefined;
       b.actor.lookAt(null);
+      if (id === "horn") b.actor.sit = 0;
       b.always = true;
     }
     const M = home.mormor;
-    M.place(6.9, 4.4, EAST, null, "island");
+    M.place(6.8, 3.9, EAST, null, "island");
     M.actor.shown = true;
     M.actor.knitting = 0;
     M.actor.lookAt(null);
@@ -442,10 +450,10 @@ export class Finale {
     g.button = { icon: "music", label: "SYNG!", pulse: true };
     if (g.input.mode !== "touch") g.ui.hint("act");
     const shots = [
-      [[14.2, 25.9, 8.6], [6.4, 24.8, 4.9], 42],
-      [[13.0, 25.3, 3.0], [6.2, 24.8, 5.6], 44],
-      [[1.5, 27.8, 12.5], [22, 27, 0], 50],
-      [[16.5, 27.6, 13], [4, 25.2, 1.5], 46],
+      [[15.4, 25.7, 5.7], [6.4, 25.0, 5.5], 42],
+      [[14.6, 26.5, 8.6], [6.6, 24.8, 7.0], 38], // Mos and Sol
+      [[0.4, 28.2, 13.2], [24, 26.3, -2], 50], // Fnug and Prut, and what they sing against
+      [[19.4, 27.0, 5.2], [5, 26.5, 3.0], 46], // everybody, Skyggehorn too
     ];
     cam.cut(...shots[0]);
     const sway = g.sched.run(this.sway(["mormor", ...ORDER], { loud: (id) => power[id] }));
@@ -551,8 +559,8 @@ export class Finale {
         const rumble = g.audio.sfx("rumble_loop", { loop: true, gain: 0.5 });
         for (const id of ORDER) this.cast[id]?.actor.stopGestures?.();
         // Boom … boom. That was not the machine.
-        cam.cut([10.6, 24.8, 8.9], [7.4, 24.5, 6.0], 40);
-        g.hero.lookAt({ x: 9, y: 23.5, z: 6 });
+        cam.cut([11.3, 24.9, 6.4], [7.6, 24.55, 6.3], 40);
+        g.hero.lookAt({ x: 9, y: 23.5, z: 6.6 });
         g.hero.gesture("gasp");
         g.audio.sfx("heartbeat", { gain: 1 });
         cam.shake(0.25);
@@ -589,8 +597,8 @@ export class Finale {
         yield* over(beat(g, 1.1), (t) => (H.rise = 2.4 * t), ease.outBack);
         yield* cue.at(12.2);
         g.audio.sfx("giant_rise", { gain: 0.9 });
-        cam.cut([92, 19, 52], [16, 19, 0], 40);
-        g.sched.run(cam.move([84, 17, 44], [18, 27, 0], { time: beat(g, 6.4), fov: 40 }));
+        cam.cut([80, 22, 41], [15, 19, 1], 40);
+        g.sched.run(cam.move([71, 19, 33], [17, 27, 0], { time: beat(g, 6.4), fov: 42 }));
         this.dust(60);
         yield* over(beat(g, 5.8), (t) => (H.rise = 2.4 + 17 * t), ease.inOut);
         H.quake = 0.35;
@@ -604,7 +612,7 @@ export class Finale {
         yield* cue.at(24.2);
         // Hold on to your hats
         const top = H.point(7.2, 24.6, 5.6);
-        cam.cut([top.x + 6.4, top.y + 1.6, top.z + 6.8], [top.x, top.y, top.z], 46);
+        cam.cut([top.x + 9.2, top.y + 1.9, top.z + 6.4], [top.x, top.y + 0.7, top.z - 1.2], 48);
         H.quake = 0.8;
         for (const id of ORDER) this.cast[id]?.actor.feel("surprised");
         g.hero.feel("surprised");
@@ -614,8 +622,8 @@ export class Finale {
           const q = H.point(7.2, 24.6, 5.6),
             s = cam.shot;
           if (s) {
-            s.pos.set(q.x + 6.4 + t, q.y + 1.6 - t * 0.6, q.z + 6.8);
-            s.look.copy(q);
+            s.pos.set(q.x + 9.2 + t, q.y + 1.9 - t * 0.6, q.z + 6.4);
+            s.look.set(q.x, q.y + 0.7, q.z - 1.2);
           }
         });
         yield* cue.at(29.6);
@@ -625,8 +633,9 @@ export class Finale {
         cam.shake(0.8);
         this.dust(120);
         T?.feel("happy");
-        cam.cut([118, 10, 84], [12, 30, 0], 46);
-        g.sched.run(cam.fly([[[118, 10, 84], [10, 30, 0]], [[150, 30, 10], [10, 36, 0]], [[128, 56, -70], [4, 40, 0]]], { time: beat(g, 11), fov: 46, easing: (t) => t }));
+        // (The machine stands at x = 146: the camera stays on this side of it)
+        cam.cut([86, 27, 66], [12, 30, 0], 50);
+        g.sched.run(cam.fly([[[86, 27, 66], [10, 30, 0]], [[112, 33, 12], [10, 38, 0]], [[92, 58, -58], [4, 42, 0]]], { time: beat(g, 11), fov: 50, easing: (t) => t }));
         yield* over(beat(g, 8.4), (t) => {
           H.rise = 24 + (FULL - 24) * t;
           H.nod = -0.05 * Math.sin(t * Math.PI);
@@ -661,7 +670,7 @@ export class Finale {
         // The machine's captain
         const k = K.cabin();
         const gA = this.graaAt(k);
-        cam.close(gA, { yaw: 0.3, dist: 1.1, height: -0.05 });
+        cam.close(gA, { yaw: 0.3, dist: 0.85, height: -0.05 });
         yield* g.say("hol_5", { mood: "surprised", gesture: "no", loud: true });
         // Trouble
         g.audio.sfx("sneeze_up_1", { gain: 0.8 });
@@ -691,7 +700,11 @@ export class Finale {
   face(yaw = 0, dist = 1, y = 6) {
     const f = this.hill.point(30, y, 0),
       d = 66 * dist * (this.game.cam.portrait ? 1.35 : 1);
-    this.game.cam.cut([f.x + Math.cos(yaw) * d, f.y + 2, f.z + Math.sin(yaw) * d], [f.x - 3, f.y - 1, f.z], 42);
+    const at = (k, up) => [f.x + Math.cos(yaw) * d * k, f.y + up, f.z + Math.sin(yaw) * d * k],
+      cam = this.game.cam;
+    cam.cut(at(1, 2), [f.x - 3, f.y - 1, f.z], 42);
+    // Something that big deserves a picture that breathes
+    this.game.sched.run(cam.move(at(0.8, 0), [f.x - 3, f.y + 0.5, f.z], { time: 9, fov: 42 }));
   }
   onHill(a, o) {
     this.game.cam.close(a, o);
@@ -997,10 +1010,12 @@ export class Finale {
         yield beat(g, 5.2);
         this.dronesPaint();
         for (const r of Object.keys(REGIONS)) gr.owned[Object.keys(REGIONS).indexOf(r)] = 1;
-        cam.cut([-150, 16, 66], [-116, 13, 26], 48);
+        cam.cut([212, 21, 66], [186, 3, 8], 48);
+        g.sched.run(cam.move([206, 17, 56], [186, 3, 4], { time: 4, fov: 48 }));
         yield beat(g, 1.9);
-        cam.cut([118, 12, 150], [94, 7, 118], 48);
-        yield beat(g, 1.9);
+        cam.cut([132, 25, 154], [30, 30, 20], 50);
+        g.sched.run(cam.move([126, 22, 143], [28, 31, 20], { time: 4, fov: 50 }));
+        yield beat(g, 2.1);
         // Aaah
         m.release("cower");
         H.quake = 0;
@@ -1153,13 +1168,15 @@ export class Finale {
         a.stopGestures();
         const w = near();
         const d = yawTo(w, L);
-        cam.cut([S.x + Math.sin(d + 1.2) * 9, S.y + 2.2, S.z + Math.cos(d + 1.2) * 9], [S.x - 1.6, S.y + 1.5, S.z], 40);
+        const mid = { x: lerp(S.x, L.x, 0.42), z: lerp(S.z, L.z, 0.42) };
+        cam.cut([mid.x + Math.sin(d + 1.35) * 12.5, S.y + 2.4, mid.z + Math.cos(d + 1.35) * 12.5], [mid.x, S.y + 2.1, mid.z], 40);
+        g.sched.run(cam.move([mid.x + Math.sin(d + 1.35) * 10.5, S.y + 1.9, mid.z + Math.cos(d + 1.35) * 10.5], [lerp(mid.x, S.x, 0.5), S.y + 1.9, lerp(mid.z, S.z, 0.5)], { time: 5, fov: 40 }));
         const stand = { x: S.x + Math.sin(yawTo(S, L)) * 2.7, z: S.z + Math.cos(yawTo(S, L)) * 2.7 };
         b.go(stand.x, stand.z, { speed: 1.3, near: 0.3, timeout: g.fast ? 0.02 : 6 });
         yield beat(g, 2.6);
         h.facePoint(a.pos);
         a.facePoint(h.pos);
-        cam.two(a, h, { side: 1, dist: 0.95, onto: 0.6 });
+        cam.two(a, h, { side: 1, dist: 1.12, onto: 0.5 });
         yield* g.say("end_3", { mood: "sad", loud: true });
         cam.close(a, { yaw: 0.35, dist: 0.95 });
         a.feel("sad");
@@ -1178,11 +1195,20 @@ export class Finale {
         yield* over(beat(g, 3.0), (t) => (a.colour = t), ease.inOut);
         a.feel("love");
         yield beat(g, 0.8);
-        g.muffin.at(near(), yawTo(near(), S));
-        g.muffin.actor.facePoint(a.pos);
+        // The smallest one says what everybody sees: he looks up, and so does the camera
+        const w0 = yawTo(S, p.pos),
+          mq = { x: S.x + Math.sin(w0) * 1.5, z: S.z + Math.cos(w0) * 1.5 };
+        g.muffin.place(mq.x, mq.z, yawTo(mq, S), null, "island");
+        g.muffin.staged = a.pos;
         g.muffin.hop(4);
-        cam.close(g.muffin.actor, { yaw: 0.35, dist: 1.7 });
+        a.release("hug");
+        a.facePoint(mq);
+        a.lookAt(g.muffin.actor.pos);
+        const w1 = w0 + 0.95;
+        cam.cut([mq.x + Math.sin(w1) * 1.75, S.y + 0.42, mq.z + Math.cos(w1) * 1.75], [lerp(mq.x, S.x, 0.5), S.y + 0.98, lerp(mq.z, S.z, 0.5)], 46);
+        cam.film(2, 0.35);
         yield* g.say("end_6", { mood: "surprised", loud: true });
+        a.lookAt(null);
         a.release("hug");
         a.facePoint(p.pos);
         p.yaw = yawTo(p.pos, a.pos);
@@ -1242,40 +1268,66 @@ export class Finale {
       { skip: false },
     );
     H.end();
-    const centre = c.spot("centre");
-    yield* g.enter("cellar", { x: centre.x, z: centre.z + 1.4, y: centre.y }, {
-      yaw: Math.PI,
+    const centre = c.spot("centre"),
+      at = (x, y, z) => v3(centre.x + x, centre.y + y, centre.z + z),
+      GP = at(-1.8, 0, 2.7),
+      MP = at(-0.45, 0, 2.95),
+      eye = at(-1.15, 1.34, -0.1), // from the middle of the circle one sees both their faces
+      open = (from, to) => yawTo(from, to) + wrapAngle(yawTo(from, eye) - yawTo(from, to)) * 0.42;
+    let cups = [];
+    yield* g.enter("cellar", { x: centre.x + 0.95, z: centre.z + 2.2, y: centre.y }, {
+      yaw: yawTo(at(0.95, 0, 2.2), GP),
       before: () => {
         this.round(centre);
+        M.place(MP.x, MP.z, open(MP, GP), centre.y, "cellar");
         G2.held = false;
         G2.always = false;
-        G2.place(centre.x - 1.3, centre.z + 3.2, 0.6, centre.y, "cellar");
+        G2.place(GP.x, GP.z, open(GP, MP), centre.y, "cellar");
         a.shown = true;
         G2.wasNear = undefined;
         a.colour = 1;
+        cups = [m, a, g.hero].map((who) => this.cocoa(who));
       },
     });
     yield* g.scene(
       function* () {
         g.mood.tune = { set: "cellar", gains: Object.fromEntries(["cellar_base", ...ORDER.map((o) => `cellar_${o}`)].map((k) => [k, 0.7])) };
-        cam.cut([centre.x + 5.4, centre.y + 2.6, centre.z + 7], [centre.x, centre.y + 0.8, centre.z + 0.6], 46);
-        g.sched.run(cam.move([centre.x + 3.6, centre.y + 2.1, centre.z + 7.2], [centre.x, centre.y + 0.8, centre.z + 0.8], { time: 9, fov: 44 }));
+        const wide = [at(6.8, 4.3, 6.2), at(-0.2, 1.4, 0.2)];
+        cam.cut(...wide, 46);
+        g.sched.run(cam.move(at(5.6, 3.8, 6.9), at(-0.3, 1.3, 0.5), { time: 9, fov: 45 }));
         yield* g.say("end_8", { mood: "joy", gesture: "wave" });
         g.fx.confetti(v3(centre.x, centre.y, centre.z), 60, 3, 6);
         for (const id of ORDER) this.cast[id]?.actor.gesture("cheer");
         yield beat(g, 0.8);
-        cam.close(a, { yaw: 0.3, dist: 1.05 });
-        a.facePoint(m.pos);
-        yield* g.say("end_9", { mood: "happy", gesture: "shrug" });
-        cam.two(m, a, { side: 1, dist: 1.1, onto: 0.4 });
-        m.gesture("laugh");
+        const f = eye.clone().lerp(GP, 0.16);
+        cam.cut([f.x, centre.y + 1.62, f.z], [GP.x + 0.12, centre.y + 1.56, GP.z], 34);
+        cam.film(2.4, 0.7);
+        a.lookAt(m.pos);
+        m.gesture("carry", { hold: true });
+        yield* g.say("end_9", { mood: "happy" });
+        cam.cut(eye, at(-1.12, 1.02, 2.8), 44);
+        cam.film(3, 0.55);
+        m.lookAt(a.pos);
         yield* g.say("end_10", { mood: "joy" });
-        a.gesture("bow");
-        yield beat(g, 0.9);
+        // Now who could have dropped all those crumbs?
+        const f2 = g.muffin.actor;
+        cam.close(f2, { yaw: 0.25, dist: 1.5 });
+        f2.feel("surprised");
+        for (let i = 0; i < 16; i++) g.fx.add({ x: f2.pos.x + (Math.random() - 0.5) * 0.3, y: f2.pos.y + 0.45 + Math.random() * 0.2, z: f2.pos.z + (Math.random() - 0.5) * 0.3, vx: (Math.random() - 0.5) * 0.8, vy: 0.5 + Math.random(), vz: (Math.random() - 0.5) * 0.8, g: 6, life: 1.1, size: 0.09, tile: TILE.crumb, color: pick(["#e0a868", "#ff9fc4", "#c98548"]), add: 0, spin: 5, delay: i * 0.05 });
+        g.audio.sfx("muffin_munch", { gain: 0.7 });
+        yield beat(g, 1.3);
+        cam.cut(...wide, 46);
+        for (const id of ORDER) this.cast[id]?.actor.feel("joy"), this.cast[id]?.actor.gesture("laugh");
+        m.gesture("laugh");
+        g.audio.sfx("muffin_chirp_2", { gain: 0.8 });
+        g.audio.sfx(["mos_giggle_1", "mos_giggle_2", "mos_giggle_3"], { gain: 0.6, delay: 0.25 });
+        yield beat(g, 1.6);
       }.call(this),
     );
     // Night over the hill
     yield* g.iris(false, 0.8);
+    for (const drop of cups) drop();
+    for (const id of ORDER) this.cast[id]?.actor.feel("happy");
     g.setSpace("island");
     g.mood.hour = 22.4;
     g.mood.snapLight = true;
@@ -1314,6 +1366,39 @@ export class Finale {
     g.hero.shown = true;
     g.muffin.actor.shown = true;
     void yawTo;
+  }
+
+  /** A steaming cup between two hands. */
+  cocoa(who) {
+    const g = this.game,
+      cup = item("teacup", 1.5),
+      l = v3(),
+      r = v3();
+    g.root.add(cup);
+    who.gesture("carry", { hold: true });
+    let puff = Math.random();
+    const p = g.prop({
+      update: (dt) => {
+        const j = who.j;
+        if (!j.handL || !j.handR) return;
+        l.setFromMatrixPosition(j.handL.matrixWorld);
+        r.setFromMatrixPosition(j.handR.matrixWorld);
+        cup.position.lerpVectors(l, r, 0.5);
+        cup.position.y += 0.03;
+        cup.position.x += Math.sin(who.yaw) * 0.05;
+        cup.position.z += Math.cos(who.yaw) * 0.05;
+        cup.visible = who.shown;
+        if ((puff -= dt) < 0) {
+          puff = 0.35 + Math.random() * 0.4;
+          g.fx.add({ x: cup.position.x, y: cup.position.y + 0.07, z: cup.position.z, vy: 0.22, sway: 0.12, life: 1.5, size: 0.1, grow: 1.6, tile: TILE.puff, color: "#fff4e6", a: 0.35, add: 0.1 });
+        }
+      },
+    });
+    return () => {
+      g.props.delete(p);
+      cup.removeFromParent();
+      who.release("carry");
+    };
   }
 
   // --- 9. The song ----------------------------------------------------------------------------------------------------------------

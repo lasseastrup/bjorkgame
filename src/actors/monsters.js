@@ -93,12 +93,16 @@ class Monster extends Actor {
   }
   /** Little things they do when nobody asks them for anything. */
   daydream(dt) {
-    if (!this.habits || this.move > 0.1 || this.busy || this.puppet.talk > 0.02 || !this.grounded) return (this.bored = 0);
+    if (Actor.onStage) {
+      if (this.dream) for (const a of this.active) if (a.name === this.dream) a.out = true;
+      this.dream = null;
+    }
+    if (!this.habits || Actor.onStage || this.move > 0.1 || this.busy || this.puppet.talk > 0.02 || !this.grounded) return (this.bored = 0);
     this.bored = (this.bored ?? 0) + dt;
     const [a, b] = this.restless ?? [4, 11];
     if (this.bored < (this.patience ??= lerp(a, b, Math.random()))) return;
     this.patience = null;
-    this.gesture(this.habits[Math.floor(Math.random() * this.habits.length)]);
+    this.gesture((this.dream = this.habits[Math.floor(Math.random() * this.habits.length)]));
   }
   /** How strongly a gesture is playing right now. */
   playing(name) {
@@ -976,7 +980,20 @@ Boble.prototype.moves = {
 };
 
 const SNOWY = /* glsl */ `
+  uniform float uShy, uMum;
   vec3 pattern(vec3 alb, vec3 p, vec3 n, int id){
+    if (id == 1) { // shy: cheeks on fire, and a smile that wobbles
+      float side = abs(p.x);
+      alb = mix(alb, vec3(0.93, 0.20, 0.32), uShy * 0.55 * smoothstep(0.110, 0.015, length(vec2(side - 0.205, (p.y - 1.605) * 1.2))));
+      if (uMum > 0.0 && n.z > 0.0) {
+        float w = 0.066, t = p.x / w, k = 5.4, a = 0.9 * sin(uTime * 2.1);
+        float y = 1.570 + 0.019 * (t * t - 0.5) + 0.0062 * sin(t * k + a) * (1.0 - 0.3 * t * t), sl = (0.038 * t + 0.0062 * k * cos(t * k + a)) / w;
+        float d = max(abs(p.y - y) / sqrt(1.0 + sl * sl) - 0.0092, side - w);
+        d = min(d, length(vec2(side - w, p.y - 1.5795 - 0.0043 * sin(sign(p.x) * k + a))) - 0.0125);
+        alb = mix(alb, vec3(0.018, 0.010, 0.022), smoothstep(0.75, -0.75, d / max(fwidth(d), 1e-5)) * uMum * 0.92);
+      }
+      return alb;
+    }
     if (id == 5) { // the scarf: cream stripes across, and two bands at each end
       float a = atan(p.x, p.z - 0.62) / 0.42, e = p.y < 1.26 ? 1.0 : 0.0;
       float s = mix(smoothstep(0.17, 0.14, abs(fract(a) - 0.5)), smoothstep(0.019, 0.013, abs(abs(p.y - (p.x < -0.17 ? 1.085 : 1.150)) - 0.034)), e);
@@ -992,6 +1009,8 @@ const SNOWY = /* glsl */ `
 
 /** Poses for hands that are placed (see reach): offset and turn for the left one, mirrored for the right. */
 const hands = (at, turn = [0, 0, 0], rest = {}) => ({ HL: at, HR: [-at[0], at[1], at[2]], HLr: turn, HRr: [turn[0], -turn[1], -turn[2]], ...rest });
+
+const LINGER = 1.5;
 
 /** Fnug: a snow hill with feet, and terribly shy. */
 class Fnug extends Monster {
@@ -1010,7 +1029,16 @@ class Fnug extends Monster {
       radius: 1.3,
     });
     this.puppet.furReach = 3; // long fur is seen from far away
-    this.wishes({ shy: [70, 13], peek: 7, hill: [46, 10] });
+    this.wishes({ shy: [300, 27], peek: 9, hill: [46, 10] });
+    this.shyU = this.puppet.u.uShy = { value: 0 };
+    this.mumU = this.puppet.u.uMum = { value: 0 };
+    this.up = { L: new Spring(0, 300, 27), R: new Spring(0, 300, 27) }; // hands in front of the face ...
+    this.down = { L: new Spring(1, 120, 17), R: new Spring(1, 120, 17) }; // ... or slid down below the eyes
+    this.linger = 0;
+    this.cower = 0;
+    this.rise = 0;
+    this.eek = 9;
+    this.flit = new Spring(0, 210, 11); // the robin
     this.habits = ["glance", "toe", "sigh", "count"];
     this.restless = [3, 8];
     this.belly = new Spring(0, 70, 5);
@@ -1027,6 +1055,17 @@ class Fnug extends Monster {
     this.jiggle("endA", { tip: [-0.08, -0.35, 0.05], k: 60, c: 4.5, max: 0.8 }).jiggle("endB", { tip: [0.02, -0.25, 0.06], k: 70, c: 4.5, max: 0.8 });
   }
   turned(k, on) {
+    if (k === "shy" && on) {
+      // Eek! A tiny jump, and the hands fly up
+      this.linger = 0;
+      this.eek = 0;
+      this.hopStretch(0.5);
+      this.soon(0.05, () => this.flit.kick(4));
+      this.soon(0.24, () => {
+        this.land(0.5);
+        this.belly.kick(-1.6);
+      });
+    } else if (k !== "hill" && !on && this.shy < 0.5 && this.peek < 0.5) this.linger = LINGER;
     if (k !== "hill") return;
     this.hopStretch(0.35);
     this.soon(on ? 0.42 : 0.3, () => {
@@ -1034,13 +1073,48 @@ class Fnug extends Monster {
       this.belly.kick(on ? -3 : -1.2);
     });
   }
+  gesture(name, o) {
+    if (name === "hug") this.shy = this.peek = 0; // in somebody's arms there is nothing to hide from
+    return super.gesture(name, o);
+  }
+  /**
+   * Where the hands are on their way to. They fly up at once; but they come down in two goes: first
+   * the eyes look over the fingertips, then he flinches, and only then he dares to let go.
+   */
+  shyHands(dt) {
+    const now = this.active.find((a) => !a.out),
+      free = !!now?.g.free, // these need the hands for something else
+      cower = now?.name === "cower" && now.t < now.g.len - 0.5 ? 1 : 0,
+      shy = free ? 0 : clamp(+this.shy),
+      peek = free ? 0 : clamp(+this.peek);
+    this.linger = free ? 0 : Math.max(0, this.linger - dt);
+    this.eek += dt;
+    const T = LINGER - this.linger,
+      wait = this.linger > 0,
+      over = Math.max(shy, peek, cower, wait ? 1 : 0),
+      slid = over < 0.01 ? 1 : !wait || shy > 0 || cower ? 0 : T < 0.15 ? 0 : T > 0.75 && T < 0.98 ? 0.5 : 1;
+    for (const S of ["L", "R"]) {
+      const up = this.up[S],
+        down = this.down[S],
+        low = Math.max(slid, S === "L" ? peek : 0);
+      up.k = over > up.x ? 300 : free ? 70 : 20;
+      up.c = over > up.x ? 27 : free ? 16 : 8.6;
+      down.k = low < down.x ? 340 : peek ? 130 : 60;
+      down.c = low < down.x ? 31 : peek ? 18 : 14;
+      up.step(dt, over);
+      down.step(dt, low);
+    }
+    this.cower = damp(this.cower, shy, shy > this.cower ? 15 : 2.6, dt);
+    this.rise = damp(this.rise, peek * (1 - shy), 6, dt);
+    this.flit.step(dt, 0);
+    return { cover: clamp(Math.max(this.up.L.x, this.up.R.x)), shy: this.cower, rise: this.rise };
+  }
   act(dt, v) {
     const { j, t, s, move } = this,
       still = 1 - move,
-      cover = clamp(Math.max(s.shy, s.peek)),
-      shy = s.shy,
       h = s.hill,
-      hk = clamp(h);
+      hk = clamp(h),
+      { cover, shy, rise } = this.shyHands(dt);
     const w = this.waddle(dt, v, { step: 0.86, lift: 0.2, foot: 0.34, fast: 1.5 });
     this.belly.step(dt, 0);
     const b = this.belly.x,
@@ -1048,31 +1122,40 @@ class Fnug extends Monster {
       lean = this.lean.step(dt, clamp(v * 0.03 + this.accel * 0.01, -0.2, 0.25) * (1 - this.air)),
       roll = this.roll.step(dt, clamp(-this.turnRate * 0.05, -0.2, 0.2)),
       sway = Math.sin(t * 0.62) * still * (1 - hk),
-      shiver = Math.sin(t * 38) * cover * 0.004;
+      shiver = Math.sin(t * 38) * shy * 0.004,
+      rock = Math.sin(t * 2.1) * shy * still, // he rocks himself a little while he waits
+      eek = this.eek < 0.26 ? Math.sin((this.eek / 0.26) * Math.PI) : 0,
+      K = this.K;
     // Each step: over to one side, up a little, and down with a soft thud that runs through all the fluff
-    j.body.position.x += w.side * 0.15 + sway * 0.035 + shiver;
-    j.body.position.y += w.up * lerp(0.07, 0.13, this.run) + b * 0.10 - h * 0.30 - shy * 0.10 + Math.abs(sway) * -0.012;
-    j.body.rotation.set(lean + (this.grounded ? 0 : clamp(-this.vy * 0.03, -0.2, 0.2)), w.twist * 0.10, -w.side * 0.085 + roll - sway * 0.018);
-    const sq = b * 0.10 + breath * 0.011 - shy * 0.05;
+    j.body.position.x += w.side * 0.15 + sway * 0.035 + shiver + rock * 0.02;
+    j.body.position.y += w.up * lerp(0.07, 0.13, this.run) + b * 0.10 - h * 0.30 - shy * 0.15 + rise * 0.07 + eek * 0.13 + Math.abs(sway) * -0.012;
+    j.body.rotation.set(lean + (this.grounded ? 0 : clamp(-this.vy * 0.03, -0.2, 0.2)), w.twist * 0.10, -w.side * 0.085 + roll - sway * 0.018 - rock * 0.022);
+    const sq = b * 0.10 + breath * 0.011 - shy * 0.08 + rise * 0.07;
     j.torso.scale.set((1 - sq * 0.55 + breath * 0.004) * lerp(1, 1.20, h), (1 + sq) * lerp(1, 0.60, h), (1 - sq * 0.55 + breath * 0.008) * lerp(1, 1.16, h));
-    j.torso.rotation.set(breath * 0.008 + shy * 0.05, w.twist * -0.08 + this.headLook.x * 0.35, w.side * 0.04 + sway * 0.02 + h * 0.04);
+    j.torso.rotation.set(breath * 0.008 + shy * 0.02 + rise * 0.05, w.twist * -0.08 + this.headLook.x * 0.35, w.side * 0.04 + sway * 0.02 + h * 0.04);
     // He keeps his head down and looks up from under the fringe
-    j.head.rotation.set(0.05 - lean * 0.6 + this.headLook.y * 0.6 + shy * (0.24 - 0.40 * clamp(s.peek)) + breath * 0.012 - b * 0.05 + hk * 0.16, this.headLook.x * 0.6 - w.twist * 0.05 + Math.sin(t * 0.37) * 0.05 * still * (1 - cover) * (1 - hk), w.side * 0.06 - sway * 0.02 + s.peek * 0.09);
-    j.head.position.y += -shy * 0.09 - h * 0.12 + b * 0.05;
+    j.head.rotation.set(0.05 - lean * 0.6 + this.headLook.y * 0.6 + cover * K.bow - this.down.L.x * cover * 0.12 + breath * 0.012 - b * 0.05 + hk * 0.16, this.headLook.x * 0.6 - w.twist * 0.05 + Math.sin(t * 0.37) * 0.05 * still * (1 - cover) * (1 - hk), w.side * 0.06 - sway * 0.02 + s.peek * 0.09 + rise * 0.05 + rock * 0.03);
+    j.head.position.y += -shy * 0.04 - h * 0.12 + b * 0.05;
     j.head.scale.setScalar(1 - shy * 0.02);
-    j.face.position.z -= hk * 0.62;
-    j.face.position.y -= hk * 0.08;
-    j.face.scale.setScalar(1 - hk * 0.35);
-    j.brow.rotation.x += hk * 0.55 + shy * 0.12 - this.puppet.f.browY * 0.8;
-    j.brow.position.y -= hk * 0.18;
+    // Behind the hands the little face comes forward, so that nose, mouth and cheeks can be seen
+    j.face.position.z += cover * K.face[1] - hk * 0.62;
+    j.face.position.y += cover * K.face[0] - hk * 0.08;
+    j.face.scale.setScalar(1 + cover * K.face[2] - hk * 0.35);
+    j.brow.rotation.x += hk * 0.55 - this.puppet.f.browY * 0.8;
+    j.brow.position.y += cover * K.brow[0] - hk * 0.18;
+    j.brow.position.z += cover * K.brow[1];
+    j.brow.scale.setScalar(1 + cover * 0.22);
     j.scarf.scale.setScalar(1 - hk * 0.36);
     j.scarf.position.z -= hk * 0.12;
+    j.scarf.position.y += cover * K.scarf[0];
+    j.scarf.position.z += cover * K.scarf[1];
     j.tuft.rotation.x -= hk * 0.9;
     j.tuft.scale.setScalar(1 - hk * 0.5);
     for (const S of ["L", "R"]) {
       const leg = j["leg" + S];
       leg.position.z -= hk * 0.62 + shy * 0.03;
-      leg.position.y += hk * 0.42 - (this.air > 0.01 ? this.air * 0.12 : 0);
+      leg.rotation.y -= (S === "L" ? 1 : -1) * shy * 0.38; // toes together
+      leg.position.y += hk * 0.42 + shy * 0.15 - rise * 0.07 - (this.air > 0.01 ? this.air * 0.12 : 0);
       leg.scale.setScalar(1 - hk * 0.4);
       leg.rotation.x += this.air * 0.35;
     }
@@ -1085,24 +1168,23 @@ class Fnug extends Monster {
     for (let i = 0; i < 3; i++) r[i] = damp(r[i], this.peep?.[i] ?? 0, 26, dt);
     j.birdHead.rotation.set(r[0], r[1], r[2]);
     j.bird.rotation.set(w.up * -0.1, 0.35, -w.side * 0.1);
-    j.bird.position.y += Math.abs(b) * 0.12;
+    j.bird.position.y += Math.abs(b) * 0.12 + Math.max(0, this.flit.x);
   }
   finish() {
-    // Hands: folded over the tummy with thumbs going round, or in front of the face
-    const { j, s, t } = this,
+    // Hands: folded over the tummy with thumbs going round, or in front of the eyes
+    const { j, s, t, K } = this,
       P = this.pose,
-      cover = clamp(Math.max(s.shy, s.peek)),
-      peek = clamp(s.peek),
       hk = clamp(s.hill),
       torso = j.torso.userData.bind,
-      head = j.head.userData.bind,
-      idle = 1 - cover,
-      c = ease.inOut(cover);
+      head = j.head.userData.bind;
     j.head.updateMatrix();
     for (const [S, sg] of [["L", 1], ["R", -1]]) {
       const q = P["H" + S],
         r = P[`H${S}r`],
-        free = 1 - this.busyHands;
+        up = clamp(this.up[S].x, 0, 1.08),
+        c = clamp(up),
+        d = this.down[S].x,
+        idle = 1 - c;
       const at = vA.set(sg * (0.225 + 0.012 * Math.sin(t * 1.05)), 1.0 + (sg > 0 ? 0.05 : -0.03) + 0.02 * Math.sin(t * 1.05 + 0.4), 1.555 + (sg > 0 ? -0.035 : 0.05));
       at.y += this.run * 0.06 - this.belly.x * 0.06;
       if (q) at.add(vB.fromArray(q));
@@ -1110,44 +1192,57 @@ class Fnug extends Monster {
       eA.set(r?.[0] ?? 0, r?.[1] ?? 0, sg * 1.28 + (r?.[2] ?? 0));
       qA.setFromEuler(eA);
       if (c > 0.001) {
-        // Palms on the eyes; to peek, one hand slides down a little and two fingers open
-        const p = S === "L" ? peek : 0;
-        vB.set(sg * (0.158 - 0.020 * p), 1.515 - 0.165 * p, 1.335 + 0.03 * p).sub(head).applyMatrix4(j.head.matrix);
-        at.lerp(vB, c);
-        qB.setFromEuler(eA.set(-0.10, 0, sg * (0.05 + 0.05 * p)));
-        qA.slerp(qB.premultiply(j.head.quaternion), c);
+        const e = ease.inOut(c);
+        vB.set(sg * lerp(K.eye[0], K.low[0], d), lerp(K.eye[1], K.low[1], d), lerp(K.eye[2], K.low[2], d)).sub(head).applyMatrix4(j.head.matrix);
+        at.lerp(vB, e + (up - c));
+        at.z += Math.sin(Math.PI * c) * 0.09; // not through the scarf
+        qB.setFromEuler(eA.set(lerp(K.turn[0], K.turn2[0], d), sg * lerp(K.turn[1], K.turn2[1], d), sg * lerp(K.turn[2], K.turn2[2], d)));
+        qA.slerp(qB.premultiply(j.head.quaternion), e);
       }
       if (hk > 0.001) at.lerp(vB.set(sg * 0.42, 1.0, 0.62).sub(torso), hk);
-      this.reach(S, at, qA, vC.set(sg * 0.9, -0.75, -0.15));
-      j["hand" + S].scale.setScalar(1 - hk * 0.4);
-      // Fingers: they rest on each other, spread for a look, and the thumbs twiddle
+      vC.set(sg * lerp(0.9, K.pole[0], c), lerp(-0.75, K.pole[1], c), lerp(-0.15, K.pole[2], c));
+      this.reach(S, at, qA, vC);
+      j["hand" + S].scale.setScalar((1 - hk * 0.4) * lerp(1, K.hand, c));
+      // Fingers: they rest on each other, spread in front of the eyes, and the thumbs twiddle
       const f = (i) => j[`f${i}${S}`],
-        open = S === "L" ? peek : 0,
+        open = c * (K.spread + 0.10 * Math.sin(Math.PI * clamp(d)) + 0.02 * Math.sin(t * 5 + sg)),
         curl = -0.28 * idle * (1 - Math.min(1, this.playing("wave") + this.playing("cheer") + this.playing("hug")));
       f(0).rotation.x += curl;
       f(1).rotation.x += curl * 1.1;
       f(2).rotation.x += curl * 1.2;
-      f(0).rotation.z += sg * (-0.78 * open - 0.05);
-      f(1).rotation.z += sg * (0.56 * open);
-      f(2).rotation.z += sg * (0.50 * open + 0.05);
+      f(0).rotation.z -= sg * open;
+      f(2).rotation.z += sg * open;
       const th = j["thumb" + S];
       th.rotation.x += idle * (0.32 * Math.sin(t * 2.6 + (sg > 0 ? 0 : Math.PI)) - 0.1);
-      th.rotation.z += -sg * idle * (0.22 * Math.cos(t * 2.6 + (sg > 0 ? 0 : Math.PI)) - 0.25) + sg * cover * 0.35;
+      th.rotation.z += -sg * idle * (0.22 * Math.cos(t * 2.6 + (sg > 0 ? 0 : Math.PI)) - 0.25) - sg * c * K.thumb;
     }
+  }
+  /** Gasps and giggles need the ordinary mouth. */
+  busyMouth() {
+    return clamp((this.pose.mouth?.[0] ?? 0) * 4);
   }
   after(dt) {
     super.after(dt);
-    const { s, puppet } = this,
-      cover = clamp(Math.max(s.shy, s.peek)),
-      peek = clamp(s.peek),
-      hide = clamp(s.hill * 1.6);
+    const { s, puppet, K } = this,
+      u = puppet.u,
+      hide = clamp(s.hill * 1.6),
+      cover = clamp(Math.max(this.up.L.x, this.up.R.x)),
+      mum = cover * (1 - hide) * (1 - smooth(0.04, 0.2, puppet.talkSmooth.x)) * (1 - this.busyMouth());
     puppet.eyes.forEach((m, i) => {
       const k = m.material.uniforms,
-        open = i === 0 ? peek : 0;
-      k.uEye.value.z *= lerp(1, open * 1.2 * (1 - puppet.blink), smooth(0.25, 0.8, cover)) * (1 - hide);
+        S = i ? "R" : "L",
+        over = clamp(this.up[S].x),
+        d = clamp(this.down[S].x),
+        shut = smooth(0.4, 0.75, over * (1 - d)), // squeezed shut behind the hand
+        wide = over * d;
+      k.uEye.value.z *= (1 - shut) * lerp(1, 1.2, wide) * (1 - hide);
+      m.userData.sq = [1, 1, 1].map((x, n) => (x + wide * (K.big + this.rise * 0.14)) * (n === 2 ? 1 - shut * 0.45 : 1));
       m.visible = hide < 0.98;
     });
-    if (cover > 0.3) puppet.u.uMouth.value.y *= 0.8;
+    // An embarrassed little smile that will not keep still, and warm cheeks
+    this.shyU.value = cover * (1 - hide);
+    u.uMouth2.value.w = this.puppet.faceDef.line * (1 - smooth(0.2, 0.6, mum));
+    this.mumU.value = smooth(0.4, 0.8, mum);
     // The fluff follows late, and swings on when he has stopped
     const B = puppet.u.uFurBend.value,
       side = vA.set(Math.sin(this.yaw) * this.speed, this.vy * 0.7 + this.belly.v * 0.12, Math.cos(this.yaw) * this.speed).multiplyScalar(-0.42),
@@ -1165,22 +1260,28 @@ class Fnug extends Monster {
     B.copy(this.lag);
   }
 }
-Fnug.prototype.busyHands = 0;
+/**
+ * The shy pose, measured on the resting figure (left side): the wrist and its turn with the palm on
+ * the eye, the same with the hand slid down to the cheek, and where the elbow points. Behind the
+ * hands the face grows and comes forward ([up, forward, bigger]), and fringe and scarf make room.
+ */
+Fnug.prototype.K = { eye: [0.245, 1.715, 1.4], turn: [0.08, 0, 0.12], low: [0.27, 1.3, 1.43], turn2: [-0.1, 0, 0.3], pole: [1, 0.1, -0.1], hand: 0.96, spread: 0.24, thumb: 0.2, face: [0.055, 0.08, 0.33], brow: [0.03, 0.09], scarf: [0.01, 0.07], bow: -0.13, big: 0.28 };
 const vC = new V();
 Fnug.prototype.moves = {
   // Everything he does, he does carefully, as if somebody might be asleep
-  wave: { len: 3.0, keys: [[0, {}], [0.6, { HL: [0.42, 0.62, 0.02], HLr: [0, 3.0, -1.3], head: [0.06, 0, 0.12] }], ...beat(6, 0.85, 0.24, (o) => [{ HL: [0.42 + (o ? 0.05 : -0.05), 0.64, 0.02], HLr: [0, 3.0, o ? -1.62 : -1.0], head: [0.06, 0, 0.14] }]), [3.0, {}]] },
-  cheer: { len: 2.6, keys: [[0, {}], [0.35, hands([0.05, -0.1, 0.05], [0, 0, 0], { body: [0.05, 0, 0] }), -0.1], [0.8, hands([0.72, 1.25, -0.55], [0, 3.0, -1.6], { head: [-0.14, 0, 0], mouth: [0.5, 0, 0] }), 0.12], [1.2, hands([0.8, 1.0, -0.5], [0, 3.0, -1.9], { mouth: [0.4, 0, 0] }), -0.04], [1.6, hands([0.70, 1.28, -0.55], [0, 3.0, -1.5], { head: [-0.14, 0, 0.05], mouth: [0.5, 0, 0] }), 0.1], [2.6, {}]] },
-  hug: { len: 3.6, loop: [1.0, 2.7], keys: [[0, {}], [0.5, hands([0.62, 0.3, 0.05], [0, 0.5, -0.9], { head: [-0.04, 0, 0] })], [1.0, hands([0.06, 0.22, 0.38], [0.2, 0.25, -0.1], { torso: [0.12, 0, 0], head: [0.12, 0, 0.12], lids: [0.95, 0, 0] })], [1.8, hands([0.02, 0.24, 0.34], [0.2, 0.25, 0], { torso: [0.14, 0, 0.03], head: [0.14, 0, 0.15], lids: [1, 0, 0] })], [2.7, hands([0.06, 0.22, 0.38], [0.2, 0.25, -0.1], { torso: [0.12, 0, -0.02], head: [0.12, 0, 0.12], lids: [0.95, 0, 0] })], [3.6, {}]] },
-  point: { len: 2.8, keys: [[0, {}], [0.6, { HR: [-0.3, 0.36, 0.34], HRr: [1.35, 0, 1.28], f0R: [-1.5, 0, 0], f2R: [-1.5, 0, 0], thumbR: [0, 0, -0.5], torso: [0, 0.08, 0], head: [0.02, 0.05, 0.06] }], [2.1, { HR: [-0.3, 0.38, 0.36], HRr: [1.35, 0, 1.28], f0R: [-1.5, 0, 0], f2R: [-1.5, 0, 0], thumbR: [0, 0, -0.5], torso: [0, 0.08, 0], head: [0.02, 0.05, 0.08] }], [2.8, {}]] },
+  wave: { free: true, len: 3.0, keys: [[0, {}], [0.6, { HL: [0.42, 0.62, 0.02], HLr: [0, 3.0, -1.3], head: [0.06, 0, 0.12] }], ...beat(6, 0.85, 0.24, (o) => [{ HL: [0.42 + (o ? 0.05 : -0.05), 0.64, 0.02], HLr: [0, 3.0, o ? -1.62 : -1.0], head: [0.06, 0, 0.14] }]), [3.0, {}]] },
+  cheer: { free: true, len: 2.6, keys: [[0, {}], [0.35, hands([0.05, -0.1, 0.05], [0, 0, 0], { body: [0.05, 0, 0] }), -0.1], [0.8, hands([0.72, 1.25, -0.55], [0, 3.0, -1.6], { head: [-0.14, 0, 0], mouth: [0.5, 0, 0] }), 0.12], [1.2, hands([0.8, 1.0, -0.5], [0, 3.0, -1.9], { mouth: [0.4, 0, 0] }), -0.04], [1.6, hands([0.70, 1.28, -0.55], [0, 3.0, -1.5], { head: [-0.14, 0, 0.05], mouth: [0.5, 0, 0] }), 0.1], [2.6, {}]] },
+  hug: { free: true, len: 3.6, loop: [1.0, 2.7], keys: [[0, {}], [0.5, hands([0.62, 0.3, 0.05], [0, 0.5, -0.9], { head: [-0.04, 0, 0] })], [1.0, hands([0.06, 0.22, 0.38], [0.2, 0.25, -0.1], { torso: [0.12, 0, 0], head: [0.12, 0, 0.12], lids: [0.95, 0, 0] })], [1.8, hands([0.02, 0.24, 0.34], [0.2, 0.25, 0], { torso: [0.14, 0, 0.03], head: [0.14, 0, 0.15], lids: [1, 0, 0] })], [2.7, hands([0.06, 0.22, 0.38], [0.2, 0.25, -0.1], { torso: [0.12, 0, -0.02], head: [0.12, 0, 0.12], lids: [0.95, 0, 0] })], [3.6, {}]] },
+  point: { free: true, len: 2.8, keys: [[0, {}], [0.6, { HR: [-0.3, 0.36, 0.34], HRr: [1.35, 0, 1.28], f0R: [-1.5, 0, 0], f2R: [-1.5, 0, 0], thumbR: [0, 0, -0.5], torso: [0, 0.08, 0], head: [0.02, 0.05, 0.06] }], [2.1, { HR: [-0.3, 0.38, 0.36], HRr: [1.35, 0, 1.28], f0R: [-1.5, 0, 0], f2R: [-1.5, 0, 0], thumbR: [0, 0, -0.5], torso: [0, 0.08, 0], head: [0.02, 0.05, 0.08] }], [2.8, {}]] },
   // A whispered giggle behind both hands
   laugh: { len: 2.8, loop: [0.5, 2.2], keys: [[0, {}], ...beat(11, 0.5, 0.16, (o) => [hands([-0.10, 0.36, -0.14], [-0.1, 0, -0.75], { head: [o ? 0.10 : 0.02, 0, 0.05], torso: [o ? 0.035 : -0.02, 0, 0], lids: [0.85, 0, 0] }), o ? 0.018 : -0.012]), [2.8, {}]] },
-  think: { len: 3.2, loop: [0.7, 2.5], keys: [[0, {}], [0.7, { HR: [-0.03, 0.40, -0.13], HRr: [-0.1, 0.35, 0.95], head: [0.03, -0.14, -0.12] }], [1.6, { HR: [-0.03, 0.42, -0.13], HRr: [-0.1, 0.35, 0.85], f0R: [-0.2, 0, 0], head: [-0.03, -0.18, -0.15] }], [2.5, { HR: [-0.03, 0.40, -0.13], HRr: [-0.1, 0.35, 0.95], head: [0.03, -0.14, -0.12] }], [3.2, {}]] },
-  gasp: { len: 2.0, keys: [[0, {}], [0.16, hands([0.16, 0.42, -0.02], [0, 2.6, -1.1], { torso: [-0.10, 0, 0], head: [-0.1, 0, 0], mouth: [0.7, 0.2, 0] }), 0.12], [0.5, hands([0.10, 0.44, -0.18], [-0.1, 0.4, -0.9], { torso: [-0.05, 0, 0], mouth: [0.5, 0.3, 0] })], [1.4, hands([0.10, 0.44, -0.18], [-0.1, 0.4, -0.9], { torso: [-0.05, 0, 0], mouth: [0.35, 0.3, 0] })], [2.0, {}]] },
-  cower: { len: 2.4, loop: [0.4, 2.0], keys: [[0, {}], [0.4, hands([-0.06, 0.50, -0.2], [-0.1, 0, -1.2], { head: [0.3, 0, 0], torso: [0.08, 0, 0] }), -0.1], ...beat(12, 0.5, 0.12, (o) => [hands([-0.06, 0.50, -0.2], [-0.1, 0, -1.2], { head: [0.3, o ? 0.03 : -0.03, 0], torso: [0.08, 0, o ? 0.012 : -0.012] }), -0.1]), [2.4, {}]] },
-  shrug: { len: 2.2, keys: [[0, {}], [0.5, hands([0.34, 0.12, 0.04], [0.5, 2.3, -0.9], { head: [0, 0, 0.14] }), 0.03], [1.5, hands([0.34, 0.12, 0.04], [0.5, 2.3, -0.9], { head: [0, 0, 0.16] }), 0.03], [2.2, {}]] },
+  think: { len: 3.2, loop: [0.7, 2.5], keys: [[0, {}], [0.7, { HR: [0.06, 0.27, -0.06], HRr: [-0.1, 0.35, 0.95], head: [0.03, -0.14, -0.12] }], [1.6, { HR: [0.06, 0.29, -0.06], HRr: [-0.1, 0.35, 0.85], f0R: [-0.2, 0, 0], head: [-0.03, -0.18, -0.15] }], [2.5, { HR: [0.06, 0.27, -0.06], HRr: [-0.1, 0.35, 0.95], head: [0.03, -0.14, -0.12] }], [3.2, {}]] },
+  gasp: { len: 2.0, keys: [[0, {}], [0.16, hands([0.16, 0.42, -0.02], [0, 2.6, -1.1], { torso: [-0.10, 0, 0], head: [-0.1, 0, 0], mouth: [0.7, 0.2, 0] }), 0.12], [0.5, hands([0.14, 0.33, -0.12], [-0.1, 0.4, -1.0], { torso: [-0.05, 0, 0], mouth: [0.5, 0.3, 0] })], [1.4, hands([0.14, 0.33, -0.12], [-0.1, 0.4, -1.0], { torso: [-0.05, 0, 0], mouth: [0.35, 0.3, 0] })], [2.0, {}]] },
+  // The hands go over the eyes, just as when he is shy (see shyHands)
+  cower: { len: 2.4, loop: [0.4, 2.0], keys: [[0, {}], [0.4, { head: [0.12, 0, 0], torso: [0.06, 0, 0] }, -0.06], ...beat(12, 0.5, 0.12, (o) => [{ head: [0.12, o ? 0.03 : -0.03, 0], torso: [0.06, 0, o ? 0.012 : -0.012] }, -0.06]), [2.4, {}]] },
+  shrug: { free: true, len: 2.2, keys: [[0, {}], [0.5, hands([0.34, 0.12, 0.04], [0.5, 2.3, -0.9], { head: [0, 0, 0.14] }), 0.03], [1.5, hands([0.34, 0.12, 0.04], [0.5, 2.3, -0.9], { head: [0, 0, 0.16] }), 0.03], [2.2, {}]] },
   bow: { len: 2.4, keys: [[0, {}], [0.7, { torso: [0.24, 0, 0], head: [0.2, 0, 0], lids: [0.8, 0, 0] }], [1.5, { torso: [0.25, 0, 0], head: [0.2, 0, 0], lids: [0.8, 0, 0] }], [2.4, {}]] },
-  give: { len: 2.4, keys: [[0, {}], [0.6, hands([-0.02, 0.10, 0.36], [1.1, 0, -1.0], { torso: [0.08, 0, 0], head: [0.05, 0, 0] })], [1.7, hands([-0.02, 0.10, 0.40], [1.1, 0, -1.0], { torso: [0.10, 0, 0], head: [0.05, 0, 0] })], [2.4, {}]] },
+  give: { free: true, len: 2.4, keys: [[0, {}], [0.6, hands([-0.02, 0.10, 0.36], [1.1, 0, -1.0], { torso: [0.08, 0, 0], head: [0.05, 0, 0] })], [1.7, hands([-0.02, 0.10, 0.40], [1.1, 0, -1.0], { torso: [0.10, 0, 0], head: [0.05, 0, 0] })], [2.4, {}]] },
   talk1: { len: 2.0, keys: [[0, {}], [0.5, { HL: [0.12, 0.14, 0.05], HLr: [0.3, 0.9, -0.7], head: [0.05, 0.05, 0.04] }], [1.2, { HL: [0.16, 0.08, 0.05], HLr: [0.3, 1.2, -0.7], head: [-0.02, 0, -0.03] }], [2.0, {}]] },
   talk2: { len: 2.2, keys: [[0, {}], [0.6, hands([0.04, 0.1, 0.04], [0, 0, -0.4], { head: [0.08, -0.06, 0.06] })], [1.4, hands([-0.02, 0.04, 0.04], [0, 0, 0.1], { head: [0, 0.04, 0] })], [2.2, {}]] },
   glance: { len: 3.0, keys: [[0, {}], [0.5, { head: [0.10, -0.42, 0.05], torso: [0, -0.08, 0] }], [1.2, { head: [0.12, -0.44, 0.06], torso: [0, -0.08, 0], lids: [0.2, 0, 0] }], [1.6, { head: [0.04, 0.08, -0.04] }], [2.2, { head: [0.16, 0, 0.02], lids: [0.35, 0, 0] }], [3.0, {}]] },
@@ -1301,6 +1402,11 @@ class Horn extends FourLegs {
     this.jiggle("ruff", { tip: [0, -0.5, 0.2], k: 90, c: 6, max: 0.3 }).jiggle("whiskL", { tip: [0.9, 0, 0], k: 200, c: 7, max: 0.3 }).jiggle("whiskR", { tip: [-0.9, 0, 0], k: 200, c: 7, max: 0.3 });
   }
   /** Where his face will be when he has done what you asked: cameras, hearts and labels go there. */
+  /** Where his face really is at this moment (he bows, sits and stretches): the camera follows it. */
+  get faceY() {
+    const m = this.j.head?.matrixWorld;
+    return m ? m.elements[13] - this.pos.y + 0.2 : this.headHeight;
+  }
   get headHeight() {
     const near = this.gentle > 0 && !this.wild && !this.roar && !this.sit ? 1 : 0;
     return lerp(lerp(lerp(4.5, 2.45, near) - 0.75 * (this.sit || 0), 1.15, clamp(this.curl || 0)), 2.75, smooth(0.45, 1, this.fly || 0));

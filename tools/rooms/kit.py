@@ -341,20 +341,43 @@ class Set:
             r = s.settle(m, r, bad, blur); s.lit.append(r)
         if npb: q = out[-npb:].reshape(len(dirs), -1, reps, ng + 5)[..., :ng].mean(2); up, dn = q[:5].mean(0), q[5]; s.meta["probes"] = dict(x=[round(float(v), 3) for v in xs], z=[round(float(v), 3) for v in zs], up=[[round(float(v), 4) for v in r] for r in up], down=[[round(float(v), 4) for v in r] for r in dn])
         s.ex = ex; print(f"  light: {len(V)} tris, {len(P)} points, {len(L)} lamps, {time.time() - t0:.0f} s"); return s
-    def look(s, cams, solid, leave=()):
-        """Leaves out what no lens can ever see: undersides, and backs against a wall. solid: chunks that are always
-        there (only what stands still can hide something); leave: chunks that stay whole, because they cast shadows."""
-        t0 = time.time(); ms = [(n, m) for n, q in s.ex for m in q]; V = np.ascontiguousarray(np.concatenate([m.v[m.f].reshape(-1, 9) for _, m in ms]), np.float32); cams = np.ascontiguousarray(cams, np.float32); F = []
+    def see(s, cams, solid, leave=()):
+        """Which triangles of every mesh can be seen from any of these places, with their neighbours, so that no edge is
+        ever missing. solid: chunks that can hide something (if they stand still); leave: chunks that always count as seen."""
+        ms = [(n, m) for n, q in s.ex for m in q]; V = np.ascontiguousarray(np.concatenate([m.v[m.f].reshape(-1, 9) for _, m in ms]), np.float32); cams = np.ascontiguousarray(cams, np.float32); F = []
         for n, m in ms:
             still = m.b[m.f].max(1) == 0; covers = still & (n in solid) & ((m.fl & (GHOST | GLASS | SKIP)) == 0); F.append(((m.fl & TWO) > 0) * 1 + ~covers * 2 + (~still | (n in leave)) * 4)
         F = np.ascontiguousarray(np.concatenate(F), np.int32); import hashlib; keep = os.path.join(tempfile.gettempdir(), f"room-look-{s.name}-{hashlib.md5(V.tobytes() + F.tobytes() + cams.tobytes()).hexdigest()}.npy"); out = np.zeros(len(V), np.uint8)
         if os.path.exists(keep): out = np.load(keep)
         else: fp = lambda a: a.ctypes.data_as(ctypes.POINTER(ctypes.c_float)); baker().look(len(V), fp(V), F.ctypes.data_as(ctypes.POINTER(ctypes.c_int)), len(cams), fp(cams), out.ctypes.data_as(ctypes.POINTER(ctypes.c_ubyte))); np.save(keep, out)
-        at = 0; s.seen = []
-        for _, m in ms: # with their neighbours, so that no edge is ever missing
-            q = out[at:at + len(m.f)] > 0; at += len(m.f); near = np.zeros(len(m.v), bool); near[m.f[q]] = True; s.seen.append(q | (near[m.f].sum(1) > 1))
-        print(f"  look: {len(V)} tris, {int((out == 0).sum())} never seen, {int(sum((~q).sum() for q in s.seen))} left out, {len(cams)} places, {time.time() - t0:.0f} s"); return s
+        at = 0; seen = []
+        for _, m in ms: q = out[at:at + len(m.f)] > 0; at += len(m.f); near = np.zeros(len(m.v), bool); near[m.f[q]] = True; seen.append(q | (near[m.f].sum(1) > 1))
+        return seen
+    def look(s, cams, solid, leave=()):
+        """Leaves out what no lens can ever see: undersides, and backs against a wall. solid: chunks that are always
+        there; leave: chunks that stay whole, because they cast shadows."""
+        t0 = time.time(); s.seen = s.see(cams, solid, leave); print(f"  look: {sum(map(len, s.seen))} tris, {int(sum((~q).sum() for q in s.seen))} left out, {len(cams)} places, {time.time() - t0:.0f} s"); return s
+    def shade(s, dirs, chunks, solid, big=.03):
+        """Leaves out of the shadow map what the sun never touches first: it has no shadow of its own. dirs: where the sun
+        can stand; chunks: those with a shadow; solid: those of them that are always there. Big triangles stay."""
+        t0 = time.time(); seen = s.see(np.asarray(dirs, np.float32) * 400, solid); k = 0; lit = {}; n = 0
+        for name, ms in s.ex:
+            own = s.chunks[name]["ownmesh"] is not None
+            for i, m in enumerate(ms):
+                q = seen[k]; k += 1
+                if name not in chunks: continue
+                e = m.v[m.f]; q = q | (np.linalg.norm(np.cross(e[:, 1] - e[:, 0], e[:, 2] - e[:, 0]), axis=1) > 2 * big)
+                if own and i == 0: m.fl[~q] |= NOCAST; n += int((~q).sum())
+                else: p = s.chunks[name]["inst"][i - own][0]; lit[p] = lit[p] | q if p in lit else q
+        for p, q in lit.items(): s.protos[p].fl[~q] |= NOCAST
+        print(f"  shade: {n} triangles and parts of {len(lit)} copied things need no shadow, {time.time() - t0:.0f} s"); return s
 
+    @staticmethod
+    def balls(ms, cell=2.4):
+        """Where a chunk is, as small balls [x, y, z, r]: so the game can tell whether the lens sees any of it."""
+        E = np.concatenate([m.v[m.f] for m in ms]); moves = np.concatenate([m.b[m.f].max(1) > 0 for m in ms]); w = np.unique(np.floor(E.mean(1) / cell).astype(int), axis=0, return_inverse=True)[1].ravel(); out = []
+        for k in range(w.max() + 1): q = E[w == k].reshape(-1, 3); c = np.round((q.min(0) + q.max(0)) / 2, 1); out.append([round(float(v), 1) for v in (*c, np.linalg.norm(q - c, axis=1).max() + (1. if moves[w == k].any() else .3))])
+        return out
     @staticmethod
     def settle(m, r, bad, blur):
         """Smooths noise along the surface and fills points that lie inside something else."""
@@ -421,7 +444,7 @@ class Set:
             ch = s.chunks[name]; own = -1; first = len(inst); j = 0
             if ch["ownmesh"] is not None: m = ch["ownmesh"].copy(); m.c = np.clip(m.c * bounce(s.lit[k]), 0, 1); own = len(parts); m, u = thin(m, looked and looked[k]); parts.append(m); light.append(enc(s.lit[k][u])); k += 1; drawn += m.tris
             for p, M, t, tc, b in ch["inst"]: b3 = bounce(s.lit[k]).mean(0); inst.append([protos[p], *M.ravel(), *t, *tc, b, *b3]); light.append(enc(s.lit[k][rows[p]])); k += 1; drawn += parts[protos[p]].tris
-            chunks.append(dict(name=name, own=own, inst=[first, len(inst) - first]))
+            chunks.append(dict(name=name, own=own, inst=[first, len(inst) - first], balls=s.balls(ms)))
         layer = lambda fl: np.where(fl & SHEET, 5, np.where(fl & GLASS, 4, np.where(fl & TWO, np.where(fl & NOCAST, 3, 2), np.where(fl & NOCAST, 0, 1))))
         P, N, C, UV, MT, I, table, ends = [], [], [], [], [], [], [], [0]; vo = io = 0
         for m in parts:

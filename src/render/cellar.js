@@ -36,7 +36,8 @@ export const HEAD = /* glsl */ `
 `;
 /** Doll's house: whatever stands between the lens and the hero melts away, and whatever touches the lens. */
 export const MELT = /* glsl */ `
-  { vec3 a = uSee.xyz - cameraPosition, d = vW - cameraPosition; float t = dot(d, a) / dot(a, a), off = length(d - a * t), k = smoothstep(uSee.w, uSee.w * 0.55, off + 0.001) * smoothstep(0.93, 0.82, t) * step(0.0, t) * step(0.1, uSee.w) * smoothstep(-0.35, 0.05, vW.y - uSee.y); k = max(k, smoothstep(1.25, 0.65, length(d))); if (k > 0.02 && ign(gl_FragCoord.xy) < k) discard; }
+  if (id == 66 && vP.z > 0.5) { vec3 lens = cameraPosition - vW + vP; if (dot(lens.xz, lens.xz) > 150.0 && ign(gl_FragCoord.xy) > smoothstep(0.24, 0.52, dot(n, v))) discard; } // the rock ends softly where the house is open
+  { vec3 a = uSee.xyz - cameraPosition, d = vW - cameraPosition; float t = dot(d, a) / dot(a, a), off = length(d - a * t), k = smoothstep(uSee.w, uSee.w * 0.55, off + 0.001) * smoothstep(0.93, 0.82, t) * step(0.0, t) * step(0.1, uSee.w) * smoothstep(-0.35, 0.05, vW.y - uSee.y) * (1.0 - step(4.4, vP.y) * step(length(vP.xz - vec2(0.0, 0.5)), 1.9)); /* the big lamp stays whole */ k = max(k, smoothstep(1.25, 0.65, length(d))); if (k > 0.02 && ign(gl_FragCoord.xy) < k) discard; }
 `;
 export const DUST = /* glsl */ `
   vec3 ringC; float dust = dustAt(vP, ringC);
@@ -71,6 +72,18 @@ export const FLOOR = /* glsl */ `
     }
   }
 `;
+/** The swell of the water, and a normal from a slope that is known exactly: what mirrors must not be blocky. */
+export const SWELL = /* glsl */ `
+  float swell(vec2 q, int w, float t){
+    vec2 f = w == 0 ? vec2(q.x - t * 0.62, q.y) : q + 0.10 * vec2(sin(t * 0.31), cos(t * 0.27)); float h = (Nr(f * vec2(0.22, 0.42) + 0.02 * t) + Nr(f.yx * vec2(0.31, 0.19) - 0.017 * t + 0.4)) * 0.05;
+    if (w == 1) { float d = length(q - vec2(-0.35, -1.0)); h += 0.012 * sin(d * 22.0 - t * 7.0) * exp(-d * 1.6); }
+    return h;
+  }
+  vec3 slope(vec3 n, vec2 q, vec2 g, float k){
+    vec3 px = dFdx(vP), py = dFdy(vP), r1 = cross(py, n), r2 = cross(n, px); float det = dot(px, r1); vec2 qx = dFdx(q), qy = dFdy(q);
+    return normalize(abs(det) * n - k * sign(det) * (g.x * (qx.x * r1 + qy.x * r2) + g.y * (qx.y * r1 + qy.y * r2)));
+  }
+`;
 /** Everything wet: par 0 stream (u along, v across), 1 pool, 2 waterfall. */
 export const WATER = /* glsl */ `
   float pool = 0.0;
@@ -80,8 +93,9 @@ export const WATER = /* glsl */ `
       alb = mix(vec3(0.10, 0.34, 0.42), vec3(0.80, 0.94, 1.0), smoothstep(0.52, 0.80, a)); emit += (light * 1.6 + irr * 0.25) * smoothstep(0.50, 0.85, a); gloss = 0.7; h = a; bump = 0.05;
     } else {
       vec2 f = w == 0 ? vec2(q.x - t * 0.62, q.y) : q + 0.10 * vec2(sin(t * 0.31), cos(t * 0.27)); float n1 = Nr(f * vec2(0.22, 0.42) + 0.02 * t), n2 = Nr(f.yx * vec2(0.31, 0.19) - 0.017 * t + 0.4), n3 = Na(f * vec2(0.6, 1.1) + n1), c0 = pow(1.0 - abs(n1 - n2) * 2.0, 9.0);
-      float bank = w == 0 ? smoothstep(0.30, 0.50, abs(q.y) + 0.10 * (n3 - 0.5)) : smoothstep(1.62, 1.84, length(q) + 0.12 * (n3 - 0.5)); h = (n1 + n2) * 0.05 + n3 * 0.008; bump = 0.55;
-      if (w == 1) { float d = length(q - vec2(-0.35, -1.0)); h += 0.012 * sin(d * 22.0 - t * 7.0) * exp(-d * 1.6); bank = max(bank, smoothstep(0.62, 0.30, d + 0.25 * (n3 - 0.5))); }
+      if (w == 0 && q.x < 0.24 && ign(gl_FragCoord.xy) * 0.24 > q.x) discard; // grows out of the pool
+      float bank = w == 0 ? max(smoothstep(0.30, 0.50, abs(q.y) + 0.10 * (n3 - 0.5)), 1.1 * exp(-pow((q.x - 1.02) / 0.30, 2.0))) : smoothstep(1.62, 1.84, length(q) + 0.12 * (n3 - 0.5)); float px = 0.5 * (length(dFdx(vP)) + length(dFdy(vP))), e = max(0.03, 2.0 * px), s0 = swell(q, w, t); n = slope(n, q, vec2(swell(q + vec2(e, 0.0), w, t) - s0, swell(q + vec2(0.0, e), w, t) - s0) / e, 0.55); h = n3 * 0.008; bump = 0.55 * smoothstep(0.007, 0.002, px);
+      if (w == 1) { float d = length(q - vec2(-0.35, -1.0)); bank = max(bank, smoothstep(0.62, 0.30, d + 0.25 * (n3 - 0.5))); }
       alb = mix(deep, deep * 1.8 + vec3(0.0, 0.03, 0.02), n2); emit += light * (0.35 + 2.2 * c0) + irr * c0 * 0.35; alb = mix(alb, vec3(0.72, 0.86, 0.90), bank * smoothstep(0.42, 0.62, n3) * 0.75); pool = 1.0;
     }
   }

@@ -33,20 +33,24 @@ def bog_hut():
     for i in range(3): y = Y * (3 - i) / 4 - .02; m.add(block(1.25, .07, .34, .012, wob=.01).rot(R(-2, 2), R(-3, 3), R(-2, 2)).move(-.15, y, 2.06 + i * .36), "wood", "#a08a78", vary=.08)
     for s in (-1, 1): m.add(beam((-.15 + s * .56, Y - .12, 1.75), (-.15 + s * .56, -.1, 3.10), .16, .07, .012), "wood", GREY)
     # The house itself, leaning: made straight and pushed over by the warp below
-    def side(w, holes, peak=None):
+    HX, HZ = X + .50, Z + .55   # half the roof, and how high its top is above the deck: no wall may look out of it
+    H = lambda x, z: 3.62 - 1.10 * np.sqrt(x * x + .035) - .10 * np.cos(z * 1.6) + .16 * np.exp(-((z - .3) / .6) ** 2) * np.exp(-(x / .35) ** 2) + .05 * noise(np.stack([x, x * 0, z], -1).astype(np.float32), 1.3, 3) - .10 * np.clip((np.abs(x) - HX + .35) / .35, 0, 1) ** 2
+    RF = lambda x, z: float(H(np.array(float(x)), np.array(float(z))))
+    def side(w, holes, roof, peak=None):
         h = 1.95; n = int(round(w * 2 / .2)); W = 2 * w / n
         for i in range(n):
-            x = -w + (i + .5) * W; top = h - .04 if peak is None else h - .06 + (w - abs(x)) * .98; hs = [q for q in holes if q[0] < x < q[2]]; seg = [(0, top)] if not hs else [(0, hs[0][1]), (hs[0][3], top)]
+            x = -w + (i + .5) * W; top = min(h - .04 if peak is None else h - .06 + (w - abs(x)) * .98, min(roof(x - W / 2), roof(x + W / 2)) - .06); hs = [q for q in holes if q[0] < x < q[2]]; seg = [(0, top)] if not hs else [(0, hs[0][1]), (hs[0][3], top)]
             for a, b in seg:
                 if b - a > .03: m.add(block(W - .012, b - a, .045, .006, wob=.003).move(x, (a + b) / 2, 0), "wood", mixc(DARK, "#8d7a74", R(.15, .85)), vary=.10)
     with m.at(OX, Y, OZ):
-        with m.at(0, 0, Z): side(X, [(-1.18, .85, -.42, 1.5), (-.12, 0, .80, 1.72)], 1)
-        with m.at(0, 0, -Z, ry=180): side(X, [(-.3, .95, .3, 1.55)], 1)
+        with m.at(0, 0, Z): side(X, [(-1.18, .85, -.42, 1.5), (-.12, 0, .80, 1.72)], lambda x: RF(x, Z), 1)
+        with m.at(0, 0, -Z, ry=180): side(X, [(-.3, .95, .3, 1.55)], lambda x: RF(-x, -Z), 1)
         for s in (-1, 1):
-            with m.at(s * X, 0, 0, ry=s * 90): side(Z, [(-.35, .85, .35, 1.5)])
-        m.add(block(2 * X - .15, 1.9, 2 * Z - .15, 0).move(0, .95, 0), "inner", "#2a2024", ao=.6)
+            with m.at(s * X, 0, 0, ry=s * 90): side(Z, [(-.35, .85, .35, 1.5)], lambda x: RF(s * X, -s * x))
+        m.add(prism([(.08 - X, 0), (X - .08, 0), (X - .08, 1.55), (0, 3.05), (.08 - X, 1.55)], 2 * Z - .15, 0), "inner", "#2a2024", ao=.6)
+        for sz in (-1, 1): m.add(prism([(.03 - X, .02), (X - .03, .02)] + [(x, RF(x, sz * (Z - .05)) - .09) for x in np.linspace(X - .03, .03 - X, 11)], .02, 0).move(0, 0, sz * (Z - .05)), "inner", "#2a2024", ao=.6)   # no daylight between the boards
         for sx in (-1, 1):
-            for sz in (-1, 1): m.add(tube([(sx * X, -.05, sz * Z), (sx * X * 1.01, 1.0, sz * Z), (sx * X, 2.0, sz * Z)], .085, 6), "bark", "#7a665c")
+            for sz in (-1, 1): m.add(tube([(sx * X, -.05, sz * Z), (sx * X * 1.01, 1.0, sz * Z), (sx * X, RF(sx * X, sz * Z) - .12, sz * Z)], .085, 6), "bark", "#7a665c")
         # Round windows, glowing
         for wx, wy, wz, ry in ((-.80, 1.17, Z + .02, 0), (X + .02, 1.17, 0, 90), (-X - .02, 1.17, 0, -90), (0, 1.25, -Z - .02, 180)):
             with m.at(wx, wy, wz, ry=ry): g = disc(.31, 18).rot(90, 0, 0); g.uvs(lambda v, uv: np.c_[v[:, 0] / .31, v[:, 1] / .62 + .5]); m.add(g, "window", accent=.25); m.add(tube([(sin(a) * .325, cos(a) * .325, .02) for a in np.linspace(0, TAU, 19)], .045, 6, caps=False), "bark", "#9a7c62"); m.add(tube([(-.31, 0, .02), (.31, 0, .02)], .016, 5) + tube([(0, -.31, .02), (0, .31, .02)], .016, 5), "wood", "#9a7c62")
@@ -56,8 +60,6 @@ def bog_hut():
             m.add(tube([(.47, 0, .0), (.46, 1.26, .0), (.30, 1.62, .0), (0, 1.76, .0), (-.30, 1.62, 0), (-.46, 1.26, 0), (-.47, 0, 0)], .055, 6, smooth=16), "bark", "#8a6d58"); m.add(prism(np.r_[[(.035, -.10), (.035, .02), (.12, .02)], np.c_[np.cos(np.linspace(0, pi, 7)) * .12, .03 + np.sin(np.linspace(0, pi, 7)) * .09], [(-.12, .02), (-.035, .02), (-.035, -.10)]], .012, 0, back=False).move(0, 1.38, .028), "lamp", "#ffc874", accent=0)
         m.spot("door", .34, 0, Z + .45)
         # A roof of moss that has begun to live its own life
-        HX, HZ = X + .50, Z + .55
-        H = lambda x, z: 3.62 - 1.10 * np.sqrt(x * x + .035) - .10 * np.cos(z * 1.6) + .16 * np.exp(-((z - .3) / .6) ** 2) * np.exp(-(x / .35) ** 2) + .05 * noise(np.stack([x, x * 0, z], -1).astype(np.float32), 1.3, 3) - .10 * np.clip((np.abs(x) - HX + .35) / .35, 0, 1) ** 2
         g = grid(lambda u, v: np.stack([(u - .5) * 2 * HX, H((u - .5) * 2 * HX, (v - .5) * 2 * HZ), (v - .5) * 2 * HZ], -1), 22, 16, thick=.17, look=(0, 1, 0)); m.add(g, "earth", lambda p, n: mixc("#6b5a44", "#7a9a48", smooth(.10, .32, n[:, 1] + .25 * noise(p.astype(np.float32), 1.5, 5)))); n = 150; q = np.c_[rng.uniform(-HX, HX, n), np.zeros(n), rng.uniform(-HZ, HZ, n)]; q[:, 1] = H(q[:, 0], q[:, 2]) - .02
         for side_ in range(3): A = rng.uniform(0, TAU, n); m.add(leaves(q, np.c_[np.cos(A) * .5, np.ones(n), np.sin(A) * .5], np.c_[np.cos(A), np.full(n, .3), np.sin(A)], rng.uniform(.10, .26, n), "blade", droop=.3), "leaf", pick(("#7f9f4e", "#9ab860", "#6c8c40")), trans=.2, flex=.03, shade=False, ao=.4, group="near")
         e = np.linspace(-HZ, HZ, 26)   # moss hanging from the eaves

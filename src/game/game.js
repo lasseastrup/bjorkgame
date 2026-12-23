@@ -16,6 +16,7 @@ import { Crumbs } from "./crumbs.js";
 import { Companion } from "./companion.js";
 import { Brush } from "./brush.js";
 import { cast } from "../actors/cast.js";
+import { Actor } from "../actors/actor.js";
 import { LINES, VOICES } from "../content/lines.js";
 import { Mood } from "./mood.js";
 
@@ -120,6 +121,7 @@ export class Game {
     this.input.flush();
   }
   step(dt) {
+    Actor.onStage = this.cutscene > 0;
     this.time += dt;
     this.state.seconds += dt;
     this.player.step(dt, this.input);
@@ -519,6 +521,10 @@ export class Game {
   }
   did(key) {
     return !!this.state.done[key];
+  }
+  /** How many of something are done (nuts, stones): survives a reload, unlike a bare yes. */
+  tally(key) {
+    return Math.max(0, Number(this.state.done[key]) || 0);
   }
   mark(key, v = true) {
     this.state.done[key] = v;

@@ -60,7 +60,7 @@ def home_muffin(h):
     T = lambda t: np.array([cos(2 * pi * 3.15 * t) * 1.30 * (1 - t) ** .92, 2.70 + 1.18 * t ** .86, sin(2 * pi * 3.15 * t) * 1.30 * (1 - t) ** .92]); rr = lambda t: .37 * (1 - t) ** .8 + .09; ts = np.linspace(0, 1, 50) ** .9
     m = tube([T(t) for t in ts], [rr(t) for t in ts], 9, "#f7a9c2", "icing", up=(0, 1, 0)); m.paint(smooth(.3, 1., m.n[:, 1]) * .55, "#ffdbe6").paint(smooth(-.1, -.9, m.n[:, 1]) * .5, "#d9688c"); h.add(m, (0, 0, Z)); h.add(turned([(0, 2.72), (.7, 2.62), (1.5, 2.50)][::-1], 28, c="#f2c6d2", kind="cloth", cap=False).flag(TWO), (0, 0, Z))
     for k in range(17): a = k / 17 * 2 * pi; l = rnd(.12, .34); h.add(tube([(cos(a) * 1.56, 2.62, sin(a) * 1.56), (cos(a) * 1.60, 2.52, sin(a) * 1.60), (cos(a) * 1.58, 2.52 - l, sin(a) * 1.58)], [.085, .07, .062], 6, "#f7a9c2", "icing"), (0, 0, Z))
-    for k in range(40): t = rnd(.02, .85); p = T(t); d = p * [1, 0, 1]; d /= np.linalg.norm(d) + 1e-6; f = rnd(.2, 1.3); n = d * cos(f) + np.array([0, sin(f), 0]); e = np.cross(n, [rnd(-1, 1), rnd(-1, 1), rnd(-1, 1)]); e /= np.linalg.norm(e) + 1e-6; c = p + n * rr(t) * 1.0; h.add(tube([c - e * .045, c + e * .045], .015, 4, pick(["#ffd84a", "#6fd0ee", "#ffffff", "#8fdc78", "#d8344a"]), gloss=.5), (0, 0, Z))
+    for k in range(30): t = rnd(.02, .85); p = T(t); d = p * [1, 0, 1]; d /= np.linalg.norm(d) + 1e-6; f = rnd(.2, 1.3); n = d * cos(f) + np.array([0, sin(f), 0]); e = np.cross(n, [rnd(-1, 1), rnd(-1, 1), rnd(-1, 1)]); e /= np.linalg.norm(e) + 1e-6; c = p + n * rr(t) * 1.0; h.add(tube([c - e * .045, c + e * .045], .015, 4, pick(["#ffd84a", "#6fd0ee", "#ffffff", "#8fdc78", "#d8344a"]), gloss=.5), (0, 0, Z))
     top = T(1.); h.add(orb(.23, 13, 9, "#c81f30", gloss=.85, at=(0, top[1] + .22, 0)) + tube([(0, top[1] + .42, 0), (.06, top[1] + .60, 0), (.17, top[1] + .74, .03)], .016, 5, "#5a7a34", cap=False), (0, 0, Z), pop=("cherry", .84))
     h.fairy([(cos(a) * 1.62, 2.44 + .05 * cos(a * 8), Z + sin(a) * 1.62) for a in np.linspace(0, 2 * pi, 33)], every=.30); h.add(paperlamp(.20, h.g, "#ffd0dc"), (0, 2.12, Z)); h.halo((0, 2.12, Z), size=.9)
     for r, y, z in ((.50, 0, .12), (.38, .15, -.08)): m = turned(soft([(r * .95, 0), (r, .05), (r * .97, .12), (r * .7, .15), (0, .15)], 8), 18, c="#c98f4c", kind="sand", cap=False); h.add(m + join([orb((.045, .02, .045), 6, 3, "#4a2c1c", at=(cos(k * 2.4) * r * .75 * ((k + .5) / 7) ** .5, y * 0 + .15, sin(k * 2.4) * r * .75 * ((k + .5) / 7) ** .5), bottom=90) for k in range(7)]), (.0, y, z))
@@ -123,7 +123,7 @@ def sun(g, r=.56):
     for k in range(16): a = k * 2 * pi / 16; l = .34 if k % 2 else .22; w = .10; q.append(cutout([(-w, 0), (w, 0), (.02, l), (-.02, l)], .035, .010, c="#f0a52c", kind="metal").move(0, r * 1.06, 0).turn(0, 0, np.degrees(a)))
     q += [tube([(s * .20 + cos(t) * .085, .06 + sin(t) * .060, .145 - .02 * abs(cos(t))) for t in np.linspace(pi * .1, pi * .9, 7)], .014, 5, "#8a4a1c", cap=False) for s in (-1, 1)] + [tube([(cos(t) * .19, -.04 + sin(t) * .15, .142 - .012 * abs(cos(t))) for t in np.linspace(pi * 1.12, pi * 1.88, 9)], .016, 5, "#8a4a1c", cap=False)] + [orb((.06, .045, .012), 8, 4, "#f58a5a", "plain", at=(s * .31, -.05, .125)) for s in (-1, 1)]; return join(q)
 def home_sol(h):
-    m = mound(blob(2.55, 34, .10, 1.05, .88), .17, .8, .28, "#f2d595", "sand", .10); h.add(m, (0, 0, -.55)); h.s.meta["sand"] = [*[round(float(v), 3) for v in h.w(0, 0, -.55)[[0, 2]]], 2.5]
+    m = mound(blob(2.55, 34, .10, 1.05, .88), .17, .8, .28, "#f2d595", "sand", .10, lip=.02); h.add(m, (0, 0, -.55)); h.s.meta["sand"] = [*[round(float(v), 3) for v in h.w(0, 0, -.55)[[0, 2]]], 2.5]
     X = 1.95; HZ = -1.75
     for sx, l in ((-1, -.34), (1, .30)): h.add(palm(2.45, l * .9), (sx * X, .05, HZ)); h.solid(sx * X, HZ, r=.20, y1=2.6)
     u, v = np.meshgrid(np.linspace(-1, 1, 19), np.linspace(-1, 1, 8)); y = .74 + .62 * np.abs(u) ** 2.0 + .24 * v ** 2 * (1 - .55 * np.abs(u)); hz_ = .50 * (1 - .55 * np.abs(u) ** 2.2); s = h.s; J = h.joint(("hammock", -1), (0, 1.75, HZ)); ham = sheet(np.stack([u * 1.42, y, -v * hz_], -1), c="#ef8f2c", kind="cloth", par=STRIPE, uv=np.stack([v * .5, u * 1.42], -1)); h.add(ham, (0, 0, HZ), bone=J)
@@ -169,7 +169,7 @@ def tree(H=3.0):
         p.cut(S.limb((0, .10, 0), (0, H + 1.0, 0), .92, .84), .06); p.cut(S.limb((0, .45, .3), (0, 1.12, 1.9), .50, .60), .10); p.cut(S.limb((.0, .2, .4), (0, .3, 2.0), .50, .56), .1); p.cut(S.limb((.55, 1.75, .55), (1.3, 1.85, 1.3), .23, .27), .05); p.cut(S.box((0, H + .72, 0), [2.4, .62, 2.4], .05).bump(lambda q: noise(q, 2.2, 6.), .34), .04); p.cut(S.box((0, -.5, 0), [3, .5, 3], 0), .01)
     m = carved(f, 2500, 74, c="#80603f", kind="bark"); r = np.hypot(m.v[:, 0], m.v[:, 2]); m.uv = np.stack([m.v[:, 1], np.arctan2(m.v[:, 0], m.v[:, 2]) * 1.1], 1).astype(np.float32); inner = (r < .97) & (m.v[:, 1] > .1); m.paint(smooth(.35, .9, m.n[:, 1]) * .95 + smooth(-.2, .4, noise(m.v, 1.0, 3.)) * smooth(1.0, .1, m.v[:, 1]) * .6, "#6f9438").paint(inner * .7, "#b98a56"); return m
 def home_mos(h):
-    h.add(mound(blob(2.6, 34, .12, 1.05, .9), .10, .9, .32, "#5f8436", "moss", .12), (0, 0, -.7), ghost=True); h.s.meta["moss"] = [*[round(float(v), 3) for v in h.w(0, 0, -.7)[[0, 2]]], 2.5]; Z = -2.15; h.add(tree(), (0, .04, Z)); h.solid(0, Z - .55, r=.95, y1=3); [h.solid(x, Z + .05, r=.38, y1=3) for x in (-.95, .95)]
+    h.add(mound(blob(2.6, 34, .12, 1.05, .9), .10, .9, .32, "#5f8436", "moss", .12, lip=.03), (0, 0, -.7), ghost=True); h.s.meta["moss"] = [*[round(float(v), 3) for v in h.w(0, 0, -.7)[[0, 2]]], 2.5]; Z = -2.15; h.add(tree(), (0, .04, Z)); h.solid(0, Z - .55, r=.95, y1=3); [h.solid(x, Z + .05, r=.38, y1=3) for x in (-.95, .95)]
     h.add(mound(blob(.80, 20, .05), .34, .4, .2, "#7da844", "moss", .08), (0, .06, Z - .10)); h.add(cushion(.56, .16, .36, "#a8c46a", FLOWERS, seg=7).turn(16, 0, 0), (-.05, .48, Z - .42)); h.add(quilt(.95, .72, .06, "#4f8a4a", PATCH, .16, (9, 8)), (.02, .42, Z + .10), pop=("quilt", .55))
     a = np.linspace(0, 2 * pi, 17)[:-1]; w = tube([(cos(t) * .27, sin(t) * .27, 0) for t in a], .045, 6, "#a8743f", "bark", closed=True, cap=False) + tube([(-.27, 0, 0), (.27, 0, 0)], .022, 4, "#a8743f", "bark", cap=False) + tube([(0, -.27, 0), (0, .27, 0)], .022, 4, "#a8743f", "bark", cap=False) + orb((.25, .25, .02), 12, 6, "#ffd98a", "glow", par=h.g / 255 * 1.).flag(GHOST | NOCAST).dim(.5); h.add(w, (.80, 1.80, Z + .80), yaw=45)
     h.add(lantern(BRASS, .30, .10, h.g), (0, 1.62, Z)); h.halo((0, 1.60, Z), size=.95)
@@ -191,9 +191,9 @@ def coral(c="#f08a78", n=7, H=.7):
     return join(q)
 def home_boble(h, pool, water, out=None):
     r = pool[2]; c = h.local((pool[0], 0, pool[1])); Z = c[2]; X = c[0]; gap = 99. if out is None else np.arctan2(*(h.local(out) - c)[[0, 2]])
-    for k in range(24):
-        a = 2 * pi * k / 24
-        if abs((a - gap + pi) % (2 * pi) - pi) < .24: continue # here the water runs out
+    n = sum(abs((2 * pi * k / 24 - gap + pi) % (2 * pi) - pi) >= .24 for k in range(24)); g0 = .325 # where the water runs out, a stone stands close on either side
+    for k in range(n):
+        a = gap + g0 + (2 * pi - 2 * g0) * k / (n - 1) if out is not None else 2 * pi * k / 24
         h.add(box(.50, .34, .34, .05, (1, 1, 1), c=vary("#a8b8b4", .07, .015), kind="stone", gloss=.35, base=True).wobble(.012, 4), (X + sin(a) * (r + .17), 0, Z + cos(a) * (r + .17)), yaw=np.degrees(a)); (k % 2 == 0) and h.solid(X + sin(a) * (r + .17), Z + cos(a) * (r + .17), hx=.52, hz=.17, yaw=np.degrees(a), y1=.34)
     h.add(turned([(r + .02, -.32), (r + .02, .30)], 36, c="#4fa8b0", kind="tile", par=.5, cap=False).size(1, 1, 1).flip(), (X, 0, Z)); m = patch(blob(r + .02, 36, 0), .45, lambda p, d: 0 * d, "#2f7f8a", "plain", par=1 / 255, ring=False); water(m, h.w(X, .235, Z), h.yaw)
     for k, (a, e, sz) in enumerate(((.4, .75, 1.6), (1.5, .55, 1.9), (2.3, .8, 1.4), (4.9, .72, 1.7), (5.7, .45, 1.5), (3.6, .8, 1.3))): h.put("lilyF" if k % 2 else "lily", (X + cos(a) * r * e, .245, Z - sin(a) * r * e), rnd(0, 360), sz, None if k % 2 == 0 else "#ffffff", pop=(f"lily{k % 3}", .5 + .08 * (k % 3)))
@@ -219,7 +219,7 @@ def fir(H=1.2, r=.5):
         m = sheet(np.stack([np.stack([np.sin(a) * rr, yy, np.cos(a) * rr], -1) for rr, yy in rows][::-1]), c=vary("#3f8068", .10, .02), kind="leaf", two=True, deg=75); m.dim(.62 + .5 * smooth(0, R, np.hypot(m.v[:, 0], m.v[:, 2]))[:, None]); m.paint(smooth(.0, .5, noise(m.v, 3.2, i * 3.) + .55 * smooth(.2, .8, np.hypot(m.v[:, 0], m.v[:, 2]) / R)), "#eef4f8"); q.append(m)
     return join(q)
 def home_fnug(h):
-    h.add(mound(blob(3.05, 40, .08, 1.0, .92), .18, .9, .34, SNOW, "snow", .10), (0, 0, -.75)); h.s.meta["snow"] = [*[round(float(v), 3) for v in h.w(0, 0, -.75)[[0, 2]]], 3.0]; Z = -2.35
+    h.add(mound(blob(3.05, 40, .08, 1.0, .92), .18, .9, .34, SNOW, "snow", .10, lip=.055), (0, 0, -.75)); h.s.meta["snow"] = [*[round(float(v), 3) for v in h.w(0, 0, -.75)[[0, 2]]], 3.0]; Z = -2.35
     R = 2.75; u = np.linspace(0, pi, 200); E = np.stack([np.cos(u) * R, np.sin(u) * R * 1.32], 1); L = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(E, axis=0), axis=1))]); n = 15; w = L[-1] / n # an arch of snow blocks
     for k in range(n): l = (k + .5) * w; x, y = np.interp(l, L, E[:, 0]), np.interp(l, L, E[:, 1]); x2, y2 = np.interp(l + .1, L, E[:, 0]), np.interp(l + .1, L, E[:, 1]); h.add(box(w - .015, rnd(.60, .68), rnd(.72, .82), .11, (2, 2, 2), c=vary("#dfeaf3", .04, .01), kind="snow").wobble(.03, 2.5).turn(0, 0, np.degrees(np.arctan2(y2 - y, x2 - x))), (x, y + .02, -1.25)); (y < 2.2) and h.solid(x, -1.25, r=.42, y1=4)
     for sx in (-1, 1): h.add(mound(blob(.95, 16, .15), .65, .7, .3, SNOW, "snow", .1), (sx * 2.65, 0, -1.9))

@@ -47,7 +47,9 @@ def patch(poly, step=.25, h=lambda p, d: 0 * d, c="#ffffff", kind="earth", gloss
     p = np.concatenate(pts); 
     if inner is not None: p = p[inner(p)]
     t = Delaunay(p).simplices; c0 = p[t].mean(1); t = t[edge_distance(c0, poly) > 1e-4]; u, v = p[t[:, 1]] - p[t[:, 0]], p[t[:, 2]] - p[t[:, 0]]; a = u[:, 0] * v[:, 1] - u[:, 1] * v[:, 0]; t = t[np.abs(a) > 1e-7]; a = a[np.abs(a) > 1e-7]; t = np.where((a > 0)[:, None], t[:, ::-1], t); d = np.maximum(edge_distance(p, poly), 0); y = h(p, d) + np.zeros(len(p)); return Mesh(np.stack([p[:, 0], y, p[:, 1]], 1), t, p, c=c, kind=kind, gloss=gloss, par=par).crease(deg)
-def mound(poly, h=.3, edge=.6, step=.25, c=SAND, kind="sand", lump=.05, freq=1.6, **o): sd = rnd(0, 40); return patch(poly, step, lambda p, d: h * smooth(0, edge, d) * (1 + lump * 6 * noise(np.stack([p[:, 0], 0 * d, p[:, 1]], 1), freq, sd)) + .004, c, kind, deg=80, **o)
+def mound(poly, h=.3, edge=.6, step=.25, c=SAND, kind="sand", lump=.05, freq=1.6, lip=0., **o):
+    """A soft heap. lip: how thick its edge is, instead of running out into nothing on an uneven floor."""
+    sd = rnd(0, 40); return patch(poly, step, lambda p, d: h * smooth(0, edge, d) * (1 + lump * 6 * noise(np.stack([p[:, 0], 0 * d, p[:, 1]], 1), freq, sd)) + ((lip + .10) * smooth(0, step * .34, d) - .10 if lip else .004), c, kind, deg=80, **o)
 def rug_disc(r, h=.02, c="#ffffff", kind="cloth", par=0, seg=40, rings=4, sx=1., bands=None):
     """A flat round carpet; bands: [(radius share, colour)]."""
     q = [(r, 0), (r, h)] + [(r * t, h) for t in np.linspace(1, 0, rings + 1)[1:]]; m = turned(q, seg, c=c, kind=kind, par=par, cap=False, grain="x").size(sx, 1, 1)
@@ -106,7 +108,7 @@ def icicles(n=9, w=2., l=.35, c="#d8ecf6"):
 def quilt(w, d, h=.12, c="#ffffff", pattern=PATCH, hang=.18, seg=(11, 9), lump=.03, sd=None):
     """A thick blanket lying on something, edges hanging down a little."""
     sd = rnd(0, 40) if sd is None else sd; n = seg; u, v = np.meshgrid(np.linspace(-1, 1, n[0]), np.linspace(1, -1, n[1])); e = np.maximum(np.abs(u), np.abs(v)); q = np.stack([u, 0 * u, v], -1).reshape(-1, 3); y = h * (1 - e ** 6 * .0) + lump * noise(q, 1.7, sd).reshape(u.shape) - hang * smooth(.80, 1., e) - .05 * e ** 2; k = 1 - .05 * smooth(.8, 1, e); rx = 1 - .10 * (np.abs(v) ** 4); rz = 1 - .10 * (np.abs(u) ** 4); m = sheet(np.stack([u * w / 2 * k * rx, y, v * d / 2 * k * rz], -1), c=c, kind="cloth", par=pattern, two=True); return m
-def dustsheet(prof, k, sx=1., sz=1., square=0., folds=9, amp=.09, seg=34, rows=13, c="#ded8cc"):
+def dustsheet(prof, k, sx=1., sz=1., square=0., folds=9, amp=.09, seg=34, rows=11, c="#ded8cc"):
     """Something hidden under a sheet. prof: (radius, height) from the top down; k: number of the sheet."""
     P = soft(prof, rows) if len(prof) > 3 else np.array(prof, np.float32); L = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(P, axis=0), axis=1))]); t = (L / L[-1])[:, None]; a = np.linspace(0, 2 * pi, seg + 1)[None]; sd = rnd(0, 9); p = 2 + square * 5; q = (np.abs(np.cos(a)) ** p + np.abs(np.sin(a)) ** p) ** (-1 / p); f = amp * smooth(.25, 1., t) * (np.sin(folds * a + sd + 1.3 * np.sin(a * 2 + sd)) + .45 * np.sin((folds * 2 + 1) * a + sd * 3)); r = P[:, :1] * q * (1 + f * .9) + f * .12
     y = P[:, 1:2] + 0 * a + .05 * smooth(.85, 1, t) * np.sin(a * 5 + sd) * (P[-1, 1] > .05); G = np.stack([np.sin(a) * r * sx, y, np.cos(a) * r * sz], -1); T = np.repeat(t[::-1], seg + 1, 1).ravel()

@@ -64,7 +64,8 @@ uniform mat4 uHill; uniform float uHillOn; uniform float uNight; uniform vec4 uP
 float sat(float x){ return clamp(x, 0.0, 1.0); }
 vec3 sat(vec3 x){ return clamp(x, 0.0, 1.0); }
 vec2 worldUV(vec2 xz){ return xz / SIZE + 0.5; }
-float restoreAt(vec2 xz){ return texture2D(uRestore, worldUV(xz)).r; }
+// Beyond the edge of the map the sea takes the colour of the coast it lies in front of
+float restoreAt(vec2 xz){ xz *= min(1.0, 250.0 / max(max(abs(xz.x), abs(xz.y)), 1.0)); return texture2D(uRestore, worldUV(xz)).r; }
 vec3 grassAlbedo(vec3 c){ c = pow(c, vec3(2.1)); float l = dot(c, vec3(0.3, 0.6, 0.1)); return mix(vec3(l), c, 0.86) * vec3(0.98, 0.86, 1.0); }
 // How awake the ground is here: painted for good, or inside the hero's circle of colour.
 float aliveAt(vec2 xz){ return max(restoreAt(xz), smoothstep(uPlayer.w * 1.02, uPlayer.w * 0.62, distance(xz, uPlayer.xz)) * step(0.01, uPlayer.w)); }

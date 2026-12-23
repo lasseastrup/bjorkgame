@@ -19,7 +19,7 @@ def cairn():
     drift(m, .25, .85, 1.3, .8, .20); drift(m, -.75, -.55, 1.3, 1.1, .26); drift(m, .9, -.45, 1.0, 1.0, .20)
     m.joint("flag", "root", (.10, 2.62, -.05)); m.add(tube([(.10, 1.5, -.05), (.10, 2.72, -.05)], .014, 6), "wood", "#c8b090"); g = grid(lambda u, v: np.stack([.115 + u * .42, 2.70 - v * .32, 0 * u - .05], -1), 8, 4, size=(1, 1)); m.add(g, "dannebrog", "#ffffff", joint="flag", trans=.5, flex=lambda v: .07 * (v[:, 0] - .1) / .42, shade=False)
     with m.at(.05, .98, .56, rx=-6): m.add(block(.30, .20, .16, .02), "metal", "#5f8a94", gloss=.3); m.add(block(.32, .04, .18, .014).move(0, .11, 0), "metal", "#4f7a84", gloss=.3); m.add(prism(heart(.09, 14), .008, 0, back=False).move(0, .0, .084), "paint", RED)
-    m.circle(0, 0, .95, -.3, .75, surface="stone"); m.circle(0, 0, .60, 0, 1.9); m.spot("top", 0, 2.3, 0).spot("book", 0, 1.0, .8); m.build(near=.3, far=1.8)
+    m.circle(0, 0, .95, -.3, .75, surface="stone"); m.circle(0, 0, .60, 0, 1.9); [m.circle(0, 0, r, y0, y1, surface="stone") for r, y0, y1 in ((1.20, -1.1, .08), (1.44, -1.8, -.44), (1.70, -2.6, -1.0))]; m.spot("top", 0, 2.3, 0).spot("book", 0, 1.0, .8); m.build(near=.3, far=1.8)
 
 def snow_gate():
     """An arch of ice, 3 m wide inside and 3.6 m high, standing across z. Lamps 0, 1 hang in it."""
@@ -94,7 +94,7 @@ def spring_basin():
             a = i / n * TAU + R(-.2, .2); d = np.array([sin(a), 0, cos(a)]); q = np.array([x, .12, z]); C_ = curve([q, q + d * L * .45 + [0, L * .75, 0], q + d * L + [0, L * .55, 0]], 8); t = C_[1:]; side_ = np.cross(d, [0, 1, 0]); w = .40 * L * np.sin(np.linspace(.35, pi * .97, 7))
             for s in (-1, 1): m.add(leaves(t, side_ * s + d * .5, np.tile([0, 1., .0], (7, 1)), w, "petal", droop=.1), "leaf", pick(("#5f8f3a", "#76a548", "#4f7f36")), trans=.25, flex=.03, shade=False, group="base" if i % 2 else "near")
     f = np.array([(R(-1.7, 1.7), R(.10, .22), R(1.4, 1.75)) for _ in range(12)]); m.add(flowers(f, np.tile([0, 1, .4], (12, 1)), rng.uniform(.03, .05, 12), ("#efe6f4", "#7a9ad8", "#f2d25a")), "leaf", trans=.4, flex=.02, group="near", shade=False)
-    m.solid(0, -.55, 1.75, .62, 0, 1.9, noTop=True); [m.circle(sin(a) * 1.12, .62 + cos(a) * .98, .27, 0, .38) for a in np.linspace(-1.95, 1.95, 9)]; m.spot("water", 0, .30, .75).spot("mouth", 0, .72, .35).spot("stand", 0, 0, 2.15, pi); m.build(near=.3, far=2)
+    m.solid(0, -.55, 1.75, .62, -1.2, 1.9, noTop=True); m.circle(0, .60, 1.34, -1.2, .16, surface="stone"); [m.circle(sin(a) * 1.12, .62 + cos(a) * .98, .27, -.3, .38) for a in np.linspace(-1.95, 1.95, 9)]; m.spot("water", 0, .30, .75).spot("mouth", 0, .72, .35).spot("stand", 0, 0, 2.15, pi); m.build(near=.3, far=2)
 
 def echo_horn():
     """A lur of wood and birch bark, 3.6 m, on two crossed poles. Mouthpiece at -z (.92 m up), the bell looks out over +z."""

@@ -335,6 +335,10 @@ s.probes(np.linspace(-4.2, 4.2, 9), np.linspace(-3.2, 3.2, 7)); s.meta.update(do
 def lenses(step=.8):
     """Everywhere a lens can be: the room, and in front of it, looking in as into a doll's house."""
     dice = np.random.default_rng(3); g = np.stack(np.meshgrid(np.arange(-4.7, 4.8, step), np.concatenate([np.arange(.15, 3, .55), np.arange(3.4, 7.2, .9)]), np.arange(-3.5, 13.1, step)), -1).reshape(-1, 3); return g + dice.uniform(-.5, .5, g.shape) * [step, .2, step]
+def suns(n=120):
+    """Where the sun and the moon stand from hour to hour, as in rooms.js."""
+    day = np.array([(0, 14, 34), (4.8, 24, 26), (5.6, 30, 13), (7, 27, 17), (9.5, 18, 25), (13, 2, 33), (16.5, -14, 25), (18.8, -26, 15), (20.3, -31, 10), (21.4, -4, 36), (24, 14, 34)], float); h = np.linspace(0, 24, n)
+    az, el = (np.radians(np.interp(h, day[:, 0], day[:, i])) for i in (1, 2)); return np.stack([-np.sin(az) * np.cos(el), np.sin(el), -np.cos(az) * np.cos(el)], 1)
 if __name__ == "__main__":
     q = "-q" in sys.argv
-    s.bake(spp=4 if q else 24, bounces=3 if q else 4, per=2 if q else 4).look(lenses(), ("shell", "floor", "window", "left", "right", "front_low"), leave=("_blind", "window", "door", "left", "front_low", "hatch")).write(f"{ROOT}/public/models/room_shop.mdl", skip=["xmas"]); s.write(f"{ROOT}/public/models/room_shop_xmas.mdl", only=["xmas"])
+    s.bake(spp=4 if q else 24, bounces=3 if q else 4, per=2 if q else 4).look(lenses(), ("shell", "floor", "window", "left", "right", "front_low"), leave=("_blind", "window", "door", "left", "front_low", "hatch")).shade(suns(), ("window", "left", "front_low"), ("_blind", "window", "left", "front_low")).write(f"{ROOT}/public/models/room_shop.mdl", skip=["xmas"]); s.write(f"{ROOT}/public/models/room_shop_xmas.mdl", only=["xmas"])

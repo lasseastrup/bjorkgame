@@ -62,7 +62,7 @@ const VERT = /* glsl */ `
       #ifndef DEPTH_ONLY
         s *= smoothstep(0.5, 2.6, distance(p, cameraPosition)); // never a leaf in the lens
         { // ... nor in front of the one we are looking at
-          vec3 a = uPeek.xyz - cameraPosition, d = p - cameraPosition; float t = dot(d, a) / max(dot(a, a), 0.01), off = length(d - a * t);
+          vec3 a = uPeek.xyz - cameraPosition, d = p - cameraPosition; float t = dot(d, a) / max(dot(a, a), 0.01), off = max(0.0, length(d - a * t) - min(s * 0.75, 1.6));
           s *= 1.0 - (1.0 - smoothstep(uPeek.w * 0.75, uPeek.w * 1.5, off)) * step(0.0, t) * smoothstep(1.02, 0.82, t);
         }
       #endif

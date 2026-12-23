@@ -13,7 +13,9 @@ import { gateUniforms, makeBeams, makeBubbles, makeDust, makeHalos, makeView, ma
 import * as CAVE from "../render/cellar.js";
 import { clamp, damp, ease, lerp, smooth, Spring } from "../core/math.js";
 
-const V3 = THREE.Vector3;
+const V3 = THREE.Vector3,
+  VIEW = new THREE.Frustum(),
+  PV = new THREE.Matrix4();
 const C = (h, k = 1) => {
   const c = new THREE.Color(h);
   return new V3(c.r * k, c.g * k, c.b * k);
@@ -107,6 +109,7 @@ export class Room {
     this.u = { ...roomUniforms(origin, this.joints, art), ...gateUniforms() };
     this.index = Object.fromEntries(this.head.groups.map((g, i) => [g, i]));
     this.chunks = {};
+    this.list = [];
     this.mats = {};
     for (const f of files) for (const c of f.chunks) this.addChunk(c);
     this.lamps = new Lamps(origin);
@@ -128,7 +131,8 @@ export class Room {
   }
   addChunk(c) {
     const o = this.look(c.name) ?? {},
-      set = (this.chunks[c.name] = { name: c.name, tris: c.tris, meshes: [], own: o.own ?? {} });
+      set = (this.chunks[c.name] = { name: c.name, tris: c.tris, meshes: [], own: o.own ?? {}, shown: true, near: true, balls: o.culled === false ? null : c.balls });
+    this.list.push(set);
     const make = (range, mat, order, layer) => {
       if (!range[1]) return null;
       const g = new THREE.BufferGeometry();
@@ -165,7 +169,27 @@ export class Room {
     const c = this.chunks[name];
     if (c && c.shown !== v) {
       c.shown = v;
-      for (const m of c.meshes) m.visible = v;
+      for (const m of c.meshes) m.visible = v && (c.near || m === c.cast);
+    }
+  }
+  /** Leaves out what the lens does not see. three.js knows one ball around each piece, and a piece that runs along the
+   *  walls has one as big as the room; here every piece is many small ones. Call it when the camera is in place. */
+  cull() {
+    const cam = this.engine.camera,
+      { x, y, z } = this.origin;
+    cam.updateMatrixWorld();
+    const P = VIEW.setFromProjectionMatrix(PV.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse)).planes;
+    for (const c of this.list) {
+      const b = c.balls;
+      let hit = !b || !!c.loose;
+      for (let i = 0; !hit && i < b.length; i++) {
+        const q = b[i];
+        hit = true;
+        for (let k = 0; hit && k < 4; k++) hit = P[k].normal.x * (q[0] + x) + P[k].normal.y * (q[1] + y) + P[k].normal.z * (q[2] + z) + P[k].constant > -q[3]; // the four sides are enough
+      }
+      if (hit === c.near) continue;
+      c.near = hit;
+      for (const m of c.meshes) if (m !== c.cast) m.visible = hit && c.shown;
     }
   }
   /** A place in the room by name, in the world, with .yaw. The same object every time: copy it. */
@@ -419,6 +443,7 @@ export class ShopRoom extends Room {
     return "wood";
   }
   light(dt, hour, night) {
+    this.cull();
     this.hourNow = hour;
     let i = 0;
     while (i < DAY.length - 2 && DAY[i + 1][0] <= hour) i++;
@@ -597,7 +622,6 @@ const HUE = new V3(),
   FAIRY = ["#ff5a4a", "#ffb53c", "#ffe9a8", "#5fc878", "#5aa8ff"].map((c) => C(c));
 
 // ------------------------------------------------------------------------------------------------
-// ------------------------------------------------------------------------------------------------
 const HOMES = ["muffin", "prut", "sol", "horn", "mos", "boble", "fnug"];
 const HOME_COL = [C("#ff9cc0"), C("#ffb060"), C("#ffd24a"), C("#a08cff"), C("#b8e070"), C("#5fe0e0"), C("#bfe2ff")];
 const COLD = C("#4fc9c0"),
@@ -693,9 +717,13 @@ export class CellarRoom extends Room {
       base = { head: CAVE.HEAD, after: CAVE.SPARKLE, own, shadow: false };
     if (name === "floor") return { ...base, key: "floor", detail: CAVE.FLOOR + CAVE.DUST };
     if (name === "heart") return { ...base, key: "heart", detail: CAVE.HEART, after: "" };
-    if (name === "water") return { ...base, key: "water", detail: CAVE.WATER, after: "" };
+    if (name === "water") return { ...base, key: "water", head: CAVE.HEAD + CAVE.SWELL, detail: CAVE.WATER, after: "" };
     if (name === "sheets") return { ...base, key: "sheets", head: CAVE.HEAD + "varying float vFly;", detail: CAVE.LINEN, after: "", move: CAVE.FLY, culled: false };
     return { ...base, key: "cave", detail: CAVE.MELT + CAVE.ROCK + CAVE.DUST, shadow: name === "horn" };
+  }
+  enter() {
+    this.camera.yaw = 0;
+    return super.enter();
   }
   /** How far a monster has moved in: 0 dust and sheets, 1 home. May be moved back and forth. */
   resident(id, t = 1) {
@@ -737,6 +765,8 @@ export class CellarRoom extends Room {
     this.candles.visible = on;
   }
   light(dt, hour, night) {
+    this.chunks.roof.loose = this.now.open > 0;
+    this.cull();
     const { u, now, k, want } = this,
       own = this.uCave,
       t = this.time;
@@ -887,6 +917,8 @@ export class CellarRoom extends Room {
     TO.copy(this.focus).sub(cam.position);
     TO.y += 0.6;
     own.uSee.value.set(this.focus.x, this.focus.y + 0.7, this.focus.z, 1.5 * smooth(0.93, 0.985, DIR.dot(TO.normalize())));
+    // The picture turns a little towards the home the hero is near, as if the cave were a fan
+    this.camera.yaw = -0.42 * clamp(Math.atan2(l.x, -l.z), -1.7, 1.7) * smooth(3.5, 8, Math.hypot(l.x, l.z)) * smooth(7, 2.5, l.z);
     // The lid
     const o = this.now.open;
     if (o !== this.opened) {

@@ -60,6 +60,8 @@ export class CameraRig {
   // --- Director's tools -----------------------------------------------------------------
   /** Cut to (or, with seconds, glide into) a picture. */
   cut(pos, look, fov = 40, seconds = 0) {
+    this.track = null; // whose face the picture follows when it moves up or down
+    this.lift = 0;
     this.wide = 0.9; // how much room the picture needs around its middle: leaves give way
     this.faces = false; // it looks at somebody: walls in between give way as well
     this.dof = 0;
@@ -74,7 +76,7 @@ export class CameraRig {
       this.shot = s;
     }
     this.mixGoal = 1;
-    if (seconds === 0) this.mix = 1;
+    if (seconds === 0) (this.mix = 1), (this.dofNow = 0); // a cut is sharp at once
     else this.mixRate = 1 / seconds;
     return this;
   }
@@ -145,6 +147,7 @@ export class CameraRig {
       [a, b],
     );
     this.cut(pos, [mx, my - size * 0.12, mz], fov, seconds);
+    this.watch([a, 1 - onto, pa.y], [b, onto, pb.y]);
     this.wide = gap * 0.6 + 0.55;
     this.faces = true;
     const g = this.game,
@@ -168,12 +171,25 @@ export class CameraRig {
       [a],
     );
     this.cut(pos, [p.x, p.y - h * down, p.z], fov, seconds);
+    this.watch([a, 1, p.y - up]);
     this.faces = true;
     return this.film(D, 0.9);
+  }
+  /** Keep a face in the picture when somebody big bows down or stands up. */
+  watch(...who) {
+    const list = who.filter(([a, w]) => a?.faceY !== undefined && w > 0.05);
+    this.track = list.length ? list : null;
+    this.lift = this.rising();
+  }
+  rising() {
+    let y = 0;
+    for (const [a, w, y0] of this.track ?? []) y += (a.pos.y + a.faceY - y0) * w;
+    return y;
   }
   /** What a camera crew would do: sharp on the face, soft behind it, and very slowly closer. */
   film(distance, blur) {
     this.focusOn(distance, blur);
+    if (!this.glide) this.dofNow = blur;
     this.drift = 1;
     return this;
   }
@@ -275,6 +291,7 @@ export class CameraRig {
       this.mix = Math.abs(d) <= s ? this.mixGoal : this.mix + Math.sign(d) * s;
       if (this.mix === 0 && this.mixGoal === 0) this.shot = null;
     }
+    if (this.track) this.lift = damp(this.lift, this.rising(), 5, dt);
     if (this.drift > 0 && this.shot && !this.glide) {
       this.drift = Math.max(0, this.drift - dt * 0.09);
       this.shot.pos.lerp(this.shot.look, dt * 0.011 * this.drift);
@@ -317,6 +334,15 @@ export class CameraRig {
           d = Math.hypot(b.x - pl.pos.x, b.z - pl.pos.z);
         if (d > 1.5 && d < (b.reach ?? 40)) this.yaw = dampAngle(this.yaw, Math.atan2(b.x - pl.pos.x, b.z - pl.pos.z) + Math.PI, (b.pull ?? 0.5) * (s < 0.6 ? 1.4 : 0.6), dt);
       }
+    }
+    // Squeezed against a house? Swing round to the side with more air
+    if (this.manual <= 0 && this.game.space.outside && pl.speed > 0.4) {
+      const room = this.arm(this.yaw) / this.dist;
+      if (room < 0.8) {
+        const d = this.arm(this.yaw + 0.5) - this.arm(this.yaw - 0.5);
+        if (Math.abs(d) > 0.25) this.swing = Math.sign(d);
+        this.yaw += (this.swing ?? 1) * (0.9 - room) * 4.2 * dt;
+      } else this.swing = null;
     }
     this.yaw = wrapAngle(this.yaw);
   }
@@ -401,11 +427,15 @@ export class CameraRig {
     if (this.shot && this.mix > 0) {
       const s = this.shot,
         k = ease.sine(this.mix);
-      m4.lookAt(s.pos, s.look, UP);
+      const from = (this._from ||= new V()).copy(s.pos),
+        to = (this._to ||= new V()).copy(s.look);
+      from.y += this.lift * 0.75;
+      to.y += this.lift;
+      m4.lookAt(from, to, UP);
       const q = (this._q ||= new THREE.Quaternion()).setFromRotationMatrix(m4);
       const hh = this.handheld * 0.0032;
       q.multiply((this._q2 ||= new THREE.Quaternion()).setFromEuler((this._e ||= new THREE.Euler()).set(noise2(this.t * 0.35, 1) * hh, noise2(this.t * 0.3, 7) * hh, noise2(this.t * 0.2, 3) * hh * 0.6 + (s.roll ?? 0))));
-      c.position.lerp(s.pos, k);
+      c.position.lerp(from, k);
       c.quaternion.slerp(q, k);
       fov = lerp(fov, s.fov, k);
     }

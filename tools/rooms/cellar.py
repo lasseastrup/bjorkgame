@@ -29,10 +29,10 @@ def ribbon(path, wide, par, y=None):
     """A band of water along a path; u runs along it, v across."""
     path = np.array(path, float); t = np.gradient(path, axis=0); n = np.stack([-t[:, 2], 0 * t[:, 0], t[:, 0]], 1); n /= np.linalg.norm(n, axis=1, keepdims=True) + 1e-9; L = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(path, axis=0), axis=1))]); w = np.broadcast_to(np.asarray(wide, float), (len(path),)); o = np.linspace(-1, 1, 5)
     m = sheet(path[:, None] + n[:, None] * (o[None, :, None] * w[:, None, None] * .5), c="#2f7f8a", kind="plain", par=par / 255, two=False, uv=np.stack(np.broadcast_arrays(L[:, None], o[None] * .5), -1)); return m if m.n[:, 1].mean() > 0 or par == 2 else m.flip()
-W = STREAM[1:].copy(); W[:, 1] = -.105; water(ribbon(W, 1.22, 0))
+e = STREAM[1] - STREAM[0]; e /= np.linalg.norm(e); W = np.array([STREAM[0] + e * t + [0, y, 0] for t, y in ((-.46, .239), (-.24, .239), (-.06, .234), (.06, .19), (.15, .08), (.22, -.05), (.32, -.105))] + [p + [0, -.105, 0] for p in STREAM[2:]])
+water(ribbon(W, [.80, .80, .80, .82, .88, .98, 1.10] + [1.22] * len(STREAM[2:]), 0)) # over the edge of the pool and away
 d = np.array([sin(np.radians(HOME["boble"])), 0, -cos(np.radians(HOME["boble"]))]); side = np.array([-d[2], 0, d[0]]); fall = curve([d * r + [0, y, 0] for r, y in ((13.7, 5.22), (13.0, 5.20), (12.42, 5.02), (12.02, 4.2), (11.80, 2.9), (11.68, 1.5), (11.62, .20))], .34); L = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(fall, axis=0), axis=1))]); v = np.linspace(-1, 1, 7)
 for k, (w0, w1, off) in enumerate(((.50, .68, 0.), (.34, .52, .13))): w = np.linspace(w0, w1, len(fall))[:, None]; G = fall[:, None] + side * (v[None, :, None] * w[..., None]) - d * (off * smooth(0, .3, L / L[-1])[:, None, None] + .10 * (1 - v[None, :, None] ** 2)); water(sheet(G, c="#8fd0e0", kind="plain", par=2 / 255, two=True, uv=np.stack(np.broadcast_arrays(L[:, None] + k * 3.3, v[None] * w), -1)))
-a = STREAM[0] + [0, .235, 0]; e = STREAM[1] - STREAM[0]; e /= np.linalg.norm(e); water(ribbon([a - e * .34, a - e * .10, a + e * .10 - [0, .07, 0], a + e * .24 - [0, .34, 0]], .86, 0)) # over the edge of the pool
 for x, y, r in ((-.78, 5.05, .55), (.80, 5.12, .5), (0., 4.72, .62), (-.45, 4.3, .4), (.5, 4.35, .42)): p = d * 13.15 + side * x + [0, y, 0]; s.add(boulder((r, r * .72, r * 1.1), 110, moss=1.), "hall", p)
 s.meta["fall"] = [round(float(v), 3) for v in fall[-1]]
 
@@ -198,7 +198,7 @@ s.spot("centre", 0, 0, .5, 0)
 for i, (id, a) in enumerate(HOME.items()): p = polar(a, .75); s.spot(f"sing_{id}", sx + p[0] * 1.75, sh, sz + p[2] * .9 + .35, 0) # a semicircle on the stage
 
 # --- December ------------------------------------------------------------------------------------------------------
-X = "xmas"; T_ = (3.65, -5.15); TS = 2.65; m, fl = yuletree(1.28, .44, 7, 52); s.add(m.size(TS), X, (T_[0], 0, T_[1])); s.meta["tree"] = [T_[0], 1.6, T_[1]]
+X = "xmas"; T_ = (3.65, -5.15); TS = 2.65; m, fl = yuletree(1.28, .44, 7, 46); s.add(m.size(TS), X, (T_[0], 0, T_[1])); s.meta["tree"] = [T_[0], 1.6, T_[1]]
 for k, (x, y, z) in enumerate(fl): p = (T_[0] + x * TS, y * TS, T_[1] + z * TS); s.add(flame(.10, GLOW["candle"]).size(1.2, 1, 1.2), X, (p[0], p[1] - .06, p[2])); halo(*p, "candle", .42, k * .3, XHALO)
 for k in range(10): p = polar(k * 36 + rnd(-14, 14), rnd(.75, 1.15)); s.add(parcel(rnd(.24, .42), rnd(.16, .30), rnd(.2, .34), pick(["#c8322c", "#3f7a8a", "#e0b04a", "#6f9438", "#e8dcc0", "#8f6fd8"]), pick(["#efe6d2", "#c8322c", "#e0b04a"])), X, (T_[0] + p[0], 0, T_[1] + p[2]), yaw=rnd(0, 360)) if p[2] > -.7 else None
 g = [(x, BALC + .40 - .16 * abs(sin(i * pi / 3)), z + .06) for i, (x, _, z) in enumerate(rail)]; s.add(spruce(g, .085, 46), X); [s.add(bow(.17), X, (g[i][0], g[i][1] + .02, g[i][2] + .10)) for i in range(0, len(g), 3)]
@@ -210,6 +210,21 @@ for i in range(5): a = (i - 2) * .46; s.add(stocking(["#c8322c", "#3f7a8a", "#e0
 for i, a in enumerate(order[1:-2]): p = wallpoint(a, 3.35, 1.0); s.add(strawstar(.16), X, p, yaw=np.degrees(np.arctan2(-p[0], -p[2])))
 s.add(spruce([(cos(t) * 1.36, cy + .06, cz + sin(t) * 1.36) for t in np.linspace(0, 2 * pi, 29)], .10, 40), X, bone="wheel"); [s.add(tube([(0, .30, 0), (0, 0, 0)], .008, 4, "#c8322c", "cloth", cap=False) + heartbag(.13).move(0, -.13, 0), X, (cos(t) * 1.3, cy - .35, cz + sin(t) * 1.3), yaw=np.degrees(-t) + 90, bone="wheel") for t in np.arange(8) * pi / 4]
 for m in s.chunks[X]["own"]: m.fl |= GHOST
+
+# --- Stones along both banks, polished by the water -------------------------------------------------------------------
+dice = kit.R.bit_generator.state # a late thought: nothing else may move because of it
+for k in range(3): m = orb((.50, .27 + .05 * k, .40), 8, 5, "#ffffff", "stone"); m.v *= (1 + .16 * noise(m.v, 1.7, k * 7. + 2))[:, None].astype(np.float32); m.g[:] = .5; s.proto(f"pebble{k}", m.crease(180).tintable())
+RIVER = ("#b4aa9a", "#8f9aa0", "#a88f7c", "#7f8a86", "#c2b8a6")
+L = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(STREAM, axis=0), axis=1))]); N_ = np.gradient(STREAM, axis=0); N_ = np.stack([-N_[:, 2], 0 * N_[:, 0], N_[:, 0]], 1); N_ /= np.linalg.norm(N_, axis=1, keepdims=True)
+at = lambda t, o: np.array([np.interp(t, L, STREAM[:, i]) + o * np.interp(t, L, N_[:, i]) for i in range(3)])
+for sg in (-1, 1):
+    for o, sz in ((.52, .46), (.70, .34)): p = at(.42 if o < .6 else .62, sg * o); s.put("pebble1", (p[0], .02, p[2]), rnd(0, 360), sz, pick(RIVER), "hall") # the cheeks of the little fall
+    t = .85
+    while t < L[-1] - .7:
+        o = rnd(.60, .74); p = at(t, sg * o); sz = rnd(.15, .34) * (1.2 if rnd() < .18 else .9)
+        if (abs(p[2] - bz) > .74 or abs(p[0] - bx) > 1.5) and np.hypot(p[0] - s.meta["snow"][0], p[2] - s.meta["snow"][1]) > 2.95: s.put(f"pebble{int(rnd(0, 2.999))}", (p[0], float(ground(p[0], p[2])) + .02 * sz, p[2]), rnd(0, 360), (sz, sz * rnd(.8, 1.1), sz), vary(pick(RIVER), .10, .02), "hall")
+        t += sz * .8 + (rnd(.0, .08) if rnd() < .6 else rnd(.2, .5))
+kit.R.bit_generator.state = dice
 
 # --- Light that is always there -----------------------------------------------------------------------------
 s.pane("moon", (WINDOW[0], WINDOW[1], -14.6), (0, -.25, 1), (1.4, 0, 0), (0, 1.4, 0), 4 * 1.4 * 1.4 / pi * 3.2); s.pane("open", (0, 11.5, 0), (0, -1, 0), (7, 0, 0), (0, 0, 7), 4 * 49 / pi * 3.2)
@@ -231,5 +246,5 @@ def lenses(step=1.2):
 STANDS = ("hall", "floor", "heart", "muffin", "prut", "sol", "horn", "mos", "boble", "fnug") # always there; the front, the roof and the sheets are not
 if __name__ == "__main__":
     q = "-q" in sys.argv; s.probes(np.linspace(-12, 12, 13), np.linspace(-12, 12, 13)); s.meta["halos"], s.meta["xmasHalos"] = HALO, XHALO
-    s.bake(spp=4 if q else 16, bounces=3 if q else 4, per=2 if q else 4).look(lenses(), STANDS, leave=("horn", "sheets", "water"))
+    s.bake(spp=4 if q else 32, bounces=3 if q else 4, per=2 if q else 4).look(lenses(), STANDS, leave=("horn", "sheets", "water")).shade([np.array((.06, .42, -.9)) / np.linalg.norm((.06, .42, -.9))], ("horn",), ("horn",)) # the moon, as in rooms.js
     s.write(f"{ROOT}/public/models/room_cellar.mdl", skip=(X,)).write(f"{ROOT}/public/models/room_cellar_xmas.mdl", only=(X,))

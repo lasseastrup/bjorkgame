@@ -248,7 +248,7 @@ def heartbag(r=.05, a="#c8322c", b="#efe6d2"):
             if (i + j) % 2 == 0 and abs(i) + abs(j) < 2 or (i, j) in ((1, 1),): x, y = (i - j) * w * .71, (i + j) * w * .71 - r * .12; q.append(box(w * .92, w * .92, .0085, 0, c=b, kind="paper").turn(0, 0, 45).move(x, y, 0))
     q.append(tube([(-r * .3, r * .62, 0), (0, r * 1.7, 0), (r * .3, r * .62, 0)], r * .05, 3, a, "paper", cap=False)); return join(q)
 def strawstar(r=.09):
-    return join([beam((-cos(a) * r, -sin(a) * r, 0), (cos(a) * r, sin(a) * r, 0), .012, .006, .001, 1, c="#e2bd62", kind="straw", wonk=0) for a in np.arange(5) * pi / 5] + [cutout(disc(r * .26, 8), .016, .003, c="#c8322c", kind="paper")])
+    return join([beam((-cos(a) * r, -sin(a) * r, 0), (cos(a) * r, sin(a) * r, 0), .012, .006, 0, 1, c="#e2bd62", kind="straw", wonk=0) for a in np.arange(5) * pi / 5] + [cutout(disc(r * .26, 8), .016, .003, c="#c8322c", kind="paper")])
 def flags(path, size=.055, every=.10, c="#c8322c"):
     """A string of small paper flags, red with a white cross."""
     P = curve(path, .06); L = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(P, axis=0), axis=1))]); q = [tube(P[::2], .002, 3, "#e8dcc0", "rope", cap=False).flag(NOCAST)]
@@ -282,4 +282,4 @@ def bow(w=.10, c="#c8322c"):
     for s in (-1, 1): q += [tube(curve([(0, 0, 0), (s * w * .32, w * .20, .006), (s * w * .52, 0, .008), (s * w * .30, -w * .13, .006)], .02, True), .013, 4, c, "cloth", flat=(1, .22), closed=True, cap=False), tube([(0, 0, 0), (s * w * .18, -w * .42, .006), (s * w * .28, -w * .86, .0)], .013, 4, c, "cloth", flat=(1, .2), cap=False)]
     return join(q)
 def stocking(c="#c8322c", c2="#efe6d2"):
-    m = tube(curve([(0, .30, 0), (0, .15, 0), (.012, .05, 0), (.06, .005, 0), (.12, .005, 0)], .035), [.052, .05, .048, .05, .044, .036], 9, c, "knit", flat=(.72, 1)); return m + turned([(.058, .27), (.062, .29), (.062, .33), (.057, .345), (.045, .345), (.045, .3)], 11, c=c2, kind="knit", cap=False).size(1, 1, .75) + tube([(-.03, .34, 0), (-.03, .40, 0), (0, .42, 0), (.012, .36, 0)], .005, 4, c2, "rope")
+    m = tube(curve([(0, .30, 0), (0, .15, 0), (.012, .05, 0), (.06, .005, 0), (.12, .005, 0)], .035), [.052, .05, .048, .05, .044, .036], 8, c, "knit", flat=(.72, 1)); return m + turned([(.060, .275), (.062, .335), (.045, .345), (.045, .3)], 9, c=c2, kind="knit", cap=False).size(1, 1, .75) + tube([(-.03, .34, 0), (-.03, .40, 0), (0, .42, 0), (.012, .36, 0)], .005, 4, c2, "rope")

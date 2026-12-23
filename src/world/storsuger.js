@@ -356,7 +356,9 @@ export class Storsuger extends Prop {
     j.fanL.rotation.x = 0;
     spin(j.fanL, this.fanAt, 1);
     spin(j.fanR, -this.fanAt, 1);
-    const f = dt ? this.fill.step(dt, this.popped ? 0 : this.bag) : this.fill.x;
+    // (whoever skipped the scenes before this still gets a bag full of colours to burst)
+    const pop = this.popping && !this.popped ? smooth(0, 0.3, this.popping) : 0,
+      f = Math.max(dt ? this.fill.step(dt, this.popped ? 0 : this.bag) : this.fill.x, pop);
     j.needle.rotation.z = -lerp(-2.27, 2.27, clamp(0.06 + 0.6 * f + 0.34 * strain + 0.03 * suck * Math.sin(t * 27), 0, 1.02));
     const gate = smooth(0.42, 0.56, s);
     j.gateL.position.x = j.gateL.userData.rest.x + 2.24 * gate;
@@ -365,8 +367,7 @@ export class Storsuger extends Prop {
     j.helm.rotateX(-0.31).rotateZ(0.5 * Math.sin(t * 0.6) * s + 0.9 * strain * Math.sin(t * 5) + 6 * n.air * Math.sin(t * 1.7));
 
     // The bag
-    const pop = this.popping && !this.popped ? smooth(0, 0.3, this.popping) : 0,
-      size = Math.max(0.02, f + 0.10 * strain + 0.02 * suck * Math.sin(t * 9) + 0.42 * pop),
+    const size = Math.max(0.02, f + 0.10 * strain + 0.02 * suck * Math.sin(t * 9) + 0.42 * pop),
       full = clamp(size, 0, 1.6);
     j.bag.scale.set(0.34 + 0.66 * full + 0.03 * suck * Math.sin(t * 9 + 1), 0.40 + 0.60 * full, 0.32 + 0.68 * full);
     j.bag.rotation.set(-0.95 * (1 - smooth(0, 0.55, full)) + 0.6 * this.lag[0].x, 0, 0.6 * this.lag[1].x + 0.04 * full * Math.sin(t * 0.9));

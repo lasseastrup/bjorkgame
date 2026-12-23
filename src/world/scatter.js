@@ -82,8 +82,9 @@ export function scatter(ground, amount = 1) {
 
   // Trees set by hand, because views need them.
   tree("oak", -11.5, -12.5, 1.02, 0.62);
-  tree("apple", 12.5, 9.5, 1.0, 0.26);
-  tree("apple", 15.5, 1.5, 0.86, 0.26);
+  // (East and south of the house stay open: that way lies the sea, and from there the house is seen.)
+  tree("apple", 10.2, -13.4, 1.0, 0.26);
+  tree("apple", -14.6, -2.4, 0.86, 0.26);
   tree("birch", -14.8, 5.2, 0.8, 0.2);
   tree("oak", -96.5, 56.5, 1.35, 0.62); // the swing hangs here
   for (const [x, z, s] of [[-66, 88, 1.0], [-20, 118.5, 1.1], [-62, 112, 0.9], [-12, 98, 0.85]]) tree("willow", x, z, s, 0.62);

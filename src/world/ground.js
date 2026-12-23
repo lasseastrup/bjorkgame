@@ -1,7 +1,7 @@
 // Runtime view of the baked island: heights, normals, surface types and the colour mask.
 import * as THREE from "three";
 import { unzlibSync } from "three/addons/libs/fflate.module.js";
-import { SIZE, HALF, REGION_IDS, waterLevelAt } from "./map.js";
+import { SIZE, HALF, REGIONS, REGION_IDS, waterLevelAt } from "./map.js";
 import { clamp, smooth, noise2 } from "../core/math.js";
 import { G } from "../render/globals.js";
 
@@ -43,6 +43,7 @@ export class Ground {
     this.cres = head.cres;
     this.region = new Uint8Array(this.cres * this.cres);
     for (let i = 0; i < this.region.length; i++) this.region[i] = Math.round(this.colour[i * 4 + 3] / 30);
+    this.shareSea();
     this.restore = new Uint8Array(this.cres * this.cres);
     this.waves = [];
     this.dabs = [];
@@ -50,6 +51,22 @@ export class Ground {
     this.owned = new Float32Array(REGION_IDS.length);
   }
 
+  /** The middle of the island has no coast: far out, every bit of sea belongs to the nearest shore. */
+  shareSea() {
+    const c = this.cres,
+      rs = REGION_IDS.map((id) => REGIONS[id]);
+    for (let k = 0; k < this.region.length; k++) {
+      if (this.region[k] !== 0) continue;
+      const x = ((k % c) + 0.5) / c * SIZE - HALF,
+        z = (((k / c) | 0) + 0.5) / c * SIZE - HALF;
+      if (Math.hypot(x, z) < 90) continue;
+      let best = 1e9;
+      for (let i = 1; i < rs.length; i++) {
+        const d = Math.hypot(rs[i].x - x, rs[i].z - z) - rs[i].r;
+        if (d < best) (best = d), (this.region[k] = i);
+      }
+    }
+  }
   heightAt(x, z) {
     const r = this.res,
       fx = clamp((x + HALF) / this.cell - 0.5, 0, r - 1.001),

@@ -589,7 +589,7 @@ export class Mormor extends Person {
     this.slid = damp(this.slid ?? 0, 0, 3, dt);
     if (!this.fid) {
       this.idle -= dt * w;
-      if (this.idle < 0 && w > 0.9 && !this.lookPoint) {
+      if (this.idle < 0 && w > 0.9 && !Actor.onStage && !this.lookPoint) {
         this.idle = 5 + Math.random() * 6;
         this.fid = { kind: ["glasses", "bun", "apron", "sway"][Math.floor(Math.random() * 4)], t: 0 };
       }
@@ -969,7 +969,7 @@ export class Graa extends Person {
   fidget(dt, w, kind) {
     if (!this.fid) {
       this.idle -= dt * w;
-      if (this.idle < 0 && w > 0.9) {
+      if (this.idle < 0 && w > 0.9 && !Actor.onStage) {
         this.idle = 4 + Math.random() * 6;
         const list = kind > 0.5 ? ["neck", "tip"] : ["twirl", "twirl", "hat", "badge", "heels"];
         this.fid = { kind: list[Math.floor(Math.random() * list.length)], t: 0 };
@@ -1556,7 +1556,7 @@ export class Nisse extends Person {
     const j = this.j;
     if (!this.fid) {
       this.idle -= dt * w;
-      if (this.idle < 0 && w > 0.9) {
+      if (this.idle < 0 && w > 0.9 && !Actor.onStage) {
         this.idle = 3 + Math.random() * 6;
         this.fid = { kind: ["slip", "slip", "hop", "look"][Math.floor(Math.random() * 4)], t: 0 };
       }

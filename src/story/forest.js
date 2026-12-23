@@ -60,7 +60,7 @@ export class Forest extends Quest {
       this.busy = false;
     }
     const total = 5;
-    let have = g.state.done.for_nuts ?? 0;
+    let have = g.tally("for_nuts");
     // Seven bushes: five with a nut, one with a surprise, one that is somebody
     const at = [[4, -7], [-7, -5], [9, 4], [-3, 9], [-11, 4], [6, 11], [-9, -11]],
       spots = [];

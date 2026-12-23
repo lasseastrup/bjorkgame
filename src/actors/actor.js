@@ -96,6 +96,8 @@ function sampleGesture(g, t, out, w) {
 
 /** Shared by all bodies: position, heading, measured speed, moods, gestures, springs. */
 export class Actor {
+  /** True while a scene is being played: nobody yawns or fiddles in the middle of a story. */
+  static onStage = false;
   constructor(data, opts = {}) {
     this.puppet = new Puppet(data, opts);
     this.j = this.puppet.j;

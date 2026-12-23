@@ -148,6 +148,9 @@ export class Post {
         vec2 fc = gl_FragCoord.xy;
         float grain = texture2D(uNoise, fc / 256.0 * 0.9).a * 0.6 + texture2D(uNoise, fc / 256.0 * 2.3).b * 0.4;
         vec3 paper = vec3(0.965, 0.945, 0.90) * (0.955 + 0.075 * grain);
+        // In the night the same drawing is made with chalk on midnight-blue paper: strokes are light, not shade
+        float nt = smoothstep(0.55, 0.92, uNight);
+        paper = mix(paper, vec3(0.0105, 0.0145, 0.062) * (0.72 + 0.62 * grain), nt);
         float L = lum(ldr), Lb = lum(bigCol);
         float tn = smoothstep(0.05, 0.78, mix(L, Lb, 0.35));
         // Outline: jumps in distance and in brightness.
@@ -167,12 +170,12 @@ export class Post {
         // The sea is drawn as sea: long quiet lines across the view, not as a surface with shade on it
         float sea = (1.0 - sky) * smoothstep(0.02, 0.35, wp.y - hgt) * smoothstep(0.5, 0.25, abs(wp.y));
         float f = uPencil.x / (dist * uPencil.y), a1 = 0.72, a2 = 0.12;
-        float s1 = tones(hatch(q, a1, f * squeeze(v2, V.y, a1, ground), 0.0), 1.0 - smoothstep(0.16, 0.80, tn));
-        float s2 = tones(hatch(q, a2, f * squeeze(v2, V.y, a2, ground), 0.41), 1.0 - smoothstep(0.02, 0.36, tn));
+        float s1 = tones(hatch(q, a1, f * squeeze(v2, V.y, a1, ground), 0.0), mix(1.0 - smoothstep(0.16, 0.80, tn), smoothstep(0.0, 0.20, tn) * 0.72, nt));
+        float s2 = tones(hatch(q, a2, f * squeeze(v2, V.y, a2, ground), 0.41), mix(1.0 - smoothstep(0.02, 0.36, tn), smoothstep(0.10, 0.45, tn) * 0.8, nt));
         float shade = 0.0;
         shade += smoothstep(0.10, 0.80, s1 * (0.62 + 0.75 * grain)) * 0.60;
         shade += smoothstep(0.10, 0.80, s2 * (0.62 + 0.75 * grain)) * 0.42 * (1.0 - shade * 0.5);
-        shade += (1.0 - tn) * 0.17;
+        shade += (1.0 - tn) * 0.17 * (1.0 - nt * 0.75);
         if (sea > 0.01) {
           vec2 drift = q + uWind.xy * uTime * 0.25; float patches = texture2D(uNoise, drift * 0.011).r * 0.65 + texture2D(uNoise, drift * 0.037 + 0.3).r * 0.35;
           float w = 0.0, sum = 0.0, want = mix(0.16, 0.78, smoothstep(0.36, 0.64, patches));
@@ -184,10 +187,10 @@ export class Post {
           le *= 1.0 - sea * smoothstep(9.0, 30.0, dist);
         }
         shade *= mix(0.55, 1.0, far) * (1.0 - sky);
-        shade += sky * (1.0 - smoothstep(0.25, 0.95, tn)) * 0.22;
+        shade += sky * mix(1.0 - smoothstep(0.25, 0.95, tn), 0.35 + smoothstep(0.0, 0.4, tn), nt) * 0.22;
         float ink = max(max(edge * 0.82, le * 0.55), shade);
         ink *= 0.80 + 0.35 * grain;
-        vec3 graphite = vec3(0.20, 0.20, 0.235);
+        vec3 graphite = mix(vec3(0.20, 0.20, 0.235), vec3(0.50, 0.56, 0.86), nt);
         vec3 c = mix(paper, graphite, clamp(ink, 0.0, 0.92));
         // A breath of the lost colour, like a rubbed-out crayon.
         return c * mix(vec3(1.0), 0.72 + 0.56 * ldr / max(L, 0.12), 0.10);
@@ -218,7 +221,7 @@ export class Post {
           }
         }
         vec3 bloom = texture2D(tBloom, uv).rgb;
-        vec3 shaft = texture2D(tShaft, uv).rgb * uShaftCol;
+        vec3 shaft = texture2D(tShaft, uv).rgb * uShaftCol * mix(0.10, 1.0, smoothstep(5.0, 48.0, dist)); // light gathers in deep air, not in front of a face
         float protectedA = sat(hdr.a) * (1.0 - uDraw);
 
         // How much colour belongs here?
@@ -254,6 +257,7 @@ export class Post {
           float pnt = texture2D(tPaint, uv).r;
           m = max(m, smoothstep(0.25, 0.7, pnt));
           m = max(m, protectedA);
+          edgeGlow *= 1.0 - protectedA; // the shine lies on the paper, never on somebody's face
           m = max(m, uAllColour);
           m = mix(m, 0.0, uDraw * (1.0 - smoothstep(0.25, 0.7, pnt)));
         }

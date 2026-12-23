@@ -19,7 +19,7 @@ export function parseRoom(buffer) {
     head = JSON.parse(new TextDecoder().decode(raw.subarray(4, 4 + n))),
     base = 4 + n;
   const read = (key) => {
-    const [off, stride, rows, type, steps = key !== "inst"] = head.sections[key],
+    const [off, stride, rows, type, steps] = head.sections[key],
       T = TYPES[type],
       out = new Uint8Array(stride * rows);
     for (let s = 0; s < stride; s++) {
@@ -41,33 +41,31 @@ export function parseRoom(buffer) {
     X = read("inst"),
     xs = X.length / Math.max(1, head.sections.inst[2]);
   // Normals are stored as the difference to what the triangles suggest
-  if (head.sections.normal.length > 4) {
-    const E = new Float64Array(N.length);
-    for (const [v0, , f0, ...cnt] of head.parts)
-      for (let f = f0 * 3, end = f + cnt.reduce((a, b) => a + b, 0) * 3; f < end; f += 3) {
-        const a = (v0 + I[f]) * 3,
-          b = (v0 + I[f + 1]) * 3,
-          c = (v0 + I[f + 2]) * 3,
-          ux = P[b] - P[a],
-          uy = P[b + 1] - P[a + 1],
-          uz = P[b + 2] - P[a + 2],
-          vx = P[c] - P[a],
-          vy = P[c + 1] - P[a + 1],
-          vz = P[c + 2] - P[a + 2];
-        for (const k of [a, b, c]) {
-          E[k] += uy * vz - uz * vy;
-          E[k + 1] += uz * vx - ux * vz;
-          E[k + 2] += ux * vy - uy * vx;
-        }
+  const E = new Float64Array(N.length);
+  for (const [v0, , f0, ...cnt] of head.parts)
+    for (let f = f0 * 3, end = f + cnt.reduce((a, b) => a + b, 0) * 3; f < end; f += 3) {
+      const a = (v0 + I[f]) * 3,
+        b = (v0 + I[f + 1]) * 3,
+        c = (v0 + I[f + 2]) * 3,
+        ux = P[b] - P[a],
+        uy = P[b + 1] - P[a + 1],
+        uz = P[b + 2] - P[a + 2],
+        vx = P[c] - P[a],
+        vy = P[c + 1] - P[a + 1],
+        vz = P[c + 2] - P[a + 2];
+      for (const k of [a, b, c]) {
+        E[k] += uy * vz - uz * vy;
+        E[k + 1] += uz * vx - ux * vz;
+        E[k + 2] += ux * vy - uy * vx;
       }
-    for (let i = 0; i < E.length; i += 3) {
-      const l = Math.sqrt(E[i] * E[i] + E[i + 1] * E[i + 1] + E[i + 2] * E[i + 2]) || 1;
-      for (let k = i; k < i + 3; k++) N[k] += Math.floor((E[k] / l) * 31 + 0.5);
     }
+  for (let i = 0; i < E.length; i += 3) {
+    const l = Math.sqrt(E[i] * E[i] + E[i + 1] * E[i + 1] + E[i + 2] * E[i + 2]) || 1;
+    for (let k = i; k < i + 3; k++) N[k] += Math.floor((E[k] / l) * 31 + 0.5);
   }
   const unit = head.scale / head.steps,
     SIX = 255 / 63,
-    LIT = 255 / (head.levels ?? 63);
+    LIT = 255 / head.levels;
   let lit = 0; // running position in the light table, which follows the finished room
   const chunks = head.chunks.map((ch) => {
     const list = [];
@@ -178,6 +176,7 @@ export function parseRoom(buffer) {
     const c3 = layers.map((k) => k * 3);
     return {
       name: ch.name,
+      balls: ch.balls,
       geometry: geo,
       tris: idx.length / 3,
       // Solid things first, those with a shadow last among them, then the two-sided ones that also have one.

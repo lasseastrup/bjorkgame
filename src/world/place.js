@@ -10,6 +10,7 @@ import { G } from "../render/globals.js";
 import { clamp, damp, lerp, smooth, TAU, Spring, wrapAngle, ease } from "../core/math.js";
 
 const SWARM = import.meta.glob("../render/swarm.js");
+const LAMPS5 = ["#8fdc4a", "#58d8e8", "#ffd23c", "#ff9a3c", "#cfe8ff"]; // Mos, Boble, Sol, Prut, Fnug
 const HALF = Math.PI / 2,
   v3 = (x, y, z) => new THREE.Vector3(x, y, z);
 const flat = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
@@ -17,7 +18,7 @@ const flat = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
 /** One of a kind: id, x, z, heading, options. The place is looked up later as `name ?? id`. */
 const ONE = [
   { id: "shop", x: 0, z: -4, yaw: 0, y: 24 },
-  { id: "flagpole", x: 9.6, z: 3.4, yaw: -0.4 },
+  { id: "flagpole", x: 12.0, z: -4.4, yaw: -0.4 },
   { id: "mailbox", x: 3.1, z: 5.4, yaw: 0.25 },
   { id: "well", x: -9.2, z: 3.6, yaw: 0.4 },
   { id: "gate_small", x: 0, z: 9.6, yaw: 0 },
@@ -130,7 +131,7 @@ export class Place {
     };
     this.oneOf = one;
     this.manyOf = many;
-    const xm = this.xmas ? [{ id: "christmas_tree", x: -6.4, z: 6.6, yaw: 0.4 }, { id: "snowman", x: 6.6, z: 6.6, yaw: 0.5 }] : [];
+    const xm = this.xmas ? [{ id: "christmas_tree", x: -6.4, z: 6.6, yaw: 0.4 }, { id: "snowman", x: -4.3, z: 8.0, yaw: 2.7 }] : [];
     const ball = await prop("ball", g.engine, {}, g.base).catch(() => null);
     await Promise.all([...ONE, ...xm].map(one));
     await Promise.all([...Object.entries(MANY).map(([id, l]) => many(id, l)), many("fence", FENCE.flatMap((l) => along(l, 1.95, y)))]);
@@ -174,6 +175,7 @@ export class Place {
     const door = this.spot("shop", "door");
     if (door) L.add({ pos: door, color: "#ffb45e", r: 8, y: 1.6, k: () => night() * 1.5 });
     if (this.at.lighthouse && !g.did("lighthouse")) this.at.lighthouse.on = 0;
+    if (g.did("gate_open")) this.gateOpen(); // what has been opened stays open, also tomorrow
     if (this.at.storsuger && g.did("sneeze")) this.at.storsuger.happy = 1; // flowers in the chimneys
     if (this.set.signpost) this.signs();
     PROP_SHARED.uSnow.value = 0;
@@ -429,6 +431,13 @@ export class Place {
         }
       },
     });
+  }
+  /** The stone gate, with one lamp burning for each of the five friends. */
+  gateOpen() {
+    const gate = this.at.gate;
+    if (!gate) return;
+    LAMPS5.forEach((c, i) => gate.lamp(i, c, 1.5));
+    gate.open = 1;
   }
   /** Footballs that roll down the hill, as they should. */
   balls() {

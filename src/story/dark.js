@@ -121,7 +121,13 @@ export class Dark {
         yield* g.say("gat_1", { mood: "sad", gesture: "talk1" });
         g.cam.close(m, { yaw: 0.3, dist: 1.05 });
         yield* g.say("gat_2", { mood: "scared", gesture: "shh" });
-        g.cam.close(g.muffin.actor, { yaw: 0.3, dist: 1.6 });
+        // Muffin, very brave, in the middle of the floor
+        const w = yawTo(m.pos, p.pos),
+          x = p.pos.x + Math.sin(w + 0.7) * 1.1,
+          z = p.pos.z + Math.cos(w + 0.7) * 1.1;
+        g.muffin.place(x, z, yawTo({ x, z }, m.pos), null, "shop");
+        g.muffin.staged = m.pos;
+        g.cam.close(g.muffin.actor, { yaw: 0.35, dist: 1.5 });
         g.muffin.actor.feel("proud");
         yield* g.say("gat_3", { mood: "proud" });
         g.muffin.actor.feel("scared");
@@ -216,7 +222,7 @@ export class Dark {
     const lit = S.map((q) => ({ k: 0, l: lights.add({ pos: q, color: "#b8a0ff", r: 15, y: 1.4, k: () => 0 }) }));
     const bonus = () => flies.filter((f) => f.follow && f.k > 0.5).length;
     const eyes = new Eyes(g, v3(P.ruin.x, 0, P.ruin.z + 4));
-    let n = g.did("stones") || 0;
+    let n = Math.min(3, g.tally("stones"));
     for (let i = 0; i < n; i++) this.shine(make, lit, S, i, true), flies[i].remove();
     try {
       for (; n < 3; n++) {
@@ -332,9 +338,19 @@ export class Dark {
         g.audio.sfx("horn_whimper_1", { pos: b.pos });
         yield* g.say("dar_7", { mood: "scared" });
         yield beat(g, 0.4);
-        g.cam.close(g.muffin.actor, { yaw: 0.35, dist: 1.6 });
-        g.muffin.beside();
-        yield* g.say("dar_8", { mood: "surprised" });
+        // The two of them whisper; between them two yellow eyes shine in the dark
+        const d = v3(b.pos.x - p.pos.x, 0, b.pos.z - p.pos.z).normalize(),
+          m = { x: p.pos.x - d.z * 1.15, z: p.pos.z + d.x * 1.15 },
+          eye = { x: (p.pos.x + m.x) / 2 - d.x * 2.9 - d.z * 0.35, z: (p.pos.z + m.z) / 2 - d.z * 2.9 + d.x * 0.35 };
+        g.muffin.place(m.x, m.z, yawTo(m, { x: p.pos.x - d.x, z: p.pos.z - d.z }), null, "island");
+        g.muffin.staged = { x: p.pos.x - d.x * 0.9, z: p.pos.z - d.z * 0.9 };
+        p.yaw = yawTo(p.pos, { x: m.x + d.x * 0.5, z: m.z + d.z * 0.5 });
+        g.hero.lookAt(g.muffin.actor.pos);
+        g.cam.cut([eye.x, p.pos.y + 1.0, eye.z], [(p.pos.x + m.x) / 2 + d.x, p.pos.y + 0.78, (p.pos.z + m.z) / 2 + d.z], 36);
+        g.cam.film(3, 0.55);
+        yield* g.say("dar_8", { mood: "surprised", gesture: "talk1" });
+        g.hero.lookAt(null);
+        p.yaw = yawTo(p.pos, b.pos);
         yield* g.say("dar_9");
       }.call(this),
     );
@@ -373,7 +389,7 @@ export class Dark {
         a.curl = 0;
         a.tremble = 0;
         g.mood.tune = { set: "reunion", gains: { reunion: 0.5 } };
-        g.cam.two(g.hero, a, { side: 1, dist: 0.95, onto: 0.6 });
+        g.cam.two(g.hero, a, { side: 1, dist: 1.08, onto: 0.46, height: -0.5 });
         yield beat(g, 1.3);
         yield* g.say("dar_10", { mood: "sad" });
         const c = a.j.collar ?? a.j.neck ?? a.j.head;
@@ -401,7 +417,7 @@ export class Dark {
         g.sched.run(g.cam.move([R.x - 14, R.y + 30, R.z + 40], [R.x, R.y + 6, R.z - 14], { time: 6, fov: 52 }));
         yield* until(() => done, beat(g, 5.5));
         g.drones?.befriend("dark");
-        g.cam.two(g.hero, a, { side: 1, dist: 0.95, onto: 0.6 });
+        g.cam.two(g.hero, a, { side: 1, dist: 1.08, onto: 0.46, height: -0.5 });
         a.fly = 0.4;
         yield* g.say("dar_14", { mood: "happy" });
         g.muffin.actor.feel("joy");
