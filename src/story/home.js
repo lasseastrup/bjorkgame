@@ -109,15 +109,22 @@ export class Home {
       s = this.outside,
       sx = Math.sin(o.yaw),
       sz = Math.cos(o.yaw);
+    const out = (d, up) => [o.x + sx * d, o.y + up, o.z + sz * d];
     const step = () => {
-      g.cam.cut([o.x + sx * 0.55 - sz * 0.75, o.y + 1.75, o.z + sz * 0.55 + sx * 0.75], [o.x + sx * 7, o.y + 0.25, o.z + sz * 7], 50);
-      g.player.walkTo(o.x + sx * 5.6, o.z + sz * 5.6, { speed: 2.6, near: 0.3 });
+      // Out through the doorway: the posts, the lanterns and the roses are the frame, and the lens comes along under the beam
+      const path = [[-0.15, 1.55, 7], [0.9, 1.6, 8], [1.7, 1.75, 9], [2.4, 2.35, 9.5]].map(([d, up, far]) => [out(d, up), out(far, 0.55)]);
+      g.cam.cut(...path[0], 58);
+      g.sched.run((function* () {
+        yield 0.65;
+        yield* g.cam.fly(path, { time: 1.7, fov: 58 });
+      })());
+      g.player.walkTo(o.x + sx * 7.4, o.z + sz * 7.4, { speed: 3.1, near: 0.3 });
     };
     yield* g.enter("island", s, { yaw: s.yaw, before: g.fast ? null : step });
     if (g.fast) return;
     const free = g.player.lock();
     try {
-      yield* until(() => !g.player.auto, 1.6);
+      yield* until(() => !g.player.auto, 2.2);
     } finally {
       free();
       g.player.auto = null;
