@@ -390,6 +390,9 @@ export class CameraRig {
     this.pos.set(this.target.x + dx * D, this.target.y + dy * D + over, this.target.z + dz * D);
     if (sp.outside) {
       this.pos.y = Math.max(this.pos.y, this.game.world.ground.heightAt(this.pos.x, this.pos.z) + 0.45, sp.water(this.pos.x, this.pos.z) + 0.35);
+      // Up along a cliff there can be a rock that sticks out
+      const rock = this.game.world.ground;
+      for (let k = 0; k < 9 && rock.inRock?.(this.pos.x, this.pos.y, this.pos.z); k++) this.pos.lerp(this.target, 0.16);
     } else sp.room.clampCamera?.(this.pos);
     this.fovKick = damp(this.fovKick, pl.superNow * 11 + (pl.gliding ? 4 : 0), 4, dt || 1);
     this.fov = damp(this.fov ?? 48, (shoot?.fov ?? this.preset?.fov ?? 48) + this.fovKick, shoot || this.fov < 44 ? 6 : 60, dt || 1);
@@ -406,13 +409,15 @@ export class CameraRig {
       dx = Math.sin(yaw) * cp,
       dy = Math.sin(this.pitch),
       dz = Math.cos(yaw) * cp;
+    let under = sp.solids.wall(from.x, from.y, from.z, 0.1); // the head can be under a rock that sticks out
     for (let i = 1; i <= 10; i++) {
       const t = (i / 10) * L,
         x = from.x + dx * t,
         y = from.y + dy * t,
         z = from.z + dz * t;
       if (y < this.game.world.ground.heightAt(x, z) + 0.42) return Math.max(1.5, t - 0.45);
-      if (sp.solids.wall(x, y, z, 0.26)) return Math.max(0.4, t - L / 10);
+      if (!sp.solids.wall(x, y, z, 0.26)) under = false;
+      else if (!under || t > 1.3) return under ? 0.4 : Math.max(0.4, t - L / 10);
     }
     return L;
   }

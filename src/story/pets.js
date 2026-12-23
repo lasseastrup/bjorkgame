@@ -108,6 +108,7 @@ export class Pets {
     g.state.cared[n] = (g.state.cared[n] ?? 0) + 1;
     g.stats.pets++;
     b.actor.feel("love");
+    if (g.state.cared[n] > 1) g.tell(pick(["yes_1", "yes_2", "yes_3"]), { actor: this.home.mormor.actor });
     g.sched.run(reward(g, b.pos, 0.34, 14));
     g.keep();
     this.g.hook("cared", n);
@@ -160,6 +161,20 @@ export class Pets {
     c.removeFromParent();
     b.actor.eat = 0;
     b.hop(3.5);
+    // Muffin has to know what is so good about them
+    const mu = g.muffin;
+    if (!mu.on || g.fast || (this.fed = (this.fed ?? 0) + 1) % 3 !== 1) return;
+    mu.go(m.x, m.z, { speed: 3, near: 0.32, timeout: 2 });
+    yield* until(() => !mu.target, 2);
+    mu.actor.facePoint(g.engine.camera.position);
+    for (let i = 0; i < 3; i++) {
+      g.audio.sfx(["rabbit_munch_1", "rabbit_munch_3"], { pos: mu.pos, rate: 0.8, gain: 0.7 });
+      mu.actor.hopStretch?.(0.4);
+      g.fx.burst(mu.pos, 3, { y: 0.35, tile: TILE.crumb, color: "#ff8a2b", size: 0.06, speed: 1, g: 6, add: 0 });
+      yield 0.24;
+    }
+    yield* g.say("muf_14", { actor: mu.actor, mood: "sad" });
+    mu.hop(3);
   }
   /** Throw the ball; Bølle brings it back, twice. */
   *play() {

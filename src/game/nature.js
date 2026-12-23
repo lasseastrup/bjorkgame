@@ -3,6 +3,7 @@
 import { G } from "../render/globals.js";
 import { smooth } from "../core/math.js";
 import { PLACES as P, STREAM, OUTLET } from "../world/map.js";
+import { FALL, BROOK } from "../world/gorge.js";
 
 const flat = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
 
@@ -25,6 +26,7 @@ export class Nature {
     /** at() → where it is now, gain() → how loud right there, reach in metres. */
     this.list = [
       { id: "stream_loop", reach: 6, at: () => this.nearest(water), gain: () => 0.55 },
+      { id: "waterfall_loop", reach: 17, at: still(FALL.x, FALL.land, 1), gain: () => 0.85 },
       { id: "windmill_loop", reach: 11, at: still(P.windmill.x, P.windmill.z, 6), gain: () => 0.7 * (place.at.windmill?.speedNow ?? 0.5) ** 0.5 },
       { id: "bee_loop", reach: 3.4, at: still(120, 99, 1), gain: () => 0.34 * alive(P.field) * (1 - G.uNight.value) },
       { id: "flag_loop", reach: 5, at: still(12, -4.4, 5.5), gain: () => 0.42 },
@@ -38,7 +40,7 @@ export class Nature {
   nearest(out) {
     const L = this.game.audio.listener ?? this.game.player.pos;
     let best = 1e9;
-    for (const line of [STREAM, OUTLET])
+    for (const line of [STREAM, OUTLET, BROOK])
       for (const p of line) {
         const d = (p[0] - L.x) ** 2 + (p[1] - L.z) ** 2;
         if (d < best) (best = d), (out.x = p[0]), (out.y = p[2]), (out.z = p[1]);

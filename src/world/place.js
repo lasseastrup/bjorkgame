@@ -6,6 +6,7 @@ import { PLACES as P, REGIONS } from "./map.js";
 import { Lights } from "../game/lights.js";
 import { Birds } from "../game/birds.js";
 import { Gulls } from "../game/gulls.js";
+import { Cave } from "../game/cave.js";
 import { Nature } from "../game/nature.js";
 import { wander } from "../game/body.js";
 import { TILE } from "../render/fx.js";
@@ -481,6 +482,9 @@ export class Place {
       const b = await calm(n, m, o, x, z, r, w);
       if (b) g.act({ space: "island", pos: () => b.pos, r: 1.3, prio: -0.4, icon: "heart", label: "", h: 0.8, run: () => this.stroke(b, snd) });
     }
+    // The secret behind the waterfall
+    this.cave = new Cave(g);
+    this.cave.load();
     // Ice cream, and those who are after it
     this.gulls = new Gulls(g, this);
     await this.gulls.load();

@@ -7,7 +7,9 @@ import { Grass } from "../render/grass.js";
 import { Water } from "../render/water.js";
 import { CellGrid, Kind, floraMaterial } from "../render/flora.js";
 import { G } from "../render/globals.js";
+import { Waterfall } from "../render/waterfall.js";
 import { scatter } from "./scatter.js";
+import { gorge } from "./gorge.js";
 import * as plants from "./plants.js";
 import { get, insist, stamped } from "../core/load.js";
 
@@ -46,18 +48,20 @@ export class World {
     ]);
     progress(0.4);
     this.ground = new Ground(island);
+    const grown = scatter(this.ground);
+    gorge(this.ground, grown);
     this.ground.createTextures();
     this.tex = { cloudsA, cloudsB, groundA, groundB, leaves };
     this.sky = new Sky(this.scene, this.tex);
     this.terrain = new Terrain(this.scene, this.ground, this.tex);
     this.water = new Water(this.scene, this.ground);
+    this.fall = new Waterfall(this.scene, this.ground, this.water, this.tex);
     this.grass = new Grass(this.scene, this.ground, this.engine.q.grass);
     progress(0.6);
-    this.plant();
+    this.plant(grown);
     progress(1);
   }
-  plant() {
-    const { items, colliders } = scatter(this.ground);
+  plant({ items, colliders }) {
     this.colliders = colliders;
     this.items = items;
     const grid = (this.grid = new CellGrid(this.ground));

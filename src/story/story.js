@@ -317,6 +317,23 @@ export class Story {
       if (this.quests[now]) this.quests[now].enter?.();
     });
   }
+  /** After three quarters of an hour somebody asks whether it is time to look up from the screen. */
+  pause(dt) {
+    const g = this.game;
+    this.played = (this.played ?? 0) + dt;
+    if (this.played < 45 * 60 || g.fast || !g.did("hill") || !this.calm()) return;
+    if (g.want && this.played < 55 * 60) return; // rather between two adventures
+    this.played = 0;
+    const late = new Date().getHours() >= 19;
+    g.sched.run(
+      (function* () {
+        yield* g.say("hint_stop", { far: true });
+        g.keep();
+        g.ui.toast({ ic: "save", text: "Øen er gemt", sub: "Den venter på dig", seconds: 6 });
+        if (late && g.muffin.on) yield* g.say("muf_13", { actor: g.muffin.actor, mood: "sleepy" });
+      })(),
+    );
+  }
   /** Nothing else is going on just now. */
   calm() {
     const g = this.game,
@@ -348,6 +365,7 @@ export class Story {
     const g = this.game;
     this.drones?.step(dt);
     this.place?.step?.(dt);
+    this.pause(dt);
     if (!this.roaming) return;
     if (g.space.id !== "island") return this.indoors();
     const p = g.player.pos;

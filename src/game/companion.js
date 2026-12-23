@@ -97,6 +97,10 @@ export class Companion extends Body {
     }
     this.from = null;
     a.scaleNow = damp(a.scaleNow, this.size, 8, dt);
+    if (d > 6.5 && p.speed > 3 && g.chatty && !g.cutscene && g.time - (this.puffed ?? 40) > 150) {
+      this.puffed = g.time;
+      g.tell("muf_4");
+    }
     if (d > 16 || Math.abs(dy) > 7) {
       this.beside();
       g.fx.puff(this.pos, { color: "#ffb0d6", n: 6, size: 0.3 });

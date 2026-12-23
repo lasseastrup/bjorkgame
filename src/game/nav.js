@@ -47,6 +47,7 @@ export class Nav {
     if (g.path(x, z) > 0.3) c *= 0.55;
     let block = false;
     this.space.solids.near(x, z, 0.9, (o) => {
+      if (o.shape) return void (block ||= o.shape.inside(x, g.heightAt(x, z) + 0.6, z));
       if (o.soft || o.y1 - g.heightAt(x, z) < 0.42) return;
       const d = o.r !== undefined ? Math.hypot(x - o.x, z - o.z) - o.r : boxDist(o, x, z);
       if (d < 0.28) block = true;

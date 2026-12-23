@@ -71,6 +71,7 @@ export function freeSpot(g, x, z, r = 0.8, { max = 14, taken = [], gap = 2.4, sl
     if (sp.ground.slopeAt(px, pz) > slope || sp.water(px, pz) > sp.ground.heightAt(px, pz) - 0.05) continue;
     let ok = true;
     sp.solids.near(px, pz, r + 0.6, (s) => {
+      if (s.shape) return void (ok &&= !s.shape.inside(px, sp.ground.heightAt(px, pz) + 0.6, pz));
       const q = s.r ?? Math.max(s.hx, s.hz);
       if (Math.hypot(s.x - px, s.z - pz) < q + r) ok = false;
     });

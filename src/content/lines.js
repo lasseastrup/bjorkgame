@@ -388,6 +388,12 @@ export const LINES = {
   // --- Little reminders over the shell --------------------------------------------------------------------------------------------
   hint_home: ["mormor", "Skal jeg hente dig hjem?", "[kind]"],
   hint_go: ["mormor", "Følg krummerne, så finder du vej.", "[kind]"],
+  fald_1: ["mormor", "Hov! En hemmelig tegning! Den er ældre end mig. Og det siger ikke så lidt!", "[whispers, amazed, then amused]"],
+  fald_2: ["mormor", "Se. En høj med et hus på. Og højen har … en næse?", "[whispers, puzzled]"],
+  fald_3: ["mormor", "Jamen, det er jo Holger! Nogen har vidst det hele tiden.", "[delighted, laughing]"],
+  fald_4: ["mormor", "Sæt din hånd her. Så ved alle, at du har været her.", "[warm, inviting]"],
+  fald_6: ["mormor", "Hov! Her er der stadig farver! Støvsugerne tør ikke flyve gennem et vandfald.", "[whispers, amazed, delighted]"],
+  fald_5: ["muffin", "Muffin også!", "[eager, cute]"],
   hint_stop: ["mormor", "Skal vi holde en pause? Jeg passer på øen, til du kommer igen.", "[loving]"],
   hint_swim: ["mormor", "Bare rolig, du har en badering på!", "[cheerful]"],
   yes_1: ["mormor", "Flot!", "[delighted]"],

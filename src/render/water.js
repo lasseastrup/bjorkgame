@@ -112,7 +112,13 @@ export class Water {
             float crest = smoothstep(0.60, 0.72, texture2D(uNoise, xz * vec2(0.021, 0.045) + t * vec2(0.012, 0.008)).r) * smoothstep(0.52, 0.66, foamN) * smoothstep(2.0, 6.0, depth);
             foam = max(foam, crest * (0.32 + uStorm) * smoothstep(300.0, 60.0, dist));
           } else if (kind < 1.5) foam = smoothstep(0.06, 0.02, sd) * 0.55;
-          else if (kind < 2.5) foam = max(smoothstep(0.10, 0.03, sd) * 0.7, smoothstep(0.62, 0.74, foamN) * smoothstep(0.55, 0.15, depth) * 0.75);
+          else if (kind < 2.5) {
+            foam = max(smoothstep(0.10, 0.03, sd) * 0.7, smoothstep(0.62, 0.74, foamN) * smoothstep(0.55, 0.15, depth) * 0.75);
+            if (kind > 2.1) { // the brook is white wherever it hops
+              vec2 q = vec2(vFlow.x, vFlow.y - t * vFlow.z); float w = texture2D(uNoise, q * vec2(0.5, 0.13)).a * 0.6 + texture2D(uNoise, q * vec2(1.3, 0.3) + 0.4).a * 0.4;
+              foam = max(foam, smoothstep(0.50, 0.40, w + 0.13 - 0.20 * smoothstep(1.7, 3.2, vFlow.z)) * smoothstep(1.4, 2.6, vFlow.z));
+            }
+          }
           else {
             // Duckweed and slow bubbles
             float weed = smoothstep(0.50, 0.56, texture2D(uNoise, xz * 0.07).r + 0.10 * texture2D(uNoise, xz * 0.6).b - 0.05);
@@ -205,7 +211,7 @@ export class Water {
       }
     return this.geo(pos, flow, idx);
   }
-  ribbon(line, half) {
+  ribbon(line, half, kind = 2) {
     const pos = [],
       flow = [],
       idx = [];
@@ -216,12 +222,13 @@ export class Water {
         l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1,
         nx = -(b[1] - a[1]) / l,
         nz = (b[0] - a[0]) / l,
-        drop = clamp(((a[2] - b[2]) / l) * 9, 0, 1);
+        slope = (a[2] - b[2]) / l,
+        drop = kind > 2 ? clamp((slope - 0.22) * 2.4) : clamp(slope * 9);
       if (i) run += Math.hypot(p[0] - line[i - 1][0], p[1] - line[i - 1][1]);
       const w = half * (1.35 + 0.2 * noise2(i / 6, 3));
       for (const s of [-1, 0, 1]) {
         pos.push(p[0] + nx * w * s, p[2], p[1] + nz * w * s);
-        flow.push(s * w, run, 1.2 + drop * 2.2, 2);
+        flow.push(s * w, run, 1.2 + drop * 2.2, kind);
       }
       if (i) {
         const k = (i - 1) * 3;

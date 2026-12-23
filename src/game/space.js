@@ -5,7 +5,7 @@ import { coastDistance } from "../world/map.js";
 
 const STEP = 0.45; // how high a small child can step without jumping
 
-/** Spatial hash of upright cylinders and turned boxes. */
+/** Spatial hash of upright cylinders, turned boxes, and things with a shape of their own { inside, top, push }. */
 export class Solids {
   constructor(cell = 6) {
     this.cell = cell;
@@ -54,6 +54,11 @@ export class Solids {
   top(x, z, y, r = 0.12) {
     let best = -Infinity;
     this.near(x, z, r, (s) => {
+      if (s.shape) {
+        const t = s.shape.top(x, z);
+        if (t <= y + STEP && t > best) best = t;
+        return;
+      }
       if (s.y1 > y + STEP || s.y1 <= best || s.noTop) return;
       if (inside(s, x, z, r)) best = s.y1;
     });
@@ -63,6 +68,7 @@ export class Solids {
   wall(x, y, z, r = 0.5) {
     let hit = false;
     this.near(x, z, r, (s) => {
+      if (s.shape) return void (hit ||= s.shape.inside(x, y, z));
       if (hit || y > s.y1 + 0.3 || y < s.y0 - 0.3 || s.y1 - s.y0 < 1.6 || (s.r ?? Math.min(s.hx, s.hz)) < (s.r ? 1.2 : 0.4)) return;
       hit = inside(s, x, z, r);
     });
@@ -74,6 +80,10 @@ export class Solids {
     for (let pass = 0; pass < 2; pass++)
       this.near(p.x, p.z, r + 0.1, (s) => {
         if (p.y >= s.y1 - STEP || p.y + h <= s.y0) return;
+        if (s.shape) {
+          if (s.shape.push(p, r)) hit = s;
+          return;
+        }
         if (s.r !== undefined) {
           const dx = p.x - s.x,
             dz = p.z - s.z,

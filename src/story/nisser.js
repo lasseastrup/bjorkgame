@@ -4,6 +4,7 @@ import { hatIcon } from "../content/hats.js";
 import { beat, flat, yawTo, TILE, pick, meet } from "./kit.js";
 import { freeSpot } from "./quest.js";
 import { PLACES as P } from "../world/map.js";
+import { FALL } from "../world/gorge.js";
 
 // [x, z, how it hides, height above the ground]. Behind things, on things, inside things.
 export const NISSE_AT = [
@@ -13,7 +14,7 @@ export const NISSE_AT = [
   [P.windmill.x - 7, P.windmill.z + 6], [P.farm.x - 9, P.farm.z + 4], [118, 146], [82, 88], // the meadow
   [P.toes.x + 9, P.toes.z + 6], [P.lighthouse.x + 6, P.lighthouse.z - 6], [168, -22], [P.bubbleIsle.x + 2.4, P.bubbleIsle.z + 2.6], // the beach
   [P.bogHut.x - 5, P.bogHut.z - 4], [140, -112], [108, -72], // the bog
-  [P.spring.x + 5, P.spring.z + 4], [-128, -124], [P.peak.x + 1.5, P.peak.z + 3], // the mountain
+  [FALL.x + 3.5, FALL.wall + 1.75], [-128, -124], [P.peak.x + 1.5, P.peak.z + 3], // the mountain
 ];
 
 export class Nisser {

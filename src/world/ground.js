@@ -2,6 +2,7 @@
 import * as THREE from "three";
 import { unzlibSync } from "three/addons/libs/fflate.module.js";
 import { SIZE, HALF, REGIONS, REGION_IDS, waterLevelAt } from "./map.js";
+import { gorgeWater } from "./gorge.js";
 import { clamp, smooth, noise2 } from "../core/math.js";
 import { G } from "../render/globals.js";
 
@@ -111,7 +112,7 @@ export class Ground {
   litter = (x, z) => this.splat(x, z, "B", 1);
   mud = (x, z) => this.splat(x, z, "B", 2);
   tall = (x, z) => this.splat(x, z, "B", 3);
-  waterAt = (x, z) => waterLevelAt(x, z);
+  waterAt = (x, z) => Math.max(waterLevelAt(x, z), gorgeWater(x, z));
   regionOf(x, z) {
     const c = this.cres,
       i = clamp((((x + HALF) / SIZE) * c) | 0, 0, c - 1),
