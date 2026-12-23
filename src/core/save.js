@@ -11,14 +11,11 @@ export function freshState() {
     version: 2,
     name: "Bjørk",
     look: { style: "buns", outfit: "#8f76d6", hair: "#6a4632", skin: "#efb78b", hat: null },
-    chapter: "intro", // intro → island → gate → dark → machine → after
     done: {}, // story beats that have been seen
     friends: {}, // id → true
-    helped: {}, // region → true, the animal there has been helped
     cared: {}, // pet → times
     nisser: [],
     hats: [],
-    toys: {},
     dabs: [],
     seconds: 0,
     stats: { jumps: 0, farts: 0, painted: 0, pets: 0, bush: 0 },
@@ -35,13 +32,10 @@ export function repair(raw) {
   for (const k of ["outfit", "hair", "skin"]) if (HEX.test(l[k] ?? "")) s.look[k] = l[k];
   if (["buns", "short", "long"].includes(l.style)) s.look.style = l.style;
   if (typeof l.hat === "string") s.look.hat = l.hat;
-  if (["intro", "island", "gate", "dark", "machine", "after"].includes(raw.chapter)) s.chapter = raw.chapter;
   const flags = (o) => Object.fromEntries(Object.entries(o && typeof o === "object" ? o : {}).filter(([, v]) => v).map(([k, v]) => [k, typeof v === "number" ? v : true]));
   s.done = flags(raw.done);
   s.friends = Object.fromEntries(FRIENDS.filter((f) => raw.friends?.[f]).map((f) => [f, true]));
-  s.helped = flags(raw.helped);
   s.cared = flags(raw.cared);
-  s.toys = flags(raw.toys);
   s.nisser = Array.isArray(raw.nisser) ? [...new Set(raw.nisser.filter((n) => Number.isInteger(n) && n >= 0 && n < 24))] : [];
   s.hats = Array.isArray(raw.hats) ? [...new Set(raw.hats.filter((h) => typeof h === "string"))] : [];
   s.dabs = Array.isArray(raw.dabs) ? raw.dabs.filter((d) => Array.isArray(d) && d.length === 3 && d.every(Number.isFinite)).slice(-400) : [];
@@ -49,11 +43,6 @@ export function repair(raw) {
   for (const k in s.stats) if (Number.isFinite(raw.stats?.[k])) s.stats[k] = raw.stats[k];
   if (raw.where && [raw.where.x, raw.where.z].every(Number.isFinite)) s.where = { x: raw.where.x, z: raw.where.z, yaw: +raw.where.yaw || 0 };
   s.at = Number.isFinite(raw.at) ? raw.at : 0;
-  // Chapters can never be ahead of the friends they need.
-  const five = ["mos", "sol", "boble", "prut", "fnug"].every((f) => s.friends[f]);
-  if (["dark", "machine", "after"].includes(s.chapter) && !five) s.chapter = s.friends.muffin ? "island" : "intro";
-  if (["machine", "after"].includes(s.chapter) && !s.friends.horn) s.chapter = "gate";
-  if (s.chapter !== "intro" && !s.friends.muffin) s.chapter = "intro";
   return s;
 }
 export function cleanName(n) {
@@ -77,7 +66,7 @@ export class Save {
     this.store = store;
     this.state = freshState();
     this.exists = false;
-    this.settings = { music: 0.8, sfx: 1, voice: 1, text: true, look: 1, calm: false, quality: "auto" };
+    this.settings = { music: 0.8, sfx: 1, voice: 1, text: true, look: 1, quality: "auto" };
   }
   read(key) {
     try {
@@ -90,7 +79,7 @@ export class Save {
     const raw = this.read(KEY);
     if (raw) {
       this.state = repair(raw);
-      this.exists = this.state.chapter !== "intro" || !!this.state.done.start;
+      this.exists = !!this.state.done.prologue; // there is a story to go on with
     } else {
       const old = fromOld(this.read(OLD));
       if (old) this.state = old;
@@ -104,7 +93,6 @@ export class Save {
     this.state.at = Date.now();
     try {
       this.store.setItem(KEY, JSON.stringify(this.state));
-      this.exists = true;
     } catch {
       // Private windows may refuse; the game goes on without remembering.
     }

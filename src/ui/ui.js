@@ -85,6 +85,9 @@ export class UI {
       b.addEventListener("pointercancel", up);
       b.addEventListener("contextmenu", (e) => e.preventDefault());
     }
+    // The ring that shows which button is chosen is for those who steer with keys or a gamepad
+    addEventListener("keydown", (e) => /^(Tab|Arrow|Enter)/.test(e.key) && (this.root.dataset.ring = "1"), { capture: true });
+    addEventListener("pointerdown", () => delete this.root.dataset.ring, { capture: true });
     this.e.skip.addEventListener("click", () => this.game?.skipScene());
     this.e.speech.addEventListener("pointerdown", () => this.game?.skipLine());
     addEventListener("pointerdown", () => this.game?.audio.unlock(), { capture: true });
@@ -471,11 +474,12 @@ export class UI {
 
   // --- Title and "Who are you?" ----------------------------------------------------------------------
   titleScreen({ onPlay, onNew, onLook }) {
-    const has = this.save.exists;
+    const has = this.save.exists,
+      mouse = matchMedia("(hover: hover) and (pointer: fine)").matches;
     const n = el(`<div class="front"><h1 class="logo" aria-label="Pote og Magi"><span class="l1">Pote</span><span class="amp">&amp;</span><span class="l2">Magi</span></h1>
-      <div class="acts"><button class="play" autofocus>${blob(61, { w: 300, h: 110, r: 0.4, fill: "#ffd23c" })}${icon("play")}<span>${has ? "Spil videre" : "Spil"}</span></button>
-      <div class="row"><button data-a="look">${blob(62, { w: 150, h: 60, r: 0.35 })}${icon("mirror")}<span>${has ? "Skift tøj" : "Hvem er du?"}</span></button>${has ? `<button data-a="new">${blob(63, { w: 150, h: 60, r: 0.35 })}${icon("book")}<span>Ny historie</span></button>` : ""}</div></div>
-      <p class="finger">Prøv at male med fingeren</p></div>`);
+      <div class="acts ${has ? "three" : ""}"><button class="play" autofocus>${blob(61, { w: 300, h: 110, r: 0.4, fill: "#ffd23c" })}${icon("play")}<span>${has ? "Spil videre" : "Spil"}</span></button>
+      <button data-a="look">${blob(62, { w: 150, h: 60, r: 0.35 })}${icon("mirror")}<span>${has ? "Skift tøj" : "Hvem er du?"}</span></button>${has ? `<button data-a="new">${blob(63, { w: 150, h: 60, r: 0.35 })}${icon("book")}<span>Ny historie</span></button>` : ""}</div>
+      <p class="finger">Prøv at male med ${mouse ? "musen" : "fingeren"}</p></div>`);
     n.querySelector(".play").onclick = () => {
       this.sfx("ui_open");
       onPlay();
@@ -495,6 +499,10 @@ export class UI {
     void n.offsetWidth;
     n.classList.add("in");
     n.querySelector(".play").focus({ preventScroll: true });
+  }
+  /** They have found out that the picture can be painted. */
+  painted() {
+    this.front?.querySelector(".finger")?.classList.add("gone");
   }
   closeFront() {
     const n = this.front;
@@ -518,16 +526,16 @@ export class UI {
   /** Dress the hero. `onChange(look)` updates the figure in the world. */
   dressUp({ look, name, hats = [], onChange, onDone, first = true }) {
     const L = { ...look };
-    const sw = (k, list, names) => `<div class="sw" role="radiogroup" data-k="${k}">${list.map((c, i) => `<button role="radio" aria-checked="${L[k] === c}" data-v="${c}" style="--c:${c}" aria-label="${names[i]}"></button>`).join("")}</div>`;
+    const sw = (k, title, list, names) => `<div class="pick" style="--c:${L[k]}">${PICK[k]}<div class="sw" role="radiogroup" aria-label="${title}" data-k="${k}">${list.map((c, i) => `<button role="radio" aria-checked="${L[k] === c}" data-v="${c}" style="--c:${c}" aria-label="${names[i]}"></button>`).join("")}</div></div>`;
     const styles = [["buns", "Knolde"], ["short", "Kort"], ["long", "Langt"]];
-    const n = el(`<div class="dress"><div class="sheet side">${blob(71, { w: 420, h: 600, r: 0.1, wob: 0.01 })}
+    const n = el(`<div class="dress"><div class="sheet side ${hats.length ? "hatty" : ""}">${blob(71, { w: 420, h: 520, r: 0.1, wob: 0.01 })}
       <h1>${first ? "Hvem er du?" : "Skift tøj"}</h1>
       <label class="name"><input value="${esc(name)}" maxlength="14" autocomplete="off" spellcheck="false" aria-label="Dit navn" /></label>
-      <h2>Frisure</h2><div class="styles" data-k="style">${styles.map(([v, t]) => `<button role="radio" aria-checked="${L.style === v}" data-v="${v}">${HAIR[v]}<span>${t}</span></button>`).join("")}</div>
-      <h2>Hår</h2>${sw("hair", LOOK.hairs, ["Brunt", "Sort", "Mørkeblondt", "Lyst", "Rødt"])}
-      <h2>Hud</h2>${sw("skin", LOOK.skins, ["Lys", "Fersken", "Gylden", "Brun", "Mørk"])}
-      <h2>Regnjakke</h2>${sw("outfit", LOOK.outfits, ["Lilla", "Rød", "Grøn", "Blå", "Gul"])}
-      ${hats.length ? `<h2>Hat</h2><div class="styles hats" data-k="hat"><button role="radio" aria-checked="${!L.hat}" data-v="">${icon("close")}</button>${hats.map((h) => `<button role="radio" aria-checked="${L.hat === h.id}" data-v="${h.id}">${h.svg}<span>${h.name}</span></button>`).join("")}</div>` : ""}
+      <div class="styles" role="radiogroup" aria-label="Frisure" data-k="style">${styles.map(([v, t]) => `<button role="radio" aria-checked="${L.style === v}" data-v="${v}">${HAIR[v]}<span>${t}</span></button>`).join("")}</div>
+      ${sw("hair", "Hår", LOOK.hairs, ["Brunt", "Sort", "Mørkeblondt", "Lyst", "Rødt"])}
+      ${sw("skin", "Hud", LOOK.skins, ["Lys", "Fersken", "Gylden", "Brun", "Mørk"])}
+      ${sw("outfit", "Regnjakke", LOOK.outfits, ["Lilla", "Rød", "Grøn", "Blå", "Gul"])}
+      ${hats.length ? `<div class="styles hats" role="radiogroup" aria-label="Hat" data-k="hat"><button role="radio" aria-checked="${!L.hat}" data-v="">${icon("close")}<span>Ingen</span></button>${hats.map((h) => `<button role="radio" aria-checked="${L.hat === h.id}" data-v="${h.id}">${h.svg}<span>${h.name}</span></button>`).join("")}</div>` : ""}
       <button class="go" data-ok>${icon("play")}<span>Det er mig!</span></button></div></div>`);
     n.addEventListener("click", (e) => {
       const b = e.target.closest("[data-v]");
@@ -535,6 +543,8 @@ export class UI {
         const box = b.closest("[data-k]");
         L[box.dataset.k] = b.dataset.v || null;
         for (const x of box.querySelectorAll("[data-v]")) x.setAttribute("aria-checked", x === b);
+        box.closest(".pick")?.style.setProperty("--c", b.dataset.v);
+        if (box.dataset.k === "hair" || box.dataset.k === "skin") n.style.setProperty(`--${box.dataset.k}`, b.dataset.v);
         this.sfx("ui_paint");
         onChange({ ...L }, box.dataset.k);
       }
@@ -545,15 +555,23 @@ export class UI {
         onDone({ ...L }, v);
       }
     });
+    n.style.setProperty("--hair", L.hair);
+    n.style.setProperty("--skin", L.skin);
     this.open(n, { pause: false });
   }
 }
 const h = 'stroke="#4a3426" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"';
-const head = `<path d="M17 34c0 26 30 26 30 0V24H17z" fill="#f7d9bd" ${h}/><path d="M25 37h.1M39 37h.1" stroke="#4a3426" stroke-width="5" stroke-linecap="round"/><path d="M28 45c2 2 6 2 8 0" fill="none" ${h}/>`;
+const head = `<path d="M17 34c0 26 30 26 30 0V24H17z" fill="var(--skin, #f7d9bd)" ${h}/><path d="M25 37h.1M39 37h.1" stroke="#4a3426" stroke-width="5" stroke-linecap="round"/><path d="M28 45c2 2 6 2 8 0" fill="none" ${h}/>`;
 const HAIR = {
-  buns: `<svg class="ic" viewBox="0 0 64 64"><circle cx="13" cy="15" r="9" fill="#9a6a48" ${h}/><circle cx="51" cy="15" r="9" fill="#9a6a48" ${h}/>${head}<path d="M15 34C12 8 52 8 49 34c-4-8-9-11-13-12-4 6-13 7-21 12z" fill="#9a6a48" ${h}/></svg>`,
-  short: `<svg class="ic" viewBox="0 0 64 64">${head}<path d="M14 36C8 6 56 4 50 36c-2-6-3-9-6-12-3 3-7 1-9-1-4 4-9 4-13 2-3 3-6 6-8 11z" fill="#9a6a48" ${h}/></svg>`,
-  long: `<svg class="ic" viewBox="0 0 64 64"><path d="M11 57C4 6 60 6 53 57z" fill="#9a6a48" ${h}/>${head}<path d="M15 36C10 8 54 8 49 36c-3-8-7-11-17-13-9 2-14 5-17 13z" fill="#9a6a48" ${h}/></svg>`,
+  buns: `<svg class="ic" viewBox="0 0 64 64"><circle cx="13" cy="15" r="9" fill="var(--hair, #9a6a48)" ${h}/><circle cx="51" cy="15" r="9" fill="var(--hair, #9a6a48)" ${h}/>${head}<path d="M15 34C12 8 52 8 49 34c-4-8-9-11-13-12-4 6-13 7-21 12z" fill="var(--hair, #9a6a48)" ${h}/></svg>`,
+  short: `<svg class="ic" viewBox="0 0 64 64">${head}<path d="M14 36C8 6 56 4 50 36c-2-6-3-9-6-12-3 3-7 1-9-1-4 4-9 4-13 2-3 3-6 6-8 11z" fill="var(--hair, #9a6a48)" ${h}/></svg>`,
+  long: `<svg class="ic" viewBox="0 0 64 64"><path d="M11 57C4 6 60 6 53 57z" fill="var(--hair, #9a6a48)" ${h}/>${head}<path d="M15 36C10 8 54 8 49 36c-3-8-7-11-17-13-9 2-14 5-17 13z" fill="var(--hair, #9a6a48)" ${h}/></svg>`,
+};
+// What the colours are for, in the colour that is chosen
+const PICK = {
+  hair: `<svg class="ic" viewBox="0 0 64 64"><circle cx="14" cy="17" r="10" fill="var(--c)" ${h}/><circle cx="50" cy="17" r="10" fill="var(--c)" ${h}/><path d="M12 44C6 6 58 6 52 44c-4-11-9-16-15-18-5 8-14 10-25 18z" fill="var(--c)" ${h}/></svg>`,
+  skin: `<svg class="ic" viewBox="0 0 64 64"><path d="M20 58c-5-9-11-18-12-24-1-4 5-6 7-2l5 8-3-26c0-5 7-5 8 0l3 17 1-21c0-5 8-5 8 0l1 21 5-16c2-5 8-3 7 2l-5 21 6-5c4-3 8 1 5 5-4 6-8 14-13 20z" fill="var(--c)" ${h}/></svg>`,
+  outfit: `<svg class="ic" viewBox="0 0 64 64"><path d="M22 10c3 6 17 6 20 0l12 7 6 23-9 3-4-12 2 27H15l2-27-4 12-9-3 6-23z" fill="var(--c)" ${h}/><path d="M32 16v41" ${h}/><path d="M38 28h.1M38 38h.1M38 48h.1" stroke="#ffd23c" stroke-width="6" stroke-linecap="round"/></svg>`,
 };
 export const FRIEND = {
   muffin: { name: "Muffin", color: "#ff8fc4" }, mos: { name: "Mos", color: "#8fc65a" }, sol: { name: "Sol", color: "#ffd23c" }, boble: { name: "Boble", color: "#5fd0d4" }, prut: { name: "Prut", color: "#ff9d4a" }, fnug: { name: "Fnug", color: "#bfe0ff" }, horn: { name: "Skyggehorn", color: "#9a78e8" },

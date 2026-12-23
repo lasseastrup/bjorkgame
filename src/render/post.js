@@ -123,13 +123,14 @@ export class Post {
       uSkyMask: { value: 0 },
       uWarm: { value: 0 },
       uFlash: { value: 0 },
+      uInk: { value: 1 }, // how hard the pencil is pressed
     };
     this.composite = pass(
       GLSL_COMMON +
         HATCH_GLSL +
         /* glsl */ `
       uniform sampler2D tCol, tDepth, tBloom, tShaft, tPaint; uniform mat4 uInv; uniform vec3 uCam, uShaftCol, uFadeCol; uniform vec2 uPx;
-      uniform float uExposure, uBloom, uVignette, uSat, uAllColour, uDraw, uFade, uAspect, uSkyMask, uWarm, uFlash;
+      uniform float uExposure, uBloom, uVignette, uSat, uAllColour, uDraw, uFade, uAspect, uSkyMask, uWarm, uFlash, uInk;
       uniform vec4 uIris, uDof;
       varying vec2 vUv;
       float lum(vec3 c){ return dot(c, vec3(0.30, 0.59, 0.11)); }
@@ -189,7 +190,7 @@ export class Post {
         shade *= mix(0.55, 1.0, far) * (1.0 - sky);
         shade += sky * mix(1.0 - smoothstep(0.25, 0.95, tn), 0.35 + smoothstep(0.0, 0.4, tn), nt) * 0.22;
         float ink = max(max(edge * 0.82, le * 0.55), shade);
-        ink *= 0.80 + 0.35 * grain;
+        ink *= (0.80 + 0.35 * grain) * uInk;
         vec3 graphite = mix(vec3(0.20, 0.20, 0.235), vec3(0.50, 0.56, 0.86), nt);
         vec3 c = mix(paper, graphite, clamp(ink, 0.0, 0.92));
         // A breath of the lost colour, like a rubbed-out crayon.
