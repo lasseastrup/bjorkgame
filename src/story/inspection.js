@@ -212,7 +212,7 @@ export class Inspection {
     p.yaw = yawTo(p.pos, at);
     g.hero.feel("happy");
     M.place(rug.x - 1.5, rug.z + 0.5, yawTo({ x: rug.x - 1.5, z: rug.z + 0.5 }, at));
-    cam.two(a, g.hero, { side: 1, dist: 1.0, onto: 0.5 });
+    cam.two(a, g.hero, { side: -1, dist: 1.0, onto: 0.5 });
     a.gesture("point");
     g.sched.run(g.say("ins_9", { mood: "angry" }));
     yield* atWord(g, 7);
@@ -236,8 +236,10 @@ export class Inspection {
     // Who did it? The child decides.
     g.hero.feel("surprised");
     m.lookAt(g.hero);
-    cam.cut([rug.x - 0.62, 1.15, rug.z + 3.05], [rug.x - 0.5, 0.78, rug.z + 0.1], 43);
-    g.sched.run(cam.move([rug.x - 0.56, 1.05, rug.z + 2.65], [rug.x - 0.46, 0.76, rug.z + 0.1], { time: 6, fov: 40 }));
+    const from = [rug.x - 0.75, 0.78, rug.z + 0.1],
+      to = [rug.x - 0.7, 0.76, rug.z + 0.1];
+    cam.cut(cam.back([rug.x - 0.75, 1.15, rug.z + 3.05], from), from, 43);
+    g.sched.run(cam.move(cam.back([rug.x - 0.7, 1.05, rug.z + 2.65], to, 1.9), to, { time: 6, fov: 40 }));
     p.yaw = -0.12;
     const k = yield* g.ui.choose([{ icon: "paw", img: "nulle", text: "Kaninen!" }, { icon: "heart", img: "mormor", text: "Mormor!" }, { icon: "hand", img: null, text: "Det var mig!" }]);
     if (k === 0) {
@@ -311,8 +313,14 @@ export class Inspection {
     m.lookAt(g.hero);
     g.hero.lookAt(m);
     g.hero.feel("joy");
-    cam.cut([rug.x + 0.1, 1.02, rug.z + 3.0], [rug.x - 0.5, 0.8, rug.z + 0.2], 40);
-    g.sched.run(cam.move([rug.x + 0.02, 0.98, rug.z + 2.7], [rug.x - 0.5, 0.8, rug.z + 0.2], { time: 5, fov: 38 }));
+    if (cam.portrait) {
+      // On an upright phone they stand close together
+      M.place(rug.x - 0.62, rug.z + 0.3, 0.2);
+      cam.cut([rug.x - 0.2, 1.1, rug.z + 2.75], [rug.x - 0.24, 0.74, rug.z + 0.25], 48);
+    } else {
+      cam.cut([rug.x + 0.1, 1.02, rug.z + 3.0], [rug.x - 0.5, 0.8, rug.z + 0.2], 40);
+      g.sched.run(cam.move([rug.x + 0.02, 0.98, rug.z + 2.7], [rug.x - 0.5, 0.8, rug.z + 0.2], { time: 5, fov: 38 }));
+    }
     m.gesture("laugh");
     g.muffin.actor.feel("joy");
     yield* g.say("ins_15", { mood: "joy" });

@@ -1,5 +1,6 @@
 // Small first times: hiding from a vacuum cleaner, trying out a new gift.
 import { heard, until, beat, want, flat, v3, TILE } from "./kit.js";
+import { wrapAngle } from "../core/math.js";
 
 export class Lessons {
   constructor(story) {
@@ -23,10 +24,18 @@ export class Lessons {
     yield* g.scene(
       function* () {
         // Over the shoulder of the child, from a place where neither the porch nor a tree is in the way
-        const lens = (side, back = 3.2) => [p.pos.x - Math.sin(a) * back + Math.cos(a) * side, p.pos.y + 1.5, p.pos.z - Math.cos(a) * back - Math.sin(a) * side],
+        const tall = g.cam.portrait,
+          lens = (side, back = 3.2) => {
+            if (tall) (side *= 0.5), (back *= 1.35);
+            return [p.pos.x - Math.sin(a) * back + Math.cos(a) * side, p.pos.y + 1.5, p.pos.z - Math.cos(a) * back - Math.sin(a) * side];
+          },
           head = { x: p.pos.x, y: p.pos.y + 0.8, z: p.pos.z };
         const from = g.cam.best([[lens(1), 0], [lens(-1), 0.1], [lens(1.8, 2.6), 0.2], [lens(-1.8, 2.6), 0.3], [lens(2.4, 1.6), 0.5], [lens(-2.4, 1.6), 0.6]], [head, head, d.pos], [g.hero, d.actor, g.muffin.actor]);
-        g.cam.cut(from, [d.pos.x, d.pos.y - 0.4, d.pos.z], 40);
+        // Between the two of them, so that both are in the picture; on an upright phone that takes some turning
+        const to = (q) => Math.atan2(q.x - from[0], q.z - from[2]),
+          far = flat({ x: from[0], z: from[2] }, d.pos),
+          mid = to(d.pos) + wrapAngle(to(p.pos) - to(d.pos)) * (tall ? 0.55 : 0.2);
+        g.cam.cut(from, [from[0] + Math.sin(mid) * far, d.pos.y - 0.4, from[2] + Math.cos(mid) * far], 40);
         g.cam.faces = true;
         d.go(p.pos.x + Math.sin(a) * 11, p.pos.z + Math.cos(a) * 11, { speed: 3.2, near: 0.5, snap: false });
         g.muffin.startle();

@@ -67,7 +67,7 @@ npm run build -- --base=/bjorkgame/           # what GitHub Pages serves
 in any order and reload in the middle: `npm run test:play -- --order beach,forest --reload 60`. With `--webkit` it plays in
 Safari's engine instead (how to start one is at the top of `tests/browser/webkit.mjs`). With `--slow --wander --eyes pictures`
 it lets everybody finish what they are saying, walks up to them from any side, and keeps a picture of every moment when
-something stands between the lens and the hero or the one who speaks.
+something stands between the lens and the hero or the one who speaks; `--tall` holds the phone upright.
 
 Pushes to `main` are tested, built and published by GitHub Actions (Settings → Pages → *GitHub Actions*).
 

@@ -13,6 +13,7 @@ import { gateUniforms, makeBeams, makeBubbles, makeDust, makeHalos, makeView, ma
 import * as CAVE from "../render/cellar.js";
 import { clamp, damp, ease, lerp, smooth, Spring } from "../core/math.js";
 import { insist, shared } from "../core/load.js";
+import { Stuff } from "./stuff.js";
 
 const V3 = THREE.Vector3,
   VIEW = new THREE.Frustum(),
@@ -89,6 +90,7 @@ export class Room {
     const room = new T(engine, files, art ?? blank());
     room.base = base;
     await room.ready?.();
+    room.survey();
     return room;
   }
   constructor(engine, name, origin, files, art) {
@@ -188,6 +190,35 @@ export class Room {
       c.near = hit;
       for (const m of c.meshes) if (m !== c.cast) m.visible = hit && c.shown;
     }
+  }
+  /** Is this piece of the room to be seen from here (in room space)? */
+  there(name) {
+    return this.chunks[name].shown;
+  }
+  /** Finds out where the room is full of things (see stuff.js). */
+  survey() {
+    this.stuff = new Stuff(
+      this.list.filter((c) => !/^(floor|_|shaft|rug|hatch|sheets|water)/.test(c.name)).map((c) => {
+        const parts = [c.solid, c.leaf, c.glass].filter(Boolean).map((m) => m.geometry),
+          { attributes, index } = parts[0];
+        return { name: c.name, position: attributes.position.array, index: index.array, ranges: parts.map((g) => [g.drawRange.start, g.drawRange.count]) };
+      }),
+      this.half > 9 ? 0.16 : 0.12,
+    );
+  }
+  /** What a lens at `pos` (in the world) would have in front of it on the way to a face: 0 = nothing, 1 = the view is blocked;
+   *  and 2 more if it would stand inside something. */
+  inTheWay(pos, at) {
+    const o = this.origin,
+      a = { x: pos[0] - o.x, y: pos[1] - o.y, z: pos[2] - o.z },
+      b = { x: at.x - o.x, y: at.y - o.y, z: at.z - o.z },
+      l = Math.hypot(b.x - a.x, b.z - a.z) || 1,
+      sx = ((b.z - a.z) / l) * 0.16,
+      sz = (-(b.x - a.x) / l) * 0.16,
+      there = (name) => this.there(name, a);
+    let k = 0;
+    for (const [s, u] of [[0, 0], [1, 0], [-1, 0], [0, 0.16], [0, -0.12]]) k += this.stuff.between(a, { x: b.x + sx * s, y: b.y + u, z: b.z + sz * s }, there) * 0.2;
+    return k + (this.stuff.tight(a, there) ? 2 : 0);
   }
   /** A place in the room by name, in the world, with .yaw. The same object every time: copy it. */
   spot(name) {
@@ -377,6 +408,9 @@ export class ShopRoom extends Room {
     this.show("shaft", false);
     this.show("treasure", false);
   }
+  there(name, { y, z }) {
+    return name === "roof" ? y < 2.72 : name === "front" ? z < 3.6 : super.there(name);
+  }
   look(name) {
     if (name === "rug") return { key: "rug", move: RUG_MOVE, shadow: false, own: (this.uRug ??= { uRug: { value: new THREE.Vector4() }, uBump: { value: new V3() }, uBumpAt: { value: [1, 2, 3].map((i) => new V3(this.meta.spots[`bump${i}`][0] - RUG.x, 0, this.meta.spots[`bump${i}`][2] - RUG.z)) } }) };
     return { shadow: ["_blind", "window", "door", "left", "front_low", "hatch"].includes(name) };
@@ -543,8 +577,8 @@ export class ShopRoom extends Room {
       e = this.engine.camera.position,
       { want, now, j } = this;
     // Doll's house: the lid and the front wall are only there when we are inside
-    this.show("roof", e.y - this.origin.y < 2.72);
-    this.show("front", e.z - this.origin.z < 3.6);
+    const lens = { x: e.x - this.origin.x, y: e.y - this.origin.y, z: e.z - this.origin.z };
+    for (const n of ["roof", "front"]) this.show(n, this.there(n, lens));
     now.door.step(dt, want.door);
     now.rug.step(dt, want.rug);
     now.hatch.step(dt, want.hatch);
@@ -704,6 +738,9 @@ export class CellarRoom extends Room {
     lamp(6, 0.6, 2.4, 1.0, 5.5);
     this.muffin(true);
   }
+  there(name, { x, z }) {
+    return name === "front" ? z < 2 || x * x + z * z < 150 : super.there(name);
+  }
   /** Loads what only this room needs. */
   async ready() {
     const t = await picture(`${this.base}tex/mosaic.webp`).catch(() => null);
@@ -827,9 +864,7 @@ export class CellarRoom extends Room {
     g[1].copy(HEARTLIGHT).multiplyScalar((0.25 + beat) * H);
     // Doll's house: what stands along the front wall is only there while the lens is inside
     const e = this.engine.camera.position,
-      ex = e.x - this.origin.x,
-      ez = e.z - this.origin.z,
-      inside = ez < 2 || ex * ex + ez * ez < 150;
+      inside = this.there("front", { x: e.x - this.origin.x, z: e.z - this.origin.z });
     this.show("front", inside);
     g[2].copy(g[0]).multiplyScalar(inside ? 1 : 0);
     g[3].copy(FLAME).multiplyScalar((1.7 + 1.1 * flick) * smooth(0.02, 0.2, c));

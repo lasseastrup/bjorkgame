@@ -793,7 +793,10 @@ export class Home {
         cam.cut([e.x + 1.2, 2.1, e.z + 1.9], [o.x + 0.6, 2.1, o.z - 7], 54);
         g.sched.run(cam.move([e.x - 0.3, 1.5, e.z + 0.4], [o.x, 2.3, o.z - 8], { time: beat(g, 4.6), fov: 50 }));
         yield beat(g, 0.5);
-        const walk = p.walkTo(o.x + 2.2, o.z + 4.4, { speed: 1.5 });
+        // On an upright phone the lens sees a narrow slice of the cave: stay in it
+        const z = o.z + 4.4,
+          x = cam.portrait ? e.x - 0.3 + ((o.x - e.x + 0.3) * (e.z + 0.4 - z)) / (e.z + 8.4 - o.z) - 0.3 : o.x + 2.2;
+        const walk = p.walkTo(x, z, { speed: 1.5 });
         yield () => walk.done || g.fast;
         g.hero.feel("surprised");
         yield beat(g, 1.4);
@@ -805,19 +808,34 @@ export class Home {
         cam.close(f, { yaw: 0.2, dist: 1.5, height: 0.0, fov: 32 });
         f.feel("sly");
         yield* g.say("cel_1", { mood: "surprised" });
-        // He bounces over and inspects the boots
-        cam.two(g.hero, f, { side: 1, dist: 1.25 });
-        const at = v3(p.pos.x + Math.sin(p.yaw) * 0.75, 0, p.pos.z + Math.cos(p.yaw) * 0.75);
-        yield mu.go(at.x, at.z, { speed: 2.4, near: 0.2, timeout: g.fast ? 0.02 : 4 });
-        f.facePoint(p.pos);
-        g.hero.gesture("gasp");
+        // He bounces over and inspects the boots: seen from down there, right beside them
+        const sx = Math.sin(p.yaw),
+          sz = Math.cos(p.yaw),
+          by = (ahead, side, up) => v3(p.pos.x + sx * ahead + sz * side, p.pos.y + up, p.pos.z + sz * ahead - sx * side),
+          at = by(0.75, 0, 0);
+        cam.cut(by(-1, 0.8, 0.34), by(5, 0, 0.6), 40);
+        let coming = true;
+        g.sched.run(
+          until((dt) => {
+            if (coming && cam.shot) cam.shot.look.lerp(v3(f.pos.x, p.pos.y + 0.46, f.pos.z), 1 - Math.exp(-7 * dt));
+            return !coming;
+          }, 6),
+        );
         g.hero.lookAt(() => f.pos);
-        yield beat(g, 0.5);
+        yield mu.go(at.x, at.z, { speed: 2.4, near: 0.2, timeout: g.fast ? 0.02 : 4 });
+        coming = false;
+        f.facePoint(p.pos);
+        f.lookAt(() => by(0.1, 0, 0.12));
+        g.hero.gesture("gasp");
+        yield beat(g, 0.4);
+        // Nose to toe
+        g.sched.run(cam.portrait ? cam.move(by(-1, 0.85, 0.36), by(0.42, 0, 0.42), { time: beat(g, 1.4), fov: 45 }) : cam.move(by(-0.5, 0.95, 0.38), by(0.42, 0, 0.36), { time: beat(g, 1.4), fov: 38 }));
         f.gesture("nod");
-        cam.cut([p.pos.x + Math.cos(p.yaw) * 1.3 + Math.sin(p.yaw) * 0.8, p.pos.y + 0.35, p.pos.z - Math.sin(p.yaw) * 1.3 + Math.cos(p.yaw) * 0.8], [p.pos.x + Math.sin(p.yaw) * 0.35, p.pos.y + 0.28, p.pos.z + Math.cos(p.yaw) * 0.35], 34);
         yield* g.say("cel_2", { mood: "happy" });
         g.audio.sfx("muffin_munch", { pos: f.pos });
         yield beat(g, 0.4);
+        f.lookAt(() => g.hero.pos);
+        cam.two(f, g.hero, { side: -1, dist: cam.portrait ? 0.82 : 0.95, onto: 0.5 });
         g.hero.gesture("laugh");
         yield* g.say("cel_3", { mood: "sad" });
       }.call(this),

@@ -4,6 +4,8 @@
 // so it does not complain: it keeps a picture of every such moment, for a person to look through.
 //
 //   bot.eyes = new Eyes(dev);  await bot.play(60);  bot.eyes.events
+//
+// With `board` it also draws a storyboard: one picture of every shot in every scene, once the lens has settled.
 import * as THREE from "three";
 
 const v = new THREE.Vector3(),
@@ -12,8 +14,9 @@ const v = new THREE.Vector3(),
 const PATIENCE = { hidden: 0.6, lost: 0.5, close: 0.5, "speaker hidden": 0.8, "speaker outside": 1.6 };
 
 export class Eyes {
-  constructor(dev, { every = 12 } = {}) {
+  constructor(dev, { every = 12, board = false } = {}) {
     this.dev = dev;
+    this.board = board;
     this.g = dev.game;
     this.every = every; // frames between two looks
     this.n = 0;
@@ -44,6 +47,14 @@ export class Eyes {
       hero = g.hero.shown ? this.sees(g.hero, 0.45) : null,
       cut = !!g.cutscene,
       t = g.talking?.actor;
+    if (this.board) {
+      const shot = cut ? g.cam.shot : null;
+      if (shot !== this.shot) (this.shot = shot), (this.due = shot ? g.time + 0.7 : Infinity);
+      else if (g.time >= this.due) {
+        this.due = g.time + 5;
+        this.events.push({ ...this.now("shot"), picture: this.dev.engine.canvas.toDataURL("image/jpeg", 0.8) });
+      }
+    }
     let close = 0;
     for (let i = 0; i < this.far.length; i += 4) if (this.far[i] < 0.6) close++;
     this.note("close", close > 0.22 * this.w * this.h);
@@ -92,6 +103,10 @@ export class Eyes {
     }
     return { inside, seen };
   }
+  now(what) {
+    const g = this.g;
+    return { what, start: g.time, end: g.time, line: g.said?.at(-1) ?? "", scene: !!g.cutscene, space: g.space.id, at: [g.player.pos.x, g.player.pos.z].map((k) => +k.toFixed(1)), picture: null };
+  }
   note(what, now) {
     const g = this.g,
       o = this.open[what];
@@ -99,7 +114,7 @@ export class Eyes {
       if (o?.picture && o.end - o.start >= PATIENCE[what]) this.events.push(o);
       delete this.open[what];
     } else if (!o) {
-      this.open[what] = { what, start: g.time, end: g.time, line: g.said?.at(-1) ?? "", scene: !!g.cutscene, space: g.space.id, at: [g.player.pos.x, g.player.pos.z].map((k) => +k.toFixed(1)), picture: null };
+      this.open[what] = this.now(what);
     } else {
       o.end = g.time;
       o.picture ??= this.dev.engine.canvas.toDataURL("image/jpeg", 0.8);

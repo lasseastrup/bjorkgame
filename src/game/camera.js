@@ -160,20 +160,28 @@ export class CameraRig {
       my = lerp(pa.y, pb.y, onto);
     const D = (gap * 0.62 + size * 1.9 + 0.6) * dist * (this.portrait ? 1.55 : 1) * (34 / fov),
       mid = { x: mx, y: my, z: mz };
-    // Try the wanted side first, then turn a little, then the other side
-    const pos = this.best(
-      [0, 0.35, -0.35, 0.7, -0.7].flatMap((t) => [[side, t, 0], [-side, t, 1.2]]).map(([s, t, cost]) => {
-        const yaw = Math.atan2(dx, dz) + s * (Math.PI / 2 + (open - 0.5) * 1.1 + t);
-        return [[mx + Math.sin(yaw) * D, my + 0.12 * D + height, mz + Math.cos(yaw) * D], cost + Math.abs(t)];
-      }),
-      [pa.clone(), pb.clone(), mid],
-      [a, b],
-    );
-    // Far apart in a small room the lens cannot step back far enough: open it, and if that does not help, look at the one who matters most
-    if (!big(a) && !big(b)) {
-      const need = this.angle(pos, mid, [pa, pb], size * 0.3);
-      if (need > 60) return this.close(onto <= 0.5 ? a : b, { yaw: side * 0.4, dist: 1.1, seconds });
-      fov = Math.max(fov, need);
+    // Try the wanted side first, then turn a little, then the other side; indoors also a little nearer
+    const small = !big(a) && !big(b),
+      pos = this.best(
+        (small && this.game.space.room ? [1, 0.72] : [1]).flatMap((k, n) =>
+          [0, 0.35, -0.35, 0.7, -0.7].flatMap((t) => [[side, t, 0], [-side, t, 1.2]]).map(([s, t, cost]) => {
+            const yaw = Math.atan2(dx, dz) + s * (Math.PI / 2 + (open - 0.5) * 1.1 + t),
+              d = D * k;
+            return [[mx + Math.sin(yaw) * d, my + 0.12 * d + height, mz + Math.cos(yaw) * d], cost + Math.abs(t) + n];
+          }),
+        ),
+        [pa.clone(), pb.clone(), mid],
+        [a, b],
+      );
+    const far = Math.hypot(pos[0] - mx, pos[1] - my, pos[2] - mz);
+    if (small) {
+      // Both faces belong in the picture: open the lens if they stand far apart. Would they be tiny (or at the very edge),
+      // then rather a good look at the one who matters most
+      const need = Math.max(fov, this.angle(pos, mid, [pa, pb], size * 0.3)),
+        tall = 2 * far * Math.tan((need * Math.PI) / 360) * (this.portrait ? UPRIGHT : 1);
+      const main = onto <= 0.5 ? a : b;
+      if (need > 60 || (main.headHeight ?? 0.8) / tall < 0.17) return this.close(main, { yaw: side * 0.4, dist: 1.1, seconds });
+      fov = need;
     }
     this.cut(pos, [mx, my - size * 0.12, mz], fov, seconds);
     this.watch([a, 1 - onto, pa.y], [b, onto, pb.y]);
@@ -182,7 +190,13 @@ export class CameraRig {
     const g = this.game,
       m = g.muffin;
     if ((a === g.hero || b === g.hero) && a !== m?.actor && b !== m?.actor) m?.aside({ x: pos[0], z: pos[2] }, (a === g.hero ? b : a).pos, seconds === 0);
-    return this.film(D, 0.6);
+    return this.film(far, 0.6);
+  }
+  /** The same picture for a phone held upright: `k` times as far back, so that everybody is still in it. */
+  back(pos, look, k = 1.7) {
+    if (!this.portrait) return pos;
+    const [p, l] = [arr(pos), arr(look)];
+    return p.map((v, i) => l[i] + (v - l[i]) * k);
   }
   /** How far open the lens must be (in degrees) for all of these to be in a picture of `mid`, with a little air at the sides. */
   angle(pos, mid, points, air = 0.3) {
@@ -205,18 +219,25 @@ export class CameraRig {
       D = Math.min(1.1 + h * 2.1, 0.55 + h * 2.9) * dist * (this.portrait ? 1.5 : 1),
       s = yaw < 0 ? -1 : 1;
     p.y += up; // where the face is about to be
+    // The wanted side first, then turned a little; and in a small room rather nearer, with the lens open wider
     const pos = this.best(
-      [yaw, -yaw, yaw + s * 0.4, -yaw - s * 0.4, yaw + s * 0.8, -yaw - s * 0.8, yaw + s * 1.2, -yaw - s * 1.2].map((y, i) => {
-        const w = (a.yaw ?? 0) + y;
-        return [[p.x + Math.sin(w) * D, p.y + height * D, p.z + Math.cos(w) * D], i * 0.22];
-      }),
+      [1, 0.7, 0.48].flatMap((k, n) =>
+        [yaw, -yaw, yaw + s * 0.4, -yaw - s * 0.4, yaw + s * 0.8, -yaw - s * 0.8, yaw + s * 1.2, -yaw - s * 1.2].map((y, i) => {
+          const w = (a.yaw ?? 0) + y,
+            d = D * k;
+          return [[p.x + Math.sin(w) * d, p.y + height * d, p.z + Math.cos(w) * d], i * 0.22 + n * 0.6];
+        }),
+      ),
       [p.clone()],
       [a],
     );
+    const far = Math.hypot(pos[0] - p.x, pos[1] - p.y, pos[2] - p.z),
+      near = far / D;
+    if (near < 0.85) fov = Math.max(fov, Math.min(52, (Math.atan(Math.tan((fov * Math.PI) / 360) / near) * 360) / Math.PI));
     this.cut(pos, [p.x, p.y - h * down, p.z], fov, seconds);
     this.watch([a, 1, p.y - up]);
     this.faces = true;
-    return this.film(D, 0.9);
+    return this.film(far, 0.9);
   }
   /** Keep a face in the picture when somebody big bows down or stands up. */
   watch(...who) {
@@ -242,11 +263,18 @@ export class CameraRig {
       low = 1e9;
     for (const [pos, cost] of places) {
       this.clear(pos);
-      const c = cost + faces.reduce((n, f) => n + this.clutter(pos, f, who), 0) / faces.length;
+      const c = cost + this.backstage(pos, faces[0]) + faces.reduce((n, f) => n + this.clutter(pos, f, who), 0) / faces.length;
       if (c < low - 1e-6) (low = c), (win = pos);
       if (c < 0.05) break;
     }
     return win;
+  }
+  /** From outside the doll's house there is night around the picture: beside it when one looks along the missing wall, and on
+   *  an upright phone always above and below. */
+  backstage(pos, at) {
+    const r = this.game.space.room;
+    if (!r?.there || r.there("front", { x: pos[0] - r.origin.x, z: pos[2] - r.origin.z })) return 0;
+    return this.portrait ? 1.6 : Math.abs(at.x - pos[0]) > 0.5 * Math.abs(at.z - pos[2]) ? 0.6 : 0;
   }
   /** How much stands between the lens and a face: people, furniture, trees, hills. 0 = nothing. */
   clutter(pos, at, who) {
@@ -273,6 +301,7 @@ export class CameraRig {
         else if (near < 1.05 && off < r + near * 0.5) c += 2.4;
       }
     }
+    if (sp.room?.inTheWay) return c + sp.room.inTheWay(pos, at) * 3; // indoors: every lamp and shelf counts
     const q = (this._probe ||= { x: 0, y: 0, z: 0 });
     let hits = 0;
     for (let i = 0; i < 10; i++) {
@@ -282,10 +311,10 @@ export class CameraRig {
         y = pos[1] + dy * t;
       q.y = y - 0.1;
       sp.solids.push(q, 0.1, 0.2);
-      if (Math.hypot(q.x - x, q.z - z) > 0.002) hits++;
+      if (Math.hypot(q.x - x, q.z - z) > 0.002) hits += i ? 1 : 4; // right in front of the lens is the worst place of all
       if (sp.outside && sp.floor(x, z, y) > y - 0.08) hits++;
     }
-    return c + (hits ? 3 + Math.min(hits, 4) : 0);
+    return c + (hits ? 3 + Math.min(hits, 8) : 0);
   }
   clear(pos) {
     const s = this.game.space,
@@ -456,6 +485,20 @@ export class CameraRig {
     this.quat.setFromRotationMatrix(m4);
     this.focusPoint = this.target;
   }
+  /** The big friends nearby: the lens goes round them as it goes round a house. Whoever carries the child does not count. */
+  large() {
+    const g = this.game,
+      list = (this._large ||= []);
+    list.length = 0;
+    for (const { actor: a, space, hidden, on } of g.bodies) {
+      const r = a?.radius ?? 0;
+      if (r < 1 || r > 5 || space !== g.space.id || hidden || on === false || !a.shown) continue;
+      const long = a.headHeight > 3 ? 1 : 0; // a big cat is head first and a long body behind
+      for (const [ahead, k, h] of long ? [[0.85, 0.85, 1.1], [-0.6, 1.05, 0.72]] : [[0, 1.05, 1.05]])
+        list.push({ x: a.pos.x + Math.sin(a.yaw) * r * ahead, z: a.pos.z + Math.cos(a.yaw) * r * ahead, r: r * k, top: a.pos.y + a.headHeight * h });
+    }
+    return list;
+  }
   /** How long the arm can be in this direction before it runs into a hill or a house. */
   arm(yaw, from = this.target) {
     const sp = this.game.space,
@@ -468,12 +511,14 @@ export class CameraRig {
       dy = Math.sin(this.pitch),
       dz = Math.cos(yaw) * cp;
     let under = sp.solids.wall(from.x, from.y, from.z, 0.1); // the head can be under a rock that sticks out
+    const friends = this.photo ? [] : this.large().filter((f) => Math.hypot(f.x - from.x, f.z - from.z) > f.r + 0.15);
     for (let i = 1; i <= 10; i++) {
       const t = (i / 10) * L,
         x = from.x + dx * t,
         y = from.y + dy * t,
         z = from.z + dz * t;
       if (y < this.game.world.ground.heightAt(x, z) + air) return Math.max(1.5, t - 0.45);
+      if (friends.some((f) => y < f.top && Math.hypot(f.x - x, f.z - z) < f.r)) return Math.max(1.1, t - L / 8);
       if (!sp.solids.wall(x, y, z, 0.26)) under = false;
       else if (!under || t > 1.3) return under ? 0.4 : Math.max(0.4, t - L / 10);
     }

@@ -28,16 +28,27 @@ export class Finale {
     g.noDrones = true;
     yield* st.waitFor(this.prepare());
     try {
+      // Saved points on the way: a phone can throw a page away while a child answers the door
       if (!g.did("sneeze")) {
-        yield* this.party();
-        yield* this.grey();
-        yield* this.sing();
-        yield* this.wake();
+        if (g.did("robbed")) yield* this.back();
+        else {
+          yield* this.party();
+          yield* this.grey();
+          g.mark("robbed");
+        }
+        if (!g.did("giant_up")) {
+          yield* this.sing();
+          yield* this.wake();
+          g.mark("giant_up");
+        }
         yield* this.tickle();
         yield* this.atchoo();
       }
       if (!g.did("epilogue")) {
-        yield* this.reunion();
+        if (!g.did("reunited")) {
+          yield* this.reunion();
+          g.mark("reunited");
+        }
         yield* this.goodnight();
         yield* this.credits();
         g.mark("epilogue");
@@ -45,6 +56,21 @@ export class Finale {
     } finally {
       this.tidy();
     }
+  }
+  /** The child has been here before: straight to the hill, where the story stopped. */
+  *back() {
+    const g = this.game;
+    yield* g.enter("island", LEAD, {
+      yaw: EAST,
+      before: () => {
+        g.mood.hour = 15.4;
+        g.mood.snapLight = true;
+        g.noFog = 0;
+        this.yard();
+        this.robbed();
+        if (g.did("giant_up")) this.risen();
+      },
+    });
   }
   async prepare() {
     const g = this.game,
@@ -338,12 +364,17 @@ export class Finale {
         yield* g.say("mac_6", { mood: "proud", gesture: "cheer" });
       }.call(this),
     );
-    // Whatever was skipped
+    this.robbed();
+  }
+  /** The machine has come ashore and taken every colour. (Also when the scene was skipped, or happened yesterday.) */
+  robbed() {
+    const g = this.game,
+      gr = g.world.ground,
+      K = this.machine;
     K.go(146, -14);
     K.stand = 1;
     K.suck = 1;
-    for (const id of ORDER) this.draw(id, 1);
-    this.draw("mormor", 1);
+    for (const id of ["mormor", ...ORDER]) this.draw(id, 1);
     gr.waves.length = 0;
     gr.owned.fill(0);
     gr.yard = gr.yardTo = 0;
@@ -351,7 +382,6 @@ export class Finale {
     g.skyColour = 0;
     g.circleSize = 1.4;
     this.stream(true);
-    void p;
   }
   /** The choir takes its place in the yard, facing the machine. */
   yard() {
@@ -578,16 +608,18 @@ export class Finale {
         yield* over(beat(g, 1.1), (t) => (H.rise = 2.4 * t), ease.outBack);
         yield* cue.at(12.2);
         g.audio.sfx("giant_rise", { gain: 0.9 });
-        cam.cut([80, 22, 41], [15, 19, 1], 40);
-        g.sched.run(cam.move([71, 19, 33], [17, 27, 0], { time: beat(g, 6.4), fov: 42 }));
+        const tall = cam.portrait; // held upright: a little further back, and the whole face from the ear to the nose
+        cam.cut(tall ? [90, 23, 47] : [80, 22, 41], [tall ? 22 : 15, 19, 1], 40);
+        g.sched.run(cam.move(tall ? [81, 20, 39] : [71, 19, 33], [tall ? 22 : 17, 27, 0], { time: beat(g, 6.4), fov: 42 }));
         this.dust(60);
         yield* over(beat(g, 5.8), (t) => (H.rise = 2.4 + 17 * t), ease.inOut);
         H.quake = 0.35;
         yield* cue.at(18.2);
         // The eyes
         const eye = H.point(29, 9, 10.5);
-        cam.cut([eye.x + 25, eye.y + 1.5, eye.z + 9], [eye.x, eye.y, eye.z - 0.6], 34);
-        g.sched.run(cam.move([eye.x + 19, eye.y + 0.5, eye.z + 5], [eye.x, eye.y, eye.z - 0.6], { time: beat(g, 6), fov: 34 }));
+        const mid = eye.z + (tall ? 1.7 : -0.6);
+        cam.cut([eye.x + 25, eye.y + 1.5, eye.z + 9], [eye.x, eye.y, mid], 34);
+        g.sched.run(cam.move([eye.x + 19, eye.y + 0.5, eye.z + 5], [eye.x, eye.y, mid], { time: beat(g, 6), fov: 34 }));
         yield* cue.at(19.6);
         if (T) g.sched.run(over(beat(g, 3.2), (t) => (T.awake = t), ease.inOut));
         yield* cue.at(24.2);
@@ -667,15 +699,21 @@ export class Finale {
         yield* g.say("hol_8", { mood: "proud", loud: true });
       }.call(this),
     );
-    // Whatever was skipped
+    this.risen();
+    this.cue?.s.stop?.(2);
+  }
+  /** The hill has got up, and everybody sits on his head. (Also when the scene was skipped, or happened yesterday.) */
+  risen() {
+    const H = this.hill,
+      T = this.giant?.actor;
+    for (const id of ["mormor", ...ORDER]) this.draw(id, 0);
     H.begin();
     H.rise = FULL;
     H.nod = H.tilt = H.quake = 0;
-    if (!H.riders.length) H.carry(p, g.muffin, st.home.mormor, ...ORDER.slice(1).map((i) => this.cast[i]));
+    if (!H.riders.length) H.carry(this.game.player, this.game.muffin, this.story.home.mormor, ...ORDER.slice(1).map((i) => this.cast[i]));
     if (T) T.awake = 1;
-    K.suck = 0;
+    this.machine.suck = 0;
     this.stream(false);
-    this.cue?.s.stop?.(2);
   }
   /** The giant's face, seen from the air in front of him. */
   face(yaw = 0, dist = 1, y = 6) {
@@ -1229,6 +1267,12 @@ export class Finale {
       m = M.actor,
       G2 = st.graa,
       a = G2.actor;
+    // (Also the way in when the story is picked up again here.)
+    H.begin();
+    H.rise = FULL;
+    if (T) (T.awake = 1), (T.puppet.u.uDrawn.value = 0);
+    a.hatOn = false;
+    if (g.space.id !== "island") g.setSpace("island");
     // He lies down again, very carefully, because of the house
     yield* g.scene(
       function* () {

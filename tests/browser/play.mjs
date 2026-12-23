@@ -5,9 +5,10 @@
 //
 //   --order   which lands to visit first     --until   stop when this has happened (default: epilogue)
 //   --reload  game seconds between reloads   --slow    everybody finishes what they are saying
-//   --save    a file with a saved game to begin from          --webkit  play in Safari's engine (see webkit.mjs)
-//   --wander  come to everybody from a random side            --eyes    a folder for pictures of every moment when something
-//                                                                       hides the hero or the one who speaks (use with --slow)
+//   --wander  come to people from any side   --tall    hold the phone upright
+//   --save    begin from this saved game     --webkit  play in Safari's engine (see webkit.mjs)
+//   --eyes    a folder for pictures of every moment when something hides the hero or the one who speaks (use with --slow)
+//   --board   … and one of every shot in every scene: the whole story as a storyboard
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { createServer } from "vite";
 import { chromium } from "playwright";
@@ -23,6 +24,8 @@ const order = String(arg("order", "")).split(",").filter(Boolean),
   fast = !arg("slow", false),
   wander = arg("wander", false) ? 6 : 0,
   eyes = arg("eyes", null),
+  board = arg("board", false),
+  size = [[640, 360], [426, 240], [360, 780], [220, 476]][(arg("tall", false) ? 2 : 0) + (eyes ? 1 : 0)],
   KEY = "bjorkgame.pote-og-magi.v2";
 
 const server = await createServer({ server: { port: +arg("port", 5310), host: "127.0.0.1", hmr: false, watch: null }, logLevel: "error" });
@@ -30,7 +33,7 @@ await server.listen();
 const url = `http://127.0.0.1:${server.config.server.port}/`;
 const driver = arg("webkit", null);
 const browser = driver ? null : await chromium.launch({ executablePath: process.env.CHROMIUM || undefined, args: ["--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist"] });
-const page = driver ? await webkit(driver) : await (await browser.newContext({ viewport: eyes ? { width: 426, height: 240 } : { width: 640, height: 360 } })).newPage();
+const page = driver ? await webkit(driver) : await (await browser.newContext({ viewport: { width: size[0], height: size[1] } })).newPage();
 const errors = [];
 page.on("pageerror", (e) => errors.push(e.stack ?? String(e)));
 page.on("console", (m) => m.type() === "error" && !/favicon/.test(m.text()) && errors.push(m.text()));
@@ -51,21 +54,21 @@ const keep = (e) => {
   mkdirSync(eyes, { recursive: true });
   const name = `${String(++pictures).padStart(3, "0")} ${e.what} ${e.line}.jpg`;
   writeFileSync(`${eyes}/${name}`, Buffer.from(e.picture.split(",")[1], "base64"));
-  log(`   eyes: ${name}, ${(e.end - e.start).toFixed(1)} s, ${e.scene ? "in a scene" : "in play"}, ${e.space} ${e.at.join(", ")}`);
+  if (e.what !== "shot") log(`   eyes: ${name}, ${(e.end - e.start).toFixed(1)} s, ${e.scene ? "in a scene" : "in play"}, ${e.space} ${e.at.join(", ")}`);
 };
 try {
   while (!ok) {
     await page.goto(`${url}?still&q=low&play`);
     await page.waitForFunction(() => window.dev?.story?.rest, null, { timeout: 60000 });
-    await page.evaluate(async ([fast, wander, eyes]) => {
+    await page.evaluate(async ([fast, wander, eyes, board]) => {
       await dev.story.rest;
       const { Bot } = await import("/tests/browser/bot.js");
       dev.game.fast = fast;
       dev.game.said ??= [];
       window.bot = new Bot(dev);
       window.bot.wander = wander;
-      if (eyes) window.bot.eyes = new (await import("/tests/browser/eyes.js")).Eyes(dev);
-    }, [fast, wander, !!eyes]);
+      if (eyes) window.bot.eyes = new (await import("/tests/browser/eyes.js")).Eyes(dev, { board });
+    }, [fast, wander, !!eyes, !!board]);
     for (let round = 0; round < every && !ok; ) {
       const r = await page.evaluate(
         async ([goal, order, seconds]) => {
