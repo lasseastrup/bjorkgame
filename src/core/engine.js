@@ -69,8 +69,9 @@ export class Engine {
     const c = l.shadow.camera;
     c.left = c.bottom = -half;
     c.right = c.top = half;
-    c.near = 1;
-    c.far = 520;
+    // Tight depth range for the near light, so contact shadows stay attached to their feet.
+    c.near = layer === 2 ? 50 : 1;
+    c.far = layer === 2 ? 200 : 520;
     c.layers.set(layer);
     l.userData.half = half;
     this.scene.add(l, l.target);

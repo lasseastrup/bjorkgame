@@ -106,7 +106,7 @@ float tap4(highp sampler2DShadow m, vec3 c, float r){
 float sunShadowV(vec3 wp){
   float s = 1.0;
   vec4 c = uShadowMatN * vec4(wp, 1.0); vec2 e = abs(c.xy - 0.5) * 2.0; float edge = max(e.x, e.y);
-  if (edge < 1.0 && c.z < 1.0) s = tap4(uShadowN, vec3(c.xy, c.z - 0.001), uShadowInfo.x * 5.0);
+  if (edge < 1.0 && c.z < 1.0) s = tap4(uShadowN, vec3(c.xy, c.z - 0.0007), uShadowInfo.x * 5.0);
   if (edge > 0.86) {
     vec4 f = uShadowMatF * vec4(wp, 1.0); vec2 e2 = abs(f.xy - 0.5) * 2.0; float edge2 = max(e2.x, e2.y);
     float sf = 1.0;
@@ -124,13 +124,13 @@ float sunShadow(vec3 wp, vec3 n){
   vec4 c = uShadowMatN * vec4(wp + off, 1.0);
   vec2 e = abs(c.xy - 0.5) * 2.0; float edge = max(e.x, e.y);
   if (edge < 1.0 && c.z < 1.0) {
-    s = shadowTap(uShadowN, vec3(c.xy, c.z - 0.0008), uShadowInfo.x * 2.2, phi);
+    s = shadowTap(uShadowN, vec3(c.xy, c.z - 0.00022), uShadowInfo.x * 2.2, phi);
   }
   if (edge > 0.86) {
     vec4 f = uShadowMatF * vec4(wp + off * 5.0, 1.0);
     vec2 e2 = abs(f.xy - 0.5) * 2.0; float edge2 = max(e2.x, e2.y);
     float sf = 1.0;
-    if (edge2 < 1.0 && f.z < 1.0) sf = mix(shadowTap(uShadowF, vec3(f.xy, f.z - 0.0012), uShadowInfo.y * 1.6, phi), 1.0, smoothstep(0.8, 1.0, edge2));
+    if (edge2 < 1.0 && f.z < 1.0) sf = mix(shadowTap(uShadowF, vec3(f.xy, f.z - 0.0009), uShadowInfo.y * 1.6, phi), 1.0, smoothstep(0.8, 1.0, edge2));
     s = mix(s, sf, smoothstep(0.86, 1.0, edge));
   }
   return mix(1.0, s, uShadowInfo.z);
