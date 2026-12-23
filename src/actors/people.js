@@ -652,6 +652,8 @@ const GRAA_PATTERN = PEOPLE_GLSL + /* glsl */ `
   }
 `;
 
+// For these he needs both hands, so the briefcase is put down beside him
+const BOTH_HANDS = new Set(["hug", "cheer", "gasp", "shrug", "give", "laugh", "cower", "carry"]);
 // Points on his head, given as sculpted (the head was scaled up afterwards, see graa.py)
 const onHead = (x, y, z) => [x * 1.14, (y - 1.52) * 1.14 + 1.465, z * 1.14];
 
@@ -680,6 +682,7 @@ export class Graa extends Person {
     this.floorSit = 0;
     this.own = { L: 0, R: 0 }; // arms busy with a gesture other than sitting
     this.hatOn = true;
+    this.down = 0; // 1 = the briefcase stands on the ground beside him
     this.pen = 0;
     this.hatY = new Spring(0, 95, 6);
     this.tail = 0;
@@ -732,6 +735,9 @@ export class Graa extends Person {
       soft_ = Math.max(cry, moved, sad),
       stiff = clamp((1 - kind) * (1 - Math.max(scared, soft_, sly * 0.8)) + proud * 0.7);
     this.setGroups();
+    const drop = this.holding === "case" && this.move < 0.3 && this.grounded && (this.floorSit > 0.2 || Math.max(cry, scared) > 0.4 || this.active.some((a) => !a.out && BOTH_HANDS.has(a.name)));
+    this.down = damp(this.down, drop ? 1 : 0, drop ? 9 : 6, dt);
+    const grip = (this.grip = this.holding === "case" && this.down < 0.5);
     this.stride(dt, go);
     // Posture: chest out and chin up, or gently folded
     j.spine.rotation.x += -0.05 * stiff + 0.05 * kind * (1 - proud) + 0.13 * sly + 0.16 * cry + 0.06 * (moved + sad) - 0.16 * scared + 0.08 * angry;
@@ -770,20 +776,20 @@ export class Graa extends Person {
       j.head.rotation.z -= q * 1.5;
       j.stache.rotation.z += Math.sin(t * 41) * 0.07 * scared;
       for (const s of TWO) if (still > 0.5) (j[`leg${s}`].rotation.z += (s === "L" ? -0.12 : 0.12) * scared), (j[`shin${s}`].rotation.x += 0.12 * scared);
-      for (const s of TWO) if (!(s === "L" && this.holding === "case")) reach(this, s, onHead((s === "L" ? 1 : -1) * 0.158, 1.585, 0.125), scared * still, { pole: [s === "L" ? 1 : -1, -0.9, 0.1], twist: s === "L" ? 0.5 : -0.5 });
+      for (const s of TWO) if (!(s === "L" && grip)) reach(this, s, onHead((s === "L" ? 1 : -1) * 0.158, 1.585, 0.125), scared * still, { pole: [s === "L" ? 1 : -1, -0.9, 0.1], twist: s === "L" ? 0.5 : -0.5 });
     }
     // Arms: one stays behind his back while he is being important
     for (const s of TWO) this.own[s] = damp(this.own[s], this.active.some((a) => a.name !== "sit" && !a.out && a.g.keys.some((k) => k[1][`arm${s}`])) ? 1 : 0, 11, dt);
     const free = 1 - lerp(Math.max(this.armBusy.L, this.armBusy.R), Math.max(this.own.L, this.own.R), this.floorSit),
       behind = stiff * free * (1 - this.pen) * (1 - this.run) * (this.fid ? 1 - bell(this.fid.t, this.fid.len ?? 2, 0.3) : 1) * (this.sitNow > 0.1 ? 0 : 1);
     reach(this, "R", [-0.02, 0.965, -0.2], behind * 0.96, { pole: [-1, -0.2, -0.5], twist: 0.4 });
-    if (this.holding === "case") {
+    if (grip) {
       j.armL.rotation.x *= 1 - 0.65 * free;
       j.foreL.rotation.x *= 1 - 0.6 * free;
     }
     if (kind > 0.02) {
       // Shy hands find each other
-      const e = kind * still * free * (1 - this.pen) * (1 - Math.max(cry, moved, scared)) * (this.holding === "case" ? 0 : 1) * (this.fid ? 0 : 1) * (1 - this.sitNow);
+      const e = kind * still * free * (1 - this.pen) * (1 - Math.max(cry, moved, scared)) * (grip ? 0 : 1) * (this.fid ? 0 : 1) * (1 - this.sitNow);
       this.shy = damp(this.shy ?? 0, e, 6, dt);
       const w = Math.sin(t * 1.7) * 0.012;
       reach(this, "L", [0.035, 1.0 + w, 0.2], this.shy, { pole: [1, -0.3, -0.3], twist: 0.6 });
@@ -818,6 +824,12 @@ export class Graa extends Person {
       handAt(this, "L", [0, 0, 0], j.case.position, null);
       upright(j, j.case.quaternion);
       j.case.quaternion.multiply(q0.setFromAxisAngle(v0.set(1, 0, 0), Math.sin(this.phase) * 0.1 * go));
+      if (this.down > 0.003) {
+        const e = this.down * this.down * (3 - 2 * this.down);
+        v0.set(lerp(0.4, 0.6, this.floorSit), 0.312 - this.lift - this.offset.y, lerp(0.1, 0.2, this.floorSit)).applyMatrix4(rel(j.chest, m0).invert());
+        j.case.position.lerp(v0, e);
+        j.case.rotateY(0.35 * e);
+      }
     }
   }
   /** All that leg has to go somewhere: hips on the ground, knees up, arms across them. */
@@ -838,7 +850,7 @@ export class Graa extends Person {
       const g = s === "L" ? 1 : -1;
       plant(this, s, 0.46 + 0.05 * g, up, -0.12 + 0.06 * Math.sin(this.t * 1.3) * (g > 0 ? 1 : 0), f);
       j[`leg${s}`].rotation.z += g * 0.13 * f;
-      if (this.holding === "case" && s === "L") continue;
+      if (this.grip && s === "L") continue;
       // A forearm over each knee, the hand hanging
       rel(j[`shin${s}`], m0);
       rel(j.chest, m1).invert();

@@ -51,6 +51,7 @@ const ONE = [
   { id: "picnic", x: -34, z: 66, yaw: 0.3 },
   { id: "bell", x: -13, z: 11, yaw: 0.6 },
   { id: "kite", x: 172, z: 48, yaw: 0.2 },
+  { id: "storsuger", x: P.factory.x, z: P.factory.z, yaw: -HALF, y: 0 },
 ];
 /** Many of the same: id → list of [x, z, yaw, scale, tint]. */
 const MANY = {
@@ -173,6 +174,7 @@ export class Place {
     const door = this.spot("shop", "door");
     if (door) L.add({ pos: door, color: "#ffb45e", r: 8, y: 1.6, k: () => night() * 1.5 });
     if (this.at.lighthouse && !g.did("lighthouse")) this.at.lighthouse.on = 0;
+    if (this.at.storsuger && g.did("sneeze")) this.at.storsuger.happy = 1; // flowers in the chimneys
     if (this.set.signpost) this.signs();
     PROP_SHARED.uSnow.value = 0;
     if (this.at.toes) this.toes();

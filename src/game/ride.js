@@ -154,7 +154,7 @@ export class Ride {
     h.pos.set(tmp.x, tmp.y - (this.sitH ?? 0.3), tmp.z);
     h.yaw = this.yaw;
     h.tilt.x = -this.pitch * 0.8;
-    h.tilt.z = this.bank * 0.7;
+    h.tilt.z = -this.bank * 0.7;
     void dt;
     if (this.ribbons && this.ribbonsOn) {
       const c = Math.cos(this.yaw),
@@ -190,7 +190,7 @@ export class Ride {
     if (Math.abs(this.lookYaw) > 0.05) tmp2.lerp(tmp, Math.min(1, Math.abs(this.lookYaw)));
     m4.lookAt(rig.pos, tmp2, UP);
     rig.quat.setFromRotationMatrix(m4);
-    rig.quat.multiply((this._q ||= new THREE.Quaternion()).setFromAxisAngle((this._z ||= new V(0, 0, 1)), -this.bank * 0.28));
+    rig.quat.multiply((this._q ||= new THREE.Quaternion()).setFromAxisAngle((this._z ||= new V(0, 0, 1)), this.bank * 0.28));
     rig.fov = 52 + this.boost * 9 + clamp((this.v - 12) * 0.5, -2, 6);
     rig.yaw = wrapAngle(this.camYaw + Math.PI);
     rig.target.copy(tmp);

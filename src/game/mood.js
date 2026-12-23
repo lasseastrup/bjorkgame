@@ -7,7 +7,7 @@ import { REGIONS } from "../world/map.js";
 export const LIGHT = {
   hill: { hour: 9.6 },
   forest: { hour: 11.2, shade: [2.6, 1.62, 0.78], bounce: [1.6, 1.6, 1.1] }, // green light under the leaves
-  meadow: { hour: 17.6 },
+  meadow: { hour: 16.7, shade: [1.8, 1.3, 0.85], bounce: [1.5, 1.35, 1.0] },
   beach: { hour: 14.6 },
   bog: { hour: 18.9 },
   mountain: { hour: 12.6 },

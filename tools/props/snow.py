@@ -13,7 +13,10 @@ def cairn():
         m.add(ball((r * .72, h * .5, r * .72), 8, 4).move(0, y + h / 2, 0), "stone", "#5a5654"); y += h * .92; k += 1
     m.add(rock(.42, .30, .36, 3, .1, .45).move(.02, y + .08, 0), "stone", "#a8a098"); snowcap(m, .02, y + .18, 0, .40, .09, .34)
     for a, r, h, w in ((.4, .84, .30, .5), (2.2, .72, .68, .42), (3.9, .60, 1.02, .4), (5.2, .82, .30, .55), (1.2, .52, 1.06, .32), (4.6, .40, 1.36, .28)): snowcap(m, sin(a) * r, h, cos(a) * r, w, .10, w * .8)
-    drift(m, .3, 1.0, 1.7, 1.0, .24); drift(m, -.8, -.6, 1.6, 1.4, .30); drift(m, 1.0, -.5, 1.2, 1.3, .22)
+    # A foot of boulders for the steep side of the summit, then snow in the hollows
+    for r, n, y0, h in ((1.12, 9, -.62, .72), (1.36, 10, -1.22, .80), (1.62, 11, -1.90, .92)):
+        for i in range(n): a = (i + R(-.2, .2)) / n * TAU + y0; w = TAU * r / n * 1.16; m.add(rock(w, h * R(.92, 1.15), .72 * R(.9, 1.15), 3, .13, .5).rot(R(-10, 10), degrees(a), R(-10, 10)).move(sin(a) * (r - .22), y0 + h / 2, cos(a) * (r - .22)), "stone", mixc("#8a8580", pick(("#a39c96", "#6d7078", "#968a80")), R(.1, .8)), vary=.07); R() < .45 and snowcap(m, sin(a) * (r - .16), y0 + h * .98, cos(a) * (r - .16), w * .62, .13, w * .50)
+    drift(m, .25, .85, 1.3, .8, .20); drift(m, -.75, -.55, 1.3, 1.1, .26); drift(m, .9, -.45, 1.0, 1.0, .20)
     m.joint("flag", "root", (.10, 2.62, -.05)); m.add(tube([(.10, 1.5, -.05), (.10, 2.72, -.05)], .014, 6), "wood", "#c8b090"); g = grid(lambda u, v: np.stack([.115 + u * .42, 2.70 - v * .32, 0 * u - .05], -1), 8, 4, size=(1, 1)); m.add(g, "dannebrog", "#ffffff", joint="flag", trans=.5, flex=lambda v: .07 * (v[:, 0] - .1) / .42, shade=False)
     with m.at(.05, .98, .56, rx=-6): m.add(block(.30, .20, .16, .02), "metal", "#5f8a94", gloss=.3); m.add(block(.32, .04, .18, .014).move(0, .11, 0), "metal", "#4f7a84", gloss=.3); m.add(prism(heart(.09, 14), .008, 0, back=False).move(0, .0, .084), "paint", RED)
     m.circle(0, 0, .95, -.3, .75, surface="stone"); m.circle(0, 0, .60, 0, 1.9); m.spot("top", 0, 2.3, 0).spot("book", 0, 1.0, .8); m.build(near=.3, far=1.8)
@@ -76,7 +79,8 @@ def spring_basin():
     for s in (-1, 1): p.add(S.ball((s * .27, 1.22, .13), (.15, .10, .07)), k=.04).add(S.limb((s * .12, 1.41, .14), (s * .42, 1.37, .07), .055, .04), k=.05).add(S.ball((s * .36, .92, .10), (.17, .14, .12)), k=.08); p.cut(S.tube([(s * .16, 1.185, .215), (s * .27, 1.155, .205), (s * .38, 1.185, .16)], [.018, .022, .018]), k=.02)
     p.add(S.tube([(-.24, .78, .17), (0, .86, .25), (.24, .78, .17)], [.055, .07, .055]), k=.05).add(S.tube([(-.20, .66, .18), (0, .60, .27), (.20, .66, .18)], [.055, .075, .055]), k=.05); p.cut(S.ball((0, .725, .26), (.17, .075, .24)), k=.03)
     m.add(ball((.20, .10, .06), 10, 6).move(0, .725, .10), "inner", "#1a1412", shade=False)
-    # Basin
+    # Basin, with a foot that goes down to the bed of the stream
+    foot = lathe([(1.62, -1.15), (1.50, -.60), (1.36, -.10), (1.26, .16), (1.0, .20)], 22, squash=.92).move(0, 0, .60); foot.v += (noise(foot.v.astype(np.float32), 1.5, 5) * .13)[:, None] * [1, .3, 1]; m.add(foot, "mossy", mixc(STONE, "#6f7680", .4))
     for i in range(13):
         a = lerp(-1.95, 1.95, i / 12); m.add(rock(.62, .50 * R(.9, 1.15), .42, 3, .10, .55).rot(R(-5, 5), degrees(a), R(-6, 6)).move(sin(a) * 1.12, .14, .62 + cos(a) * .98), "mossy", mixc(STONE, pick(("#a59c94", "#6f7680", "#948678")), R(.1, .7)), vary=.06)
     m.add(disc(1.10, 24, .27, .92).move(0, 0, .60), "water", "#5fb0c0"); m.add(disc(1.05, 16, .02, .92).move(0, 0, .60), "stone", "#6a7a7c")

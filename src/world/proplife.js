@@ -725,6 +725,9 @@ for (const [id, mow] of Object.entries({
 // Things that lie flat follow the slope they are put down on (half their width).
 for (const [id, lay] of Object.entries({ picnic: 1, sled: 0.8, campfire: 0.8, sandcastle: 0.9, wheelbarrow: 0.6, treasure_chest: 0.4, crate: 0.3 })) (PROPS[id] ??= {}).lay = lay;
 
+// How far above the water around it something at least has to stand (its origin).
+(PROPS.spring_basin ??= {}).dry = -0.2;
+
 // --- Out at sea --------------------------------------------------------------------------------
 // The world's biggest vacuum cleaner has a file of its own: src/world/storsuger.js.
 PROPS.storsuger = { late: () => import("./storsuger.js").then((m) => m.STORSUGER) };

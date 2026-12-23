@@ -809,7 +809,7 @@ export class Finale {
         ride.auto = (r, dt) => {
           const q = at(),
             k = ease.out(Math.min(1, (g.time - T0) / 1.1));
-          q.x += 3.1;
+          q.x += 5.2;
           q.y -= 1.0;
           r.pos.lerpVectors(from, q, k);
           r.pos.y += Math.sin(g.time * 2.4) * 0.3 * k;

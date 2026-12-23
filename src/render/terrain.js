@@ -73,7 +73,11 @@ export class Terrain {
           vec3 mud = mix(vec3(0.07, 0.065, 0.035), vec3(0.17, 0.15, 0.07), det.g);
           col = mix(col, mud, smoothstep(0.2, 0.7, b.b));
           // Sand
-          vec3 sand = mix(vec3(0.60, 0.45, 0.26), vec3(0.92, 0.77, 0.52), det.b * 0.8 + nz * 0.25);
+          vec3 sand = mix(vec3(0.47, 0.315, 0.15), vec3(0.80, 0.60, 0.335), det.b * 0.8 + nz * 0.25);
+          { // Ripples that the wind has left
+            float w = xz.x * 0.86 + xz.y * 0.5, warp = texture2D(uNoise, xz * 0.05).r * 5.0 + texture2D(uNoise, xz * 0.21).a * 1.1, r = sin((w + warp) * 5.2), dry = smoothstep(0.5, 1.3, wp.y) * smoothstep(0.45, 0.6, nz2 + nz * 0.5) * (1.0 - far);
+            sand *= 1.0 + 0.10 * r * dry; n = normalize(n + vec3(0.86, 0.0, 0.5) * cos((w + warp) * 5.2) * 0.13 * dry * smoothstep(0.3, 0.7, a.g));
+          }
           float wetSand = 1.0 - smoothstep(0.1, 0.85, wp.y + 0.12 * sin(xz.x * 0.4 + xz.y * 0.3));
           sand *= mix(1.0, 0.52, wetSand);
           float sm = smoothstep(0.3, 0.7, a.g + (det.b - 0.5) * 0.35);

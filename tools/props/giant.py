@@ -7,7 +7,7 @@ def nose_cave():
     """Front +z is downhill. Built flat, then laid on the slope: x across, y away from the hillside, z down it."""
     m = Build("nose_cave"); B, G, T, Sh = S.ball, S.limb, S.tube, S.Shape; C = -1.95; ca, sa = cos(radians(TILT)), sin(radians(TILT)); up = lambda n: n[:, 1] * ca - n[:, 2] * sa
     def tint(v, n, c):
-        f = v.astype(np.float32); k = noise(f, .55, 3); g = smooth(-.02, .42, up(n) + .34 * k + .10 * (v[:, 1] - 1.6)); grass = mixc("#6c983a", "#94b954", smooth(-.6, .6, noise(f, .8, 8) + .35 * k)); rock = mixc("#7d766f", "#aaa193", smooth(-.6, .6, noise(f, .9, 5))); skin = mixc("#7a5646", "#a27a64", smooth(-.5, .6, noise(f, .8, 6)))
+        f = v.astype(np.float32); k = noise(f, .55, 3); g = smooth(-.30, .12, up(n) + .30 * k + .10 * (v[:, 1] - 1.6) + .55 * smooth(-3.2, -5.0, v[:, 0])); grass = mixc("#6c983a", "#94b954", smooth(-.6, .6, noise(f, .8, 8) + .35 * k)); rock = mixc("#7d766f", "#aaa193", smooth(-.6, .6, noise(f, .9, 5))); skin = mixc("#7a5646", "#a27a64", smooth(-.5, .6, noise(f, .8, 6)))
         under = smooth(.25, -.45, up(n) + .2 * k); a = rock * (1 - under[:, None]) + skin * under[:, None]; a = a * (1 - g[:, None]) + grass * g[:, None]; ax = 1.0 + (v[:, 2] + 1.6) * .20; d = np.hypot(v[:, 0], v[:, 1] - ax) / 1.30; hole = smooth(1.24, 1.06, d) * smooth(3.7, 2.5, v[:, 2]) * (v[:, 2] > -4); deep = smooth(1.9, -1.2, v[:, 2]); inside = mixc("#6a463a", "#120908", deep); return a * (1 - hole[:, None]) + inside * hole[:, None]
     with m.at(rx=TILT):
         p = m.clay("#8a8478", 5200, 112, "earth", tint=tint, ao=1.)

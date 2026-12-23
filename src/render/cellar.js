@@ -25,7 +25,7 @@ export const HEAD = /* glsl */ `
   // How much dust still lies here, and the glittering edge of the wave that takes it away.
   float dustAt(vec3 p, out vec3 ring){
     ring = vec3(0.0); float own = 0.0, du = 0.0, w = (Nr(p.xz * 0.16 + p.y * 0.05) - 0.5) * 1.6;
-    for (int i = 0; i < 7; i++) { vec4 h = uHome[i]; float d = distance(p.xz, h.xy) + w + p.y * 0.12, o = smoothstep(5.4, 3.9, d - w), e = d - h.z; du = max(du, o * smoothstep(-0.9, 0.0, e)); own = max(own, o); ring += uHomeCol[i] * h.w * (exp(-e * e * 26.0) + 0.45 * exp(-abs(e) * 2.2) * step(e, 0.0)) * smoothstep(7.0, 4.6, d); }
+    for (int i = 0; i < 7; i++) { vec4 h = uHome[i]; float d = distance(p.xz, h.xy) + w + p.y * 0.12, o = smoothstep(5.4, 3.9, d - w), e = d - h.z; du = max(du, o * smoothstep(-0.9, 0.0, e)); own = max(own, o); if (h.w > 0.001) ring += uHomeCol[i] * h.w * (exp(-e * e * 26.0) + 0.45 * exp(-abs(e) * 2.2) * step(e, 0.0)) * smoothstep(7.0, 4.6, d); }
     return max(du, (1.0 - own) * uDull);
   }
   // Courses of stones in rings: distance to the joint, a random number, the middle of the stone.

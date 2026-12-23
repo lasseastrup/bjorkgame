@@ -9,7 +9,7 @@ import kit
 seed(23)
 s = Set("room_cellar", ["glow", "heart", "moon", "hall", "open", "stage", "muffin", "prut", "sol", "horn", "mos", "boble", "fnug", "fnugwarm", "lamp", "tower"])
 s.DARK, s.STEP = .12, .001
-GLOW = dict(hall=0, heart=1, magic=2, candle=3, muffin=4, prut=5, sol=6, horn=7, mos=8, boble=9, fnug=10, worm=11, crystal=12, shroom=13, fire=14, warm=15, lantern=16, lamp=23, fairy=24, tower=29, wheel=30)
+GLOW = dict(hall=0, heart=1, front=2, candle=3, muffin=4, prut=5, sol=6, horn=7, mos=8, boble=9, fnug=10, worm=11, crystal=12, shroom=13, fire=14, warm=15, lantern=16, lamp=23, fairy=24, tower=29, wheel=30)
 MOSAIC = (0., .5, 4.3); STAGE = (0., -6.45, 2.15, .34); BALC = 2.55; TOWER = (8.3, 6.3); LAMP = (-4.3, 4.2); TABLE = (-3.05, 6.05)
 HALO, XHALO = [], []
 def halo(x, y, z, g, size=.3, seed=0., to=None): (HALO if to is None else to).append([round(float(v), 3) for v in (x, y, z)] + [GLOW[g] if isinstance(g, str) else int(g), round(float(seed), 3), round(float(size), 2)])
@@ -23,7 +23,7 @@ def stream_distance(x, z):
     p = np.stack([np.ravel(x), np.ravel(z)], 1); a, b = STREAM[:-1][:, [0, 2]], STREAM[1:][:, [0, 2]]; d = b - a; t = np.clip(((p[:, None] - a[None]) * d[None]).sum(-1) / (d * d).sum(-1)[None], 0, 1); q = p[:, None] - a[None] - t[..., None] * d[None]; return np.sqrt((q * q).sum(-1)).min(1).reshape(np.shape(x))
 def ground(x, z):
     d = stream_distance(x, z); pd = np.hypot(x - POOL[0], z - POOL[1]); return -.34 * smooth(SW + .16, SW - .22, d) + .035 * np.exp(-((d - SW - .22) / .16) ** 2) - .30 * smooth(POOL[2] + .05, POOL[2] - .1, pd)
-s.meta["stream"] = [[round(float(p[0]), 2), round(float(p[2]), 2)] for p in STREAM[::3]] + [[round(float(STREAM[-1][0]), 2), round(float(STREAM[-1][2]), 2)]]; s.meta["pool"] = POOL
+s.meta["stream"] = [[round(float(p[0]), 2), round(float(p[2]), 2)] for p in (STREAM[::3] if len(STREAM) % 3 == 1 else np.concatenate([STREAM[::3], STREAM[-1:]]))]; s.meta["pool"] = POOL # never the same point twice
 def water(m, at=(0, 0, 0), yaw=0, bone=None): return s.add(m, "water", at, yaw=yaw, ghost=True, bone=bone)
 def ribbon(path, wide, par, y=None):
     """A band of water along a path; u runs along it, v across."""
@@ -47,7 +47,10 @@ order = sorted(PIL); mids = [(order[i] + (order[(i + 1) % len(order)] - order[i]
 for i, a in enumerate(order):
     a0 = mids[i - 1] - (360 if i == 0 else 0); a1 = mids[i]; p = cave(a, CUT); s.bone(f"lid{i}", p + [0, .1, 0]); wall(a0, a1, high, 5.4, "roof", f"lid{i}")
 s.meta["lids"] = [round(float(np.radians(a)), 4) for a in order]
-# A ring of stones round the skylight, with small stars
+# The rock runs in to the skylight like a funnel; a ring of stones round it, with small stars
+a = np.linspace(0, 2 * pi, 33); z0 = float(cave(0, WINDOW[1])[2])
+def rim(r, off, z=None): p = np.array([wallpoint(np.degrees(np.arcsin(cos(t) * r / 14.4)), WINDOW[1] + sin(t) * r, off) for t in a]); return np.stack([np.cos(a) * r, WINDOW[1] + np.sin(a) * r, p[:, 2] if z is None else 0 * a + z], 1)
+m = sheet(np.stack([rim(2.75, -.10), rim(2.30, .16), rim(1.92, 0, z0 + .52), rim(1.60, 0, z0 + .46), rim(1.56, 0, z0 - .5)]), c=ROCK, kind="cavern", two=False, deg=80); s.add(rockcolour(m if m.n[len(a) + 4, 2] > 0 else m.flip()), "hall")
 for k in range(14):
     a = 2 * pi * k / 14; z = float(cave(0, WINDOW[1])[2]) + .62; m = box(.70, .42, .5, .07, c=vary("#9a8a80", .08, .02), kind="rock").wobble(.02, 4).turn(0, 0, np.degrees(a) - 90); s.add(m, "hall", (WINDOW[0] + cos(a) * 1.72, WINDOW[1] + sin(a) * 1.72, z))
     if k % 2: s.add(cutout(star(.095), .03, .008, c="#d9a83c", kind="paint", gloss=.2), "hall", (WINDOW[0] + cos(a) * 1.72, WINDOW[1] + sin(a) * 1.72, z + .27))
@@ -62,12 +65,12 @@ fl.color("#9a8577").paint(np.clip(.5 + fbm(fl.v, .4, 31.), 0, 1) * .8, "#7f6e6c"
 
 # --- Ribs: huge old roots -----------------------------------------------------------------------------------
 for i, a in enumerate(order):
-    front = abs(wrapd(a)) > 120; base = wallpoint(a, .0, .25); up = [wallpoint(a + rnd(-1.2, 1.2), y, o) for y, o in ((0, .20), (1.6, .34), (3.4, .42), (5.3, .5), (CUT, .52))]; up[0][1] = -.2; n = 7 if front else 10
-    s.add(root(up, [.98, .60, .50, .46, .42], n, .75 if front else .55, vary(BARK, .06, .015)), "hall"); top = [wallpoint(a, y, .52) for y in (CUT, 9.4, 11.0, 12.1)] + [np.array([up[-1][0] * .10, 12.62, up[-1][2] * .10])]; s.add(root(top, [.42, .34, .26, .20, .15], n - 2, .8, vary(BARK, .06, .015)), "roof", bone=f"lid{i}")
+    front = abs(wrapd(a)) > 120; base = wallpoint(a, .0, .25); up = [wallpoint(a + rnd(-1.2, 1.2), y, o) for y, o in ((0, .20), (1.6, .34), (3.4, .42), (5.3, .5), (CUT, .52))]; up[0][1] = -.2; n = 7 if front else 10; part = "front" if front else "hall" # what stands in front is only there when the lens is inside
+    s.add(root(up, [.98, .60, .50, .46, .42], n, .75 if front else .55, vary(BARK, .06, .015)), part); top = [wallpoint(a, y, .52) for y in (CUT, 9.4, 11.0, 12.1)] + [np.array([up[-1][0] * .10, 12.62, up[-1][2] * .10])]; s.add(root(top, [.42, .34, .26, .20, .15], n - 2, .8, vary(BARK, .06, .015)), "roof", bone=f"lid{i}")
     d = polar(a, 1.); side = np.array([-d[2], 0, d[0]]); foot = np.array([up[0][0], 0, up[0][2]])
     for k, (u, l) in enumerate(((-1.25, 1.5), (-.62, 1.25), (.1, 1.0), (.70, 1.35), (1.32, 1.5))): # toes
         if front and k % 2: continue
-        e = -d * cos(u) + side * sin(u); s.add(root([foot + e * .30 + [0, .75, 0], foot + e * .78 + [0, .28, 0], foot + e * (l * .75) + [0, .08, 0] + side * rnd(-.12, .12), foot + e * l * 1.12 + [0, -.04, 0]], [.34, .25, .15, .05], 6, .36, vary(BARK, .08, .02)), "hall")
+        e = -d * cos(u) + side * sin(u); s.add(root([foot + e * .30 + [0, .75, 0], foot + e * .78 + [0, .28, 0], foot + e * (l * .75) + [0, .08, 0] + side * rnd(-.12, .12), foot + e * l * 1.12 + [0, -.04, 0]], [.34, .25, .15, .05], 6, .36, vary(BARK, .08, .02)), part)
     if not front:
         for sd in (-1, 1): # branches that carry the arches over the homes
             y0 = rnd(3.6, 4.3); aa = a + sd * 15.8; up_ = 1.55 if abs(aa) < 5 else 0. # higher over the skylight
@@ -149,7 +152,7 @@ s.add(turned([(.15, 0), (.17, .012), (.19, .03), (.185, .034), (.14, .016), (0, 
 s.add(mug(.05, .09, "#4fa8c0"), "hall", (x + .36, .52, z + .18)); s.add(teapot(.095, "#e0b04a"), "hall", (x - .36, .52, z - .20), yaw=130); s.put("candle", (x - .12, .52, z - .42), 0, 1.3, None, "hall"); halo(x - .12, .70, z - .42, "candle", .2)
 for a, c in ((20, "#d2544e"), (100, "#3f7a8a"), (165, "#e0b04a"), (235, "#6f9438"), (300, "#8f6fd8")): e = np.radians(a); s.put("cushion", (x + sin(e) * 1.16, .02, z + cos(e) * 1.16), a + rnd(-20, 20), 1.05, c, "hall")
 for i, a in enumerate(order): # a jar of light on every rib, and shelves in the roots
-    p = wallpoint(a, 2.45, 1.28); d = polar(a, 1.); front = abs(wrapd(a)) > 100; hook = wallpoint(a, 2.95, .5); s.add(root([hook, hook - d * .45 + [0, .16, 0], p + [0, .42, 0]], [.05, .035, .03], 5, .25, moss=0), "hall"); s.put("jarlamp", p, 0, 1.75, None, "hall"); s.add(tube([p + [0, .26, 0], p + [0, .42, 0]], .008, 3, "#8a7350", "rope", cap=False), "hall"); halo(*(p + [0, .13, 0]), "hall", .85, i * .37); s.lamp("hall", p + [0, .12, 0], .34, .08)
+    p = wallpoint(a, 2.45, 1.28); d = polar(a, 1.); part = "front" if abs(wrapd(a)) > 120 else "hall"; hook = wallpoint(a, 2.95, .5); s.add(root([hook, hook - d * .45 + [0, .16, 0], p + [0, .42, 0]], [.05, .035, .03], 5, .25, moss=0), part); s.put("jarlamp", p, 0, 1.75, None, part); s.add(tube([p + [0, .26, 0], p + [0, .42, 0]], .008, 3, "#8a7350", "rope", cap=False), part); halo(*(p + [0, .13, 0]), part, .85, i * .37); s.lamp("hall", p + [0, .12, 0], .34, .08)
 for a in (-79., -47.5, 47.5, 79.): # shelves
     d = polar(a, 1.); yaw = np.degrees(np.arctan2(-d[0], -d[2])); b = wallpoint(a, 1.2, 1.12); w = lambda x, y, z=0.: np.array([b[0] - d[0] * z + (-d[2]) * x * 1., y, b[2] - d[2] * z + d[0] * x * 1.])
     for j, y in enumerate((.92, 1.42)): s.add(box(.95 - .12 * j, .045, .27, .012, (3, 1, 1), c="#a8743f", par=.3).wobble(.006, 4), "hall", w(0, y), yaw=yaw); s.put(f"books{j}", w(-.16 + .28 * j, y + .024), yaw, .98, None, "hall"); s.put("jar", w(.26 - .50 * j, y + .024), 0, 1.05, pick(["#ffd24a", "#7fd0e0", "#f3a0c0"]), "hall")
@@ -167,13 +170,29 @@ for a, sz in ((-47.5, 1.3), (47.5, 1.2), (79., 1.2), (-79., 1.3), (111., 1.6), (
     for e in (-6., 6.5): p = polar(a + e, 11.9 + rnd(-.3, .3)); s.put("fern", p, rnd(0, 360), sz * rnd(.8, 1.2), None, "hall")
 for a, b in ((-111., -79.), (-79., -47.5), (-47.5, -16.), (16., 47.5), (47.5, 79.), (79., 111.)): # coloured bulbs from rib to rib
     m, at = fairy(garland(wallpoint(a, 4.35, 1.35), wallpoint(b, 4.35, 1.35), .75, 15), every=.55, r=.040, drop=.05); s.add(m, "hall", ghost=True); [halo(*q[:3], q[3], .30, q[4]) for q in at]
-for a, b, pal in ((-143., -111., ("#d2544e", "#e0b04a", "#e8dcc0", "#3f7a8a")), (111., 143., ("#8f6fd8", "#e0b04a", "#e8dcc0", "#d2544e"))): s.add(bunting(wallpoint(a, 3.9, .7), wallpoint(b, 3.9, .7), .8, 11, pal, .30), "hall", ghost=True)
+for a, b, pal in ((-143., -111., ("#d2544e", "#e0b04a", "#e8dcc0", "#3f7a8a")), (111., 143., ("#8f6fd8", "#e0b04a", "#e8dcc0", "#d2544e"))): s.add(bunting(wallpoint(a, 3.9, .7), wallpoint(b, 3.9, .7), .8, 11, pal, .30), "front", ghost=True)
+# The side towards the lens: only seen when somebody turns round, but that is no excuse
+def facing(a, y=0., off=.7): p = wallpoint(a, max(y, .3), off); return (p[0], y, p[2]), np.degrees(np.arctan2(-p[0], -p[2]))
+p, yaw = facing(162., 0, .55); q = sheet([[(u * 1.45, 3.05 - .17 * (1 - u * u) - v * 2.05 + .05 * sin(u * 8.) * v, .05 * sin(u * 7. + v * 2) + .10 * v) for u in np.linspace(-1, 1, 15)] for v in np.linspace(1, 0, 6)], kind="cloth", par=PATCH, two=False); q.uv *= .42; s.add(q, "front", p, yaw=yaw)
+s.add(rope([(-2.3, 3.45, -.1), (-1.45, 3.06, 0), (0, 2.90, 0), (1.45, 3.06, 0), (2.3, 3.45, -.1)], .014, step=.3).turn(0, yaw, 0).move(*p), "front")
+def piano(): # crooked, and only a little out of tune
+    c, k = "#7f3f36", "#96503f"; q = [box(1.36, 1.02, .40, .03, (2, 2, 1), c=c, base=True, gloss=.4), box(1.46, .06, .50, .02, (3, 1, 1), c=k, at=(0, 1.02, .02), base=True, gloss=.4), box(1.32, .07, .32, .02, (3, 1, 1), c=k, at=(0, .62, .33), base=True, gloss=.4), box(1.20, .06, .03, .008, c="#3a1c18", at=(0, .74, .215)), art("pageR", .34).turn(-14, 0, 0).move(-.18, .80, .27), art("pageL", .34).turn(-14, 0, 0).move(.18, .80, .27)]
+    for i in range(14): x = -.546 + i * .084; q.append(sheet([[(x - .039, .690, .475), (x + .039, .690, .475)], [(x - .039, .703, .475), (x + .039, .703, .475)], [(x - .039, .703, .24), (x + .039, .703, .24)]], c=vary("#f3ead8", .04, 0), kind="paint", gloss=.6, two=False)); (i % 7 in (0, 1, 3, 4, 5)) and i < 13 and q.append(box(.044, .026, .14, .005, c="#2a201e", kind="paint", gloss=.6, at=(x + .042, .712, .31)))
+    for x in (-.60, .60): q.append(turned(soft([(.05, 0), (.03, .10), (.045, .30), (.035, .60)], 7), 9, c=k, gloss=.4).move(x, 0, .42))
+    return join(q).wobble(.02, 1.1)
+p, yaw = facing(-162., 0, 1.15); at = lambda x, z: (p[0] + x * cos(np.radians(yaw)) + z * sin(np.radians(yaw)), p[2] - x * sin(np.radians(yaw)) + z * cos(np.radians(yaw)))
+s.add(piano(), "front", p, yaw=yaw); solid(p[0], p[2], hx=.72, hz=.32, yaw=yaw, y1=1.1); x, z = at(0, .95); s.add(pouf(.24, .13, "#3f7a8a", kind="velvet", gores=8, button=GOLD).move(0, .36, 0) + turned(soft([(.17, 0), (.05, .06), (.04, .30), (.12, .37)], 8), 10, c="#96503f"), "front", (x, 0, z)); solid(x, z, r=.22, y1=.5)
+for x_ in (-.52, .52): x, z = at(x_, .02); s.put("candle", (x, 1.08, z), 0, 1.5, None, "front"); halo(x, 1.30, z, "front", .24, .4 + x_)
+q, yaw2 = facing(-162., 1.62, .62); s.add(framed("party", .98, .98, "#c9963c", .07, mat=.04).turn(-4, 0, 2), "front", q, yaw=yaw2); q, yaw2 = facing(-153.5, 1.95, .60); s.add(framed("hill", .60, .60, "#4a7f8a", .05).turn(-4, 0, -4), "front", q, yaw=yaw2); q, yaw2 = facing(-171.5, 2.05, .75); s.add(framed("map", .74, .72, "#b5533f", .05).turn(-4, 0, 3), "front", q, yaw=yaw2)
+for a, sz, c, y, tw in ((-127.5, 1.25, "#4a7f8a", 0, 8), (-127.3, .86, "#b5533f", .56, -14)): q, yaw2 = facing(a, y, 1.35); m, lid = chest(c=c); lid = lid.move(0, .455, 0); s.add((m + (lid if lid.n[:, 1].mean() > 0 else lid.flip())).size(sz), "front", q, yaw=yaw2 + tw); solid(q[0], q[2], r=.55, y1=.95)
+q, _ = facing(-127.3, 1.03, 1.38); s.add(globe().size(1.7), "front", q); q, yaw2 = facing(-133.5, 0, 1.3); s.add(plush("bear", "#c08a52", 420).size(2.6), "front", q, yaw=yaw2 + 15)
+for a, y, off, w in ((-162., 1.5, 1.8, .55), (162., 2.1, 1.7, .50), (-127., 1.9, 2.3, .45), (126., 2.2, 1.6, .35)): q, _ = facing(a, y, off); s.lamp("hall", q, w, .15)
 # Toys and cushions in front, low enough to look over
 s.add(train().size(1.7), "hall", (-6.15, .0, 6.9), yaw=-35); s.add(ball(.23, "#d2544e", "#f3ead8", 6), "hall", (-5.1, .0, 7.7)); [s.add(block(.20, c, i), "hall", (-6.9 + x, y, 6.15 + z), yaw=a) for x, y, z, c, i, a in ((0, 0, 0, "#3f7a8a", 3, 12), (.24, 0, .06, "#d2544e", 5, -8), (.12, .20, .02, "#e0b04a", 1, 25), (.45, 0, .34, "#6f9438", 8, 40))]
 for x, z, a, c, sz in ((1.55, 8.2, 25, "#8f6fd8", 1.25), (2.45, 8.75, -30, "#e0b04a", 1.15), (1.75, 9.15, 80, "#3f7a8a", 1.2)): s.put("cushion", (x, .01, z), a, sz, c, "hall")
 s.add(basket(.30, .30, .0, "#b98a50", 18), "hall", (2.95, 0, 9.65)); [s.add(cushion(.36, .12, .36, c, p_, seg=6).turn(20 * k - 20, 30 * k, 12), "hall", (2.90 + .07 * k, .27 + .06 * k, 9.63 - .05 * k)) for k, (c, p_) in enumerate((("#ef7f9e", DOTS), ("#4fa8c0", STRIPE), ("#f3ead8", FLOWERS)))]
 s.add(rug_disc(1.15, .018, "#6f58b8", "cloth", DOTS, 34, 5, bands=[(.62, "#e8dcc0"), (.74, "#3f7a8a"), (.92, "#e0b04a")]), "hall", (1.95, .004, 8.75), ghost=True)
-for a, r, k, sz in ((172., 12.2, "shroomG", 1.6), (-160., 12.3, "fern", 1.6), (160., 12.0, "fern", 1.8), (-128., 12.5, "fern", 1.7), (-176., 12.4, "crystal", 1.7), (152., 12.5, "shroomR", 2.1), (-150., 12.0, "shroomR", 2.4), (-124., 11.7, "shroomR", 1.9), (125., 12.6, "fern", 1.6)): p = polar(a, r); s.put(k, p, rnd(0, 360), sz, "#d64a3a" if k == "shroomR" else None, "hall"); k in ("shroomG", "crystal") and halo(p[0], .22 * sz, p[2], "shroom" if k == "shroomG" else "crystal", .42 * sz)
+for a, r, k, sz in ((172., 12.2, "shroomG", 1.6), (-160., 12.3, "fern", 1.6), (160., 12.0, "fern", 1.8), (-128., 12.5, "fern", 1.7), (-176., 12.4, "crystal", 1.7), (152., 12.5, "shroomR", 2.1), (-150., 12.0, "shroomR", 2.4), (-124., 11.7, "shroomR", 1.9), (125., 12.6, "fern", 1.6)): p = polar(a, r); s.put(k, p, rnd(0, 360), sz, None, "hall" if k in ("shroomG", "crystal") else "front"); k in ("shroomG", "crystal") and halo(p[0], .22 * sz, p[2], "shroom" if k == "shroomG" else "crystal", .42 * sz)
 sx, sz, sr, sh = STAGE
 s.spot("centre", 0, 0, .5, 0)
 for i, (id, a) in enumerate(HOME.items()): p = polar(a, .75); s.spot(f"sing_{id}", sx + p[0] * 1.75, sh, sz + p[2] * .9 + .35, 0) # a semicircle on the stage
@@ -187,8 +206,8 @@ for i in range(8): p = ln[0] + (ln[-1] - ln[0]) * (i / 7.); p[1] = np.interp(i /
 for sg in (-1, 1): t = np.linspace(0, 2 * pi, 15); s.add(spruce([(cos(x) * .36, sin(x) * .36, 0) for x in t], .075, 70) + bow(.24).move(0, -.36, .07), X, wallpoint(sg * 16., 3.3, 1.08), yaw=-sg * 16.)
 m, fl = wreath(.23); x, z = TABLE; s.add(m.size(2.2), X, (x, 2.35, z)); s.add(rope([(x, 3.4, z), (x, 11.5, z)], .012, "#c8322c", 4, 2.), X) # over the table
 for a, b, c in fl: p = (x + a * 2.2, 2.35 + b * 2.2, z + c * 2.2); halo(*p, "candle", .40, 0, XHALO); s.add(flame(.09, GLOW["candle"]).size(1.2, 1, 1.2), X, (p[0], p[1] - .05, p[2]))
-for i in range(7): a = (i - 3) * .36; s.add(stocking(["#c8322c", "#e0b04a"][i % 2] if i % 2 == 0 else "#3f7a8a").size(1.35), X, (sx + sin(a) * (sr + .09), sh - .02, sz + cos(a) * (sr + .09)), yaw=np.degrees(a))
-for i, a in enumerate(order): p = wallpoint(a, 3.35, 1.0); s.add(strawstar(.16), X, p, yaw=np.degrees(np.arctan2(-p[0], -p[2])))
+for i in range(5): a = (i - 2) * .46; s.add(stocking(["#c8322c", "#3f7a8a", "#e0b04a"][i % 3]).size(1.35), X, (sx + sin(a) * (sr + .09), sh - .02, sz + cos(a) * (sr + .09)), yaw=np.degrees(a))
+for i, a in enumerate(order[1:-2]): p = wallpoint(a, 3.35, 1.0); s.add(strawstar(.16), X, p, yaw=np.degrees(np.arctan2(-p[0], -p[2])))
 s.add(spruce([(cos(t) * 1.36, cy + .06, cz + sin(t) * 1.36) for t in np.linspace(0, 2 * pi, 29)], .10, 40), X, bone="wheel"); [s.add(tube([(0, .30, 0), (0, 0, 0)], .008, 4, "#c8322c", "cloth", cap=False) + heartbag(.13).move(0, -.13, 0), X, (cos(t) * 1.3, cy - .35, cz + sin(t) * 1.3), yaw=np.degrees(-t) + 90, bone="wheel") for t in np.arange(8) * pi / 4]
 for m in s.chunks[X]["own"]: m.fl |= GHOST
 

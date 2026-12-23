@@ -797,7 +797,13 @@ export class CellarRoom extends Room {
       dance = (i) => 1 + party * 0.9 * Math.sin(t * 5.2 + i * 1.7);
     g[0].copy(JAR).multiplyScalar(0.05 + 2.9 * c * flick);
     g[1].copy(HEARTLIGHT).multiplyScalar((0.25 + beat) * H);
-    g[2].set(1.4, 1.1, 1.8);
+    // Doll's house: what stands along the front wall is only there while the lens is inside
+    const e = this.engine.camera.position,
+      ex = e.x - this.origin.x,
+      ez = e.z - this.origin.z,
+      inside = ez < 2 || ex * ex + ez * ez < 150;
+    this.show("front", inside);
+    g[2].copy(g[0]).multiplyScalar(inside ? 1 : 0);
     g[3].copy(FLAME).multiplyScalar((1.7 + 1.1 * flick) * smooth(0.02, 0.2, c));
     for (let i = 0; i < 7; i++) {
       const r = this.on[i];
@@ -966,7 +972,7 @@ export class CellarRoom extends Room {
           b = T[i + 1],
           ux = b[0] - a[0],
           uz = b[1] - a[1],
-          q = clamp(((x - a[0]) * ux + (z - a[1]) * uz) / (ux * ux + uz * uz)),
+          q = clamp(((x - a[0]) * ux + (z - a[1]) * uz) / (ux * ux + uz * uz || 1)),
           e = Math.hypot(x - a[0] - ux * q, z - a[1] - uz * q);
         if (e < best) (best = e), (y = lerp(a[2], b[2], q));
       }

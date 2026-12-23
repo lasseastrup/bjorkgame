@@ -134,8 +134,8 @@ export class Bubble {
     this.lift = damp(this.lift, this.liftGoal, 1.4, dt);
     const a = this.actor,
       h = (a.headHeight ?? 0.8) * 0.55 * (a.scaleNow ?? 1);
-    if (a.offset) a.offset.y = this.lift + Math.sin(this.t * 1.6) * 0.1 * Math.min(1, this.lift);
-    this.mesh.position.set(a.pos.x, a.pos.y + h + (a.offset?.y ?? 0), a.pos.z);
+    a.raise = this.lift + Math.sin(this.t * 1.6) * 0.1 * Math.min(1, this.lift);
+    this.mesh.position.set(a.pos.x, a.pos.y + h + (a.offset?.y ?? 0) + a.raise, a.pos.z);
     const w = 1 + 0.04 * Math.sin(this.t * 5),
       s = this.r * this.k * (a.scaleNow ?? 1);
     this.mesh.scale.set(s * w, s / w, s * w);
@@ -155,7 +155,7 @@ export class Bubble {
   remove() {
     this.g.props.delete(this);
     this.g.root.remove(this.mesh);
-    if (this.actor.offset) this.actor.offset.y = 0;
+    this.actor.raise = 0;
   }
 }
 
@@ -213,10 +213,12 @@ export function* befriend(g, o) {
       g.audio.sting("sting_friend", { duck: 0.15 });
       a.feel("surprised");
       a.gesture("gasp");
+      const own = a.castName === "boble"; // lives in one already
+      if (own) a.bubble = 0;
       g.fx.ring(a.pos, "#ffffff", 2.2, 0.3, 0.8);
       yield beat(g, 0.55);
       b.liftGoal = 1.15;
-      g.cam.close(a, { yaw: 0.35, dist: 1.6, height: -0.12, fov: 38, seconds: beat(g, 1.4) });
+      g.cam.close(a, { yaw: 0.95 * (o.side ?? 1), dist: 1.75, height: -0.22, up: 1.05, down: 0.25, fov: 38, seconds: beat(g, 1.4) });
       yield beat(g, 1.1);
       a.feel("joy");
       a.gesture("cheer");
@@ -249,6 +251,7 @@ export function* befriend(g, o) {
       g.cam.two(g.hero, a, { side: -(o.side ?? 1), dist: 1.15, fov: 36 });
       yield beat(g, 0.5);
       b.pop();
+      if (own) a.bubble = 1;
       a.feel("love");
       g.fx.hearts(a.pos, 6, a.headHeight ?? 0.8);
       if (o.after) yield* o.after();

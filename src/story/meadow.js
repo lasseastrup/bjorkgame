@@ -51,11 +51,14 @@ export class Meadow extends Quest {
       this.busy = true;
       yield* g.scene(
         function* () {
-          const h = this.hens[0].pos;
-          g.cam.cut([D.x + Math.sin(D.yaw + 0.5) * 15, D.y + 5, D.z + Math.cos(D.yaw + 0.5) * 15], [D.x + Math.sin(D.yaw) * 5, D.y + 0.3, D.z + Math.cos(D.yaw) * 5], 42);
-          g.audio.sfx(["hen_1", "hen_2"], { pos: h });
+          const h = [...this.hens].sort((a, b) => flat(a.pos, p.pos) - flat(b.pos, p.pos))[0];
+          h.brain = null;
+          h.stop();
+          g.cam.close(h.actor, { yaw: 0.55, dist: 1.7, fov: 34 });
+          g.audio.sfx(["hen_1", "hen_2"], { pos: h.pos });
           yield* g.say("mea_1");
-          g.sched.run(g.cam.move([D.x + Math.sin(D.yaw + 0.3) * 6, D.y + 2.2, D.z + Math.cos(D.yaw + 0.3) * 6], [D.x, D.y + 0.6, D.z], { time: 2.2, fov: 40 }));
+          g.cam.cut([D.x + Math.sin(D.yaw + 0.5) * 11, D.y + 3.4, D.z + Math.cos(D.yaw + 0.5) * 11], [D.x + Math.sin(D.yaw) * 2, D.y + 0.5, D.z + Math.cos(D.yaw) * 2], 42);
+          g.sched.run(g.cam.move([D.x + Math.sin(D.yaw + 0.3) * 6, D.y + 2.2, D.z + Math.cos(D.yaw + 0.3) * 6], [D.x, D.y + 0.6, D.z], { time: 3.6, fov: 40 }));
           yield* g.say("mea_2");
         }.call(this),
       );

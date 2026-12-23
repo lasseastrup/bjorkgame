@@ -161,7 +161,11 @@ export class Post {
         float le = smoothstep(0.10, 0.55, (abs(gx) + abs(gy)) / (0.18 + Lb)) * (1.0 - sky) * mix(0.35, 0.8, far);
         // Hatching: one direction for shade, a second one across it where it is really dark
         vec3 V = (wp - uCam) / dist; vec2 v2 = normalize(V.xz + 1e-5), q = vec2(wp.x + wp.y * 0.35, wp.z - wp.y * 0.8);
-        float ground = 1.0 - smoothstep(0.12, 0.5, abs(wp.y - max(texture2D(uHeightTex, worldUV(wp.xz)).r, 0.0)));
+        vec2 huv = worldUV(wp.xz); float inside = step(max(abs(huv.x - 0.5), abs(huv.y - 0.5)), 0.499);
+        float hgt = mix(-9.0, texture2D(uHeightTex, clamp(huv, 0.002, 0.998)).r, inside);
+        float ground = 1.0 - smoothstep(0.12, 0.5, abs(wp.y - max(hgt, 0.0)));
+        // The sea is drawn as sea: long quiet lines across the view, not as a surface with shade on it
+        float sea = (1.0 - sky) * smoothstep(0.02, 0.35, wp.y - hgt) * smoothstep(0.5, 0.25, abs(wp.y));
         float f = uPencil.x / (dist * uPencil.y), a1 = 0.72, a2 = 0.12;
         float s1 = tones(hatch(q, a1, f * squeeze(v2, V.y, a1, ground), 0.0), 1.0 - smoothstep(0.16, 0.80, tn));
         float s2 = tones(hatch(q, a2, f * squeeze(v2, V.y, a2, ground), 0.41), 1.0 - smoothstep(0.02, 0.36, tn));
@@ -169,6 +173,16 @@ export class Post {
         shade += smoothstep(0.10, 0.80, s1 * (0.62 + 0.75 * grain)) * 0.60;
         shade += smoothstep(0.10, 0.80, s2 * (0.62 + 0.75 * grain)) * 0.42 * (1.0 - shade * 0.5);
         shade += (1.0 - tn) * 0.17;
+        if (sea > 0.01) {
+          vec2 drift = q + uWind.xy * uTime * 0.25; float patches = texture2D(uNoise, drift * 0.011).r * 0.65 + texture2D(uNoise, drift * 0.037 + 0.3).r * 0.35;
+          float w = 0.0, sum = 0.0, want = mix(0.16, 0.78, smoothstep(0.36, 0.64, patches));
+          for (int i = 0; i < 3; i++) {
+            float a = float(i) * 1.0472, k = smoothstep(0.80, 0.94, abs(dot(vec2(cos(a), -sin(a)), v2)));
+            if (k > 0.01) { w += k * tones(hatch(drift, a, f * 0.72 * max(abs(V.y), 0.012), 0.2), want); sum += k; }
+          }
+          shade = mix(shade, smoothstep(0.12, 0.85, w / max(sum, 0.01) * (0.7 + 0.6 * grain)) * 0.52 * smoothstep(520.0, 60.0, dist), sea);
+          le *= 1.0 - sea * smoothstep(9.0, 30.0, dist);
+        }
         shade *= mix(0.55, 1.0, far) * (1.0 - sky);
         shade += sky * (1.0 - smoothstep(0.25, 0.95, tn)) * 0.22;
         float ink = max(max(edge * 0.82, le * 0.55), shade);
@@ -216,9 +230,11 @@ export class Post {
           float r;
           if (sky > 0.5) {
             vec3 d = normalize(wp - uCam);
-            vec2 q = uCam.xz + normalize(d.xz + 1e-4) * 150.0;
-            r = texture2D(uRestore, worldUV(q), 4.0).r;
             float n2 = texture2D(uNoise, d.xz / (abs(d.y) + 0.35) * 0.22).r;
+            // The sky above a painted land is painted too; many looks around keep its edge soft
+            float a0 = atan(d.z, d.x) + (n2 - 0.5) * 0.5; r = 0.0;
+            for (int i = 0; i < 12; i++) { float a = a0 + (float(i) - 5.5) * 0.075; r += restoreAt(clamp(uCam.xz + vec2(cos(a), sin(a)) * (45.0 + 38.0 * mod(float(i), 3.0)), -254.0, 254.0)); }
+            r /= 12.0;
             r = max(r * smoothstep(0.75, 0.15, d.y + (n2 - 0.5) * 0.4), uSkyMask);
             r = smoothstep(0.25, 0.75, r + (n2 - 0.5) * 0.5);
             m = r;
@@ -241,7 +257,9 @@ export class Post {
           m = max(m, uAllColour);
           m = mix(m, 0.0, uDraw * (1.0 - smoothstep(0.25, 0.7, pnt)));
         }
-        vec3 lit = (col + bloom * uBloom + shaft) * uExposure;
+        // White paper does not glow, so there is less veil where the world is still a drawing
+        float air = max(uAllColour, sky > 0.5 ? m : max(restoreAt(wp.xz), 0.0));
+        vec3 lit = (col + bloom * uBloom * mix(0.3, 1.0, air) + shaft) * uExposure;
         vec3 ldr = grade(tone(lit));
         vec3 o = ldr;
         if (m < 0.995) {

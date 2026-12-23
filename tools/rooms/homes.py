@@ -47,7 +47,7 @@ def protos(s):
         q = []; x = 0
         for i in range(8): w = rnd(.028, .055); hh = rnd(.17, .25); q.append(box(w * .94, hh, .15, .006, (1, 1, 1), c=vary(pick(["#a8443a", "#3f6f8a", "#c9a24a", "#4f7a4a", "#7a4f86", "#d8c8a4", "#8a5a34"]), .1, .02), kind="cloth", base=True).move(x + w / 2, 0, rnd(-.01, .01))); x += w
         J(f"books{k}", join(q).move(-x / 2, 0, 0))
-    J("jarlamp", jarlamp(0)); J("shroomR", shroom(.24, .13, "#ffffff", seg=11).tintable(.0)); J("shroomG", shroomlet(4, .054, .13, "#8ff0d8", 13)); J("crystal", crystals(6, .55, .085)); J("fern", fern(8, .42, "#6fae48", pairs=4, up=True)); J("tuft", tuft(12, .07, .01, .16, "#8fae4a", .010)); J("cushion", cushion(.52, .17, .52, "#ffffff", kind="velvet", seg=7, piping="#e0ad45").tintable()); J("candle", candle(.11, .017)); J("shell", shellfish(.13, "#f0cdb8", 5))
+    J("jarlamp", jarlamp(0)); J("shroomR", shroom(.24, .13, "#d64a3a", seg=11)); J("shroomG", shroomlet(4, .054, .13, "#8ff0d8", 13)); J("crystal", crystals(6, .55, .085)); J("fern", fern(8, .42, "#6fae48", pairs=4, up=True)); J("tuft", tuft(12, .07, .01, .16, "#8fae4a", .010)); J("cushion", cushion(.52, .17, .52, "#ffffff", kind="velvet", seg=7, piping="#e0ad45").tintable()); J("candle", candle(.11, .017)); J("shell", shellfish(.13, "#f0cdb8", 5))
 
 # --- Muffin: a bed on a cake stand under a canopy of icing ---------------------------------------------------
 def home_muffin(h):

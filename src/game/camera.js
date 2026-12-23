@@ -60,6 +60,7 @@ export class CameraRig {
   // --- Director's tools -----------------------------------------------------------------
   /** Cut to (or, with seconds, glide into) a picture. */
   cut(pos, look, fov = 40, seconds = 0) {
+    this.wide = 0.9; // how much room the picture needs around its middle: leaves give way
     this.dof = 0;
     this.drift = 0;
     const s = { pos: new V(...arr(pos)), look: new V(...arr(look)), fov, roll: 0 };
@@ -82,12 +83,13 @@ export class CameraRig {
     else if (!this.shot) this.hold();
     const a = { pos: this.shot.pos.clone(), look: this.shot.look.clone(), fov: this.shot.fov },
       b = { pos: new V(...arr(pos)), look: new V(...arr(look)), fov };
+    const mine = this.shot;
     let t = 0;
     this.glide = null;
     yield (dt) => {
       t = Math.min(1, t + dt / time);
       const k = easing(t);
-      if (!this.shot) return true;
+      if (this.shot !== mine) return true; // the director has cut to something else
       this.shot.pos.lerpVectors(a.pos, b.pos, k);
       this.shot.look.lerpVectors(a.look, b.look, k);
       this.shot.fov = lerp(a.fov, b.fov, k);
@@ -106,10 +108,11 @@ export class CameraRig {
     const P = new THREE.CatmullRomCurve3(keys.map((k) => new V(...arr(k[0]))), false, "centripetal"),
       L = new THREE.CatmullRomCurve3(keys.map((k) => new V(...arr(k[1]))), false, "centripetal");
     this.cut(keys[0][0], keys[0][1], fov);
+    const mine = this.shot;
     let t = 0;
     yield (dt) => {
       t = Math.min(1, t + dt / time);
-      if (!this.shot) return true;
+      if (this.shot !== mine) return true;
       P.getPoint(easing(t), this.shot.pos);
       L.getPoint(easing(t), this.shot.look);
       return t >= 1;
@@ -138,17 +141,19 @@ export class CameraRig {
       [a, b],
     );
     this.cut(pos, [mx, my - size * 0.12, mz], fov, seconds);
+    this.wide = gap * 0.6 + 0.55;
     const g = this.game,
       m = g.muffin;
     if ((a === g.hero || b === g.hero) && a !== m?.actor && b !== m?.actor) m?.aside({ x: pos[0], z: pos[2] }, (a === g.hero ? b : a).pos, seconds === 0);
     return this.film(D, 0.6);
   }
   /** A close look at somebody's face. */
-  close(a, { yaw = 0.45, dist = 1, height = 0.05, fov = 30, seconds = 0, down = 0.06 } = {}) {
+  close(a, { yaw = 0.45, dist = 1, height = 0.05, fov = 30, seconds = 0, down = 0.06, up = 0 } = {}) {
     const p = eye(a, tmp),
       h = a.headHeight ?? 0.8,
       D = (1.1 + h * 2.1) * dist * (this.portrait ? 1.5 : 1),
       s = yaw < 0 ? -1 : 1;
+    p.y += up; // where the face is about to be
     const pos = this.best(
       [yaw, -yaw, yaw + s * 0.4, -yaw - s * 0.4, yaw + s * 0.8, -yaw - s * 0.8, yaw + s * 1.2, -yaw - s * 1.2].map((y, i) => {
         const w = (a.yaw ?? 0) + y;

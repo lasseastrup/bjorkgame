@@ -28,6 +28,14 @@ const VERT = /* glsl */ `
     #ifdef SPROUT
       float up = mix(SPROUT, 1.0, smoothstep(0.1, 0.9, alive + (seed - 0.5) * 0.3)) * (1.0 + pop * 0.45);
       op *= vec3(up, up, up);
+      #if !defined(DEPTH_ONLY)
+      { // Tall flowers duck when they stand between the camera and the one it is looking at
+        vec2 a = uPeek.xz - cameraPosition.xz, d = base.xz - cameraPosition.xz; float t = dot(d, a) / max(dot(a, a), 0.01), off = length(d - a * t), l = length(d);
+        float duck = (1.0 - smoothstep(uPeek.w * 0.55 + 0.1, uPeek.w * 1.25 + 0.2, off)) * smoothstep(-0.1, 0.06, t) * smoothstep(0.98, 0.84, t);
+        duck = max(duck, smoothstep(1.7, 0.8, l)) * step(0.01, uPeek.w) * smoothstep(3.4, 2.2, cameraPosition.y - base.y);
+        op.y *= 1.0 - 0.90 * duck; op.xz *= 1.0 - 0.45 * duck;
+      }
+      #endif
     #endif
     vec3 p = base + R * op * sc;
     // Trunk bends slowly, twigs flutter.

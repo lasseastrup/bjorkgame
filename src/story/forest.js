@@ -240,8 +240,14 @@ export class Forest extends Quest {
       after: function* () {
         yield* g.say("mos_10", { mood: "love" });
         m.gesture("point");
+        yield beat(g, 0.4);
+        // Pop, pop, pop: all over the glade
+        g.cam.cut([GLADE.x + 21, c.y + 7.6, GLADE.z + 6], [GLADE.x - 5, c.y + 0.4, GLADE.z - 5], 46);
+        g.sched.run(g.cam.move([GLADE.x + 15, c.y + 4.6, GLADE.z + 5], [GLADE.x - 5, c.y + 0.8, GLADE.z - 5], { time: 5 }));
         this.story.place.mushrooms?.(true);
+        g.cam.shake(0.15);
         yield* g.say("mos_11", { mood: "joy" });
+        yield beat(g, 0.8);
       }.bind(this),
     });
     g.mark("mushrooms");

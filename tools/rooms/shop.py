@@ -259,25 +259,28 @@ s.add(join(g), "hatch", bone="hatch", ghost=True)
 SHAFT = -1.9; o = dict(c="#8a6a4a", kind="wood"); w2, d2 = HOLE[1] - HOLE[0], HOLE[3] - HOLE[2]
 for (a, b, n) in (((HOLE[0], HOLE[2]), (HOLE[1], HOLE[2]), 5), ((HOLE[0], HOLE[3]), (HOLE[0], HOLE[2]), 5), ((HOLE[1], HOLE[2]), (HOLE[1], HOLE[3]), 5), ((HOLE[1], HOLE[3]), (HOLE[0], HOLE[3]), 5)):
     a, b = np.array(a), np.array(b); d = (b - a); q = sheet([[(a[0] + d[0] * u, y, a[1] + d[1] * u) for u in np.linspace(0, 1, 6)] for y in np.linspace(SHAFT, -.03, 8)], c="#9a7a58", kind="stone", two=False); q.v += noise(q.v, 4, 3)[:, None] * .02 * (q.v[:, 1:2] < -.1); s.add(q.crease(60), "shaft", ghost=True)
-import caves # the way down: old stones, curling roots, glowing things and the beginning of the slide
-dice = kit.R.bit_generator.state # nothing here may change the dice of the rest of the room
-for r in range(7):
-    y = -.05 - .235 * (r + .5); x = HOLE[0] - .02 - (r % 2) * .13
-    while x < HOLE[1] - .02: w = rnd(.22, .36); e = min(x + w, HOLE[1] + .01); b = max(x, HOLE[0] - .01); s.add(box(e - b - .02, .215, .09 + rnd(0, .05), .028, c=vary("#a3917c", .13, .02), kind="stone").wobble(.012, 5), "shaft", ((b + e) / 2, y + rnd(-.006, .006), HOLE[2] + .03), ghost=True) if e - b > .08 else None; x += w
-for sg, ex in ((-1, HOLE[0]), (1, HOLE[1])):
-    for r in range(7): z = HOLE[2] + .18 + (r % 2) * .10; [s.add(box(.07, .215, .30, .025, c=vary("#a3917c", .13, .02), kind="stone").wobble(.012, 5), "shaft", (ex - sg * .015, -.05 - .235 * (r + .5), z + k * .32), ghost=True) for k in range(3)]
-for P, r0 in (([(-.86, .02, .25), (-.70, -.10, .30), (-.62, -.32, .29), (-.74, -.62, .34), (-.66, -1.1, .31)], .034), ([(-.90, -.02, .42), (-.80, -.22, .42), (-.84, -.55, .40), (-.76, -.9, .46)], .026), ([(.18, .0, .28), (.05, -.12, .31), (.02, -.40, .29), (.12, -.75, .33), (.04, -1.2, .30)], .036), ([(-.30, -.02, .24), (-.24, -.17, .30), (-.36, -.34, .28), (-.30, -.50, .32)], .018)): s.add(caves.root(P, [r0, r0 * .8, r0 * .55, r0 * .3], 6, .07, moss=.5), "shaft", ghost=True)
-for x, y, z, k, yaw, tilt in ((-.50, -.27, .33, "c", 20, 58), (-.08, -.52, .33, "c", -40, 52), (-.17, -.17, .33, "m", 0, 35), (-.82, -.44, .37, "m", 60, 35), (.08, -.30, .36, "m", 200, 30)): m = caves.crystals(5, .17, .026) if k == "c" else caves.shroomlet(4, .026, .07, "#8ff0d8", 13); s.add(m.turn(tilt, 0, 0), "shaft", (x, y, z), yaw=0, ghost=True)
-sl = [(hx, SHAFT + .62, HOLE[2] + .30), (hx, SHAFT + .50, HOLE[2] + .55), (hx + .02, SHAFT + .16, HOLE[2] + .85)]; prof = [(-.34, .20), (-.32, .06), (-.20, 0), (0, -.02), (.20, 0), (.32, .06), (.34, .20)]; m = sheet([[(p[0] + a, p[1] + b, p[2]) for a, b in prof] for p in sl][::-1], c="#d8954a", kind="wood", gloss=.6); s.add(m if m.n[:, 1].mean() > 0 else m.flip(), "shaft", ghost=True)
-kit.R.bit_generator.state = dice
+import caves
+def way_down():
+    """Old stones, curling roots, glowing things and the beginning of the slide."""
+    dice = kit.R.bit_generator.state # nothing here may change the dice of the rest of the room
+    for r in range(7):
+        y = -.05 - .235 * (r + .5); x = HOLE[0] - .02 - (r % 2) * .13
+        while x < HOLE[1] - .02: w = rnd(.22, .36); e = min(x + w, HOLE[1] + .01); b = max(x, HOLE[0] - .01); s.add(box(e - b - .02, .215, .09 + rnd(0, .05), .028, c=vary("#a3917c", .13, .02), kind="stone").wobble(.012, 5), "shaft", ((b + e) / 2, y + rnd(-.006, .006), HOLE[2] + .03), ghost=True) if e - b > .08 else None; x += w
+    for sg, ex in ((-1, HOLE[0]), (1, HOLE[1])):
+        for r in range(7): z = HOLE[2] + .18 + (r % 2) * .10; [s.add(box(.07, .215, .30, .025, c=vary("#a3917c", .13, .02), kind="stone").wobble(.012, 5), "shaft", (ex - sg * .015, -.05 - .235 * (r + .5), z + k * .32), ghost=True) for k in range(3)]
+    for P, r0 in (([(-.86, .02, .25), (-.70, -.10, .30), (-.62, -.32, .29), (-.74, -.62, .34), (-.66, -1.1, .31)], .034), ([(-.90, -.02, .42), (-.80, -.22, .42), (-.84, -.55, .40), (-.76, -.9, .46)], .026), ([(.18, .0, .28), (.05, -.12, .31), (.02, -.40, .29), (.12, -.75, .33), (.04, -1.2, .30)], .036), ([(-.30, -.02, .24), (-.24, -.17, .30), (-.36, -.34, .28), (-.30, -.50, .32)], .018)): s.add(caves.root(P, [r0, r0 * .8, r0 * .55, r0 * .3], 6, .07, moss=.5), "shaft", ghost=True)
+    for x, y, z, k, yaw, tilt in ((-.50, -.27, .33, "c", 20, 58), (-.08, -.52, .33, "c", -40, 52), (-.17, -.17, .33, "m", 0, 35), (-.82, -.44, .37, "m", 60, 35), (.08, -.30, .36, "m", 200, 30)): m = caves.crystals(5, .17, .026) if k == "c" else caves.shroomlet(4, .026, .07, "#8ff0d8", 13); s.add(m.turn(tilt, 0, 0), "shaft", (x, y, z), yaw=0, ghost=True)
+    sl = [(hx, SHAFT + .62, HOLE[2] + .30), (hx, SHAFT + .50, HOLE[2] + .55), (hx + .02, SHAFT + .16, HOLE[2] + .85)]; prof = [(-.34, .20), (-.32, .06), (-.20, 0), (0, -.02), (.20, 0), (.32, .06), (.34, .20)]; m = sheet([[(p[0] + a, p[1] + b, p[2]) for a, b in prof] for p in sl][::-1], c="#d8954a", kind="wood", gloss=.6); s.add(m if m.n[:, 1].mean() > 0 else m.flip(), "shaft", ghost=True)
+    kit.R.bit_generator.state = dice
+way_down()
 s.add(join([tube([(hx + sx * .20, SHAFT, HOLE[3] - .12), (hx + sx * .20, -.05, HOLE[3] - .10)], .022, 7, "#b98a50", "wood") for sx in (-1, 1)] + [tube([(hx - .22, y, HOLE[3] - .11), (hx + .22, y, HOLE[3] - .11)], .017, 7, "#c99a5e", "wood") for y in np.arange(SHAFT + .15, -.1, .26)]), "shaft", ghost=True)
 s.lamp("hatch", (hx, -.95, hz + .05), 1.5, .16); s.spot("hatch", hx, 0, HOLE[3] + .42, 180); s.spot("hatchDown", hx, -1.2, hz + .1, 180); s.spot("rug", RX, .03, RZ, 0); s.spot("centre", .9, 0, .6, 0)
 
 # --- On the walls --------------------------------------------------------------------------------------
 def hang(m, x, y, z, yaw, chunk="shell", tilt=0): s.add(m.turn(0, 0, tilt), chunk, (x, y, z), yaw=yaw)
 hang(framed("map", .62, .60, HONEY, .035), X0 + .025, 1.62, -.62, 90); hang(framed("sol", .27, .27, "#c0483a"), X0 + .025, 1.92, .32, 90, tilt=2); hang(taped("muffin", .26), X0 + .018, 1.60, -1.62, 90, tilt=-3); hang(framed("boble", .24, .24, "#3f86a8"), X0 + .025, 2.16, -1.62, 90, tilt=1.5); hang(taped("prut", .24), X0 + .018, 2.05, 2.36, 90, tilt=3); hang(framed("fnug", .27, .27, "#e6dcc4"), X0 + .025, 1.92, 2.82, 90, tilt=-2)
-hang(framed("georg", .34, .34, "#8a5a30", .034, mat=.03), X1 - .025, 1.62, .98, -90, tilt=-1.5); hang(taped("mos", .27, "#b8433a"), X1 - .018, 1.58, 1.62, -90, tilt=3); hang(taped("party", .29, "#d59a2c"), X1 - .018, 1.90, 2.04, -90, tilt=-2); hang(framed("hill", .28, .28, "#5f8f4a"), X1 - .025, 1.52, 2.52, -90, tilt=1.5); hang(taped("horn", .27, "#3f7fa8"), X1 - .018, 1.92, 1.44, -90, tilt=2.5)
-s.spot("drawing", X1 - .05, 1.79, .98, -90); s.spot("drawingView", 3.72, 0, .98, 90)
+hang(framed("georg", .34, .34, "#8a5a30", .034, mat=.03), X1 - .025, 1.62, .10, -90, tilt=-1.5); hang(taped("mos", .27, "#b8433a"), X1 - .018, 1.58, 1.62, -90, tilt=3); hang(taped("party", .29, "#d59a2c"), X1 - .018, 1.90, 2.04, -90, tilt=-2); hang(framed("hill", .28, .28, "#5f8f4a"), X1 - .025, 1.52, 2.52, -90, tilt=1.5); hang(taped("horn", .27, "#3f7fa8"), X1 - .018, 1.92, 1.44, -90, tilt=2.5)
+s.spot("drawing", X1 - .05, 1.82, .10, -90); s.spot("drawingView", 3.30, 0, .30, 90) # alone on the wall over the bowls, well clear of the posts at -1.3 and 1.15
 hang(join([box(.42, .02, .13, .005, (2, 1, 1), c=HONEY, base=True), candle(.11, .016).move(-.14, .02, .07), crock(.04, .07, "#8fbcc4").move(.02, .02, .07), candle(.08, .016).move(.14, .02, .07)]), X1 - .01, 1.38, 3.02, -90); s.lamp("lamps", (X1 - .12, 1.6, 3.02), .10, .03); hang(lantern(BRASS, .28, .085, 3), X1 - .16, 1.78, -.98, 0); s.add(tube(curve([(X1, 2.24, -.98), (X1 - .10, 2.26, -.98), (X1 - .16, 2.18, -.98), (X1 - .16, 2.12, -.98)], .05), .008, 6, IRON, "metal"), "shell"); s.lamp("lamps", (X1 - .22, 1.92, -.98), .16, .03)
 s.add(bunting((X1 - .06, 2.55, -1.25), (X1 - .06, 2.55, 3.6), .20, colours=(RED, CREAM)), "shell"); s.add(bunting((X0 + .06, 2.62, 3.6), (X0 + .06, 2.62, -2.5), .16), "shell")
 

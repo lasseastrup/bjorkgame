@@ -3,6 +3,7 @@
 import * as THREE from "three";
 import { G } from "../render/globals.js";
 import { Fx, BlobShadows, TILE } from "../render/fx.js";
+import { Prints } from "../render/prints.js";
 import { Scheduler, Task, all, over } from "../core/co.js";
 import { clamp, damp, lerp, smooth, wrapAngle, ease } from "../core/math.js";
 import { REGIONS, REGION_IDS } from "../world/map.js";
@@ -57,6 +58,7 @@ export class Game {
   async load(progress = () => {}) {
     this.fx = new Fx(this.root);
     this.shadows = new BlobShadows(this.root);
+    this.prints = new Prints(this.root, this.world.ground);
     this.spaces.island = new IslandSpace(this.world);
     this.space = this.spaces.island;
     this.nav = new Nav(this.spaces.island);
@@ -171,6 +173,7 @@ export class Game {
       this.world.ground.step(dt);
     } else this.world.update(dt, this.time, this.focus);
     this.portrait(dt);
+    this.prints.update(this.space.outside);
     this.footShadows();
     this.loops();
     this.audio.update(real, cam);
@@ -191,7 +194,7 @@ export class Game {
     const cam = this.cam,
       p = this.player.pos,
       see = cam.shot && cam.mix > 0.5 ? cam.shot.look : null;
-    if (see) G.uPeek.value.set(see.x, see.y, see.z, this.engine.camera.position.distanceTo(see) < 16 ? 0.9 : 0);
+    if (see) G.uPeek.value.set(see.x, see.y, see.z, this.engine.camera.position.distanceTo(see) < 16 ? (cam.wide ?? 0.9) : 0);
     else G.uPeek.value.set(p.x, p.y + 0.75, p.z, 1.25);
   }
   /** The circle of colour that follows the child. */
@@ -221,7 +224,7 @@ export class Game {
       const x = a.pos.x,
         z = a.pos.z,
         f = Math.max(sp.floor(x, z, a.pos.y + 0.1), sp.water(x, z)),
-        h = a.pos.y + (a.offset?.y ?? 0) - f;
+        h = a.pos.y + (a.offset?.y ?? 0) + (a.raise ?? 0) - f;
       if (h < -0.3 || h > 14) return;
       let nx = 0,
         ny = 1,
@@ -576,6 +579,11 @@ export class Game {
   onStep(surface, speed, side) {
     const n = { grass: 5, wood: 5, stone: 4, sand: 4, snow: 5, water: 4 }[surface] ?? 5;
     this.audio.sfx(Array.from({ length: n }, (_, i) => `step_${surface}_${i + 1}`), { pos: this.player.pos, gain: 0.32 + speed * 0.045, vary: 0.09, wet: 0.6 });
+    if ((surface === "sand" || surface === "snow") && this.space.outside) {
+      const q = this.player.pos,
+        w = this.player.yaw;
+      this.prints.add(q.x + Math.cos(w) * 0.075 * side, q.z - Math.sin(w) * 0.075 * side, w, side);
+    }
     if (speed > 4 || surface === "water") this.fx.dust(this.player.pos, speed > 8 ? 4 : 1, surface, clamp(speed / 7, 0.4, 1.4));
     this.hook("step", surface, speed, side);
   }

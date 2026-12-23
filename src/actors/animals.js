@@ -1707,7 +1707,7 @@ export class Duck extends Bird {
     this.stand = Math.min(this.stand, 1 - S);
     this.paddle = 0.034 * S * (0.45 + 0.55 * smooth(0, 0.4, this.speed));
     this.beatFeet = (this.beatFeet ?? 0) + dt * lerp(4.5, 13, smooth(0, 0.7, this.speed));
-    b.position.y -= 0.068 * S;
+    b.position.y -= 0.088 * S;
     this.offset.y += (Math.sin(t * 1.9) * 0.008 + Math.sin(t * 3.1 + 1) * 0.004) * S * this.size;
     b.rotation.x += Math.sin(t * 1.7) * 0.035 * S;
     b.rotation.z += Math.sin(t * 1.3 + 0.6) * 0.045 * S;

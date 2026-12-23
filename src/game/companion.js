@@ -19,7 +19,12 @@ export class Companion extends Body {
     this.sayT = 14;
     this.size = 0.8;
     actor.scaleNow = this.size;
-    actor.onStep = () => this.grounded && game.audio.sfx("land_soft_1", { pos: this.pos, gain: 0.1, rate: 1.7 });
+    actor.onStep = () => {
+      if (!this.grounded) return;
+      game.audio.sfx("land_soft_1", { pos: this.pos, gain: 0.1, rate: 1.7 });
+      const on = game.space.outside && !this.held && game.space.surface(this.pos.x, this.pos.z, this.pos.y);
+      if (on === "sand" || on === "snow") game.prints.add(this.pos.x, this.pos.z, this.actor.yaw, 1, { kind: 1, size: 0.2, strength: 0.9 });
+    };
   }
   beside() {
     const p = this.game.player,

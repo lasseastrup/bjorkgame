@@ -223,13 +223,16 @@ export class Inspection {
     cam.close(a, { yaw: 0.3, dist: 0.95, height: -0.08 });
     yield* g.say("ins_10", { mood: "surprised" });
     // Who did it? The child decides.
-    cam.cut([rug.x + 0.4, 1.35, rug.z + 3.6], [rug.x - 0.3, 0.75, rug.z + 0.2], 44);
-    p.yaw = 0;
+    g.hero.feel("surprised");
+    m.lookAt(g.hero);
+    cam.cut([rug.x - 0.62, 1.15, rug.z + 3.05], [rug.x - 0.5, 0.78, rug.z + 0.1], 43);
+    g.sched.run(cam.move([rug.x - 0.56, 1.05, rug.z + 2.65], [rug.x - 0.46, 0.76, rug.z + 0.1], { time: 6, fov: 40 }));
+    p.yaw = -0.12;
     const k = yield* g.ui.choose([{ icon: "paw", img: "nulle", text: "Kaninen!" }, { icon: "heart", img: "mormor", text: "Mormor!" }, { icon: "hand", img: null, text: "Det var mig!" }]);
     if (k === 0) {
       const n = g.cast.nulle;
       if (n) {
-        cam.close(n, { yaw: 0.3, dist: 2.2 });
+        cam.close(n, { yaw: 0.35, dist: 1.5, height: 0.62, fov: 36 });
         n.feel?.("surprised");
       }
       m.gesture("point");

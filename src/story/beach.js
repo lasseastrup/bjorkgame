@@ -144,7 +144,7 @@ export class Beach extends Quest {
       yield* g.scene(
         function* () {
           const a = yawTo(p.pos, n) + 0.8;
-          g.cam.cut([n.x - Math.sin(a) * 4, n.y + 1.7, n.z - Math.cos(a) * 4], [n.x, n.y + 0.2, n.z], 38);
+          g.cam.cut([n.x - Math.sin(a) * 3.1, n.y + 1.0, n.z - Math.cos(a) * 3.1], [n.x, n.y + 0.22, n.z], 36);
           m.actor.feel?.("joy");
           m.actor.gesture?.("cheer");
           g.audio.sfx("duck_1", { pos: m.pos });

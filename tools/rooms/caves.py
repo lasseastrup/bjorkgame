@@ -1,6 +1,6 @@
 """Cave things for the cellar: rock, roots, crystals, mushrooms, snow, sand, water and dust sheets."""
 from things import *
-from shopfit import heartbag, strawstar, flags, bow, wreath, yuletree, parcel, armchair, table, teapot, globe, kettle, log, stocking
+from shopfit import heartbag, strawstar, flags, bow, wreath, yuletree, parcel, armchair, table, teapot, globe, kettle, log, stocking, chest
 from scipy.spatial import Delaunay
 import kit
 from math import exp

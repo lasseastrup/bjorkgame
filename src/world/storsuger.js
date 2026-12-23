@@ -202,7 +202,7 @@ export class Storsuger extends Prop {
     if (near !== this.isNear) (this.isNear = near), this.meshes.near?.forEach((m) => (m.visible = near));
     this.rock?.update(dt);
     // In a world drawn in pencil dark soot would be nothing but hatching: lift its greys
-    const pale = 1 - colourAt(p.x, p.z);
+    const pale = 0.6 * (1 - colourAt(p.x, p.z));
     this.u.uPale.value = this.fresh ? pale : damp(this.u.uPale.value, pale, 4, dt);
     if (this.rock) this.rock.u.uPale.value = this.u.uPale.value;
     // Asleep on its rock and far away: only the smoke moves, now and then the rest

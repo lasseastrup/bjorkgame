@@ -117,7 +117,8 @@ export class Actor {
     this.squash = new Spring(1, 260, 15);
     this.lean = new Spring(0, 90, 13);
     this.roll = new Spring(0, 80, 11);
-    this.offset = new V(); // extra visual offset (hops, floating)
+    this.offset = new V(); // extra visual offset (hops, floating): belongs to the figure's own movement
+    this.raise = 0; // lifted by something else, a bubble for instance
     this.tilt = new THREE.Euler();
     this.jiggles = [];
     this.active = [];
@@ -165,7 +166,7 @@ export class Actor {
     if (!p) this.lookPoint = null;
     else {
       const o = p.owner;
-      this.lookPoint = (this.lookVec ||= new V()).set(p.x, (p.y ?? this.pos.y + (this.headHeight ?? 0.8)) + (o ? (o.headHeight ?? 0.8) * o.scaleNow + (o.offset?.y ?? 0) : 0), p.z);
+      this.lookPoint = (this.lookVec ||= new V()).set(p.x, (p.y ?? this.pos.y + (this.headHeight ?? 0.8)) + (o ? (o.headHeight ?? 0.8) * o.scaleNow + (o.offset?.y ?? 0) + (o.raise ?? 0) : 0), p.z);
     }
     this.puppet.lookAtPoint = this.lookPoint;
   }
@@ -270,7 +271,7 @@ export class Actor {
     this.root.scale.set(sx * s, sy * s, sx * s);
     this.root.rotation.set(this.tilt.x, this.yaw + this.tilt.y, this.tilt.z, "YXZ");
     const y = this.pos.y;
-    this.root.position.y = y + this.lift + this.offset.y;
+    this.root.position.y = y + this.lift + this.offset.y + this.raise;
     this.root.position.x += this.offset.x;
     this.root.position.z += this.offset.z;
     this.root.updateMatrixWorld(true);

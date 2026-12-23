@@ -21,7 +21,7 @@ import { propMaterials, LAMPS } from "../render/prop.js";
 import { G, HILL_R, WORLD_SIZE } from "../render/globals.js";
 import { clamp, smooth } from "../core/math.js";
 import { PROPS } from "./proplife.js";
-import { rawHeight } from "./map.js";
+import { rawHeight, waterLevelAt } from "./map.js";
 
 export { PROPS };
 export { PROP_SHARED } from "../render/prop.js";
@@ -311,6 +311,7 @@ export class Prop extends Base {
     this.dirty();
   }
   place(x, y, z, yaw = 0, scale = 1) {
+    if (this.def.dry !== undefined && !this.opts.inside) y = Math.max(y, waterLevelAt(x, z) + this.def.dry); // stands in water, but not under it
     this.root.position.set(x, y, z);
     this.root.rotation.set(0, yaw, 0);
     this.root.scale.setScalar(scale);

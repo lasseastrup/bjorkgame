@@ -68,6 +68,11 @@ for x in (1, -1):
     for i, (y0, y1) in enumerate(((10.6, 13.0), (8.7, 9.2), (6.8, 5.4))): face.cut(near(tube([(x * 15.2, y0, 21.0 - i * .1), (x * 18.0, (y0 + y1) / 2 + .1, 18.9), (x * 20.8, y1, 15.6)], [.10, .42, .10]), 1.2), .5)   # laughter lines
     face.cut(near(tube([(x * 6.6, 1.6, 29.0), (x * 10.8, -1.4, 26.2), (x * 13.2, -5.6, 22.6)], [.15, .55, .2]), 1.5), .8)
 face.cut(smiling(ball((0, -7.9, 20.2), (10.6, 1.7, 9.2))), .7)
+def cap(under):
+    """Where the lawn lies: he is tucked in below it."""
+    def f(p): r = np.hypot(p[..., 0], p[..., 2]); return np.maximum(np.where(r > 24, 17.5 + .667 * (27 - r), np.minimum(22, 19.5 + .417 * (24 - r))) - under - p[..., 1], r - 27.7)
+    return everywhere(f)
+face.cut(cap(.75), .8)
 rough(face, (9, .34), (3.6, .17))
 face.paint(ball((0, 5.6, 35), (8.5, 7.5, 8)), ROSE, 2.6); face.paint(smiling(ball((0, -8.1, 19.6), (10.7, 2.2, 8.4))), "#5a2a22", .5)
 for x in (1, -1):
@@ -108,10 +113,11 @@ neck.paint(everywhere(lambda p: np.sin((p[..., 1] + 1.9 * noise(p, .09, 5)) * .9
 # --- Hedges, moustache, beard: everything that grows on him ------------------------------------------------------------
 brows = m.part("brows", "#486b2c", 1900, 96, kind="moss", trans=.4, fur=1.15, soft=.5)
 for x, y, z, r in ((4.4, 15.0, 28.1, 1.55), (7.4, 15.8, 28.7, 1.95), (10.8, 16.1, 28.0, 2.1), (14.2, 15.4, 26.0, 1.95), (17.2, 13.9, 23.1, 1.65), (19.6, 12.2, 19.7, 1.2)): brows.both(ball((x, y, z), (r * 1.35, r, r)), "browL", k=1.5)
+brows.cut(cap(.5), .4)
 rough(brows, (2.6, .42), (1.2, .2))
 brows.paint(everywhere(lambda p: noise(p, .30, 2) * 2 - .3), "#6d8a36", .9)
 STRAW, HAY, FRESH = "#b39a5c", "#cdb87c", "#6f8436"
-SP = [(1.5, -.3, 31.0), (6.6, -2.3, 29.8), (12.4, -4.6, 26.2), (17.6, -4.4, 21.8), (21.6, -.6, 19.4)]
+SP = [(1.5, -.3, 31.0), (6.6, -2.3, 29.8), (12.4, -4.6, 26.4), (18.2, -4.7, 22.9), (23.2, -.6, 21.4)]
 stache = m.part("stache", STRAW, 3000, 112, kind="moss", trans=.5, fur=1.25, soft=.6); sw = Along(["stacheL", "stacheL", "stache2L", "stache2L", "stache2L"], SP); sr = Along(["stacheR", "stacheR", "stache2R", "stache2R", "stache2R"], [(-x, y, z) for x, y, z in SP])
 class Merge(Slide):
     def __init__(s, w): s.w = w
