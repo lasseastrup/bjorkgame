@@ -380,7 +380,7 @@ export class Christmas {
           k = n[row]++;
         side = (k % 2 ? 1 : -1) * (row ? 0.95 + 0.98 * (k >> 1) : 0.33 + 0.62 * (k >> 1)) + 0.15;
         far = row ? 4.75 : 3.55 + 0.1 * (k >> 1);
-        if (side < -2.4) m.pup += 0.95; // floats above the biggest present
+        if (row && side < -2.4) m.pup += 0.95; // floats above the biggest present
       }
       m.px = eye.x + f.x * far - f.z * side;
       m.pz = eye.z + f.z * far + f.x * side;
