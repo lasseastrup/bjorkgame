@@ -481,9 +481,13 @@ export class Home {
         yield beat(g, 0.7);
         g.fx.hearts(v3(...at(2.1, 0, 0.5)), 5, 1);
         g.audio.sfx("heart_pop", { pos: a.pos });
-        g.audio.sfx("horn_purr_loop", { pos: a.pos, gain: 0.5 });
-        yield* g.say(line, { mood: "love" });
-        yield beat(g, 0.5);
+        const purr = g.audio.sfx("horn_purr_loop", { loop: true, pos: a.pos, gain: 0.5 });
+        try {
+          yield* g.say(line, { mood: "love" });
+          yield beat(g, 0.5);
+        } finally {
+          purr.stop(1);
+        }
         g.hero.release("hug");
         a.nuzzle = 0;
         g.sched.run(over(beat(g, 1.1), (t) => step(1 - t), ease.inOut));

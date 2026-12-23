@@ -135,7 +135,10 @@ export class After {
     this.flying = true;
     try {
       if (g.space.id !== "island") yield* g.enter("island", st.home.outside, { yaw: st.home.outside.yaw });
-      const s = freeSpot(g, p.pos.x + Math.sin(p.yaw) * 4, p.pos.z + Math.cos(p.yaw) * 4, 1.6, { max: 7 });
+      // He comes down beyond the child or beside them, out of the sky in front of us, never right before the lens
+      const w = yawTo(g.engine.camera.position, p.pos),
+        clear = (q) => Math.min(5.6, flat(q, p.pos)) * Math.sqrt(1.02 + Math.cos(yawTo(p.pos, q) - w)),
+        s = [0.8, -0.8, 1.4, -1.4, 2, -2].map((k) => freeSpot(g, p.pos.x + Math.sin(w + k) * 5.4, p.pos.z + Math.cos(w + k) * 5.4, 1.6, { max: 5 })).reduce((a, q) => (clear(q) > clear(a) + 0.2 ? q : a));
       b.brain = null;
       b.stop();
       b.held = false;
@@ -156,7 +159,7 @@ export class After {
       yield (dt) => {
         t = Math.min(1, t + dt / beat(g, 1.6));
         const k = 1 - (1 - t) ** 3;
-        b.actor.pos.set(s.x - Math.sin(p.yaw) * 0 + (1 - k) * 14, y + (1 - k) * 22, s.z + (1 - k) * 14);
+        b.actor.pos.set(s.x + Math.sin(w) * (1 - k) * 20, y + (1 - k) * 22, s.z + Math.cos(w) * (1 - k) * 20);
         return t >= 1;
       };
       b.actor.fly = 0;

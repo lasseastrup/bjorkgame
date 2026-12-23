@@ -71,8 +71,10 @@ a new way to move, and a new resident downstairs.
 A loud *PRUT* comes from the floor. Who did it? The player chooses who gets blamed.
 
 **Act 2 — the dark forest.** Five lights open the stone gate. Night. Bring fireflies to the
-moon stones. The scariest monster on the island is hiding from the dark. He wears an old
-collar: *Georgs bedste ven.* He unfolds his wings, there are stars in them, and we fly home.
+moon stones. The scariest monster on the island is hiding from the dark. He sits up, and
+there is a tag on his old collar that one can read for oneself: *Georgs bedste ven.* The child
+walks the last steps to him, and he lays his enormous head in their arms and closes his eyes.
+Then he unfolds his wings, there are stars in them, and we fly home.
 
 **Act 3 — "HVEM HAR SAT ET HUS PÅ MIT HOVED?"** Hr. Grå's factory stands up and comes across
 the sea: Storsugeren, the biggest vacuum cleaner in the world. The colours are torn out
@@ -134,6 +136,10 @@ for height, regions, paths, water, colliders and placement, and is pure (unit-te
   fog, wind, fur shells) shared by everything, plus terrain, grass, water and sky shaders.
 - Characters are sculpted as signed distance fields in Python, meshed, skinned, given
   baked occlusion and packed into small `.mdl` files (see MODELS.md). Faces are drawn by shaders, so expressions are free.
+- **The camera** is laid out from the people it films, never by the compass, because a child may come from any side. Whatever
+  stands between the lens and the one it is looking at steps aside: leaves, trunks, walls, mushrooms. If a scene hands back
+  to play from the opposite side, the picture cuts instead of swinging through somebody's head. The robot child measures it
+  (`tests/browser/eyes.js`): it reads the depth of the picture and knows when a face cannot be seen.
 - Simulation runs in fixed steps separately from rendering. Cutscenes are generator
   coroutines on game time, so they can be skipped, and a bot can play the whole game fast.
 - Quality adapts to the device (resolution, grass, fur shells, shadows, MSAA).
