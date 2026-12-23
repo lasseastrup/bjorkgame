@@ -131,7 +131,7 @@ export class Place {
     };
     this.oneOf = one;
     this.manyOf = many;
-    const xm = this.xmas ? [{ id: "christmas_tree", x: -6.4, z: 6.6, yaw: 0.4 }, { id: "snowman", x: -4.3, z: 8.0, yaw: 2.7 }] : [];
+    const xm = this.xmas ? [{ id: "christmas_tree", x: -5.9, z: 5.3, yaw: 0.4 }, { id: "snowman", x: 4.7, z: 7.5, yaw: 3.5 }] : [];
     const ball = await prop("ball", g.engine, {}, g.base).catch(() => null);
     await Promise.all([...ONE, ...xm].map(one));
     await Promise.all([...Object.entries(MANY).map(([id, l]) => many(id, l)), many("fence", FENCE.flatMap((l) => along(l, 1.95, y)))]);
@@ -177,13 +177,8 @@ export class Place {
     if (this.at.lighthouse && !g.did("lighthouse")) this.at.lighthouse.on = 0;
     if (g.did("gate_open")) this.gateOpen(); // what has been opened stays open, also tomorrow
     if (this.at.storsuger && g.did("sneeze")) this.at.storsuger.happy = 1; // flowers in the chimneys
-    if (this.set.signpost) this.signs();
     PROP_SHARED.uSnow.value = 0;
     if (this.at.toes) this.toes();
-  }
-  signs() {
-    // Every arm points at a real place. One model for all of them, so the arms are turned per copy.
-    this.set.signpost.arms = undefined;
   }
 
   // --- When the adventure begins ----------------------------------------------------------------

@@ -46,6 +46,7 @@ class Show {
     a.shown = true;
     a.scaleNow = b === this.g.muffin ? this.g.muffin.size : 1;
     a.offset?.set(0, 0, 0);
+    if (b === this.cast.horn) a.sit = a.curl = 0;
     a.lookAt(null);
     a.stopGestures?.();
     a.feel("happy");

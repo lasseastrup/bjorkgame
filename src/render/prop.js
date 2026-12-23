@@ -270,8 +270,9 @@ const FRAG = /* glsl */ `
     if (s.a != 0.0) n = bump(n, vW, s.a * relief);
     float under = 1.0;
     #ifndef INSIDE
-      if (uSnow > 0.001 && id != 29 && id != 28 && id != 30) {
-        float k = smoothstep(0.42, 0.62, n.y + (Nr(vW.xz * 0.31) - 0.5) * 0.5) * uSnow * smoothstep(0.35, 0.75, ao);
+      float fallen = max(uSnow, winterAt(vW.xz));
+      if (fallen > 0.001 && id != 29 && id != 28 && id != 30) {
+        float k = smoothstep(0.42, 0.62, n.y + (Nr(vW.xz * 0.31) - 0.5) * 0.5) * fallen * smoothstep(0.35, 0.75, ao);
         alb = mix(alb, vec3(0.86, 0.90, 0.97), k); n = normalize(mix(n, vec3(0.0, 1.0, 0.0), k * 0.5)); rim += k * 0.3; gloss *= 1.0 - k;
       }
       under = cloudShadow(vW.xz);

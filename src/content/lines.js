@@ -238,7 +238,7 @@ export const LINES = {
   hol_11: ["graa", "Nej, nej, nej! Man må IKKE nyse!", "[panicking]"],
   hol_12: ["muffin", "En gang til! Kild ham!", "[cheering]"],
   hol_13: ["holger", "AAAH. … DET TRÆNGTE JEG TIL.", "[relieved, blissful giant]"],
-  hol_14: ["mormor", "Prosit!", "[laughing, cheerful]"],
+  hol_14: ["mormor", "Prosit, Holger!", "[laughing, cheerful]"],
   hol_15: ["holger", "SIKKE … MANGE … FARVER.", "[moved, slow giant]"],
 
   // --- Reunion -----------------------------------------------------------------------------------------------
@@ -292,6 +292,8 @@ export const LINES = {
   muf_12: ["muffin", "Bakken snorker.", "[puzzled whisper]"],
   muf_13: ["muffin", "Sov godt.", "[whispers, tender]"],
   muf_14: ["muffin", "Mmm. Smager af gulerod. Ikke muffin.", "[munching, disappointed]"],
+  help_1: ["muffin", "Skal Muffin hjælpe?", "[kind, curious]"],
+  help_2: ["muffin", "Her! Kom her!", "[excited]"],
 
   // --- Pets and care ------------------------------------------------------------------------------------------------
   pet_1: ["mormor", "Bølle vil lege! Kast bolden til ham.", "[cheerful]"],
@@ -337,6 +339,18 @@ export const LINES = {
   nis_all: ["mormor", "Alle fireogtyve nisser! Det har ingen nogensinde klaret før!", "[astonished]"],
   jul_1: ["mormor", "Glædelig jul, min skat!", "[loving, festive]"],
   jul_2: ["nisse", "Glædelig jul!", "[tiny elf choir leader, cheerful]"],
+  jul_3: ["mormor", "Ah-ah! Gaverne må først åbnes juleaften.", "[teasing, playful]"],
+  jul_4: ["mormor", "Så er det juleaften! Nu må I gerne åbne gaverne.", "[festive, excited]"],
+  jul_5: ["muffin", "Gaver! Gaver! GAVER!", "[overjoyed chant, louder and louder]"],
+  jul_6: ["nisse", "Hi hi! Den er fra os!", "[tiny giggling elf]"],
+  jul_7: ["mormor", "Den har jeg selv strikket. Den er varm som et kram.", "[loving]"],
+  jul_8: ["muffin", "Vi danser! Rundt om træet!", "[overjoyed]"],
+  jul_9: ["muffin", "Det sner! Med … muffin-mel!", "[amazed, giggling]"],
+  jul_10: ["holger", "HO HO HO! GLÆDELIG JUL!", "[deep jolly laughter]"],
+  nyt_1: ["mormor", "Godt nytår, min skat!", "[festive, happy]"],
+
+  // --- The garden round the shop gets a little more colour for every friend -------------------------------------------------
+  yard_1: ["muffin", "Haven får farver! Ny ven … nye farver!", "[amazed, happy]"],
 
   // --- Clues about the hill --------------------------------------------------------------------------------------------------
   clue_toes: ["mormor", "Fem runde sten på række. Ligesom tæer! Nej … nu er jeg fjollet.", "[laughing at herself]"],

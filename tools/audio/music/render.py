@@ -30,7 +30,7 @@ TRACKS = {
     'title': 'title', 'hub': 'hub', 'explore': 'explore', 'cellar': 'cellar', 'stings': 'stings', 'flight': 'flight',
     'night': 'night', 'play_mos': 'play', 'play_sol': 'play', 'play_boble': 'play', 'play_prut': 'play',
     'play_fnug': 'play', 'drone': 'drone', 'graa': 'graa', 'wake': 'wake', 'finale': 'finale', 'threat': 'threat',
-    'sneeze_build': 'sneeze', 'color': 'color', 'reunion': 'reunion', 'credits': 'credits',
+    'sneeze_build': 'sneeze', 'color': 'color', 'reunion': 'reunion', 'credits': 'credits', 'jul': 'jul',
 }
 
 

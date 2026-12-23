@@ -5,6 +5,8 @@ import { SIZE, HALF, REGIONS, REGION_IDS, waterLevelAt } from "./map.js";
 import { clamp, smooth, noise2 } from "../core/math.js";
 import { G } from "../render/globals.js";
 
+const YARD = [0, -1]; // the middle of the garden round the shop
+
 export class Ground {
   constructor(buffer) {
     const raw = unzlibSync(new Uint8Array(buffer));
@@ -49,6 +51,7 @@ export class Ground {
     this.dabs = [];
     this.base = null; // the colour mask without the child's own strokes
     this.owned = new Float32Array(REGION_IDS.length);
+    this.yard = this.yardTo = 0; // how far the colours reach round the shop: a ring for every friend
   }
 
   /** The middle of the island has no coast: far out, every bit of sea belongs to the nearest shore. */
@@ -98,7 +101,12 @@ export class Ground {
   path = (x, z) => this.splat(x, z, "A", 0);
   sand = (x, z) => this.splat(x, z, "A", 1);
   rock = (x, z) => this.splat(x, z, "A", 2);
-  snow = (x, z) => this.splat(x, z, "A", 3);
+  snow = (x, z) => Math.max(this.splat(x, z, "A", 3), this.winterAt(x, z));
+  /** The snow that falls on the hill on Christmas Eve. */
+  winterAt(x, z) {
+    const w = G.uWinter.value;
+    return w.w && w.w * smooth(w.z, w.z - 9, Math.hypot(x - w.x, z - w.y));
+  }
   grass = (x, z) => this.splat(x, z, "B", 0);
   litter = (x, z) => this.splat(x, z, "B", 1);
   mud = (x, z) => this.splat(x, z, "B", 2);
@@ -163,9 +171,28 @@ export class Ground {
   rebuild() {
     for (let i = 0; i < this.restore.length; i++) this.restore[i] = 255 * this.owned[this.region[i]];
     this.soften();
+    this.stampYard();
     this.base = this.restore.slice();
     for (const d of this.dabs) this.stamp(d);
     if (this.restoreTex) this.restoreTex.needsUpdate = true;
+  }
+  stampYard() {
+    const r = this.yard;
+    if (r > 0)
+      this.cells(YARD[0], YARD[1], r + 5, (k, x, z) => {
+        const v = 255 * smooth(r + 1.8, r - 1.8, Math.hypot(x - YARD[0], z - YARD[1]) + 2.4 * noise2(x / 6, z / 6));
+        if (v > this.restore[k]) this.restore[k] = v;
+        if (this.base && v > this.base[k]) this.base[k] = v;
+      });
+  }
+  /** Let the garden bloom out to a new radius, or (without a speed) have it like that at once. */
+  growYard(to, speed = 0) {
+    this.yardTo = to;
+    this.yardSpeed = speed;
+    if (!speed) {
+      this.yard = to;
+      this.rebuild();
+    }
   }
   // Strokes of the child's own brush. [x, z, radius]
   dab(x, z, r = 2.6, max = 400) {
@@ -230,11 +257,18 @@ export class Ground {
   }
   /** A wave of paint (or, with `to` = 0, of nothing) rolling out from a point. */
   startWave(x, z, { regions, radius = 120, speed = 26, to = 1, onDone } = {}) {
+    if (!to && !regions) this.yard = this.yardTo = 0;
     const w = { x, z, r: 0, max: radius, speed, to, regions: regions && regions.map((r) => REGION_IDS.indexOf(r)), onDone };
     this.waves.push(w);
     return w;
   }
   step(dt) {
+    if (this.yard < this.yardTo) {
+      this.yard = Math.min(this.yardTo, this.yard + this.yardSpeed * dt);
+      this.stampYard();
+      if (this.restoreTex) this.restoreTex.needsUpdate = true;
+      G.uWave.value.set(YARD[0], YARD[1], this.yard, smooth(this.yardTo, this.yardTo - 3, this.yard));
+    }
     if (!this.waves.length) return;
     const c = this.cres,
       cs = SIZE / c;

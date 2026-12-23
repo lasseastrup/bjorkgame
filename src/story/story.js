@@ -2,7 +2,7 @@
 import * as THREE from "three";
 import { Place } from "../world/place.js";
 import { Drones } from "../game/drones.js";
-import { Home } from "./home.js";
+import { Home, YARD } from "./home.js";
 import { Title } from "./title.js";
 import { Lessons } from "./lessons.js";
 import { Forest } from "./forest.js";
@@ -13,7 +13,8 @@ import { Mountain } from "./mountain.js";
 import { Inspection } from "./inspection.js";
 import { Dark } from "./dark.js";
 import { Finale } from "./finale.js";
-import { After, christmas } from "./after.js";
+import { After } from "./after.js";
+import { Christmas, greeting } from "./christmas.js";
 import { Nisser } from "./nisser.js";
 import { ROUTES } from "./routes.js";
 import { makeHat } from "../content/hats.js";
@@ -62,7 +63,8 @@ export class Story {
     const Q = { forest: Forest, beach: Beach, meadow: Meadow, bog: Bog, mountain: Mountain };
     for (const r of FIVE) this.quests[r] = new Q[r](this);
     this.nisser = new Nisser(this);
-    await Promise.all([...FIVE.map((r) => this.quests[r].load?.()), this.nisser.load(), ...(g.did("hill") ? this.addDrones() : [])]);
+    if (this.place.xmas) this.jul = new Christmas(this);
+    await Promise.all([...FIVE.map((r) => this.quests[r].load?.()), this.nisser.load(), this.jul?.load(), ...(g.did("hill") ? this.addDrones() : [])]);
     this.loaded = true;
   }
   addDrones() {
@@ -94,6 +96,7 @@ export class Story {
     const own = g.world.ground.owned;
     for (const r of [...FIVE, "dark"]) own[Object.keys(REGIONS).indexOf(r)] = g.state.friends[MONSTER[r]] ? 1 : 0;
     own[0] = g.did("sneeze") ? 1 : 0;
+    g.world.ground.yard = g.world.ground.yardTo = YARD[g.tally("yard")] ?? 0;
     g.world.ground.dabs = (g.state.dabs ?? []).map((d) => [...d]);
     g.world.ground.rebuild();
     this.home.setup();
@@ -225,7 +228,7 @@ export class Story {
     if (!g.did("hill")) yield* this.home.firstHill();
     if (!this.dronesIn) this.addDrones();
     this.island();
-    g.sched.run(christmas(this));
+    g.sched.run(greeting(this));
     if (!g.did("free_told")) {
       yield* this.panorama();
       g.mark("free_told");
@@ -294,6 +297,7 @@ export class Story {
     const g = this.game;
     this.place.wake();
     this.nisser.wake();
+    this.jul?.wake();
     for (const r of FIVE) this.quests[r].setup?.();
     g.on("cellar", () => {
       if (this.home.newHere?.length && !this.locked) g.sched.run(this.home.housewarming());

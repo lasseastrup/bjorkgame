@@ -156,12 +156,14 @@ export class Finale {
         // They sing, and all the lights in the cellar breathe with them
         g.mood.tune = { set: "cellar", gains: Object.fromEntries(["cellar_base", ...ORDER.map((o) => `cellar_${o}`), "cellar_voices"].map((k) => [k, 1])) };
         const sway = g.sched.run(this.sway(["mormor", ...ORDER]));
+        c.party?.(1);
         yield beat(g, 9);
         on = false;
         g.cam.close(g.muffin.actor, { yaw: 0.2, dist: 1.8, height: 0.1 });
         yield beat(g, 1.6);
         // Something is outside
         sway.cancel();
+        c.party?.(0);
         g.mood.tune = { set: null, fade: 0.25 };
         g.audio.sfx("machine_horn", { gain: 0.8 });
         g.audio.sfx("giant_step", { gain: 0.8 });
@@ -207,7 +209,7 @@ export class Finale {
       b.actor.shown = true;
       b.wasNear = undefined;
       b.actor.knitting = 0;
-      if (id === "horn") b.actor.sit = 1; // cats sit in a circle, too
+      if (id === "horn") (b.actor.curl = 0), (b.actor.sit = 1); // cats sit in a circle, too
     });
   }
   /** Everyone sings: mouths, bodies and notes move with the waltz (132 beats a minute). */
@@ -344,6 +346,7 @@ export class Finale {
     this.draw("mormor", 1);
     gr.waves.length = 0;
     gr.owned.fill(0);
+    gr.yard = gr.yardTo = 0;
     gr.rebuild();
     g.skyColour = 0;
     g.circleSize = 1.4;
@@ -367,7 +370,7 @@ export class Finale {
       b.actor.scaleNow = id === "muffin" ? g.muffin.size : 1;
       b.wasNear = undefined;
       b.actor.lookAt(null);
-      if (id === "horn") b.actor.sit = 0;
+      if (id === "horn") b.actor.sit = b.actor.curl = 0;
       b.always = true;
     }
     const M = home.mormor;

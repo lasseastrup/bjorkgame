@@ -7,9 +7,6 @@ import { firework } from "./song.js";
 import { NISSE_AT } from "./nisser.js";
 import { Rings } from "../game/ride.js";
 
-/** December and the first days of January, by the clock of the machine. */
-export const isChristmas = (d = new Date()) => d.getMonth() === 11 || (d.getMonth() === 0 && d.getDate() <= 6);
-
 // Courses in the air that turn up while flying: a tour of all the places they have been
 const TOURS = [
   [[36, 40, 60], [70, 34, 96], [100, 24, 120], [130, 22, 100], [164, 18, 66], [190, 16, 30], [206, 24, -10]],
@@ -69,7 +66,7 @@ export class After {
     return best;
   }
   /** Hr. Grå is called Georg now. He vacuums the yard, badly, and the drones paint. */
-  neighbours() {
+  neighbours(again = false) {
     const g = this.game,
       b = this.story.graa,
       at = freeSpot(g, -8, 12, 0.6, { max: 6 });
@@ -81,6 +78,7 @@ export class After {
     b.actor.colour = 1;
     b.actor.feel("happy");
     b.wasNear = undefined;
+    if (again) return;
     g.act({
       space: "island", pos: b.pos, r: 2, icon: "talk", label: "Georg", when: () => !g.talking,
       run: function* () {
@@ -142,6 +140,8 @@ export class After {
       b.held = false;
       b.place(s.x, s.z, yawTo(s, p.pos), null, "island");
       b.actor.shown = true;
+      b.actor.sit = b.actor.curl = 0;
+      b.actor.lookAt(null);
       b.actor.scaleNow = 1;
       b.actor.offset.set(0, 0, 0);
       b.wasNear = undefined;
@@ -232,19 +232,5 @@ export class After {
       }
     return freeSpot(g, best?.x ?? 0, best?.z ?? 14, 1.6, { max: 7 });
   }
-}
-/** The first time the game is opened in December: decorations, and somebody who says it. */
-export function* christmas(story) {
-  const g = story.game,
-    day = new Date().toISOString().slice(0, 10);
-  if (!isChristmas() || g.did("jul") === day || !g.did("hill")) return;
-  g.mark("jul", day);
-  yield beat(g, 3);
-  yield () => story.calm();
-  yield* g.say("jul_1");
-  g.audio.sfx("sleigh_bells", { gain: 0.8 });
-  for (let i = 0; i < 40; i++) g.fx.add({ x: g.player.pos.x + (Math.random() - 0.5) * 12, y: g.player.pos.y + 5 + Math.random() * 3, z: g.player.pos.z + (Math.random() - 0.5) * 12, vy: -0.9, sway: 0.8, life: 6, size: 0.2, tile: TILE.flake, color: "#ffffff", spin: 1, delay: Math.random() * 2 });
-  yield 0.4;
-  yield* g.say("jul_2", { actor: null });
 }
 export { pick, REGIONS };

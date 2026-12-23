@@ -79,6 +79,9 @@ const VERT = /* glsl */ `
     vec3 c = pow(color.rgb, vec3(2.2));
     float tint = aI1.w - 0.5;
     c *= vec3(1.0 + tint * 0.42, 1.0 + tint * 0.06, 1.0 - tint * 0.3);
+    #ifndef DEPTH_ONLY
+      if (tile >= 0.0) c = mix(c, vec3(0.66, 0.74, 0.86), winterAt(base.xz) * smoothstep(-0.05, 0.6, normalize(n).y + tint * 0.5) * 0.92);
+    #endif
     vCol = c; vM = vec4(color.a, aMisc.y, aMisc.z, aMisc.w);
     #ifndef DEPTH_ONLY
       if (tile >= 0.0) {
@@ -134,6 +137,7 @@ const FRAG = /* glsl */ `
         if (tile > -3.5 && tile < -1.5) alb = mix(alb, vec3(0.10, 0.17, 0.035), moss * 0.75);
         n = normalize(n + vec3(dFdx(d), 0.0, dFdy(d)) * -1.5);
       }
+      alb = mix(alb, vec3(0.82, 0.88, 0.97), winterAt(vW.xz) * smoothstep(0.35, 0.7, n.y));
       vec3 v = normalize(cameraPosition - vW);
       float sh = sunShadow(vW, n) * cloudShadow(vW.xz);
       c = storyLight(alb, n, v, vW, vM.x, sh, gloss, vec3(vM.w), 0.3);

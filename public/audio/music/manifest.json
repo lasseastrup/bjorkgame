@@ -39,5 +39,6 @@
   "sting_quest": {"file": "sting_quest.mp3", "duration": 2.98, "loop": null, "pad": 0, "bpm": 112.0, "beatsPerBar": 4, "bars": 1},
   "sting_seen": {"file": "sting_seen.mp3", "duration": 2.12, "loop": null, "pad": 0, "bpm": 150.0, "beatsPerBar": 4, "bars": 1},
   "sting_power": {"file": "sting_power.mp3", "duration": 4.36, "loop": null, "pad": 0, "bpm": 132.0, "beatsPerBar": 4, "bars": 2},
-  "sting_title": {"file": "sting_title.mp3", "duration": 4.16, "loop": null, "pad": 0, "bpm": 92.0, "beatsPerBar": 4, "bars": 1}
+  "sting_title": {"file": "sting_title.mp3", "duration": 4.16, "loop": null, "pad": 0, "bpm": 92.0, "beatsPerBar": 4, "bars": 1},
+  "jul": {"file": "jul.mp3", "duration": 41.26, "loop": null, "pad": 0, "bpm": 220.0, "beatsPerBar": 4, "bars": 36, "markers": {"chorus": 2.282, "second": 11.009, "verse": 19.736, "last": 28.464, "end": 38.282}}
 }

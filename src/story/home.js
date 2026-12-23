@@ -8,6 +8,9 @@ import { item, hold, toss } from "../game/items.js";
 import { use, reach, heard, walk, meet, want, beat, flat, yawTo, all, over, until, ease, lerp, damp, TILE, v3, pick } from "./kit.js";
 import { Pets } from "./pets.js";
 
+/** How far the garden is in colour, by the number of friends in the cellar. */
+export const YARD = [0, 10, 15, 20, 26, 33, 33];
+
 export class Home {
   constructor(story) {
     this.story = story;
@@ -100,6 +103,47 @@ export class Home {
     }
     g.cam.behind(s.yaw, 0.26);
     g.cam.release(0.9);
+    yield* this.bloom();
+  }
+  /** Another friend lives in the cellar, so the garden gets another ring of colour. */
+  *bloom() {
+    const g = this.game,
+      gr = g.world.ground,
+      n = ["mos", "boble", "sol", "prut", "fnug", "horn"].filter((id) => g.did(`home_${id}`)).length,
+      r = YARD[n],
+      first = !g.tally("yard");
+    if (n <= g.tally("yard") || g.did("sneeze")) return;
+    g.mark("yard", n);
+    if (r <= gr.yard) return;
+    yield* g.scene(
+      function* () {
+        const y = g.player.pos.y,
+          from = gr.yard;
+        g.cam.cut([4.6, y + 3.2, 12.5], [0, y + 1.2, 0.5], 48);
+        g.sched.run(g.cam.move([8.5, y + 5.4 + r * 0.14, 17 + r * 0.2], [-0.5, y + 0.6, 0], { time: 4.4, fov: 50 }));
+        g.hero.feel("surprised");
+        yield beat(g, 0.45);
+        g.audio.sting("sting_wave", { duck: 0.6 });
+        gr.growYard(r, (r - from) / 2.3);
+        g.hero.gesture("cheer");
+        g.hero.feel("joy");
+        g.muffin.cheer();
+        yield* over(beat(g, 2.6), () => {
+          for (let i = 0; i < 2; i++) {
+            const a = Math.random() * 6.283,
+              x = Math.sin(a) * gr.yard,
+              z = Math.cos(a) * gr.yard - 1;
+            g.fx.add({ x, y: gr.heightAt(x, z) + 0.2, z, vy: 1.6 + Math.random() * 1.6, g: 1, life: 1.1, size: 0.3, tile: pick([TILE.spark, TILE.star, TILE.petal]), color: pick(["#ffe27a", "#ff9ec4", "#9fdc6a", "#8fd4f5"]), add: 1, spin: 3 });
+          }
+        });
+        if (first) {
+          g.cam.two(g.hero, g.muffin.actor, { side: 1, dist: 1.1, onto: 0.6 });
+          yield* g.say("yard_1", { mood: "joy" });
+        } else yield beat(g, 0.5);
+      }.call(this),
+    );
+    if (gr.yardTo) gr.growYard(r);
+    g.cam.behind(this.outside.yaw, 0.26);
   }
   welcome() {
     const g = this.game;
@@ -187,7 +231,7 @@ export class Home {
   // --- Monsters at home ----------------------------------------------------------------------
   residents() {
     for (const id of ["mos", "sol", "boble", "prut", "fnug", "horn"]) {
-      this.cellar.resident?.(id, this.game.state.friends[id] ? 1 : 0);
+      this.cellar.resident?.(id, this.game.did(`home_${id}`) ? 1 : 0); // their corner wakes up at the housewarming
       if (this.game.state.friends[id]) this.moveIn(id);
     }
   }
@@ -205,10 +249,20 @@ export class Home {
     a.lookAt(null);
     a.feel("happy");
     a.tilt.set?.(0, 0, 0);
-    if (id === "horn") a.sit = a.fly = a.pitch = a.bank = 0;
+    if (id === "horn") a.fly = a.pitch = a.bank = 0;
     b.at(spot);
     a.shown = false;
     b.wasNear = undefined;
+    if (id === "horn") {
+      // Curled up like the cat he is; he sits up when somebody comes to see him
+      b.brain = () => {
+        const near = b.dist(this.game.player.pos) < 5.2;
+        a.curl = near ? 0 : 1;
+        a.sit = near ? 1 : 0;
+        if (near !== b.nearNow) a.lookAt((b.nearNow = near) ? () => this.game.player.pos : null);
+      };
+      return b;
+    }
     const calm = { mos: 0.7, sol: 1.6, boble: 0.9, prut: 0.5, fnug: 0.5, horn: 0.4 }[id];
     b.brain = wander(spot, calm, { pause: id === "sol" ? [0.4, 1.4] : [3, 8], speed: id === "sol" ? 3 : 0.8, hop: id === "sol" ? 0.3 : 0.05 });
     return b;
@@ -257,14 +311,35 @@ export class Home {
       g.mark(`home_${id}`);
       const b = this.lives[id].b,
         a = b.actor,
-        view = this.cellar.spots[`${id}View`];
+        c = this.cellar,
+        o = c.spot("centre"),
+        H = a.headHeight ?? 0.8,
+        from = id === "sol" ? (c.spots.solView ?? o) : o, // (the stairs to the stage are in the way)
+        brain = b.brain;
       yield* g.scene(
         function* () {
           b.stop();
-          a.facePoint(view ?? g.player.pos);
-          if (view) g.cam.cut([view.x, view.y ?? 1.4, view.z], [a.pos.x, a.pos.y + (a.headHeight ?? 0.8) * 0.7, a.pos.z], 44);
-          else g.cam.close(a, { dist: 1.7 });
+          b.brain = null;
+          if (id === "horn") (a.curl = 0), (a.sit = 1);
+          a.facePoint(from);
+          // The sheet flies off, the lamps are lit, things pop up out of the floor
+          const w = yawTo(a.pos, from),
+            at = (d, y) => [a.pos.x + Math.sin(w) * d, a.pos.y + y, a.pos.z + Math.cos(w) * d];
+          g.cam.cut(at(7.6 + H * 0.5, 2.9 + H * 0.3), [a.pos.x, a.pos.y + 1.1 + H * 0.15, a.pos.z], 50);
+          g.sched.run(g.cam.move(at(6 + H * 0.5, 2.1 + H * 0.3), [a.pos.x, a.pos.y + 0.9 + H * 0.2, a.pos.z], { time: 4.2, fov: 48 }));
+          g.audio.sfx("cloth_flap", { gain: 0.7 });
+          c.welcome?.(id, beat(g, 4.4));
+          a.feel("surprised");
+          yield beat(g, 1.3);
+          for (let i = 0; i < 4; i++) g.audio.sfx(`stardust_${2 + i * 2}`, { gain: 0.4, delay: i * 0.45 });
           a.feel("joy");
+          b.hop(id === "horn" || id === "fnug" ? 1.5 : 3.6);
+          yield beat(g, 1.9);
+          // Closer along the same line, which is known to be free
+          const D = 1.15 + H * 1.55;
+          g.cam.cut(at(D, H * 0.78), [a.pos.x, a.pos.y + H * 0.62, a.pos.z], 38);
+          g.cam.film(D, 0.45);
+          g.sched.run(g.cam.move(at(D * 0.9, H * 0.74), [a.pos.x, a.pos.y + H * 0.64, a.pos.z], { time: 6, fov: 37 }));
           a.gesture("cheer");
           g.audio.sfx("ui_star");
           g.fx.confetti(a.pos, 34, 1.6, 2.4);
@@ -273,6 +348,7 @@ export class Home {
           yield beat(g, 0.4);
         }.call(this),
       );
+      b.brain = brain;
     }
   }
 

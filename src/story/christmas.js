@@ -1,0 +1,585 @@
+// December on the island, by the clock of the machine the game is played on. The presents under the tree may be
+// shaken from the first of the month, but not opened before Christmas Eve. Then there is snow in one of them, and
+// everybody dances round the tree. (Add ?jul=24 to the address to see it on any other day.)
+import { G } from "../render/globals.js";
+import { garland } from "../world/props.js";
+import { makeHat, HATS } from "../content/hats.js";
+import { beat, clamp, damp, dampAngle, ease, lerp, over, pick, smooth, v3, yawTo, TAU, TILE } from "./kit.js";
+import { Cue, firework } from "./song.js";
+
+const HALF = Math.PI / 2,
+  EVENING = 20.42; // the sun has gone down, the lamps are lit
+const BEAT = 60 / 220, // "Jingle Bells", as the village band plays it
+  BAR = BEAT * 4,
+  R = 2.55; // the ring round the tree
+// Presents: x, z, heading, size, ribbon, and what is inside
+const GIFTS = [
+  { x: -4.5, z: 4.9, yaw: 0.6, scale: 1.15, accent: "#e2453c", hat: "strik" },
+  { x: -5.2, z: 3.9, yaw: -0.25, scale: 1, accent: "#4aa85a", hat: "gevir" },
+  { x: -4.55, z: 6.15, yaw: 1.2, scale: 1.7, accent: "#ffc52e" },
+];
+
+export class Christmas {
+  constructor(story) {
+    this.story = story;
+    this.game = story.game;
+    const d = new Date(),
+      jan = d.getMonth() === 0,
+      day = +(new URLSearchParams(location.search).get("jul") || 0);
+    this.day = day || (jan ? 31 + d.getDate() : d.getDate());
+    this.year = d.getFullYear() - (jan ? 1 : 0);
+    this.eve = this.day >= 24;
+    this.gifts = [];
+    this.flakes = 0;
+  }
+  got(i) {
+    return this.game.state.done[`gave_${i + 1}`] === this.year;
+  }
+  async load() {
+    const g = this.game,
+      st = this.story;
+    st.home.shop.christmas?.(true);
+    st.home.cellar.christmas?.(true);
+    this.gifts = await Promise.all(GIFTS.map((q, i) => st.place.oneOf({ id: "present", name: `present${i}`, ...q, opts: { accent: q.accent, open: this.got(i) ? 1 : 0 } })));
+    const y = (x, z) => g.world.ground.heightAt(x, z) + 2.05;
+    const hearts = await garland("heart_garland", g.engine, [[-2.6, y(-2.6, 8.6), 8.6], [2.6, y(2.6, 8.6), 8.6]], { sag: 0.42, step: 0.5 }, g.base).catch(() => null);
+    if (hearts) hearts.add(g.root), g.props.add(hearts);
+    if (this.eve) this.crowd = await Promise.all([0, 1, 2, 3].map((i) => g.bring(`julenisse${i}`, { model: "nisse", actor: { groups: [i % 2 ? "braids" : "beard"], tint: i * 5 }, space: "none", radius: 0.18, solid: false, always: true })));
+    if (this.got(2)) this.white(1);
+  }
+  /** Snow on everything round the house, and the whole garden in colour under it. */
+  white(k, radius = 64) {
+    G.uWinter.value.set(this.tree.x, this.tree.z, radius, k);
+  }
+  get tree() {
+    return (this._t ||= this.story.place.at.christmas_tree?.root.position.clone() ?? v3(-5.9, 24, 5.3));
+  }
+  /** Real candles, and a warm glow on whoever stands near. */
+  candles(k) {
+    const t = this.story.place.at.christmas_tree;
+    this.glow = k;
+    if (!t) return;
+    t.candles = k || null;
+    t.star = k ? 1 : 0.35;
+  }
+  wake() {
+    const g = this.game,
+      C = this.tree;
+    this.glow = 0;
+    this.shine = 0;
+    for (const [x, y, z, r] of [[1.5, 1.1, -0.6, 8.5], [-0.8, 1.5, 0.9, 7.5]]) this.story.place.lights.add({ pos: v3(C.x + x, C.y + y, C.z + z), color: "#ffb765", r, k: () => this.shine * (1.9 + 0.12 * Math.sin(g.time * 7.3 + x)) });
+    if (this.got(2)) this.candles(1);
+    this.gifts.forEach((p, i) => {
+      if (!p) return;
+      const off = g.act({ space: "island", pos: p.root.position, r: 1.15 + 0.2 * p.root.scale.x, h: 0.9, prio: 1.5, icon: "present", label: this.eve ? "Åbn" : "Ryst", when: () => !this.got(i) && this.story.calm(), run: () => (this.eve ? this.open(i, off) : this.shake(i)) });
+      if (this.got(i)) off();
+    });
+    if (this.eve) g.act({ space: "island", pos: this.tree, r: 1.9, h: 1.6, prio: 0.8, icon: "music", label: "Dans", when: () => this.got(2) && this.story.calm(), run: () => g.scene(this.dance()) });
+    // The biggest one cannot keep still, and snow keeps falling where it has fallen once
+    let wait = 3;
+    g.prop({
+      update: (dt) => {
+        const p = this.gifts[2],
+          out = g.space.id === "island";
+        this.shine = damp(this.shine, this.glow * smooth(0.02, 0.2, G.uNight.value + (g.mood.hour === EVENING ? 0.2 : 0)), 1.5, dt);
+        wait -= dt;
+        if (wait < 0 && p && !this.got(2)) {
+          wait = 3 + Math.random() * 3;
+          if (out && p.root.position.distanceTo(g.player.pos) < 9) {
+            p.jiggle(1);
+            g.audio.sfx(["mos_giggle_1", "mos_giggle_3"], { pos: p.root.position, rate: 1.7, gain: 0.3 });
+          }
+        }
+        if (G.uWinter.value.w > 0.3 && out && !g.fast) this.snow(dt);
+      },
+    });
+  }
+  snow(dt, rate = 46) {
+    const g = this.game,
+      c = g.engine.camera.position,
+      q = this.tree;
+    if (Math.hypot(c.x - q.x, c.z - q.z) > 70) return;
+    this.flakes += dt * rate;
+    while (this.flakes > 1) {
+      this.flakes--;
+      const a = Math.random() * TAU,
+        r = 1.6 + 13 * Math.sqrt(Math.random());
+      g.fx.add({ x: c.x + Math.cos(a) * r, y: c.y - 1 + Math.random() * 7, z: c.z + Math.sin(a) * r, vx: 0.25, vy: -0.7 - Math.random() * 0.4, sway: 0.6, life: 5.5, size: 0.07 + 0.1 * Math.random() ** 2, tile: Math.random() < 0.5 ? TILE.flake : TILE.dot, color: "#eaf2ff", spin: 0.8, in: 0.18, out: 0.25 });
+    }
+  }
+  *shake(i) {
+    const g = this.game,
+      p = this.gifts[i];
+    g.hero.facePoint(p.root.position);
+    g.hero.gesture("pet");
+    yield 0.35;
+    p.jiggle(1.5);
+    g.audio.sfx("cloth_flap", { pos: p.root.position, gain: 0.4, rate: 1.3 });
+    g.audio.sfx("sleigh_bells", { pos: p.root.position, gain: 0.25, rate: 1.4 });
+    this.shaken = (this.shaken ?? 0) + 1;
+    if (this.shaken % 4 === 1) g.tell("jul_3", { prio: 1 });
+    else if (i === 2) g.audio.sfx("mos_giggle_2", { pos: p.root.position, rate: 1.7, gain: 0.6 });
+    yield 0.5;
+  }
+
+  // --- Christmas Eve ------------------------------------------------------------------------------
+  *open(i, off) {
+    const g = this.game,
+      p = this.gifts[i],
+      q = GIFTS[i],
+      at = p.root.position,
+      w = yawTo(this.tree, at),
+      k = p.root.scale.x;
+    if (this.got(i)) return;
+    g.mark(`gave_${i + 1}`, this.year);
+    off();
+    yield* g.scene(
+      function* () {
+        const d = 0.62 + 0.42 * k;
+        g.player.place(at.x + Math.sin(w) * d, at.z + Math.cos(w) * d, w + Math.PI);
+        const mw = w + 1.25,
+          mq = { x: at.x + Math.sin(mw) * (d + 0.1), z: at.z + Math.cos(mw) * (d + 0.1) };
+        g.muffin.mode = "scene";
+        g.muffin.place(mq.x, mq.z, yawTo(mq, at), null, "island");
+        g.cam.faces = true;
+        const side = w - 1.05;
+        g.cam.cut([at.x + Math.sin(side) * (1.7 + k * 0.7), at.y + 0.85 + k * 0.2, at.z + Math.cos(side) * (1.7 + k * 0.7)], [at.x + Math.sin(w) * 0.42, at.y + 0.5 + k * 0.12, at.z + Math.cos(w) * 0.42], 42);
+        g.sched.run(g.cam.move([at.x + Math.sin(side + 0.15) * (1.45 + k * 0.6), at.y + 0.75 + k * 0.2, at.z + Math.cos(side + 0.15) * (1.45 + k * 0.6)], [at.x + Math.sin(w) * 0.4, at.y + 0.55 + k * 0.12, at.z + Math.cos(w) * 0.4], { time: 5, fov: 40 }));
+        g.hero.feel("surprised");
+        g.muffin.actor.feel("happy");
+        yield beat(g, 0.4);
+        g.hero.gesture("pet");
+        p.jiggle(1.6);
+        g.audio.sfx("cloth_flap", { gain: 0.6, rate: 1.2 });
+        g.audio.sfx("sleigh_bells", { gain: 0.4, rate: 1.3 });
+        yield beat(g, 1.1);
+        p.open = 1;
+        for (let n = 0; n < 6; n++) g.audio.sfx(`stardust_${1 + n}`, { gain: 0.5, delay: n * 0.07 });
+        g.fx.burst(at, 46, { y: 0.35 * k, spread: 0.25 * k, speed: 3, size: 0.17, tile: [TILE.star, TILE.spark, TILE.flake], colors: ["#ffe27a", "#ffffff", q.accent], life: 1.3, g: 1.2, add: 1 });
+        g.hero.feel("joy");
+        g.hero.gesture("gasp");
+        if (q.hat) yield* this.hat(i, q.hat, w);
+        else yield* this.big(p, at);
+      }.call(this),
+    );
+    g.cam.faces = false;
+    g.muffin.mode = "follow";
+    if (q.hat) return;
+    // Whatever was skipped
+    this.white(1);
+    g.world.ground.growYard(64);
+    g.cam.behind();
+  }
+  /** Out of the box, a turn in the air, and down on the head it was made for. */
+  *hat(i, id) {
+    const g = this.game,
+      at = this.gifts[i].root.position,
+      h = g.hero,
+      m = makeHat(id),
+      glint = (n) => {
+        for (let j = 0; j < n; j++) g.fx.add({ x: m.position.x + (Math.random() - 0.5) * 0.3, y: m.position.y + Math.random() * 0.3, z: m.position.z + (Math.random() - 0.5) * 0.3, vy: 0.3, life: 0.8, size: 0.12, tile: TILE.star, color: "#ffe27a", add: 1, spin: 4 });
+      };
+    g.root.add(m);
+    try {
+      g.audio.sting("sting_nisse", { duck: 0.4 });
+      yield* over(beat(g, 1), (t) => {
+        m.position.set(at.x, at.y + 0.2 + 0.85 * ease.out(t), at.z);
+        m.scale.setScalar(0.3 + 0.7 * t);
+        m.rotation.y = t * 5;
+        glint(1);
+      });
+      const said = g.sched.run(g.say(id === "strik" ? "jul_7" : "jul_6", { actor: null, far: true }));
+      yield* over(beat(g, 1.5), (t) => ((m.rotation.y = 5 + t * 6), (m.position.y = at.y + 1.05 + 0.04 * Math.sin(t * 9))));
+      const a = m.position.clone();
+      yield* over(beat(g, 0.7), (t) => {
+        m.position.lerpVectors(a, h.pos, ease.inOut(t));
+        m.position.y = lerp(a.y, h.pos.y + 1.06, t) + Math.sin(t * Math.PI) * 0.35;
+        m.rotation.y = 11 * (1 - t);
+        glint(1);
+      });
+      m.removeFromParent();
+      g.state.look.hat = id;
+      if (!g.state.hats.includes(id)) g.state.hats.push(id);
+      this.story.wearHat(id);
+      g.keep();
+      h.hopStretch(1);
+      g.cam.close(h, { yaw: 0.25, dist: 1.25 });
+      h.gesture("cheer");
+      h.feel("love");
+      g.audio.sfx("ui_star");
+      g.fx.confetti(h.pos, 40, 1.4, 2.4);
+      g.ui.toast({ ic: "hat", text: HATS[id].name, sub: "Glædelig jul!" });
+      yield said;
+      yield beat(g, 1.2);
+    } finally {
+      m.removeFromParent();
+      g.state.look.hat = id;
+      if (!g.state.hats.includes(id)) g.state.hats.push(id);
+      this.story.wearHat(id);
+    }
+  }
+  /** What can be in the biggest one? */
+  *big(p, at) {
+    const g = this.game,
+      C = this.tree,
+      top = v3(at.x, at.y + 26, at.z + 8),
+      lift = { t: 0 };
+    g.audio.sfx("color_wave", { gain: 0.7 });
+    g.mood.hour = EVENING;
+    g.mood.rate = 3;
+    // A fountain of light, straight up
+    const jet = g.sched.run(
+      (function* () {
+        while (lift.t < 1) {
+          for (let j = 0; j < 5; j++) g.fx.add({ x: at.x + (Math.random() - 0.5) * 0.3, y: at.y + 0.5, z: at.z + (Math.random() - 0.5) * 0.3, vx: (Math.random() - 0.5) * 1.4, vy: 9 + Math.random() * 5, vz: (Math.random() - 0.5) * 1.4, g: 2, life: 1.7, size: 0.16 + Math.random() * 0.16, tile: pick([TILE.star, TILE.flake, TILE.spark]), color: pick(["#ffe27a", "#ffffff", "#bfe4ff", "#ffd1e6"]), add: 1, spin: 3 });
+          yield 0.03;
+        }
+      })(),
+    );
+    g.hero.lookAt(() => top);
+    g.muffin.actor.lookAt?.(() => top);
+    yield beat(g, 0.9);
+    g.cam.cut([at.x + 2.6, at.y + 0.55, at.z - 3.4], [at.x - 0.6, at.y + 2.6, at.z + 0.6], 50);
+    g.sched.run(g.cam.move([at.x + 2.9, at.y + 0.6, at.z - 3.9], [at.x + 0.2, at.y + 5.6, at.z + 2.4], { time: 2.6, fov: 54 }));
+    yield beat(g, 1.8);
+    lift.t = 1;
+    jet.cancel?.();
+    for (let j = 0; j < 3; j++) {
+      firework(g, { x: top.x + (j - 1) * 9, y: top.y + (j % 2) * 5, z: top.z + 10 }, 1.3);
+      yield beat(g, 0.28);
+    }
+    yield beat(g, 0.9);
+    // The first flake of all
+    const Y = C.y,
+      m = g.muffin.actor;
+    this.candles(1);
+    g.player.place(-2.75, 5.6, HALF);
+    g.muffin.place(-2.95, 4.5, HALF, null, "island");
+    g.cam.cut([-0.3, Y + 0.62, 4.75], [-2.9, Y + 1.0, 5.1], 40);
+    g.sched.run(g.cam.move([-0.6, Y + 0.6, 4.75], [-2.9, Y + 0.92, 5.05], { time: 7, fov: 38 }));
+    g.hero.feel("surprised");
+    m.feel("surprised");
+    const flake = g.fx.add({ x: -2.55, y: Y + 2.3, z: 4.55, vy: -0.78, sway: 0.16, life: 2.25, size: 0.17, tile: TILE.flake, color: "#ffffff", spin: 1.2, in: 0.1, out: 0.05 });
+    m.lookAt?.(() => flake);
+    g.hero.lookAt(() => flake);
+    yield beat(g, 2.2);
+    g.muffin.hop?.(2);
+    m.hopStretch?.(0.8);
+    m.feel("joy");
+    g.hero.feel("joy");
+    g.audio.sfx("stardust_8", { gain: 0.5 });
+    this.snow(1.4, 90);
+    const told = g.sched.run(g.say("jul_9", { mood: "joy" }));
+    const fall = g.sched.run(over(beat(g, 5), () => this.snow(1 / 60, 60)));
+    yield told;
+    fall.cancel();
+    // ... and all the others: white spreads from the tree
+    const y = g.world.ground.heightAt(0, 0);
+    g.cam.cut([14, y + 9.5, 25], [-3, y + 0.6, 1], 50);
+    g.sched.run(g.cam.move([12, y + 11.5, 29], [-2, y + 0.4, 0], { time: 4.6, fov: 52 }));
+    g.audio.sting("sting_wave", { duck: 0.5 });
+    g.world.ground.growYard(64, 17);
+    yield* over(beat(g, 3.4), (t) => {
+      this.white(1, 2 + 62 * t);
+      this.snow(0.03, 130);
+      const a = Math.random() * TAU,
+        r = Math.max(0.5, 62 * t - 4),
+        x = C.x + Math.sin(a) * r,
+        z = C.z + Math.cos(a) * r;
+      if (t < 0.7) g.fx.burst(v3(x, g.world.ground.heightAt(x, z), z), 3, { y: 0.3, tile: [TILE.flake, TILE.puff], color: "#ffffff", size: 0.4, speed: 2 });
+    });
+    this.white(1);
+    g.cam.cut([-1.3, Y + 0.55, 4.25], [-2.95, Y + 0.46, 4.52], 38);
+    g.sched.run(g.cam.move([-1.45, Y + 0.52, 4.3], [-2.95, Y + 0.48, 4.52], { time: 3, fov: 36 }));
+    g.muffin.cheer();
+    yield* g.say("jul_8", { mood: "joy" });
+    yield* this.dance();
+  }
+
+  // --- The dance ------------------------------------------------------------------------------------
+  /** Whoever is there: the small ones in the ring, the two big ones behind the fence. */
+  *gather() {
+    const g = this.game,
+      st = this.story,
+      home = st.home,
+      M = [],
+      C = this.tree,
+      yard = home.pets.b;
+    const friend = (id) => (home.lives[id] ? home.lives[id].b : null);
+    const add = (b, o = {}) => b && M.push({ b, a: 0, ...o });
+    add({ actor: g.hero, pos: g.player.pos }, { hero: true });
+    add(g.muffin, { muffin: true });
+    add(this.crowd?.[0]);
+    add(home.mormor);
+    add(friend("mos"));
+    add(yard.nulle);
+    add(this.crowd?.[1]);
+    add(friend("sol"));
+    add(friend("prut"));
+    add(this.crowd?.[2]);
+    if (g.did("epilogue")) add(st.graa);
+    add(friend("boble"), { up: 0.12 });
+    add(this.crowd?.[3]);
+    M.forEach((m, i) => {
+      m.a = 2.2 - (i / M.length) * TAU;
+      m.i = i;
+      const b = m.b;
+      if (!m.hero && !m.muffin) {
+        b.stop();
+        b.wasHeld = b.brain;
+        b.brain = null;
+        b.held = true;
+        b.always = true;
+        b.place(C.x + Math.sin(m.a) * R, C.z + Math.cos(m.a) * R, m.a + Math.PI, null, "island");
+        b.actor.shown = true;
+        b.actor.hide = 0;
+        b.actor.knitting = 0;
+      }
+      b.actor.feel?.("joy");
+      b.actor.gesture?.("hands", { hold: true });
+    });
+    g.muffin.mode = "scene";
+    g.muffin.held = true;
+    g.muffin.place(C.x, C.z + R, 0, null, "island");
+    for (const [id, x, z] of [["fnug", -10.3, 11.4], ["horn", -4.1, 12.6]]) {
+      const b = friend(id);
+      if (!b) continue;
+      b.stop();
+      b.brain = null;
+      b.held = true;
+      b.always = true;
+      b.place(x, z, yawTo({ x, z }, C), null, "island");
+      b.actor.shown = true;
+      if (id === "horn") b.actor.curl = b.actor.sit = 0;
+      b.actor.feel("joy");
+      M.push({ b, big: true, i: M.length, x, z });
+    }
+    return M;
+  }
+  *dance() {
+    const g = this.game,
+      C = this.tree,
+      gr = g.world.ground;
+    if (g.fast) return;
+    const M = yield* this.gather();
+    g.mood.tune = { set: null, fade: 0.5 };
+    g.mood.hour = EVENING;
+    this.candles(1);
+    g.cam.faces = true;
+    const cue = new Cue(g, "jul"),
+      mark = (k, bar) => cue.s.markers?.[k] ?? (bar - 1) * BAR;
+    let phi = 0,
+      w = 0,
+      last = -1,
+      follow = null;
+    const pos = v3(),
+      look = v3();
+    const round = g.sched.run(
+      function* () {
+        yield (dt) => {
+          const t = cue.now,
+            bar = t / BAR + 1,
+            verse = bar >= 19 && bar < 27,
+            go = bar < 2.6 ? 0 : bar < 11 ? 1 : bar < 19 ? -1 : verse ? 0 : bar < 35.4 ? 1.45 : 0,
+            pulse = t / (BEAT * 2),
+            n = Math.floor(pulse);
+          w = damp(w, go * 0.66, 4, dt);
+          phi += w * dt;
+          for (const m of M) {
+            const b = m.b,
+              a = b.actor,
+              hop = Math.abs(Math.sin((pulse + (m.i % 2) * 0.5) * Math.PI));
+            if (m.big) {
+              a.tilt.z = Math.sin(pulse * Math.PI * 0.5) * 0.09;
+              b.pos.y = gr.heightAt(m.x, m.z) + hop * 0.12;
+              continue;
+            }
+            // In the verse the ring goes in to the tree and out again
+            const r = R + (m.up ? 0.2 : 0) - (verse ? 0.55 * smooth(0, 1, Math.abs(Math.sin((bar - 19) * 0.25 * Math.PI))) : 0),
+              an = m.a + phi,
+              x = C.x + Math.sin(an) * r,
+              z = C.z + Math.cos(an) * r,
+              y = gr.heightAt(x, z) + (m.up ?? 0) + hop * (verse ? 0.16 : 0.07),
+              yaw = an + Math.PI - clamp(w * 1.7, -1, 1) * 0.95;
+            if (m.hero) {
+              const p = g.player;
+              p.pos.set(x, y, z);
+              p.vel.set(0, 0, 0);
+              p.yaw = dampAngle(p.yaw, yaw, 9, dt);
+              p.lastSafe.copy(p.pos);
+            } else {
+              b.pos.set(x, y, z);
+              a.yaw = dampAngle(a.yaw, yaw, 9, dt);
+              a.yawGoal = null;
+            }
+            if (n !== last && (n + m.i) % 2 === 0) a.hopStretch?.(0.35);
+          }
+          if (n !== last && n % 2 === 0) g.audio.sfx("step_snow_" + (1 + (n % 5)), { gain: 0.25 });
+          last = n;
+          if (follow) {
+            const m = M[follow.i],
+              an = lerp(follow.from, follow.to, clamp((t - follow.t0) / follow.time));
+            pos.set(C.x + Math.sin(an) * follow.r, C.y + follow.h, C.z + Math.cos(an) * follow.r);
+            look.copy(m.b.actor.pos);
+            look.y = C.y + follow.y;
+            if (follow.fresh) (follow.fresh = false), g.cam.cut(pos.toArray(), look.toArray(), follow.fov), g.cam.film(follow.r - R, 0.3);
+            else if (g.cam.shot) g.cam.shot.pos.copy(pos), g.cam.shot.look.lerp(look, 1 - Math.exp(-8 * dt));
+          }
+          return false;
+        };
+      }.call(this),
+    );
+    /** The camera slides along the open side of the ring while one of the dancers comes by. */
+    const pass = (f, bars, o = {}) => {
+      const i = Math.max(0, M.findIndex(f)),
+        dir = Math.abs(w) > 0.1 ? Math.sign(w) : 0,
+        time = bars * BAR;
+      phi = 1.78 - dir * 0.33 * time - M[i].a; // at a cut nobody sees that the ring has moved on a little
+      for (const m of M) m.b.actor.fresh = true;
+      follow = { i, r: 5, h: 0.95, y: 0.72, fov: 40, time, t0: cue.now, from: 1.78 - (dir || 1) * 0.14 * time, to: 1.78 + (dir || 1) * 0.14 * time, fresh: true, ...o };
+    };
+    const orbit = (r, h, a0, a1, y, time, fov = 46) => {
+      follow = null;
+      const at = (a, k = 1) => [C.x + Math.sin(a) * r * k, C.y + h, C.z + Math.cos(a) * r * k];
+      g.cam.cut(at(a0), [C.x, C.y + y, C.z], fov);
+      g.sched.run(g.cam.fly([0, 1, 2, 3].map((n) => [at(lerp(a0, a1, n / 3)), [C.x, C.y + y, C.z]]), { time, fov, easing: ease.sine }));
+    };
+    const friends = M.filter((m) => ["mos", "sol", "prut", "boble"].some((id) => this.story.home.lives[id]?.b === m.b)),
+      second = mark("second", 11),
+      verse = mark("verse", 19);
+    try {
+      // Boots in the snow
+      g.cam.cut([C.x + 4.1, C.y + 0.42, C.z - 1.9], [C.x + 0.8, C.y + 0.55, C.z + 0.3], 40);
+      g.sched.run(g.cam.move([C.x + 3.5, C.y + 0.5, C.z - 1.5], [C.x + 0.6, C.y + 0.75, C.z + 0.3], { time: 2.4, fov: 42 }));
+      yield* cue.at(mark("chorus", 3));
+      orbit(7.4, 2.3, 2.3, 1.25, 1.25, BAR * 8 + 0.4);
+      yield* cue.at(second);
+      pass((m) => m.hero, 2);
+      yield* cue.at(second + BAR * 2);
+      pass((m) => m.b === this.story.home.mormor, 2, { h: 1.15, y: 0.85, r: 5.1 });
+      yield* cue.at(second + BAR * 4);
+      pass((m) => m === friends[0] || (!friends[0] && m.b === this.crowd?.[0]), 2, { h: 0.8, y: 0.6 });
+      yield* cue.at(second + BAR * 6);
+      pass((m) => m === friends[1] || (!friends[1] && m.muffin), 2, { h: 0.7, y: 0.5, r: 4.8 });
+      yield* cue.at(verse);
+      follow = null;
+      const big = M.some((m) => m.big);
+      if (big) {
+        g.cam.cut([C.x + 5.2, C.y + 1.5, C.z - 3.4], [C.x - 1.6, C.y + 1.9, C.z + 4.4], 44);
+        g.sched.run(g.cam.move([C.x + 4.4, C.y + 1.3, C.z - 2.8], [C.x - 1.4, C.y + 1.9, C.z + 4.4], { time: 4.6, fov: 42 }));
+      } else orbit(5.6, 0.8, 1.9, 1.3, 0.8, 4.6, 44);
+      yield* cue.at(verse + BAR * 4);
+      pass((m) => m.b === this.crowd?.[1], 4, { r: 4.5, h: 0.5, y: 0.42, fov: 36, from: 1.6, to: 2.0 });
+      yield* cue.at(mark("last", 27));
+      // Up past the star
+      follow = null;
+      g.cam.cut([C.x + 5.6, C.y + 1.1, C.z - 2.6], [C.x, C.y + 1.1, C.z], 46);
+      g.sched.run(g.cam.fly([[[C.x + 5.6, C.y + 1.1, C.z - 2.6], [C.x, C.y + 1.1, C.z]], [[C.x + 7, C.y + 3.6, C.z - 1.4], [C.x, C.y + 1.2, C.z]], [[C.x + 8.6, C.y + 7.4, C.z + 1.2], [C.x + 0.2, C.y + 0.8, C.z]]], { time: BAR * 8.4, fov: 48 }));
+      yield* cue.at(mark("last", 27) + BAR * 4);
+      yield* cue.at(mark("end", 36));
+      // Hey!
+      for (const m of M) {
+        if (!m.big) m.b.actor.gesture?.("cheer");
+        m.b.actor.hopStretch?.(1);
+      }
+      g.fx.confetti(C, 160, 2, 5);
+      g.cam.cut([C.x + 8.2, C.y + 3.1, C.z - 2.2], [C.x - 0.4, C.y + 2.3, C.z + 0.4], 50);
+      g.sched.run(g.cam.move([C.x + 9.4, C.y + 3.6, C.z - 2.4], [C.x - 0.4, C.y + 2.9, C.z + 0.4], { time: 7, fov: 50 }));
+      g.sched.run(
+        (function* () {
+          for (let i = 0; i < 9; i++) {
+            firework(g, { x: C.x - 34 - 5 * (i % 3), y: C.y + 13 + ((i * 5) % 9), z: C.z + 9 + ((i * 11) % 27) - 13 }, 1.1);
+            yield 0.42;
+          }
+        })(),
+      );
+      g.ui.bill({ over: "Glædelig jul", big: g.state.name || "alle sammen", at: "sky", color: "#ffd84d" });
+      yield beat(g, 1.6);
+      yield* g.say("jul_1", { mood: "love" });
+      yield beat(g, 1.2);
+      if (g.did("epilogue")) {
+        // Under the snow somebody wants to join in
+        g.audio.sfx("giant_step", { gain: 0.5 });
+        g.cam.shake(0.5);
+        yield* g.say("jul_10", { actor: null, far: true, loud: true });
+        for (const m of M) m.b.hop?.(3);
+        g.cam.shake(0.4);
+        yield beat(g, 0.8);
+      }
+    } finally {
+      round.cancel();
+      cue.s.stop?.();
+      g.ui.bill(null);
+      g.cam.faces = false;
+      g.mood.tune = null;
+      this.off(M);
+    }
+  }
+  /** Everybody goes in for rice pudding. */
+  off(M) {
+    const g = this.game,
+      home = this.story.home;
+    for (const m of M) {
+      const b = m.b,
+        a = b.actor;
+      a.tilt?.set?.(0, 0, 0);
+      a.stopGestures?.();
+      if (m.hero || m.muffin) continue;
+      b.held = false;
+      if (b === home.mormor) (b.always = false), b.at(home.shop.spot("mormor")), (b.space = "shop"), (a.knitting = 1);
+      else if (this.crowd?.includes(b)) (b.space = "none"), (a.shown = false);
+      else if (b === this.story.graa) (b.always = false), this.story.after?.neighbours?.(true);
+      else if (Object.values(home.pets.b).includes(b)) home.pets.settle(Object.keys(home.pets.b).find((k) => home.pets.b[k] === b));
+      else {
+        const id = Object.keys(home.lives).find((k) => home.lives[k].b === b);
+        b.always = false;
+        if (id) home.settle(id);
+      }
+    }
+    g.muffin.held = false;
+    g.muffin.mode = "follow";
+    g.muffin.beside();
+    // The evening lasts until the child walks away
+    const stop = g.on("region", () => {
+      stop();
+      g.mood.hour = null;
+      g.mood.rate = 0.35;
+    });
+  }
+}
+
+/** Once a day in December and the first days of January somebody says it. */
+export function* greeting(story) {
+  const g = story.game,
+    c = story.jul,
+    d = new Date(),
+    day = d.toISOString().slice(0, 10),
+    newYear = !!c && c.day >= 31 && c.day <= 32;
+  if (!c || !g.did("hill")) return;
+  if (g.state.done.jul === day && !new URLSearchParams(location.search).has("jul")) return;
+  g.mark("jul", day);
+  yield beat(g, 3);
+  yield () => story.calm();
+  if (newYear) {
+    yield* g.say("nyt_1");
+    g.mood.hour = 21.8;
+    yield beat(g, 5);
+    for (let i = 0; i < 14; i++) {
+      const p = g.player.pos,
+        a = Math.random() * TAU;
+      if (g.space.id === "island") firework(g, { x: p.x + Math.cos(a) * 34, y: p.y + 20 + Math.random() * 10, z: p.z + Math.sin(a) * 34 }, 1.4);
+      yield 0.5 + Math.random() * 1.2;
+    }
+    yield 12;
+    if (g.mood.hour === 21.8) g.mood.hour = null;
+    return;
+  }
+  yield* g.say("jul_1");
+  g.audio.sfx("sleigh_bells", { gain: 0.8 });
+  c.snow(1, 50);
+  yield 0.4;
+  if (c.eve && !c.got(2)) {
+    yield* g.say("jul_4");
+    yield* g.say("jul_5", { mood: "joy" });
+  } else yield* g.say("jul_2", { actor: null });
+}

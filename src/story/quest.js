@@ -52,7 +52,6 @@ export class Quest {
       b.held = false;
       b.actor.offset?.set(0, 0, 0);
       home.moveIn(this.id);
-      home.cellar.resident?.(this.id, 1);
       home.shop.treasures?.(g.friendCount);
     });
     if (!g.did("home_told")) {

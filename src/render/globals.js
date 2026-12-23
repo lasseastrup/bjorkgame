@@ -50,6 +50,7 @@ export const G = {
   uPeek: { value: v4(0, 0, 0, 0) }, // what the camera is looking at, and how much air it needs: leaves give way
   uThrough: { value: 0 }, // 1: walls and posts in between dissolve as well (while it looks at somebody)
   uNight: { value: 0 },
+  uWinter: { value: v4(0, 0, 0, 0) }, // x, z, radius, how deep: the snow of Christmas Eve
 };
 
 export const WORLD_SIZE = 512;
@@ -61,6 +62,8 @@ export const GLSL_COMMON = /* glsl */ `
 uniform float uTime; uniform vec4 uWind; uniform sampler2D uNoise;
 uniform sampler2D uRestore; uniform vec4 uWave; uniform vec4 uPlayer;
 uniform mat4 uHill; uniform float uHillOn; uniform float uNight; uniform vec4 uPush[${PUSHERS}];
+uniform vec4 uWinter;
+float winterAt(vec2 xz){ return uWinter.w * smoothstep(uWinter.z, uWinter.z - 9.0, distance(xz, uWinter.xy)); }
 float sat(float x){ return clamp(x, 0.0, 1.0); }
 vec3 sat(vec3 x){ return clamp(x, 0.0, 1.0); }
 vec2 worldUV(vec2 xz){ return xz / SIZE + 0.5; }

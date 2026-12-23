@@ -85,7 +85,8 @@ export class Grass {
             float r1 = B.z, r2 = B.w, t = aV.y;
             vec2 uv = worldUV(xz);
             vec4 sb = texture2D(uSplatB, uv), sa = texture2D(uSplatA, uv);
-            float dens = sb.r, tall = sb.a;
+            float winter = winterAt(xz);
+            float dens = sb.r * (1.0 - 0.86 * winter), tall = sb.a * (1.0 - 0.9 * winter);
             float dist = distance(cameraPosition.xz, xz);
             float alive = aliveAt(xz);
             // In the drawing only scattered pencil tufts stand; paint wakes the rest.

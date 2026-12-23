@@ -50,6 +50,7 @@ export class Terrain {
           if (uHillOn > 0.5) { if (vLift > 0.001 && vLift < 0.999) discard; if (vLift > 0.5) xz = (inverse(uHill) * vec4(wp, 1.0)).xz; }
           vec2 uv = worldUV(xz);
           vec4 a = texture2D(uSplatA, uv), b = texture2D(uSplatB, uv);
+          a.a = max(a.a, winterAt(xz) * (1.0 - 0.62 * a.r)); // the paths are trodden
           vec2 nn = texture2D(uNormalTex, uv).rg * 2.0 - 1.0;
           vec3 n = normalize(vec3(nn.x, sqrt(max(0.05, 1.0 - dot(nn, nn))), nn.y));
           float dist = distance(cameraPosition, wp);
@@ -106,7 +107,7 @@ export class Terrain {
           // Snow
           float snm = smoothstep(0.25, 0.6, a.a + (detB.b - 0.5) * 0.35);
           vec3 snow = mix(vec3(0.72, 0.82, 0.96), vec3(1.0), detB.b * 0.6 + 0.4 * nz);
-          col = mix(col, snow, snm);
+          col = mix(col, snow * (1.0 - 0.2 * winterAt(xz)), snm);
           float sparkle = step(0.985, hash12(floor(xz * 14.0) + floor(cameraPosition.xz * 1.5))) * snm * (1.0 - far);
           gloss = max(wetSand * sm * 0.55, smoothstep(0.35, 0.8, b.b) * 0.5);
           n = normalize(n + vec3(det.r - 0.5, 0.0, dA2.r - 0.5) * 0.35 * (1.0 - snm) * (1.0 - far));
