@@ -154,10 +154,13 @@ export class Place {
     this.solids(name, p.solids);
   }
   solids(name, list) {
-    const s = this.game.spaces.island.solids;
-    if (this.had?.[name]) s.remove(this.had[name]);
+    const s = this.game.spaces.island.solids,
+      old = this.had?.[name] ?? [];
+    s.remove(old);
     (this.had ||= {})[name] = list;
     s.add(list);
+    // The way round it, too
+    for (const o of [...old, ...list]) this.game.nav.refresh(o.x, o.z, (o.r ?? Math.hypot(o.hx, o.hz)) + 1);
   }
   spot(name, spot) {
     const p = this.at[name]?.spot(spot);

@@ -9,6 +9,8 @@ const tmp = new V(),
   m4 = new THREE.Matrix4(),
   UP = new V(0, 1, 0);
 
+const AIR = 0.74; // with less room than this (of the full arm) the camera looks for another place
+
 export class CameraRig {
   constructor(game, camera) {
     this.game = game;
@@ -324,7 +326,9 @@ export class CameraRig {
         // Drift round behind the direction of travel; running at the camera leaves it alone.
         const diff = wrapAngle(Math.atan2(pl.vel.x, pl.vel.z) + Math.PI - this.yaw);
         const k = Math.sin(clamp(diff, -Math.PI, Math.PI)) * (Math.abs(diff) > 2.5 ? 0.4 : 1);
-        this.yaw += k * dt * lerp(0.5, 1.75, smooth(1, 6, s)) * (1 + pl.superNow * 0.6);
+        // … but not into a wall
+        const tight = this.game.space.outside && this.arm(this.yaw + Math.sign(k) * 0.3) < this.dist * AIR;
+        if (!tight) this.yaw += k * dt * lerp(0.5, 1.75, smooth(1, 6, s)) * (1 + pl.superNow * 0.6);
         // A lower view when climbing, a higher one when going down.
         const slope = clamp(pl.vel.y / Math.max(3, s), -0.5, 0.5);
         this.pitch = damp(this.pitch, clamp((pl.gliding ? 0.42 : 0.27) - slope * 0.35, 0.05, 0.75), 0.9, dt);
@@ -335,14 +339,17 @@ export class CameraRig {
         if (d > 1.5 && d < (b.reach ?? 40)) this.yaw = dampAngle(this.yaw, Math.atan2(b.x - pl.pos.x, b.z - pl.pos.z) + Math.PI, (b.pull ?? 0.5) * (s < 0.6 ? 1.4 : 0.6), dt);
       }
     }
-    // Squeezed against a house? Swing round to the side with more air
-    if (this.manual <= 0 && this.game.space.outside && pl.speed > 0.4) {
+    // Squeezed against a house? Swing round to the nearest side with air
+    if (this.manual <= 0 && this.game.space.outside) {
       const room = this.arm(this.yaw) / this.dist;
-      if (room < 0.8) {
-        const d = this.arm(this.yaw + 0.5) - this.arm(this.yaw - 0.5);
-        if (Math.abs(d) > 0.25) this.swing = Math.sign(d);
-        this.yaw += (this.swing ?? 1) * (0.9 - room) * 4.2 * dt;
-      } else this.swing = null;
+      if (room < AIR && (pl.speed > 0.4 || room < 0.4)) {
+        this.airT = (this.airT ?? 0) - dt;
+        if (this.airT <= 0 || this.air == null) {
+          this.air = this.roomy(this.yaw);
+          this.airT = 0.3;
+        }
+        this.yaw = dampAngle(this.yaw, this.air, lerp(7, 2.5, room), dt);
+      } else this.air = null;
     }
     this.yaw = wrapAngle(this.yaw);
   }
@@ -377,7 +384,9 @@ export class CameraRig {
     let D = stay ? this.dist : this.arm(this.yaw);
     this.distNow = dt === 0 ? D : damp(this.distNow, D, D < this.distNow ? 16 : 3, dt);
     D = this.distNow;
-    this.pos.set(this.target.x + dx * D, this.target.y + dy * D, this.target.z + dz * D);
+    // No room at all: then up along the wall, looking down
+    const over = stay ? 0 : Math.max(0, 1.9 - D) * 1.2;
+    this.pos.set(this.target.x + dx * D, this.target.y + dy * D + over, this.target.z + dz * D);
     if (sp.outside) {
       this.pos.y = Math.max(this.pos.y, this.game.world.ground.heightAt(this.pos.x, this.pos.z) + 0.45, sp.water(this.pos.x, this.pos.z) + 0.35);
     } else sp.room.clampCamera?.(this.pos);
@@ -401,7 +410,8 @@ export class CameraRig {
         x = from.x + dx * t,
         y = from.y + dy * t,
         z = from.z + dz * t;
-      if (y < this.game.world.ground.heightAt(x, z) + 0.42 || sp.solids.wall(x, y, z)) return Math.max(1.5, t - 0.45);
+      if (y < this.game.world.ground.heightAt(x, z) + 0.42) return Math.max(1.5, t - 0.45);
+      if (sp.solids.wall(x, y, z, 0.26)) return Math.max(0.4, t - L / 10);
     }
     return L;
   }
