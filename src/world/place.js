@@ -5,6 +5,7 @@ import { prop, props, along, PROP_SHARED } from "./props.js";
 import { PLACES as P, REGIONS } from "./map.js";
 import { Lights } from "../game/lights.js";
 import { Birds } from "../game/birds.js";
+import { Gulls } from "../game/gulls.js";
 import { Nature } from "../game/nature.js";
 import { wander } from "../game/body.js";
 import { TILE } from "../render/fx.js";
@@ -264,18 +265,6 @@ export class Place {
         }
       } });
     }
-    // The ice cream cart
-    const ice = this.spot("icecream_cart", "serve") ?? (this.at.icecream_cart ? { x: 171, y: this.at.icecream_cart.root.position.y, z: 23.4 } : null);
-    if (ice) act({ pos: ice, r: 1.8, icon: "cookie", label: "Is!", h: 1.6, run: function* () {
-      g.hero.gesture("cheer");
-      g.audio.sfx("bell", { pos: ice, rate: 1.6 });
-      yield 0.5;
-      g.muffin.hop(5);
-      g.audio.sfx("muffin_munch", { pos: g.muffin.pos });
-      g.fx.burst(g.muffin.pos, 16, { y: 0.4, tile: TILE.crumb, colors: ["#ffd0e0", "#fff2c8", "#b8e8d0"], size: 0.09, add: 0, g: 6 });
-      g.fx.hearts(p.pos, 4, 0.9);
-      g.hero.feel("joy");
-    } });
     // Letters in the box
     const box = this.at.mailbox;
     if (box) {
@@ -492,6 +481,9 @@ export class Place {
       const b = await calm(n, m, o, x, z, r, w);
       if (b) g.act({ space: "island", pos: () => b.pos, r: 1.3, prio: -0.4, icon: "heart", label: "", h: 0.8, run: () => this.stroke(b, snd) });
     }
+    // Ice cream, and those who are after it
+    this.gulls = new Gulls(g, this);
+    await this.gulls.load();
   }
   /** Small things in the air and the water, thousands of them, moved by the graphics card. */
   async swarm() {

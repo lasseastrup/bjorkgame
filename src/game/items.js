@@ -8,7 +8,30 @@ const cyl = (a, b, h, y = 0, seg = 14) => new THREE.CylinderGeometry(a, b, h, se
 const lathe = (pts, seg = 16) => new THREE.LatheGeometry(pts.map(([x, y]) => new THREE.Vector2(x, y)), seg);
 const P = paintGeo;
 
+const ring = (R, r, y, sy = 1) => new THREE.TorusGeometry(R, r, 7, 20).rotateX(Math.PI / 2).scale(1, sy, 1).translate(0, y, 0);
+/** What is left of an ice cream: 3 everything, 2 no flødebolle, 1 one scoop, 0 only the cone. */
+const ice = (left) => [
+  P(lathe([[0.001, -0.135], [0.013, -0.124], [0.056, 0.036], [0.061, 0.05], [0.052, 0.056], [0.001, 0.044]]), "#e0a75c"),
+  P(ring(0.058, 0.0075, 0.045), "#b97b38"),
+  ...[0.008, -0.03, -0.066, -0.098].map((y) => P(ring(0.017 + (y + 0.124) * 0.27, 0.0034, y), "#b97b38")),
+  ...(left === 1 ? [P(sph(0.056, 0, 0.082, 0, 1.04, 0.9, 1.04), "#f48bb0")] : []),
+  ...(left > 1
+    ? [
+        P(sph(0.056, -0.032, 0.086, 0.01), "#f48bb0"),
+        P(sph(0.055, 0.034, 0.092, -0.008), "#fbeec4"),
+        P(ring(0.033, 0.021, 0.133), "#fff4f7"),
+        P(ring(0.021, 0.018, 0.158), "#fff4f7"),
+        ...[0.4, 1.7, 2.9, 4.2, 5.4].map((a, i) => P(sph(0.0075, Math.cos(a) * 0.047, 0.142, Math.sin(a) * 0.047, 1, 1, 1, 6), ["#4f97cf", "#ffc832", "#5fbf6a", "#e8483f", "#b478e0"][i])),
+      ]
+    : []),
+  ...(left > 2 ? [P(sph(0.04, 0, 0.199, 0, 1, 1.12, 1), "#4b2a1b", 0.05), P(cyl(0.041, 0.043, 0.012, 0.176), "#d99a50"), ...[0.3, 1.5, 2.6, 3.7, 5.1].map((a, i) => P(sph(0.0055, Math.cos(a) * 0.028, 0.224 + (i % 2) * 0.008, Math.sin(a) * 0.028, 1, 0.6, 1, 6), "#fff6ea"))] : []),
+];
+
 const MAKE = {
+  ice3: () => ice(3),
+  ice2: () => ice(2),
+  ice1: () => ice(1),
+  ice0: () => ice(0),
   carrot: () => [
     P(lathe([[0.001, -0.17], [0.018, -0.13], [0.034, -0.04], [0.046, 0.05], [0.042, 0.085], [0.001, 0.095]]), "#ff8a2b"),
     ...[-0.35, 0, 0.35].map((a, i) => P(sph(0.03, 0, 0.08, 0, 0.5, 2.1, 0.5, 8).translate(0, 0.05, 0).rotateZ(a).rotateY(i * 2).translate(0, 0.02, 0), i % 2 ? "#5fa83c" : "#79c24a")),
@@ -55,6 +78,14 @@ export function item(name, scale = 1) {
   s.raycast = () => {};
   m.add(s);
   return m;
+}
+/** Turn a mesh made by item() into something else (an ice cream with one bite less). */
+export function become(mesh, name) {
+  const g = (geos[name] ||= mergeToys(MAKE[name]()));
+  g.boundingSphere || g.computeBoundingSphere();
+  mesh.geometry = g;
+  for (const c of mesh.children) c.geometry = g;
+  return mesh;
 }
 /** Keep something in the hero's hands until the returned function is called. */
 export function hold(g, mesh, { joint = "handR", at = [0, -0.02, 0.06], rot = [1.2, 0, 0], actor = g.hero } = {}) {

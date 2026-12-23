@@ -739,6 +739,7 @@ for (const [id, mow] of Object.entries({
   seesaw: [[-1.5, 0, 0.6], [1.5, 0, 0.6]],
   henhouse: [[0, 0.6, 0.9]],
   sandcastle: [[0, 0, 1.0]],
+  icecream_cart: [[0, 0.2, 1.5], [0.2, 2.3, 2.3], [-1.9, 1.5, 1.3], [2.0, 1.3, 1.2], [0.6, 4.6, 1.5], [1.0, 6.4, 1.2]], // where the queue stands
   christmas_tree: [[0, 0, 1.4]],
   gate: [[0, 0, 2.2], [0, 1.6, 1.8], [0, -1.6, 1.8]],
 }))

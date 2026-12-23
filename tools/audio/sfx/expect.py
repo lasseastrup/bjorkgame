@@ -36,6 +36,8 @@ EXPECT = [
     ('color_wave', 'a huge magical whoosh with shimmering chimes', 'Whoosh, swoosh, swish|Chime|Wind chime|Waves, surf|Music|Harp'),
     ('sketch_wipe', 'something being sucked away', 'Whoosh, swoosh, swish|Vacuum cleaner|Scrape|Wind|Sound effect|Air brake'),
     ('glow_loop', 'a soft magical shimmering hum', 'Hum|Ambient music|Singing bowl|Music|Chime|New-age music'),
+    ('lick_*', 'somebody licking an ice cream', 'Slurp|Lick|Chewing, mastication|Biting|Liquid|Mouth|Speech|Kiss'),
+    ('cone', 'three crisp bites of a waffle cone', 'Chewing, mastication|Biting|Crunch|Crumpling, crinkling'),
     ('rabbit_munch_*', 'a rabbit chewing a carrot', 'Chewing, mastication|Biting|Crunch|Crumpling, crinkling|Animal'),
     ('rabbit_squeak', 'a tiny animal squeak', 'Squeak|Animal|Mouse|Rodents, rats, mice|Bird|Chirp, tweet'),
     ('cat_meow_*', 'a cat meowing', 'Meow|Cat|Caterwaul|Animal'),

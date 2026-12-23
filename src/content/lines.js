@@ -292,6 +292,12 @@ export const LINES = {
   muf_12: ["muffin", "Bakken snorker.", "[puzzled whisper]"],
   muf_13: ["muffin", "Sov godt.", "[whispers, tender]"],
   muf_14: ["muffin", "Mmm. Smager af gulerod. Ikke muffin.", "[munching, disappointed]"],
+  // Ice cream by the sea, and those who would like some of it
+  ice_1: ["muffin", "Is! Med guf! Og flødebolle!", "[gasps with delight, excited, tiny cute voice]"],
+  ice_2: ["muffin", "Hov! Den måge tog din is!", "[shocked, then giggling]"],
+  ice_3: ["muffin", "Spis den hurtigt! Mågerne kigger!", "[urgent whisper, thrilled]"],
+  ice_4: ["muffin", "Bliv en busk! Måger kan ikke lide buske.", "[whispering, sly]"],
+  ice_5: ["muffin", "Hi hi! Nu kan den ikke finde dig!", "[whispering, giggling]"],
   help_1: ["muffin", "Skal Muffin hjælpe?", "[kind, curious]"],
   help_2: ["muffin", "Her! Kom her!", "[excited]"],
 

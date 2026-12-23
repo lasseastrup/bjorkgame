@@ -208,3 +208,33 @@ def shimmer_(r):
     for at in np.sort(r.uniform(0, .35, 6)):
         y.add(glock(int(r.choice((98, 100, 102, 105))), .5, .45), at, r.uniform(.4, 1))
     return y.x
+
+
+@sound('lick', 'foley', 2)
+def lick(r, i):
+    """A tongue all the way up one side of an ice cream."""
+    d = (.36, .30)[i - 1]
+    y = Tape(.7)
+    # Wet and narrow, sliding upwards, with small smacks of a tongue letting go
+    wet = svf(noise(N(d), r, -1.5), curve(d, (0, 520), (d * .55, 1250), (d, 2300)), 3.2, 'bp') * swell(d, .62, 1.4, 1.8)
+    y.add(rms1(wet), .01, .5)
+    y.add(rms1(svf(noise(N(d), r, -2.0), curve(d, (0, 300), (d, 900)), 2.4, 'bp') * swell(d, .5)), .01, .35)
+    for k in range(7):
+        y.add(click(r, r.uniform(1100, 2600), .006, 2.2), .03 + d * (k + r.uniform(0, .7)) / 7, r.uniform(.1, .26))
+    y.add(thump((520, 600)[i - 1], .07, 1.7, .03), d * .96, .75)
+    y.add(click(r, 1700, .008, 1.6), d * .96, .6)
+    return space(y.x, 'near', -18)
+
+
+@sound('cone', 'foley')
+def cone(r):
+    """The last bit: three crisp bites of a waffle."""
+    y = Tape(1.5)
+    at = .004
+    for k, d in enumerate((.20, .16, .22)):
+        bite = crunch(d, r, 3200, 1300, 6500, shape=swell(d, .1, .7, 2.4))
+        y.add(bite * swell(d, .1, .7, 2.4), at, (1, .8, .95)[k])
+        y.add(strike('box', r.uniform(700, 1000), .05, r, .0006, .4), at + .003, .5)
+        y.add(thump(210, .07, .3, .04), at, .8)
+        at += d + r.uniform(.13, .17)
+    return space(y.x, 'near', -18)

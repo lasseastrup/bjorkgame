@@ -96,5 +96,6 @@ export function whoIsOnIt(g, aspect) {
     }
   const h = g.hero.headHeight ?? 1,
     me = size(g.player.pos, h * 0.6, h) > 0.03;
+  if (me && g.story.place.gulls?.ice?.owner === "hero") list.push({ name: "en is", s: 99 });
   return words(list.sort((p, q) => q.s - p.s), me, out ? AT[g.region] : g.space.id === "cellar" ? "i kælderen" : "i butikken");
 }
