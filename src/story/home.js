@@ -129,6 +129,7 @@ export class Home {
       g.player.walkTo(o.x + sx * 7.4, o.z + sz * 7.4, { speed: 3.1, near: 0.3 });
     };
     yield* g.enter("island", s, { yaw: s.yaw, before: g.fast ? null : step });
+    this.shop.muffins?.(true); // Mormor has baked some more
     if (g.fast || first) return;
     const free = g.player.lock();
     try {
@@ -657,6 +658,7 @@ export class Home {
         g.audio.sfx("heartbeat", { pos: rug });
         g.audio.sfx("mos_giggle_1", { pos: rug, gain: 0.35, rate: 1.7 });
         g.cam.shake(0.25);
+        s.muffins?.(false); // … and while everybody looks at the floor
         s.bump?.(1, 0.5);
         yield* over(beat(g, 0.5), (t) => s.bump?.(1, 0.55 * Math.sin(Math.PI * t)));
         g.hero.gesture("gasp");
@@ -668,11 +670,25 @@ export class Home {
         m.feel("surprised");
         m.gesture("gasp");
         const plate = s.spots.muffins;
-        if (plate) cam.cut([plate.x + 0.9, plate.y + 0.75, plate.z + 1.5], [plate.x, plate.y, plate.z], 34);
+        if (plate) cam.cut([plate.x - 0.7, plate.y + 0.75, plate.z + 1.75], [plate.x + 0.28, plate.y - 0.02, plate.z + 0.2], 36);
         yield* g.say("shop_6", { mood: "surprised" });
-        cam.two(m, g.hero, { side: 1, dist: 1.1, onto: 0.35 });
+        // A detective in a cardigan
+        const trail = this.crumbs();
+        cam.close(m, { yaw: 0.35, dist: 1.05 });
         m.gesture("point");
-        yield* g.say("shop_7", { mood: "sly" });
+        g.sched.run(g.say("shop_7", { mood: "sly" }));
+        yield* atWord(g, 2); // krummer
+        if (trail.length) {
+          // Down on the floor, where thieves leave their traces
+          const [c, , , d] = trail;
+          cam.cut([c.x + 0.5, 0.36, c.z - 0.12], [d.x, 0.02, d.z], 40);
+          g.sched.run(cam.move([c.x - 0.45, 0.33, c.z + 0.08], [rug.x + 0.6, 0.02, rug.z - 0.9], { time: beat(g, 3.2), fov: 40 }));
+          for (const [i, q] of trail.entries()) g.fx.burst(q, 5, { y: 0.1, tile: TILE.spark, color: "#ffd884", size: 0.1, add: 1, speed: 0.6, delay: 0.15 * i });
+        }
+        yield* atWord(g, 8); // så finder vi …
+        cam.close(m, { yaw: 0.35, dist: 0.95 });
+        yield* until(() => !g.talking, 4);
+        yield beat(g, 0.3);
       }.call(this),
     );
     // The muffin thief left a trail
@@ -682,10 +698,10 @@ export class Home {
     yield* use(g, { pos: rug, icon: "look", label: "Kig", r: 1.4 });
     yield* g.scene(
       function* () {
-        cam.two(m, g.hero, { side: 1, dist: 1.25, onto: 0.6 });
         g.hero.gesture("brush", { speed: 0.8 });
         m.facePoint(p.pos);
         m.gesture("gasp");
+        cam.close(m, { yaw: 0.35, dist: 1.1 });
         g.sched.run(g.say("shop_8", { mood: "scared" }));
         yield* atWord(g, 2);
         g.audio.sfx("rug");
@@ -699,7 +715,7 @@ export class Home {
         yield* g.say("shop_9", { mood: "guilty" });
         yield beat(g, 0.4);
         g.hero.gesture("cheer");
-        cam.two(m, g.hero, { side: -1, dist: 1.1, onto: 0.4 });
+        cam.close(m, { yaw: -0.4, dist: 0.88, seconds: 1.4 }); // closer: this is a secret
         yield* g.say("shop_10", { mood: "happy", gesture: "shh" });
       }.call(this),
     );
@@ -707,17 +723,24 @@ export class Home {
     yield* use(g, { pos: rug, icon: "hatch", label: "Ned", r: 1.4 });
     yield* this.down();
   }
+  /** From an empty plate to the edge of a rug. */
+  crumbs() {
+    for (const c of this.cookies ?? []) c.removeFromParent();
+    const s = this.shop,
+      pts = [1, 2, 3, 4, 5, 6, 7].map((i) => s.spots[`crumb${i}`]).filter(Boolean);
+    this.cookies = pts.map((q) => {
+      const c = item("cookie", 0.6);
+      c.position.set(q.x, q.y + 0.03, q.z);
+      this.game.root.add(c);
+      return c;
+    });
+    return pts;
+  }
   /** Eat your way along the crumbs. */
   *trail() {
     const g = this.game,
-      s = this.shop,
-      pts = [1, 2, 3, 4, 5, 6, 7].map((i) => s.spots[`crumb${i}`]).filter(Boolean),
-      meshes = pts.map((q) => {
-        const c = item("cookie", 0.6);
-        c.position.set(q.x, q.y + 0.03, q.z);
-        g.root.add(c);
-        return c;
-      });
+      pts = this.crumbs(),
+      meshes = this.cookies;
     let i = 0;
     try {
       while (i < pts.length) {

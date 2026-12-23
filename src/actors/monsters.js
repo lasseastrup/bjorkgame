@@ -1493,7 +1493,7 @@ class Horn extends FourLegs {
     this.bowed = clamp(near);
     // Down on his elbows, his big head in the arms of somebody who is a metre tall, eyes closed
     const nz = clamp(s.nuzzle, 0, 1.1) * near;
-    this.lids = 1 - 0.96 * smooth(0.5, 1, nz);
+    this.lids = 1 - smooth(0.45, 0.92, nz);
     const trot = move * (1 - run) * (1 - this.air),
       gal = move * run * (1 - this.air);
     this.lean.step(dt, clamp(this.accel * 0.006, -0.12, 0.14) * (1 - fl));

@@ -204,6 +204,7 @@ export class Story {
       g.ui.loading(1);
     }
     g.on("home", () => g.sched.run(this.goHome()));
+    this.home.shop.muffins?.(!g.did("rug") || g.did("outside")); // somebody has been at the plate
     if (!g.did("prologue")) {
       yield* this.home.prologue();
     }

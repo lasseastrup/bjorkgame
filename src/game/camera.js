@@ -10,6 +10,7 @@ const tmp = new V(),
   UP = new V(0, 1, 0);
 
 const AIR = 0.74; // with less room than this (of the full arm) the camera looks for another place
+const UPRIGHT = 1.32; // a phone held upright sees less to the sides, so the lens is opened by this much
 
 export class CameraRig {
   constructor(game, camera) {
@@ -69,8 +70,13 @@ export class CameraRig {
     this.dof = 0;
     this.drift = 0;
     const s = { pos: new V(...arr(pos)), look: new V(...arr(look)), fov, roll: 0 };
+    if (seconds > 0 && !this.open(this.cam.position, s.pos)) seconds = 0;
     if (this.shot && seconds > 0) {
       const a = { pos: this.shot.pos.clone(), look: this.shot.look.clone(), fov: this.shot.fov };
+      // From the horizon to somebody near: the picture turns past them on its way, not past the clouds
+      const far = a.look.distanceTo(a.pos),
+        near = s.look.distanceTo(s.pos) * 1.4;
+      if (far > near) a.look.sub(a.pos).multiplyScalar(near / far).add(a.pos);
       this.glide = { a, b: s, t: 0, T: seconds };
       this.shot = { ...s, pos: a.pos.clone(), look: a.look.clone(), fov: a.fov };
     } else {
@@ -81,6 +87,21 @@ export class CameraRig {
     if (seconds === 0) (this.mix = 1), (this.dofNow = 0); // a cut is sharp at once
     else this.mixRate = 1 / seconds;
     return this;
+  }
+  /** Can the lens glide straight from here to there? If a post, a tree or a hill is in the way, a clean cut is better. */
+  open(a, b) {
+    const sp = this.game.space,
+      q = (this._probe ||= { x: 0, y: 0, z: 0 });
+    if (!sp.outside) return true;
+    for (let i = 1; i < 10; i++) {
+      const x = (q.x = lerp(a.x, b.x, i / 10)),
+        z = (q.z = lerp(a.z, b.z, i / 10)),
+        y = lerp(a.y, b.y, i / 10);
+      q.y = y - 0.1;
+      sp.solids.push(q, 0.4, 0.2);
+      if (Math.hypot(q.x - x, q.z - z) > 0.01 || sp.floor(x, z, y) > y - 0.15) return false;
+    }
+    return true;
   }
   /** Coroutine: move from the present picture (or `from`) to another. */
   *move(pos, look, { fov = this.shot?.fov ?? 40, time = 3, from = null, easing = ease.sine } = {}) {
@@ -148,6 +169,12 @@ export class CameraRig {
       [pa.clone(), pb.clone(), mid],
       [a, b],
     );
+    // Far apart in a small room the lens cannot step back far enough: open it, and if that does not help, look at the one who matters most
+    if (!big(a) && !big(b)) {
+      const need = this.angle(pos, mid, [pa, pb], size * 0.3);
+      if (need > 60) return this.close(onto <= 0.5 ? a : b, { yaw: side * 0.4, dist: 1.1, seconds });
+      fov = Math.max(fov, need);
+    }
     this.cut(pos, [mx, my - size * 0.12, mz], fov, seconds);
     this.watch([a, 1 - onto, pa.y], [b, onto, pb.y]);
     this.wide = gap * 0.6 + 0.55;
@@ -156,6 +183,20 @@ export class CameraRig {
       m = g.muffin;
     if ((a === g.hero || b === g.hero) && a !== m?.actor && b !== m?.actor) m?.aside({ x: pos[0], z: pos[2] }, (a === g.hero ? b : a).pos, seconds === 0);
     return this.film(D, 0.6);
+  }
+  /** How far open the lens must be (in degrees) for all of these to be in a picture of `mid`, with a little air at the sides. */
+  angle(pos, mid, points, air = 0.3) {
+    const x = mid.x - pos[0],
+      z = mid.z - pos[2],
+      l = Math.hypot(x, z) || 1;
+    let side = 0;
+    for (const p of points) {
+      const px = p.x - pos[0],
+        pz = p.z - pos[2],
+        away = (px * x + pz * z) / l;
+      side = Math.max(side, away > 0.3 ? (Math.abs(px * z - pz * x) / l + air) / away : 99);
+    }
+    return (Math.atan(side / (this.cam.aspect * (this.portrait ? UPRIGHT : 1))) * 360) / Math.PI;
   }
   /** A close look at somebody's face. */
   close(a, { yaw = 0.45, dist = 1, height = 0.05, fov = 30, seconds = 0, down = 0.06, up = 0 } = {}) {
@@ -473,7 +514,7 @@ export class CameraRig {
       fov = lerp(fov, s.fov, k);
     }
     // A phone held upright sees less to the sides, so open the lens.
-    if (this.portrait) fov = 2 * Math.atan(Math.tan((fov * Math.PI) / 360) * 1.32) * (180 / Math.PI);
+    if (this.portrait) fov = 2 * Math.atan(Math.tan((fov * Math.PI) / 360) * UPRIGHT) * (180 / Math.PI);
     if (this.trauma > 0) {
       const s = this.trauma * this.trauma * 0.055,
         t = this.t * 26;
