@@ -54,6 +54,12 @@ const VERT = /* glsl */ `
       }
     #endif
     vec3 anchor = p;
+    #ifndef DEPTH_ONLY
+      if (aCard.z < 0.0) { // Fruit: hangs where the leaves are, so it gives way like they do
+        vec3 q = p + n * aCard.z * sc, a = uPeek.xyz - cameraPosition, d = q - cameraPosition; float t = dot(d, a) / max(dot(a, a), 0.01), off = length(d - a * t);
+        p = mix(p, q, max(1.0 - smoothstep(1.2, 3.0, length(d)), (1.0 - smoothstep(uPeek.w * 0.9, uPeek.w * 1.7, off)) * step(0.0, t) * smoothstep(1.02, 0.82, t)));
+      }
+    #endif
     if (aCard.z > 0.0) {
       float a = aMisc.y * 6.2831 + 0.10 * sin(t * 1.3 + aMisc.y * 30.0) * (0.4 + g);
       float ca = cos(a), sa = sin(a);
@@ -259,7 +265,7 @@ export class Builder {
     }
   }
   /** Squashed ball or dome. f(theta, phi) may push the radius. */
-  blob(c, r, colour, { seg = 8, rings = 6, from = 0, to = Math.PI, tile = -1, flex = 0, ao = [0.7, 1], gloss = 0, trans = 0, rnd = 0, push = null } = {}) {
+  blob(c, r, colour, { seg = 8, rings = 6, from = 0, to = Math.PI, tile = -1, flex = 0, ao = [0.7, 1], gloss = 0, trans = 0, rnd = 0, push = null, fruit = false } = {}) {
     const start = this.count,
       R = Array.isArray(r) ? r : [r, r, r];
     for (let i = 0; i <= rings; i++) {
@@ -272,7 +278,7 @@ export class Builder {
         const m = [n[0] / R[0], n[1] / R[1], n[2] / R[2]],
           l = Math.hypot(...m);
         const col = typeof colour === "function" ? colour(n, q) : colour;
-        this.vert(q, [m[0] / l, m[1] / l, m[2] / l], col, ao[0] + (ao[1] - ao[0]) * (n[1] * 0.5 + 0.5), { flex, gloss, trans, rnd, card: [0, 0, 0, tile] });
+        this.vert(q, [m[0] / l, m[1] / l, m[2] / l], col, ao[0] + (ao[1] - ao[0]) * (n[1] * 0.5 + 0.5), { flex, gloss, trans, rnd, card: [0, 0, fruit ? -R[0] : 0, tile] });
       }
     }
     for (let i = 0; i < rings; i++)

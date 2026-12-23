@@ -101,7 +101,7 @@ export function broadleaf(name, seed) {
         for (let i = 0; i < (lod ? 2 : 5); i++) {
           const d = fib((i * 3 + bi) % 17, 17),
             p = add(o.c, [d[0] * o.r * 1.12, d[1] * o.r * 0.9 - 0.12, d[2] * o.r * 1.12]);
-          b.blob(p, 0.115 * (lod ? 1.5 : 1), (n) => mixc(rgb("#d8b43a"), rgb(s.fruit), clamp(0.75 + n[1] * 0.5 + n[0] * 0.3)), { seg: lod ? 4 : 7, rings: lod ? 3 : 5, gloss: 0.5, flex: 0.8 });
+          b.blob(p, 0.115 * (lod ? 1.5 : 1), (n) => mixc(rgb("#d8b43a"), rgb(s.fruit), clamp(0.75 + n[1] * 0.5 + n[0] * 0.3)), { seg: lod ? 4 : 9, rings: lod ? 3 : 6, gloss: 0.5, flex: 0.8, fruit: true });
         }
     }
     return { geo: b.build(), until: [26, 72, 1e4][lod] };
@@ -289,7 +289,7 @@ export function bush(seed, { size = 1, tall = 1, dark = "#3b7030", light = "#8db
           const d = fib((i * 2 + bi) % 13, 13);
           if (d[1] < -0.25) continue;
           const p = add(o.c, [d[0] * o.r * 1.12, d[1] * o.r * tall * flat * 1.1 + 0.04, d[2] * o.r * 1.12]);
-          b.blob(p, dotSize * (lod ? 1.5 : 1), rgb(dots), { seg: 5, rings: 3, gloss: 0.25, flex: 0.8, trans: 0.4, ao: [0.75, 1] });
+          b.blob(p, dotSize * (lod ? 1.5 : 1), rgb(dots), { seg: 5, rings: 3, gloss: 0.25, flex: 0.8, trans: 0.4, ao: [0.75, 1], fruit: true });
         }
     }
     return { geo: b.build(), until: until[lod] };
