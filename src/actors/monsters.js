@@ -1291,6 +1291,7 @@ Fnug.prototype.moves = {
 };
 
 const NIGHTSKY = /* glsl */ `
+  uniform sampler2D uTag;
   vec3 pattern(vec3 alb, vec3 p, vec3 n, int id){
     if (id == 9) {
       float f = texture2D(uNoise, p.zy * 0.23 + p.xx * vec2(0.17, 0.11)).r, side = abs(p.x);
@@ -1316,14 +1317,44 @@ const NIGHTSKY = /* glsl */ `
       float w = texture2D(uNoise, vec2(a * 0.35, h * 0.9)).r; alb *= 0.55 + 0.85 * w; alb *= 1.0 - 0.45 * smoothstep(0.03, 0.0, abs(abs(h) - 0.082));
       return mix(alb, vec3(0.62, 0.48, 0.28), smoothstep(0.013, 0.007, abs(abs(h) - 0.103)) * smoothstep(0.36, 0.30, abs(fract(a * 9.0) - 0.5)));
     }
-    if (id == 6 && p.z > 2.0) { // the tag: a heart, and something written underneath
-      vec2 t = p.xy - vec2(0.0, TAGY); float r = length(t); vec2 q = (t - vec2(0.0, 0.055)) * 11.0; q.x = abs(q.x); q.y += 0.15 - 0.62 * sqrt(q.x + 0.02);
-      float l = smoothstep(0.006, 0.002, abs(r - 0.178)) + smoothstep(0.05, -0.05, length(q * vec2(1.0, 1.05)) - 0.82);
-      for (int i = 0; i < 2; i++) { float y = -0.055 - float(i) * 0.042, wd = 0.105 - float(i) * 0.028; l += smoothstep(0.012, 0.007, abs(t.y - y - 0.006 * sin(t.x * 210.0 + float(i) * 2.0))) * step(abs(t.x), wd) * step(0.22, fract(t.x * 17.0 + float(i) * 0.4)); }
-      return alb * (1.0 - 0.72 * min(1.0, l)) * (0.86 + 0.3 * texture2D(uNoise, p.xy * 1.7).r);
+    if (id == 6 && p.z > 2.0) { // the tag, engraved long ago
+      vec2 t = p.xy - vec2(0.0, TAGY), q = t * 2.5 + 0.5; float r = length(t), in_ = step(r, 0.185);
+      float l = max(smoothstep(0.006, 0.002, abs(r - 0.186)), texture2D(uTag, q).r * in_), lit = texture2D(uTag, q + vec2(-0.004, 0.007)).r * in_;
+      return alb * (1.0 - 0.8 * l + 0.45 * max(0.0, lit - l)) * (0.86 + 0.3 * texture2D(uNoise, p.xy * 1.7).r);
     }
     return alb;
   }`;
+
+/** What a boy once had engraved for his best friend: a child can spell its way through it. */
+let tag = null;
+function engraving() {
+  if (tag) return tag;
+  const c = document.createElement("canvas"),
+    x = c.getContext("2d"),
+    draw = () => {
+      x.fillStyle = "#000";
+      x.fillRect(0, 0, 512, 512);
+      x.fillStyle = "#fff";
+      x.textAlign = "center";
+      x.textBaseline = "middle";
+      x.font = '700 92px Grandstander, "Trebuchet MS", sans-serif';
+      for (const [text, y] of [["GEORGS", 206], ["BEDSTE", 292], ["VEN", 378]]) x.fillText(text, 256, y);
+      x.beginPath(); // a heart above the words
+      x.moveTo(256, 158);
+      x.bezierCurveTo(206, 124, 216, 84, 240, 86);
+      x.bezierCurveTo(250, 87, 256, 96, 256, 102);
+      x.bezierCurveTo(256, 96, 262, 87, 272, 86);
+      x.bezierCurveTo(296, 84, 306, 124, 256, 158);
+      x.fill();
+      tag.needsUpdate = true;
+    };
+  c.width = c.height = 512;
+  tag = new THREE.CanvasTexture(c);
+  tag.anisotropy = 4;
+  draw();
+  document.fonts?.load("700 92px Grandstander").then(draw, () => {});
+  return tag;
+}
 
 const X1 = new V(1, 0, 0),
   Y1 = new V(0, 1, 0),
@@ -1371,6 +1402,7 @@ class Horn extends FourLegs {
       headHeight: 4.4,
       radius: 1.5,
     });
+    this.puppet.u.uTag = { value: engraving() };
     this.puppet.furReach = 2.2;
     this.heavy = true;
     this.wishes({ fly: [26, 8.4], flap: 7, bank: 5, pitch: 5, curl: [20, 7.6], tremble: 2.2, roar: [130, 13], sit: [40, 11], wild: 4 });
@@ -1501,9 +1533,9 @@ class Horn extends FourLegs {
     // The tag hangs straight down, in front of the fluff
     chain(j.neck, this.root, mA);
     qA.setFromRotationMatrix(mA).invert();
-    const low = Math.max(near, fl * 0.7);
+    const low = Math.max(near, fl * 0.7, sit);
     j.tag.quaternion.slerp(qA, 0.85 * Math.max(low, 0.3));
-    j.tag.position.add(vA.set(0, 0, 0.26 * near).applyQuaternion(qA));
+    j.tag.position.add(vA.set(0, 0, Math.max(0.26 * near, 0.36 * sit)).applyQuaternion(qA));
     j.ruff.position.z -= 0.20 * near;
     j.ruff.rotation.x += 0.22 * near;
     // --- Mouth ---

@@ -109,8 +109,16 @@ export class Home {
       s = this.outside,
       sx = Math.sin(o.yaw),
       sz = Math.cos(o.yaw);
-    const out = (d, up) => [o.x + sx * d, o.y + up, o.z + sz * d];
+    const out = (d, up) => [o.x + sx * d, o.y + up, o.z + sz * d],
+      first = !g.did("outside");
     const step = () => {
+      if (first) {
+        // Nobody has set foot out here yet: not a blade of grass has any colour. The story goes on from this picture (see `hill`)
+        g.circleOff = true;
+        g.circle = 0;
+        g.cam.cut(out(-0.15, 1.5), out(7, 0.9), 60);
+        return;
+      }
       // Out through the doorway: the posts, the lanterns and the roses are the frame, and the lens comes along under the beam
       const path = [[-0.15, 1.55, 7], [0.9, 1.6, 8], [1.7, 1.75, 9], [2.4, 2.35, 9.5]].map(([d, up, far]) => [out(d, up), out(far, 0.55)]);
       g.cam.cut(...path[0], 58);
@@ -121,7 +129,7 @@ export class Home {
       g.player.walkTo(o.x + sx * 7.4, o.z + sz * 7.4, { speed: 3.1, near: 0.3 });
     };
     yield* g.enter("island", s, { yaw: s.yaw, before: g.fast ? null : step });
-    if (g.fast) return;
+    if (g.fast || first) return;
     const free = g.player.lock();
     try {
       yield* until(() => !g.player.auto, 2.2);
@@ -870,14 +878,25 @@ export class Home {
     yield* g.scene(
       function* () {
         p.place(o.x, o.z, o.yaw);
-        g.muffin.beside();
+        g.muffin.place(o.x + 1.15, o.z + 1.9, 0);
+        g.muffin.mode = "stay";
+        // Through the doorway, under the beam and up: a whole island that nobody has coloured in
+        const d = this.outDoor,
+          view = (z, up, far, to) => [[d.x, d.y + up, d.z + z], [d.x, d.y + to, d.z + far]];
+        cam.cut(...view(-0.15, 1.5, 7, 0.9), 60);
+        yield beat(g, 0.8);
+        g.sched.run(cam.fly([view(-0.15, 1.5, 7, 0.9), view(0.9, 1.6, 8, 0.8), view(1.8, 1.8, 9.5, 0.5), view(2.7, 3.1, 11.5, -0.4)], { time: beat(g, 5.2), fov: 60 }));
+        yield* walk(g, o.x, o.z + 3.9, { speed: 1.2 });
+        yield beat(g, 1.9);
+        // What …?
+        p.place(o.x, o.z + 0.5, o.yaw);
+        g.muffin.place(o.x + 0.85, o.z + 0.75, 0);
+        cam.cut([o.x + 1.5, p.pos.y + 1.1, o.z + 3.7], [o.x + 0.2, p.pos.y + 0.7, o.z + 0.5], 40);
         g.hero.gesture("gasp");
-        cam.fly && cam.cut([o.x + 1.6, p.pos.y + 1.2, o.z + 3.4], [o.x, p.pos.y + 0.7, o.z], 40);
-        yield beat(g, 1.1);
-        cam.cut([o.x - 1.5, p.pos.y + 1.6, o.z - 3.4], [o.x + 6, p.pos.y - 2.2, o.z + 40], 50);
-        yield beat(g, 1.7);
-        cam.cut([o.x + 3.6, p.pos.y + 2.3, o.z + 5.6], [o.x, p.pos.y + 0.45, o.z], 40);
-        yield* walk(g, o.x + 0.2, o.z + 1.6, { speed: 1.5 });
+        yield beat(g, 1.2);
+        g.muffin.mode = "follow";
+        cam.cut([o.x + 3.3, p.pos.y + 2.2, o.z + 5.4], [o.x, p.pos.y + 0.5, o.z + 0.6], 42);
+        yield* walk(g, o.x + 0.2, o.z + 1.8, { speed: 1.5 });
         // The first footstep of colour
         g.circleOff = false;
         g.circleBonus = 4;

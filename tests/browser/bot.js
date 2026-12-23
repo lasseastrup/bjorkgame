@@ -2,6 +2,7 @@
 // (`game.want`), walks there and presses the big button. Runs inside the page, without pictures.
 //
 //   const bot = new Bot(dev);  bot.play(60, () => dev.game.did("mos_met"))
+//   bot.wander = 6;            it comes to everybody from a side of its own choosing, a few metres away
 export class Bot {
   constructor(dev) {
     this.dev = dev;
@@ -17,6 +18,7 @@ export class Bot {
     this.last = "";
     this.stuckFor = 0;
     this.record = true;
+    this.wander = 0;
   }
   note(text) {
     if (this.last === text) return;
@@ -82,6 +84,7 @@ export class Bot {
     if (w.redlight) {
       if (d > (w.r ?? 1)) return this.still();
     }
+    if (this.wander && this.roundabout(w, q, d, dt)) return;
     if (d < (w.r ?? 1.5) && Math.abs((q.y ?? p.pos.y) - p.pos.y) < 2.6) {
       if (w.press && this.pressT <= 0) {
         if (d > 0.3) this.steer(q.x - p.pos.x, q.z - p.pos.z, 0.2);
@@ -93,6 +96,30 @@ export class Bot {
     if (w.hopOn) return this.hopOn(q, d);
     if (w.pier && p.pos.x > w.pier.x - 3) return this.leap(q, d);
     this.go(q, d, dt);
+  }
+  /** Children come from every side: first a few steps round whatever the game is pointing at. */
+  roundabout(w, q, d, dt) {
+    const g = this.g,
+      p = g.player.pos,
+      n = `${g.said?.length} ${Object.keys(g.state.done).length}`;
+    if (g.space.id !== "island" || d > 14 || w.redlight || w.hopOn || w.hop || w.push || w.chase || w.sneak || w.swat) return false;
+    if (!this.side0 || this.side0.n !== n) {
+      this.side0 = { n, t: 0, at: null };
+      for (let i = 0; i < 12 && !this.side0.at; i++) {
+        const a = Math.random() * Math.PI * 2,
+          r = this.wander * (0.6 + Math.random() * 0.6),
+          x = q.x + Math.sin(a) * r,
+          z = q.z + Math.cos(a) * r;
+        if (g.nav.cost[g.nav.cell(z) * g.nav.N + g.nav.cell(x)] > 0 && g.nav.path(p.x, p.z, x, z, { limit: 6000 })) this.side0.at = { x, z };
+      }
+    }
+    const s = this.side0;
+    s.t += dt;
+    if (!s.at || s.t > 14) return false;
+    const e = Math.hypot(s.at.x - p.x, s.at.z - p.z);
+    if (e < 1.2) return (s.at = null), false;
+    this.go(s.at, e, dt);
+    return true;
   }
   travel(space) {
     const g = this.g,

@@ -268,6 +268,12 @@ export class CameraRig {
     this.dof = 0;
     return this;
   }
+  /** Does the picture look the other way than the child will? A swing right through everybody's heads makes one dizzy, a cut does not. */
+  opposite() {
+    const f = tmp.set(0, 0, -1).applyQuaternion(this.quat),
+      d = tmp2.subVectors(this.shot.look, this.shot.pos);
+    return f.x * d.x + f.z * d.z < -0.35 * Math.hypot(f.x, f.z) * Math.hypot(d.x, d.z);
+  }
   focusOn(distance, amount = 1) {
     this.dofAt = distance;
     this.dof = amount;
@@ -278,6 +284,7 @@ export class CameraRig {
     const live = !this.shot || this.mixGoal === 0;
     if (live && !this.game.player.ride) this.steer(dt, input);
     this.follow(dt);
+    if (this.shot && this.mixGoal === 0 && this.mix > 0.6 && this.opposite()) (this.mix = 0), (this.shot = null);
     if (this.glide) {
       const g = this.glide;
       g.t = Math.min(1, g.t + dt / g.T);

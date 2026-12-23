@@ -317,7 +317,7 @@ export class Dark {
     const lamp = st.place.lights.add({ pos: () => a.pos, color: "#a98cff", r: 13, y: 2.5, k: () => this.glow ?? 0.25 });
     this.lamp = lamp;
     g.setGoal({ icon: "paw", x: R.x, z: R.z, say: "dar_9" });
-    want(g, { pos: { x: R.x, y: R.y, z: R.z + 8 }, r: 2, space: "island" });
+    want(g, { pos: { x: R.x, y: R.y, z: R.z + 6 }, r: 1.5, space: "island" });
     let whine = 0;
     yield (dt) => {
       if ((whine -= dt) < 0) {
@@ -331,8 +331,11 @@ export class Dark {
       function* () {
         g.mood.tune = { set: null, fade: 3 };
         p.yaw = yawTo(p.pos, b.pos);
-        g.cam.cut([p.pos.x + 1.4, p.pos.y + 1.7, p.pos.z + 3.6], [b.pos.x, R.y + 1.4, b.pos.z], 42);
-        g.sched.run(g.cam.move([b.pos.x + 3.6, R.y + 1.5, b.pos.z + 6.4], [b.pos.x, R.y + 1.2, b.pos.z], { time: beat(g, 5), fov: 42 }));
+        // Over the child's shoulder, whichever way they came
+        const w = yawTo(b.pos, p.pos),
+          seen = (q, back, side, up) => [q.x + Math.sin(w) * back + Math.cos(w) * side, up, q.z + Math.cos(w) * back - Math.sin(w) * side];
+        g.cam.cut(seen(p.pos, 3.6, 1.4, p.pos.y + 1.7), [b.pos.x, R.y + 1.4, b.pos.z], 42);
+        g.sched.run(g.cam.move(seen(b.pos, 6.4, 3.6, R.y + 1.5), [b.pos.x, R.y + 1.2, b.pos.z], { time: beat(g, 5), fov: 42 }));
         yield beat(g, 1.6);
         this.glow = 0.7;
         g.audio.sfx("horn_whimper_1", { pos: b.pos });
@@ -392,13 +395,24 @@ export class Dark {
         g.cam.two(g.hero, a, { side: 1, dist: 1.08, onto: 0.46, height: -0.5 });
         yield beat(g, 1.3);
         yield* g.say("dar_10", { mood: "sad" });
-        const c = a.j.collar ?? a.j.neck ?? a.j.head;
-        const q = c ? v3().setFromMatrixPosition(c.matrixWorld) : v3(b.pos.x, R.y + 1.6, b.pos.z + 0.8);
-        g.cam.cut([q.x + 0.5, q.y + 0.1, q.z + 1.7], [q.x, q.y, q.z], 30);
-        g.fx.burst(q, 6, { y: 0, tile: TILE.spark, color: "#ffe27a", size: 0.14, speed: 0.8 });
+        // He sits up, and there it hangs: the only thing he has kept
+        a.sit = 1;
+        yield beat(g, 1.1);
+        const tag = v3().setFromMatrixPosition(a.j.tag.matrixWorld),
+          f = a.yaw,
+          near = (d, side, up) => [tag.x + Math.sin(f) * d + Math.cos(f) * side, tag.y + up, tag.z + Math.cos(f) * d - Math.sin(f) * side],
+          words = [tag.x, tag.y - 0.36, tag.z];
+        const glint = st.place.lights.add({ pos: () => ({ x: tag.x + Math.sin(f) * 1.1, y: tag.y + 0.2, z: tag.z + Math.cos(f) * 1.1 }), color: "#ffd9a0", r: 3.2, y: 0, k: () => 2.2 });
+        g.cam.cut(near(2.3, 0.55, -0.55), words, 28);
+        g.sched.run(g.cam.move(near(1.62, 0.2, -0.4), words, { time: beat(g, 4.6), fov: 28 }));
+        g.fx.burst(v3(...words), 6, { y: 0, tile: TILE.spark, color: "#ffe27a", size: 0.14, speed: 0.8 });
         yield* g.say("dar_11");
+        yield beat(g, 0.7); // time to spell one's way through it
         g.cam.close(a, { yaw: 0.4, dist: 1.1, height: 0 });
+        glint.remove();
         yield* g.say("dar_12", { mood: "sad" });
+        a.sit = 0;
+        a.face(yawTo(b.pos, p.pos)); // and down again, right into the hug
         g.hero.gesture("hug");
         g.cam.two(g.hero, a, { side: -1, dist: 1.0, onto: 0.55 });
         yield beat(g, 0.8);
