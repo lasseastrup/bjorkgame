@@ -6,7 +6,7 @@ GREY, DARK = "#8d7f78", "#5f5058"
 def fairy(m, a, b, sag=.35, step=.22, r=.036, first=0, lamps=4, joint=None):
     """A string of coloured bulbs from a to b. Bulbs are lamps 0..lamps-1 in turn."""
     a, b = np.array(a, float), np.array(b, float); L = np.linalg.norm(b - a); n = max(2, int(L / step)); t = np.linspace(0, 1, 9); P = a + (b - a) * t[:, None] - np.array([0, 1, 0]) * (4 * sag * t * (1 - t))[:, None]; m.add(tube(P, .007, 3, caps=False), "plain", "#2c3a34", shade=False, joint=joint)
-    for i in range(n): t = (i + .5) / n; q = a + (b - a) * t - np.array([0, 4 * sag * t * (1 - t), 0]); k = (i + first) % lamps; m.add(lathe([(.012, 0), (.014, -.018)], 5).move(*q), "plain", "#2c3a34", shade=False, joint=joint); m.add(ball((r, r * 1.3, r), 6, 4).move(*(q - [0, .018 + r * 1.2, 0])), "lamp", ("#ffc874", "#f08aa8", "#8fe0c4", "#b89cf0")[k], accent=k / 15, shade=False, joint=joint)
+    for i in range(n): t = (i + .5) / n; q = a + (b - a) * t - np.array([0, 4 * sag * t * (1 - t), 0]); k = (i + first) % lamps; m.add(lathe([(.014, -.018), (.012, 0)], 5).move(*q), "plain", "#2c3a34", shade=False, joint=joint); m.add(ball((r, r * 1.3, r), 6, 4).move(*(q - [0, .018 + r * 1.2, 0])), "lamp", ("#ffc874", "#f08aa8", "#8fe0c4", "#b89cf0")[k], accent=k / 15, shade=False, joint=joint)
 def toadstool(m, h=.3, r=.16, color="#b8485a", spots=True, stem="#e6dccb", lean=(0, 0), lamp=None, tall=.62, joint=None):
     """h: height, r: radius of the cap."""
     x, z = lean; m.add(tube([(0, -.06, 0), (x * .3, h * .4, z * .3), (x, h * .86, z)], [r * .36, r * .26, r * .24], 8, smooth=5), "shroom", stem, joint=joint); c = lathe([(r * .2, h * .84), (r * .92, h * .80), (r, h * .83), (r * .97, h * .90), (r * .72, h * .90 + r * tall * .62), (r * .36, h * .90 + r * tall * .92), (0, h * .90 + r * tall)], 14, crease=60).move(x, 0, z); m.add(c, "lamp" if lamp is not None else "shroom", color, accent=0 if lamp is None else lamp / 15, trans=.15, joint=joint)
@@ -65,7 +65,7 @@ def bog_hut():
         for x, z, h, r, c in ((.62, .9, .42, .24, "#c0526a"), (.88, .55, .26, .15, "#c0526a"), (-.75, -.6, .5, .28, "#a07ac0"), (-1.05, .6, .22, .13, "#d08a4a")):
             with m.at(x, float(H(np.array(x), np.array(z))) - .06, z, rz=-degrees(.32 * np.sign(x))): toadstool(m, h, r, c)
         # The stovepipe
-        m.add(tube([(-.75, 2.2, -.7), (-.78, 3.55, -.72), (-.62, 3.85, -.7), (-.66, 4.25, -.7)], .095, 9, smooth=12), "metal", "#6a6468"); m.add(lathe([(.03, .30), (.20, .20), (.19, .18), (.04, .22)], 10).move(-.66, 4.22, -.7), "metal", "#6a6468"); m.spot("chimney", -.66, 4.45, -.7)
+        m.add(tube([(-.75, 2.2, -.7), (-.78, 3.55, -.72), (-.62, 3.85, -.7), (-.66, 4.25, -.7)], .095, 9, smooth=12), "metal", "#6a6468"); m.add(lathe([(.04, .20), (.20, .15), (.21, .17), (.03, .29)], 10).move(-.66, 4.20, -.7), "metal", "#6a6468"); [m.add(tube([(-.66 + sin(a) * .085, 4.17, -.7 + cos(a) * .085), (-.66 + sin(a) * .12, 4.385, -.7 + cos(a) * .12)], .010, 4), "metal", "#55504f") for a in (.4, 2.5, 4.6)]; m.spot("chimney", -.66, 4.45, -.7)
     # Rail with lights, a lantern, a frog who guards the door
     P = [(-2.3, 1.72), (2.3, 1.72), (2.3, -1.9), (-2.3, -1.9)]
     for x, z in ((-2.3, 1.72), (-.95, 1.76), (.65, 1.76), (2.3, 1.72), (2.32, -.1), (2.3, -1.9), (-2.32, -.1), (-2.3, -1.9)): m.add(tube([(x, Y - .15, z), (x + R(-.05, .05), Y + .92, z + R(-.04, .04))], [.05, .04], 6), "bark", "#8a766a")
@@ -109,7 +109,7 @@ def bog_stage():
     b = grid(lambda u, v: shell(u, v, 1.), 44, 12).face(0, 0, -1); m.add(b, "shroom", lambda p, n: mixc("#8f3350", "#c4505e", smooth(-.6, .7, noise(p.astype(np.float32), .5, 3))), gloss=.12)
     rim = shell(np.linspace(0, 1, 60), np.ones(60)); m.add(tube(rim + [0, 0, -.04], .15, 8), "shroom", "#d8707a", trans=.1)
     for i in range(26): u, v = .06 + .88 * ((i * .618) % 1), .30 + .62 * ((i * .381 + .1) % 1); q = shell(np.array([u]), np.array([v]), 1.)[0]; e = .01; du = shell(np.array([u + e]), np.array([v]), 1.)[0] - q; dv = shell(np.array([u]), np.array([v + e]), 1.)[0] - q; nn = unit(np.cross(du, dv)); nn = nn if nn[2] < 0 else -nn; r = R(.13, .34); P = ball((r, .07, r), 9, 4, bottom=pi / 2); F = frame(nn); M = np.stack([F[:, 1], F[:, 0], F[:, 2]], 1); m.add(P.turn(M).move(*(q - nn * .015)), "shroom", "#eee3d2")
-    m.add(tube([(.2, -.5, -5.9), (.05, .5, -5.6), (0, 1.25, -5.0), (0, 1.5, -4.75)], [1.25, .95, .70, .62], 16, smooth=9), "shroom", "#e2d3bf"); m.add(lathe([(.86, .0), (1.15, -.22), (1.22, -.36), (1.0, -.24)], 18, wob=.05).rot(-28, 0, 0).move(.02, 1.05, -5.25), "shroom", "#efe4d2")
+    m.add(tube([(.2, -.5, -5.9), (.05, .5, -5.6), (0, 1.25, -5.0), (0, 1.5, -4.75)], [1.25, .95, .70, .62], 16, smooth=9), "shroom", "#e2d3bf"); m.add(lathe([(1.0, -.24), (1.22, -.36), (1.15, -.22), (.86, .0)], 18, wob=.05).rot(-28, 0, 0).move(.02, 1.05, -5.25), "shroom", "#efe4d2")
     # Neighbours, footlights, lanterns, reeds
     for x, z, h, r, c in ((-5.0, -3.9, 1.7, .95, "#7a5ab0"), (-4.35, -5.0, 1.0, .55, "#7a5ab0"), (5.1, -3.7, 1.35, .80, "#d08a3a"), (4.5, -4.75, 2.1, .85, "#d08a3a"), (5.75, -2.6, .7, .42, "#7a5ab0"), (-5.9, -2.3, .75, .45, "#c0526a")):
         with m.at(x, 0 if hypot(x, z) > 6 else T, z): toadstool(m, h, r, c, lean=(R(-.12, .12), R(0, .15)))
@@ -127,7 +127,7 @@ def bog_stage():
 
 def music_shroom():
     """A drum that grew by itself, .72 m. Cap takes the tint; the skin on top is lamp 0."""
-    m = Build("music_shroom"); m.joint("cap", "root", (0, .40, 0)); m.add(lathe([(.24, -.05), (.20, .06), (.17, .22), (.20, .42), (.22, .46)], 14, wob=.03), "shroom", "#e9dfcc"); m.add(lathe([(.215, .30), (.29, .26), (.30, .24), (.21, .27)], 14, wob=.05), "shroom", "#f2ead8")
+    m = Build("music_shroom"); m.joint("cap", "root", (0, .40, 0)); m.add(lathe([(.24, -.05), (.20, .06), (.17, .22), (.20, .42), (.22, .46)], 14, wob=.03), "shroom", "#e9dfcc"); m.add(lathe([(.21, .27), (.30, .24), (.29, .26), (.215, .30)], 14, wob=.05), "shroom", "#f2ead8")
     with m.at(joint="cap"):
         g = grid(lambda u, v: np.stack([np.sin(u * TAU) * (.12 + v * .36), .47 - .05 * v + .03 * np.abs(((u * 22) % 1) - .5) * 2 * np.sin(v * pi), np.cos(u * TAU) * (.12 + v * .36)], -1), 88, 2).face(0, -1, 0); m.add(g, "shroom", "#c8a890")
         m.add(lathe([(.47, .40), (.505, .42), (.515, .47), (.49, .55), (.42, .62), (.375, .645)], 24, crease=60), "accent", "#f4efe8", gloss=.25); m.add(lathe([(.385, .642), (.38, .665), (.35, .675), (.20, .70), (0, .705)], 24, crease=60), "lamp", "#f4e8d0", accent=0, trans=.3); m.add(tube([(sin(a) * .382, .655, cos(a) * .382) for a in np.linspace(0, TAU, 25)], .016, 5, caps=False, uround=True), "rope", "#c9a86a")

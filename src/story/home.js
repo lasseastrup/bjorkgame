@@ -233,7 +233,7 @@ export class Home {
           g.audio.sfx("ui_star");
           g.fx.confetti(a.pos, 34, 1.6, 2.4);
           yield beat(g, 0.5);
-          yield* g.say(`${id}_home`, { mood: "joy" });
+          yield* g.say(`${id === "boble" ? "bob" : id}_home`, { mood: "joy" });
           yield beat(g, 0.4);
         }.call(this),
       );
@@ -835,9 +835,12 @@ function flatReach(g, spot) {
 /** Wait until a certain word of the present line is being said. */
 export function* atWord(g, i) {
   if (g.fast) return;
-  yield* until(() => {
+  let heard = !!g.talking,
+    quiet = 0;
+  yield* until((dt) => {
     const t = g.talking;
-    if (!t) return true;
+    if (!t) return heard || (quiet += dt) > 0.4; // a line that was just sent off begins in a moment
+    heard = true;
     const w = t.v?.words,
       dur = t.dur ?? 4;
     const at = w?.[i]?.[0] ?? (dur * i) / Math.max(1, t.n ?? 12);

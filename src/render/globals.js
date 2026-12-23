@@ -48,6 +48,7 @@ export const G = {
   uPortrait: { value: col(0) }, // a soft lamp beside the camera that only falls on faces
   uPortraitDir: { value: v3(0, 0, 1) },
   uPeek: { value: v4(0, 0, 0, 0) }, // what the camera is looking at, and how much air it needs: leaves give way
+  uThrough: { value: 0 }, // 1: walls and posts in between dissolve as well (while it looks at somebody)
   uNight: { value: 0 },
 };
 

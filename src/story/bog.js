@@ -1,7 +1,8 @@
 // Mosen: a frog with hiccups, and a gentleman who plays an unusual instrument.
 import { Quest, freeSpot } from "./quest.js";
-import { approach, arrive, reach, want, beat, flat, yawTo, until, reward, pick, v3, TILE, meet, lerp, clamp, all } from "./kit.js";
+import { approach, arrive, reach, want, beat, flat, yawTo, until, reward, pick, v3, TILE, meet, lerp, clamp, all, ease } from "./kit.js";
 import { wander } from "../game/body.js";
+import { atWord } from "./home.js";
 import { PLACES } from "../world/map.js";
 
 const NOTES = ["prut_a", "prut_b", "prut_d", "prut_e", "prut_fs"];
@@ -105,7 +106,17 @@ export class Bog extends Quest {
           g.cam.cut([f.pos.x + Math.sin(yawTo(f.pos, p.pos) + 0.5) * 2.1, f.pos.y + 0.6, f.pos.z + Math.cos(yawTo(f.pos, p.pos) + 0.5) * 2.1], [f.pos.x, f.pos.y + 0.25, f.pos.z], 38);
           yield beat(g, 1.6);
           yield* approach(g, f.actor, { d: 1.7, speak: g.say("bog_1"), two: { side: 1, dist: 1.15 } });
-          yield* g.say("bog_2");
+          const told = g.sched.run(g.say("bog_2"));
+          yield* atWord(g, 8); // Bliv til en busk …
+          g.cam.close(g.hero, { yaw: 0.5, dist: 1.0 });
+          g.hero.gesture("think");
+          yield* atWord(g, 12); // … list helt tæt på …
+          g.cam.close(f.actor, { yaw: -0.5, dist: 1.3 });
+          yield* atWord(g, 16); // … og hop frem!
+          g.cam.two(g.hero, f.actor, { side: -1, dist: 1.0 });
+          g.hero.feel("joy");
+          g.hero.gesture("nod");
+          yield told;
         }.call(this),
       );
       g.mark("bog_met");
@@ -213,16 +224,35 @@ export class Bog extends Quest {
       yield* g.scene(
         function* () {
           p.yaw = yawTo(p.pos, S);
-          g.cam.close(a, { yaw: 0.5, dist: 1.8, height: -0.02 });
-          yield beat(g, 0.6);
+          // A stage in the middle of nowhere, and somebody on it who thinks he is alone
+          const w = yawTo(b.pos, p.pos),
+            at = (r, h, o) => [b.pos.x + Math.sin(w + o) * r, b.pos.y + h, b.pos.z + Math.cos(w + o) * r],
+            face = [b.pos.x, b.pos.y + 0.42, b.pos.z];
+          a.facePoint({ x: b.pos.x + Math.cos(w) * 4, z: b.pos.z - Math.sin(w) * 4 });
+          g.cam.cut(at(8.2, 1.7, 0.42), [b.pos.x, b.pos.y + 1.2, b.pos.z], 46);
+          g.sched.run(g.cam.move(at(2.5, 0.62, 0.42), face, { time: 3.6, fov: 34 }));
+          yield beat(g, 1.1);
+          g.audio.sfx("prut_a", { pos: b.pos });
+          a.toot?.(0.6);
+          yield beat(g, 1.6);
           g.audio.sfx("prut_d", { pos: b.pos });
           a.toot?.(1);
           g.fx.puff(b.pos, { color: "#ffb066", n: 14, size: 0.5, y: 0.3, speed: 1.6, up: 0.5 });
-          yield beat(g, 1);
+          yield beat(g, 0.8);
+          a.feel("surprised");
           a.facePoint(p.pos);
+          yield beat(g, 0.3);
+          g.cam.cut(at(2.15, 0.6, 0.3), face, 34).film(2.15, 0.9);
           yield* g.say("prut_1", { mood: "scared" });
           a.tipHat?.();
-          yield* g.say("prut_2", { mood: "proud", gesture: "bow" });
+          const hello = g.sched.run(g.say("prut_2", { mood: "proud", gesture: "bow" }));
+          yield* atWord(g, 6); // Jeg er musiker: and the stage lights up
+          g.cam.cut(at(8.6, 2.6, -0.16), [b.pos.x, b.pos.y + 1.0, b.pos.z], 46);
+          g.audio.sfx("lantern", { pos: b.pos, reach: 40 });
+          g.audio.sfx("stardust_5");
+          g.fx.confetti(S, 30, 3, 3.6);
+          yield* this.lights(true);
+          yield hello;
           g.muffin.beside();
           g.cam.close(g.muffin.actor, { yaw: 0.3, dist: 1.5 });
           g.muffin.actor.feel("joy");
@@ -236,7 +266,19 @@ export class Bog extends Quest {
       g.mark("prut_met");
     }
     g.mood.tune = { set: "play_prut", gains: { play_prut: 0.32 } };
+    if (!g.spot) g.sched.run(this.lights(true));
     this.view = [S.x + Math.sin(yawTo(S, this.start)) * 10.4, S.y + 4.1, S.z + Math.cos(yawTo(S, this.start)) * 10.4];
+    // Up on the stage, next to the musician
+    if (flat(p.pos, b.pos) > 3) {
+      const w = yawTo(S, this.start),
+        x = b.pos.x + Math.cos(w) * 1.5 + Math.sin(w) * 0.5,
+        z = b.pos.z - Math.sin(w) * 1.5 + Math.cos(w) * 0.5;
+      p.place(x, z, w, g.space.floor(x, z, b.pos.y + 0.6));
+      g.muffin.beside();
+      g.cam.cut(this.view, [S.x, S.y + 0.6, S.z], 44);
+    }
+    // The child sees the whole stage from the front row, all the time
+    g.cam.preset = { yaw: yawTo(S, this.start), pitch: 0.33, height: 0.7, dist: 10.6, fov: 44, at: S, follow: 0.22 };
     const songs = [[0, 2, 4], [0, 1, 2, 3], [4, 2, 3, 1, 0]];
     try {
       for (let r = 0; r < songs.length; r++) {
@@ -247,7 +289,9 @@ export class Bog extends Quest {
           if (ok === null) {
             // The child has walked away
             g.mood.tune = null;
+            g.cam.preset = null;
             this.busy = false;
+            yield* this.lights(false);
             yield* this.concert();
             return;
           }
@@ -266,10 +310,12 @@ export class Bog extends Quest {
       yield* this.finaleTune();
     } finally {
       g.mood.tune = null;
+      g.cam.preset = null;
       this.heardNote = null;
       want(g, null);
       g.setGoal(null);
     }
+    g.sched.run(this.lights(false));
     yield* this.finish({
       before: function* () {
         yield* g.say("prut_10", { mood: "happy" });
@@ -287,13 +333,28 @@ export class Bog extends Quest {
     yield* this.story.lessons.power("prut");
   }
   /** Prut plays, the mushrooms light up. Slower and slower for each new try. */
+  /** The stage lamps: the whole stage glows in colour while the concert lasts. */
+  *lights(on) {
+    const g = this.game,
+      S = this.stage,
+      spot = g.spot ?? { x: S.x, y: S.y + 1, z: S.z, r: 0 },
+      from = spot.r;
+    if (on) g.spot = spot;
+    let t = 0;
+    yield (dt) => {
+      t = Math.min(1, t + dt / (g.fast ? 0.02 : 1.1));
+      spot.r = lerp(from, on ? 11.5 : 0, ease.out(t));
+      return t >= 1;
+    };
+    if (!on && g.spot === spot) g.spot = null;
+  }
   *demo(song, tries) {
     const g = this.game,
       a = this.monster.actor,
       M = this.shrooms,
       p = g.player;
     const free = p.lock();
-    g.cam.cut(this.view, [this.stage.x, this.stage.y + 0.6, this.stage.z], 44, 0.8);
+    g.cam.cut(this.view, [this.stage.x, this.stage.y + 0.6, this.stage.z], 44, g.cam.shot ? 0 : 0.8);
     try {
       yield beat(g, 0.9);
       const gap = beat(g, 0.62 + Math.min(tries, 3) * 0.16);
@@ -334,7 +395,7 @@ export class Bog extends Quest {
         this.monster.actor.gesture("laugh");
         M[song[i]].set.glow(1);
         g.fx.ring(M[song[i]].pos, M[song[i]].col, 1.2, 0.3, 0.8);
-        if (wrong === 2) g.tell("prut_8");
+        if (wrong === 3) g.tell("prut_8");
       }
       last = m;
     };
@@ -350,13 +411,13 @@ export class Bog extends Quest {
         next.set.glow(1);
         g.fx.ring(next.pos, next.col, 1.2, 0.3, 0.8);
       }
-      if (flat(p.pos, this.stage) > 24) return true;
+      if (flat(p.pos, this.stage) > 12.5) return true;
       return wrong > 3 || i >= song.length;
     });
     void res;
     this.heardNote = null;
     want(g, null);
-    if (flat(p.pos, this.stage) > 24) return null;
+    if (flat(p.pos, this.stage) > 12.5) return null;
     yield beat(g, 0.6);
     return i >= song.length;
   }

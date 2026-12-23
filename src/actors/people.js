@@ -129,7 +129,7 @@ class Person extends Humanoid {
     this.armBusy = { L: 0, R: 0 };
     this.sitNow = 0;
     this.sunk = 0; // how much lower the head is while sitting
-    this.seat = null; // null: finds out by itself; true / false: sits on a seat at pos.y, or never
+    this.seat = "seat" in opts ? opts.seat : false; // true: sits on a seat whose top is at pos.y; null: finds out by itself (see settle)
     this.seated = false;
     this.seatT = 0;
     this.seatAt = new V(1e9, 0, 0);
@@ -144,8 +144,8 @@ class Person extends Humanoid {
     this.tall = v;
   }
   /**
-   * Whoever has been put on a seat, indoors, sits down: that is a floor which ends in front of the toes.
-   * Walking away gets them up again.
+   * With `seat = null` somebody who has been put on a seat indoors sits down: that is a floor which ends
+   * in front of the toes. Walking away gets them up again.
    */
   settle(dt) {
     const b = this.body,
@@ -165,7 +165,24 @@ class Person extends Humanoid {
     if (this.seated) {
       if (!was) this.seatYaw = this.yaw;
       if (!this.active.some((a) => a.name === "sit" && a.hold && !a.out)) this.gesture("sit", { hold: true });
+      if (this.put) {
+        // Whoever is put on a chair by the story has been sitting there all the time
+        const a = this.active.find((q) => q.name === "sit" && !q.out);
+        a.t = a.g.loop[0];
+        a.w = 1;
+        this.sunk = (0.24 * this.size) / this.scaleNow;
+      }
     } else if (was) this.release("sit");
+  }
+  place(x, y, z, yaw) {
+    super.place(x, y, z, yaw);
+    if (this.seat === false) return this;
+    this.speed = this.sunk = this.seatT = 0;
+    this.seated = false;
+    this.active = this.active.filter((a) => a.name !== "sit");
+    this.put = true;
+    this.settle(0);
+    return this;
   }
   /** On a chair only the head and shoulders turn. */
   face(yaw) {
@@ -173,6 +190,7 @@ class Person extends Humanoid {
   }
   update(dt) {
     this.settle(dt);
+    this.put = false;
     super.update(dt);
   }
   dress(dt) {
@@ -426,6 +444,7 @@ export class Mormor extends Person {
       armFix: 0.63,
       touch: { chin: [-0.045, 0.812, 0.215], elbow: [-0.09, 0.62, 0.262], mouth: [-0.03, 0.862, 0.262], belly: [0.12, 0.565, 0.275], cheek: [0.15, 0.835, 0.17] },
       radius: 0.32,
+      seat: null,
       ...opts,
     });
     const lin = (c) => ({ value: new THREE.Color(c) });
@@ -735,7 +754,7 @@ export class Graa extends Person {
       soft_ = Math.max(cry, moved, sad),
       stiff = clamp((1 - kind) * (1 - Math.max(scared, soft_, sly * 0.8)) + proud * 0.7);
     this.setGroups();
-    const drop = this.holding === "case" && this.move < 0.3 && this.grounded && (this.floorSit > 0.2 || Math.max(cry, scared) > 0.4 || this.active.some((a) => !a.out && BOTH_HANDS.has(a.name)));
+    const drop = this.holding === "case" && this.move < 0.3 && this.grounded && !this.seated && (this.floorSit > 0.2 || Math.max(cry, scared) > 0.4 || this.active.some((a) => !a.out && BOTH_HANDS.has(a.name)));
     this.down = damp(this.down, drop ? 1 : 0, drop ? 9 : 6, dt);
     const grip = (this.grip = this.holding === "case" && this.down < 0.5);
     this.stride(dt, go);
@@ -811,7 +830,8 @@ export class Graa extends Person {
     j.flapL.rotation.y += 0.35 * sit;
     j.flapR.rotation.y -= 0.35 * sit;
     j.tail.rotation.x += Math.max(0, L, R) * 0.75 * (1 - sit) + 0.35 * this.run * go;
-    if (this.chair) (j.shinL.rotation.x += 1.12 * sit), (j.shinR.rotation.x += 1.12 * sit);
+    if (this.chair || this.seated) (j.shinL.rotation.x += 1.12 * sit), (j.shinR.rotation.x += 1.12 * sit);
+    if (this.seated) (j.hips.position.y -= 0.535 * sit), (this.sunk = 0.775 * sit);
     this.sitOnGrass(dt, sit);
     // Hat
     const y = Math.max(0, this.hatY.step(dt, 0));
@@ -835,9 +855,9 @@ export class Graa extends Person {
   /** All that leg has to go somewhere: hips on the ground, knees up, arms across them. */
   sitOnGrass(dt, sit) {
     const j = this.j,
-      f = (this.floorSit = damp(this.floorSit, sit > 0.05 && !this.chair ? 1 : 0, sit > 0.05 ? 5 : 3.6, dt));
-    this.sunk = lerp(this.sunk, 0.775, f);
+      f = (this.floorSit = damp(this.floorSit, sit > 0.05 && !this.chair && !this.seated ? 1 : 0, sit > 0.05 ? 5 : 3.6, dt));
     if (f < 0.004) return;
+    this.sunk = lerp(this.sunk, 0.775, f);
     const up = -this.lift, // the gesture has already let the whole body down a little
       sink = Math.sin(Math.min(1, f) * Math.PI) * 0.1;
     j.hips.position.y -= (0.775 - up) * f;

@@ -48,7 +48,7 @@ export const SPARKLE = /* glsl */ `
 export const ROCK = /* glsl */ `
   if (id == 66 || id == 65) { // rock of the hill: soft layers, damp hollows, and light in its veins
     float a = triR(vP * 0.11, n), b = triR(vP * 0.31 + 0.2, n), f = tri(vP * 0.95, n), y = vP.y * 1.5 + a * 5.0 + b * 1.2, s = abs(fract(y) - 0.5) * 2.0;
-    alb *= 0.62 + 0.55 * b + 0.22 * f; alb *= mix(vec3(0.90, 0.92, 1.10), vec3(1.12, 1.0, 0.88), smoothstep(0.3, 0.7, a)); alb *= 0.90 + 0.16 * smoothstep(0.1, 0.5, s); h = a * 0.10 + b * 0.055 + f * 0.012 - 0.018 * smoothstep(0.18, 0.0, s); bump = 1.0; gloss = max(gloss, 0.30 * smoothstep(0.62, 0.35, b));
+    alb *= 0.62 + 0.55 * b + 0.22 * f; alb *= mix(vec3(0.90, 0.92, 1.10), vec3(1.12, 1.0, 0.88), smoothstep(0.3, 0.7, a)); alb *= 0.90 + 0.16 * smoothstep(0.1, 0.5, s); float fine = smoothstep(0.015, 0.004, 0.5 * (length(dFdx(vP)) + length(dFdy(vP)))); h = a * 0.10 + b * 0.055 + (f - 0.5) * 0.012 * fine - 0.018 * (0.35 + 0.65 * fine) * smoothstep(0.18, 0.0, s); bump = 1.0; gloss = max(gloss, 0.30 * smoothstep(0.62, 0.35, b));
     float dh = distance(vP, uHeart.xyz), v1 = abs(triR(vP * 0.135 + 0.31, n) - 0.5), v2 = abs(triR(vP * 0.34 + 0.13, n) - 0.5), vein = smoothstep(0.020, 0.002, v1) + 0.55 * smoothstep(0.014, 0.002, v2) * smoothstep(0.16, 0.05, v1), run = exp(-pow((dh - uBeat.z) * 0.55, 2.0));
     emit += mix(vec3(1.0, 0.18, 0.06), vec3(1.0, 0.50, 0.16), smoothstep(0.4, 1.4, vein)) * vein * exp(-dh * 0.36 - max(vP.y - 1.8, 0.0) * 0.45) * (uBeat.x * 0.35 + uBeat.y * run) * 1.7;
     float sp = texture2D(uNoise, vP.xy * 1.9 + vP.zz * 1.3).b; emit += vec3(0.55, 0.75, 1.0) * smoothstep(0.985, 1.0, sp) * irr * 6.0; // specks of crystal

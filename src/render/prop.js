@@ -187,8 +187,14 @@ const FRAG = /* glsl */ `
     varying vec4 vInst;
   #endif
   // PATTERN
+  uniform vec4 uPeek; uniform float uThrough;
   void main(){
     int id = int(vMat.w * 255.0 + 0.5);
+    if (uThrough > 0.01) { // What stands between the camera and the one it is looking at dissolves
+      vec3 a = uPeek.xyz - cameraPosition, d = vW - cameraPosition; float t = dot(d, a) / max(dot(a, a), 0.01), off = length(d - a * t), r = uPeek.w * 0.85;
+      float k = smoothstep(r, r * 0.5, off + 0.001) * smoothstep(0.90, 0.78, t) * step(0.0, t) * smoothstep(-0.75, -0.35, vW.y - uPeek.y);
+      k = max(k, smoothstep(1.0, 0.5, length(d))) * uThrough; if (k > 0.02 && ign(gl_FragCoord.xy) < k) discard;
+    }
     vec3 n = normalize(vN), v = normalize(cameraPosition - vW);
     if (!gl_FrontFacing && (id == 26 || id == 34 || id == 36 || id == 12)) n = -n;
     vec3 alb = pow(vCol.rgb, vec3(2.2)); float ao = vCol.a, gloss = vMat.y, rim = 0.30, shine = 0.0; vec3 trans = vec3(vMat.z), emit = vec3(0.0);

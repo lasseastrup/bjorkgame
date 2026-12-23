@@ -161,6 +161,7 @@ export class Scheduler {
   }
   run(gen, name) {
     const t = gen instanceof Task ? gen : new Task(gen, name);
+    t.owned = true; // whoever waits for it must not push it forward as well
     this.tasks.push(t);
     return t;
   }

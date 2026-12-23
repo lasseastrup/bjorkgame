@@ -152,7 +152,7 @@ export class Player {
 
     // --- Super run: comes by itself when you keep going
     const straight = mag > 0.92 && (this.grounded || this.superNow > 0.3) && !this.bush && !this.swimming && this.drawn <= 0;
-    if (this.powers.super && straight && control && sp.outside) this.superT += dt;
+    if (this.powers.super && straight && control && sp.outside && this.speedScale > 0.8) this.superT += dt;
     else this.superT = Math.max(0, this.superT - dt * (this.grounded ? 5 : 1));
     const sup = this.superT > 0.9 ? 1 : 0;
     if (sup && this.superNow < 0.05) g.onSuper?.();

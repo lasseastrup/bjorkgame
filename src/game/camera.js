@@ -61,6 +61,7 @@ export class CameraRig {
   /** Cut to (or, with seconds, glide into) a picture. */
   cut(pos, look, fov = 40, seconds = 0) {
     this.wide = 0.9; // how much room the picture needs around its middle: leaves give way
+    this.faces = false; // it looks at somebody: walls in between give way as well
     this.dof = 0;
     this.drift = 0;
     const s = { pos: new V(...arr(pos)), look: new V(...arr(look)), fov, roll: 0 };
@@ -119,7 +120,10 @@ export class CameraRig {
     };
   }
   /** Frame two people talking (or one person listening). Angles are chosen for clear faces. */
-  two(a, b, { side = 1, dist = 1, height = 0, fov = 34, seconds = 0, onto = 0.5, open = 0.62 } = {}) {
+  two(a, b, { side = 1, dist = 1, height = 0, fov = 34, seconds = 0, onto = 0.5, open = null } = {}) {
+    // Somebody as big as a haystack hides his own face from the side: look over the small one's shoulder
+    const big = (who) => (who.radius ?? 0.3) > 0.9;
+    open ??= big(b) ? 1.22 : big(a) ? -0.1 : 0.62;
     const pa = eye(a, tmp),
       pb = eye(b, tmp2);
     const dx = pb.x - pa.x,
@@ -142,6 +146,7 @@ export class CameraRig {
     );
     this.cut(pos, [mx, my - size * 0.12, mz], fov, seconds);
     this.wide = gap * 0.6 + 0.55;
+    this.faces = true;
     const g = this.game,
       m = g.muffin;
     if ((a === g.hero || b === g.hero) && a !== m?.actor && b !== m?.actor) m?.aside({ x: pos[0], z: pos[2] }, (a === g.hero ? b : a).pos, seconds === 0);
@@ -151,7 +156,7 @@ export class CameraRig {
   close(a, { yaw = 0.45, dist = 1, height = 0.05, fov = 30, seconds = 0, down = 0.06, up = 0 } = {}) {
     const p = eye(a, tmp),
       h = a.headHeight ?? 0.8,
-      D = (1.1 + h * 2.1) * dist * (this.portrait ? 1.5 : 1),
+      D = Math.min(1.1 + h * 2.1, 0.55 + h * 2.9) * dist * (this.portrait ? 1.5 : 1),
       s = yaw < 0 ? -1 : 1;
     p.y += up; // where the face is about to be
     const pos = this.best(
@@ -163,6 +168,7 @@ export class CameraRig {
       [a],
     );
     this.cut(pos, [p.x, p.y - h * down, p.z], fov, seconds);
+    this.faces = true;
     return this.film(D, 0.9);
   }
   /** What a camera crew would do: sharp on the face, soft behind it, and very slowly closer. */
@@ -322,6 +328,11 @@ export class CameraRig {
     const ahead = pl.ride ? 0 : 0.16;
     const h = this.preset?.height ?? this.height;
     tmp.set(p.x + pl.vel.x * ahead, p.y + h, p.z + pl.vel.z * ahead);
+    const stay = this.preset?.at; // a seat in the front row: the picture belongs to a place, not to the child
+    if (stay) {
+      const f = this.preset.follow ?? 0.25;
+      tmp.set(lerp(stay.x, tmp.x, f), lerp(stay.y + h, tmp.y, f), lerp(stay.z, tmp.z, f));
+    }
     if (dt === 0) this.target.copy(tmp);
     else {
       this.target.x = damp(this.target.x, tmp.x, 9, dt);
@@ -330,14 +341,14 @@ export class CameraRig {
       if (this.target.distanceTo(tmp) > 14) this.target.copy(tmp);
     }
     if (pl.ride?.camera) return pl.ride.camera(this, dt);
-    const base = (this.preset?.dist ?? (this.portrait ? 6.6 : 5.3)) * (1 + z * 0.55) + pl.superNow * 1.3 + (pl.gliding ? 1.2 : 0);
+    const base = (stay ? this.preset.dist * (this.portrait ? 1.45 : 1) : (this.preset?.dist ?? (this.portrait ? 6.6 : 5.3))) * (1 + z * 0.55) + pl.superNow * 1.3 + (pl.gliding ? 1.2 : 0);
     this.dist = damp(this.dist, base, 3, dt || 1);
     const cp = Math.cos(this.pitch),
       dx = Math.sin(this.yaw) * cp,
       dy = Math.sin(this.pitch),
       dz = Math.cos(this.yaw) * cp;
     // Shorten the arm when the ground or a house is in the way.
-    let D = this.arm(this.yaw);
+    let D = stay ? this.dist : this.arm(this.yaw);
     this.distNow = dt === 0 ? D : damp(this.distNow, D, D < this.distNow ? 16 : 3, dt);
     D = this.distNow;
     this.pos.set(this.target.x + dx * D, this.target.y + dy * D, this.target.z + dz * D);

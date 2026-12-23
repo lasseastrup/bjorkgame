@@ -222,7 +222,14 @@ for a in list(HOME.values()) + [130, 165, -130, -165]: p = wallpoint(a, 5.6, 1.5
 for x, z in ((0, 2), (-5, -3), (5, -3)): s.lamp("glow", (x, 9.4, z), .9, .4)
 s.pane("glow", (POOL[0], .2, POOL[1]), (0, 1, 0), (1.2, 0, 0), (0, 0, 1.2), 1.0)
 for k in range(4, len(STREAM) - 4, 7): s.lamp("glow", STREAM[k] + [0, .12, 0], .05, .12)
+def lenses(step=1.2):
+    """Everywhere a lens can be: the whole cave, an arm's length from the rock."""
+    dice = np.random.default_rng(3); g = np.arange(-14, 14.1, step); out = []
+    for y in (.15, .5, 1.0, 1.7, 2.6, 3.8, 5.2, 7.0, 9.0, 11.0):
+        x, z = [(a + dice.uniform(-.5, .5, a.shape) * step).ravel() for a in np.meshgrid(g, g)]; h = y * dice.uniform(.8, 1.15, len(x)); w = cave(np.degrees(np.arctan2(x, -z)), h); out.append(np.stack([x, h, z], 1)[np.hypot(x, z) < np.hypot(w[:, 0], w[:, 2]) - .3])
+    return np.concatenate(out)
+STANDS = ("hall", "floor", "heart", "muffin", "prut", "sol", "horn", "mos", "boble", "fnug") # always there; the front, the roof and the sheets are not
 if __name__ == "__main__":
     q = "-q" in sys.argv; s.probes(np.linspace(-12, 12, 13), np.linspace(-12, 12, 13)); s.meta["halos"], s.meta["xmasHalos"] = HALO, XHALO
-    s.bake(spp=4 if q else 16, bounces=3 if q else 4, per=2 if q else 4)
+    s.bake(spp=4 if q else 16, bounces=3 if q else 4, per=2 if q else 4).look(lenses(), STANDS, leave=("horn", "sheets", "water"))
     s.write(f"{ROOT}/public/models/room_cellar.mdl", skip=(X,)).write(f"{ROOT}/public/models/room_cellar_xmas.mdl", only=(X,))

@@ -128,13 +128,12 @@ static void gather(v3 p, v3 n, const Light *L, int nL, int picks, int first, con
   }
 }
 
-/* verts: 9 floats per triangle, cols: 3 per triangle, flags per triangle; P, D: sample points and normals.
-   out: groups + rgb + ao + inside per point. env: strength of light from rays that leave the set, into envGroup. */
-int bake(int nt, const float *verts, const float *cols, const int *flags, int np, const float *P, const float *D, int nl, const Light *L, int ng, const float *gw, float env, int envGroup, int spp, int bounces, float aoDist, uint32_t seed, float *out) {
+static void plant(int nt, const float *verts, const float *cols, const int *flags) {
   nT = nt; T = malloc(sizeof(Tri) * nt); N = malloc(sizeof(Node) * (2 * nt + 2)); nN = 0; refs = malloc(sizeof(Ref) * nt); Tri *src = malloc(sizeof(Tri) * nt);
   for (int i = 0; i < nt; i++) {
     const float *q = verts + 9 * i; Tri *t = &src[i]; t->a = V(q[0], q[1], q[2]); t->e1 = sub(V(q[3], q[4], q[5]), t->a); t->e2 = sub(V(q[6], q[7], q[8]), t->a); t->n = norm(cross(t->e1, t->e2));
-    t->r = cols[3 * i]; t->g = cols[3 * i + 1]; t->b = cols[3 * i + 2]; t->flags = flags[i];
+    if (cols) t->r = cols[3 * i], t->g = cols[3 * i + 1], t->b = cols[3 * i + 2];
+    t->flags = flags[i];
     Ref *r = &refs[i]; r->i = i; for (int k = 0; k < 3; k++) { r->lo[k] = fminf(q[k], fminf(q[3 + k], q[6 + k])); r->hi[k] = fmaxf(q[k], fmaxf(q[3 + k], q[6 + k])); r->c[k] = 0.5f * (r->lo[k] + r->hi[k]); }
   }
   build(refs, nt);
@@ -142,6 +141,40 @@ int bake(int nt, const float *verts, const float *cols, const int *flags, int np
   int *where = malloc(sizeof(int) * nt); for (int i = 0; i < nt; i++) { where[refs[i].i] = i; T[i] = src[refs[i].i]; }
   for (int i = 0; i < nN; i++) if (N[i].count > 0) N[i].left = where[N[i].left];
   free(where); free(src); free(refs);
+}
+
+// Does anything stand between o and o + d? A wall seen from behind is not drawn, so it hides nothing.
+static int hidden(v3 o, v3 d) {
+  int st[64], sp = 0; v3 inv = V(1 / (fabsf(d.x) < 1e-9f ? 1e-9f : d.x), 1 / (fabsf(d.y) < 1e-9f ? 1e-9f : d.y), 1 / (fabsf(d.z) < 1e-9f ? 1e-9f : d.z)); float tn; st[sp++] = 0;
+  while (sp) {
+    const Node *q = &N[st[--sp]]; if (!slab(q, o, inv, 1, &tn)) continue;
+    if (q->count > 0) { for (int i = 0; i < q->count; i++) { const Tri *t = &T[q->left + i]; if ((t->flags & 2) || (!(t->flags & 1) && dot(t->n, d) <= 0)) continue; float h = tri(t, o, d); if (h > 0 && h < 1) return 1; } continue; }
+    st[sp++] = q->left; st[sp++] = -q->count;
+  }
+  return 0;
+}
+/* Which triangles can anybody ever see? flags: 1 two sided, 2 hides nothing, 4 not asked about; cams: places a lens can be. */
+int look(int nt, const float *verts, const int *flags, int nc, const float *cams, unsigned char *out) {
+  plant(nt, verts, 0, flags); int gone = 0;
+  #pragma omp parallel for schedule(dynamic, 64) reduction(+ : gone)
+  for (int i = 0; i < nt; i++) {
+    out[i] = 1; if (flags[i] & 4) continue;
+    const float *q = verts + 9 * i; v3 a = V(q[0], q[1], q[2]), e1 = sub(V(q[3], q[4], q[5]), a), e2 = sub(V(q[6], q[7], q[8]), a), n = norm(cross(e1, e2)); uint32_t s = (uint32_t)(i + 1) * 2654435761u; if (!s) s = 1; for (int k = 0; k < 4; k++) rnd(&s);
+    int first = (int)(rnd(&s) * nc), seen = 0;
+    for (int k = 0; k < nc && !seen; k++) {
+      const float *c = cams + 3 * ((first + (long long)k * 7919) % nc); float u = rnd(&s), v = rnd(&s); if (u + v > 1) u = 1 - u, v = 1 - v;
+      v3 p = add(a, add(mul(e1, u), mul(e2, v))), d = sub(V(c[0], c[1], c[2]), p); float f = dot(n, d); if (f <= 0 && !(flags[i] & 1)) continue;
+      seen = !hidden(add(p, mul(n, f > 0 ? 0.0015f : -0.0015f)), d);
+    }
+    if (!seen) out[i] = 0, gone++;
+  }
+  free(T); free(N); return gone;
+}
+
+/* verts: 9 floats per triangle, cols: 3 per triangle, flags per triangle; P, D: sample points and normals.
+   out: groups + rgb + ao + inside per point. env: strength of light from rays that leave the set, into envGroup. */
+int bake(int nt, const float *verts, const float *cols, const int *flags, int np, const float *P, const float *D, int nl, const Light *L, int ng, const float *gw, float env, int envGroup, int spp, int bounces, float aoDist, uint32_t seed, float *out) {
+  plant(nt, verts, cols, flags);
   int W = ng + 5;
   #pragma omp parallel for schedule(dynamic, 256)
   for (int i = 0; i < np; i++) {

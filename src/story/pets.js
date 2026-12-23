@@ -217,6 +217,7 @@ export class Pets {
       p = g.player,
       drop = hold(g, item("comb", 1), { rot: [0, 0, 0] });
     const purr = g.audio.sfx("cat_purr_loop", { loop: true, pos: b.pos, gain: 0.8 });
+    b.actor.purr = 1;
     try {
       p.yaw = yawTo(p.pos, b.pos);
       for (let i = 0; i < 4; i++) {
@@ -232,6 +233,7 @@ export class Pets {
       yield beat(g, 0.5);
     } finally {
       purr.stop(0.8);
+      b.actor.purr = 0;
       drop();
     }
   }

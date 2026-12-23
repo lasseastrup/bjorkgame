@@ -332,6 +332,9 @@ s.pane("fill", (0, 2.84, .1), (0, -1, 0), (4.9, 0, 0), (0, 0, 3.6), 4 * 4.9 * 3.
 s.sun("sun", (-.25, .42, -.87), 3.0); s.lamp("stove", (-3.92, .52, -2.60), .42, .08); s.lamp("stove", (-4.27, .5, -3.06), .0001, .01)
 s.pane("door", ((dx0 + dx1) / 2, dh / 2, Z0 - .12), (0, 0, 1), (dw / 2, 0, 0), (0, dh / 2, 0), 4 * (dw / 2) * (dh / 2) / np.pi * 3.2)
 s.probes(np.linspace(-4.2, 4.2, 9), np.linspace(-3.2, 3.2, 7)); s.meta.update(door=[dx0, dx1, dh], z0=Z0, pendant=[3.36, 1.93, KZ + .06], reading=[-4.60, 1.57, -1.92], flames=[[round(float(v), 3) for v in q] for q in ((LX - .47, .27, LZ - .06), (X1 - .16, 1.9, -.98), (.24, 2.22, HZ), (X1 - .10, 1.54, 2.88), (X1 - .10, 1.51, 3.16))])
+def lenses(step=.8):
+    """Everywhere a lens can be: the room, and in front of it, looking in as into a doll's house."""
+    dice = np.random.default_rng(3); g = np.stack(np.meshgrid(np.arange(-4.7, 4.8, step), np.concatenate([np.arange(.15, 3, .55), np.arange(3.4, 7.2, .9)]), np.arange(-3.5, 13.1, step)), -1).reshape(-1, 3); return g + dice.uniform(-.5, .5, g.shape) * [step, .2, step]
 if __name__ == "__main__":
     q = "-q" in sys.argv
-    s.bake(spp=4 if q else 24, bounces=3 if q else 4, per=2 if q else 4).write(f"{ROOT}/public/models/room_shop.mdl", skip=["xmas"]); s.write(f"{ROOT}/public/models/room_shop_xmas.mdl", only=["xmas"])
+    s.bake(spp=4 if q else 24, bounces=3 if q else 4, per=2 if q else 4).look(lenses(), ("shell", "floor", "window", "left", "right", "front_low"), leave=("_blind", "window", "door", "left", "front_low", "hatch")).write(f"{ROOT}/public/models/room_shop.mdl", skip=["xmas"]); s.write(f"{ROOT}/public/models/room_shop_xmas.mdl", only=["xmas"])

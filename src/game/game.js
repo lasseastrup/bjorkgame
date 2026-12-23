@@ -196,6 +196,7 @@ export class Game {
       see = cam.shot && cam.mix > 0.5 ? cam.shot.look : null;
     if (see) G.uPeek.value.set(see.x, see.y, see.z, this.engine.camera.position.distanceTo(see) < 16 ? (cam.wide ?? 0.9) : 0);
     else G.uPeek.value.set(p.x, p.y + 0.75, p.z, 1.25);
+    G.uThrough.value = this.space.outside && (see ? cam.faces : !cam.preset?.at) ? 1 : 0;
   }
   /** The circle of colour that follows the child. */
   colour(dt) {

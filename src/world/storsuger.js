@@ -145,6 +145,7 @@ export class Storsuger extends Prop {
     this.fanAt = 0;
     this.t = 7;
     this.lamp(1, "#ffd35a", 0).lamp(2, "#ff4a36", 0).lamp(3, "#ffb45e", null).lamp(4, "#ffb86a", 0);
+    this.root.matrixAutoUpdate = false; // see seat()
     this.ready = true;
     // What it sits on, and what comes out of its chimneys
     const [rock, puff] = opts.parts ?? [];
@@ -504,7 +505,7 @@ export class Storsuger extends Prop {
   /** Joints or the root were moved. (Whoever carries the machine may call this as often as they like.) */
   dirty() {
     if (this.ready) {
-      this.root.updateMatrix();
+      this.seat();
       this.j.body.updateMatrix();
       inv.copy(this.root.matrix).invert(); // the root hangs in nothing: its matrix is its place in the world
       this.legs();
@@ -514,6 +515,17 @@ export class Storsuger extends Prop {
     this.sphere.center.set(0, 13 + 13 * this.now?.stand || 13, 5).applyMatrix4(this.root.matrixWorld);
     this.sphere.radius = (30 + 22 * (this.now?.stand ?? 0)) * this.root.scale.x;
     return this;
+  }
+  /** On its feet it turns around its feet; thrown through the air it tumbles around its own middle. */
+  seat() {
+    const r = this.root,
+      e = r.matrix.elements,
+      m = this.j.body.position.y + 10;
+    r.updateMatrix();
+    // (its own up, in the world, tells how far the middle has swung out)
+    e[12] -= m * e[4];
+    e[13] += m * (r.scale.y - e[5]);
+    e[14] -= m * e[6];
   }
   legs() {
     const s = this.now.stand,

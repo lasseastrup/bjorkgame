@@ -341,17 +341,37 @@ class Set:
             r = s.settle(m, r, bad, blur); s.lit.append(r)
         if npb: q = out[-npb:].reshape(len(dirs), -1, reps, ng + 5)[..., :ng].mean(2); up, dn = q[:5].mean(0), q[5]; s.meta["probes"] = dict(x=[round(float(v), 3) for v in xs], z=[round(float(v), 3) for v in zs], up=[[round(float(v), 4) for v in r] for r in up], down=[[round(float(v), 4) for v in r] for r in dn])
         s.ex = ex; print(f"  light: {len(V)} tris, {len(P)} points, {len(L)} lamps, {time.time() - t0:.0f} s"); return s
+    def look(s, cams, solid, leave=()):
+        """Leaves out what no lens can ever see: undersides, and backs against a wall. solid: chunks that are always
+        there (only what stands still can hide something); leave: chunks that stay whole, because they cast shadows."""
+        t0 = time.time(); ms = [(n, m) for n, q in s.ex for m in q]; V = np.ascontiguousarray(np.concatenate([m.v[m.f].reshape(-1, 9) for _, m in ms]), np.float32); cams = np.ascontiguousarray(cams, np.float32); F = []
+        for n, m in ms:
+            still = m.b[m.f].max(1) == 0; covers = still & (n in solid) & ((m.fl & (GHOST | GLASS | SKIP)) == 0); F.append(((m.fl & TWO) > 0) * 1 + ~covers * 2 + (~still | (n in leave)) * 4)
+        F = np.ascontiguousarray(np.concatenate(F), np.int32); import hashlib; keep = os.path.join(tempfile.gettempdir(), f"room-look-{s.name}-{hashlib.md5(V.tobytes() + F.tobytes() + cams.tobytes()).hexdigest()}.npy"); out = np.zeros(len(V), np.uint8)
+        if os.path.exists(keep): out = np.load(keep)
+        else: fp = lambda a: a.ctypes.data_as(ctypes.POINTER(ctypes.c_float)); baker().look(len(V), fp(V), F.ctypes.data_as(ctypes.POINTER(ctypes.c_int)), len(cams), fp(cams), out.ctypes.data_as(ctypes.POINTER(ctypes.c_ubyte))); np.save(keep, out)
+        at = 0; s.seen = []
+        for _, m in ms: # with their neighbours, so that no edge is ever missing
+            q = out[at:at + len(m.f)] > 0; at += len(m.f); near = np.zeros(len(m.v), bool); near[m.f[q]] = True; s.seen.append(q | (near[m.f].sum(1) > 1))
+        print(f"  look: {len(V)} tris, {int((out == 0).sum())} never seen, {int(sum((~q).sum() for q in s.seen))} left out, {len(cams)} places, {time.time() - t0:.0f} s"); return s
+
     @staticmethod
     def settle(m, r, bad, blur):
         """Smooths noise along the surface and fills points that lie inside something else."""
         lo = m.v.min(0); q = np.round((m.v - lo) / max((m.v.max(0) - lo).max(), 1e-6) * 2e5).astype(np.int64); _, w = np.unique(q[:, 0] * 1000003 * 1000003 + q[:, 1] * 1000003 + q[:, 2], return_inverse=True); w = w.ravel()
         e = np.concatenate([m.f[:, [0, 1]], m.f[:, [1, 2]], m.f[:, [2, 0]]]); a, b = np.concatenate([e[:, 0], e[:, 1]]), np.concatenate([e[:, 1], e[:, 0]])
         k = np.einsum("ij,ij->i", m.n[a], m.n[b]) > .86; a2, b2 = a[k], b[k]; good = (~bad).astype(np.float32); n = len(m.v)
+        # Two points in the same place that face the same way are one point: no seam down the middle of a sheet
+        nw = int(w.max()) + 1; mean = np.stack([np.bincount(w, m.n[:, i], nw) for i in range(3)], 1); mean /= np.linalg.norm(mean, axis=1, keepdims=True) + 1e-9; one = (np.einsum("ij,ij->i", mean[w], m.n) > .93).astype(np.float32); cnt = np.bincount(w, one, nw); twin = (one > 0) & (cnt[w] > 1.5)
+        def weld(v):
+            if twin.any(): g = np.stack([np.bincount(w, v[:, i] * one, nw) for i in range(v.shape[1])], 1) / np.maximum(cnt, 1)[:, None]; v = v.copy(); v[twin] = g[w[twin]]
+            return v
         def avg(v, wgt, A, B): ws = np.bincount(A, wgt[B], n); return np.stack([np.bincount(A, v[B, i] * wgt[B], n) for i in range(v.shape[1])], 1), ws
         for _ in range(12):
             if good.all(): break
             sm, ws = avg(r, good, a, b); new = (good < .5) & (ws > 0); r[new] = sm[new] / ws[new, None]; good = np.maximum(good, new)
-        for _ in range(blur): sm, ws = avg(r, np.ones(n, np.float32), a2, b2); r = (r * 1.5 + sm / np.maximum(ws, 1)[:, None] * 1.5) / 3 * (ws > 0)[:, None] + r * (ws == 0)[:, None]
+        r = weld(r)
+        for _ in range(blur): sm, ws = avg(r, np.ones(n, np.float32), a2, b2); r = weld((r * 1.5 + sm / np.maximum(ws, 1)[:, None] * 1.5) / 3 * (ws > 0)[:, None] + r * (ws == 0)[:, None])
         return r
 
     def write(s, path, tint=.75, only=None, skip=()):
@@ -381,15 +401,26 @@ class Set:
             o[:, 8:9] = calm(np.clip(r[:, ng + 3:ng + 4], 0, 1) * s.LEVELS, 1.7); return o
         def bounce(r):
             c = r[:, ng:ng + 3]; l = np.maximum(c @ [.3, .59, .11], 1e-5); return np.clip(c / l[:, None], .4, 1.8) ** (tint / 2.2)
-        parts, protos, light, inst, chunks = [], {}, [], [], []; at = 0; k = 0
+        parts, protos, light, inst, chunks = [], {}, [], [], []; at = 0; k = 0; drawn = 0
         want = lambda n: n not in skip and (only is None or n in only); used = {i[0] for n, c in s.chunks.items() if want(n) for i in c["inst"]}
+        def thin(m, seen):
+            """Without the triangles nobody sees, and the points only they needed."""
+            if seen is None or seen.all(): return m, slice(None)
+            m = m.copy(); m.f, m.fl = m.f[seen], m.fl[seen]; u = np.unique(m.f); new = np.zeros(len(m.v), np.int32); new[u] = np.arange(len(u)); m.f = new[m.f]; m.take(u); return m, u
+        looked = getattr(s, "seen", None); some = {}; q = 0 # a copied thing keeps what is seen of any of its copies
+        for name, ms in s.ex:
+            q += s.chunks[name]["ownmesh"] is not None
+            for i in s.chunks[name]["inst"]:
+                if looked: some[i[0]] = some[i[0]] | looked[q] if i[0] in some else looked[q].copy()
+                q += 1
+        rows = {}
         for n, m in s.protos.items():
-            if n in used: protos[n] = len(parts); parts.append(m)
+            if n in used: protos[n] = len(parts); m, rows[n] = thin(m, some.get(n)); parts.append(m)
         for name, ms in s.ex:
             if not want(name): k += len(ms); continue
             ch = s.chunks[name]; own = -1; first = len(inst); j = 0
-            if ch["ownmesh"] is not None: m = ch["ownmesh"].copy(); m.c = np.clip(m.c * bounce(s.lit[k]), 0, 1); own = len(parts); parts.append(m); light.append(enc(s.lit[k])); k += 1
-            for p, M, t, tc, b in ch["inst"]: b3 = bounce(s.lit[k]).mean(0); inst.append([protos[p], *M.ravel(), *t, *tc, b, *b3]); light.append(enc(s.lit[k])); k += 1
+            if ch["ownmesh"] is not None: m = ch["ownmesh"].copy(); m.c = np.clip(m.c * bounce(s.lit[k]), 0, 1); own = len(parts); m, u = thin(m, looked and looked[k]); parts.append(m); light.append(enc(s.lit[k][u])); k += 1; drawn += m.tris
+            for p, M, t, tc, b in ch["inst"]: b3 = bounce(s.lit[k]).mean(0); inst.append([protos[p], *M.ravel(), *t, *tc, b, *b3]); light.append(enc(s.lit[k][rows[p]])); k += 1; drawn += parts[protos[p]].tris
             chunks.append(dict(name=name, own=own, inst=[first, len(inst) - first]))
         layer = lambda fl: np.where(fl & SHEET, 5, np.where(fl & GLASS, 4, np.where(fl & TWO, np.where(fl & NOCAST, 3, 2), np.where(fl & NOCAST, 0, 1))))
         P, N, C, UV, MT, I, table, ends = [], [], [], [], [], [], [], [0]; vo = io = 0
@@ -414,4 +445,4 @@ class Set:
             b = raw.T.tobytes(); head["sections"][key] = [len(body), raw.shape[1], len(a), str(a.dtype).lstrip("<"), int(steps)]; body += b
             if os.environ.get("SIZES"): print(f"    {key}: {len(b) / 1024:.0f} -> {len(zlib.compress(b, 9)) / 1024:.0f} KB")
         hj = json.dumps(head, separators=(",", ":")).encode(); blob = zlib.compress(struct.pack("<I", len(hj)) + hj + body, 9); open(path, "wb").write(blob)
-        mine = [m for n, ms in s.ex if want(n) for m in ms]; tr = sum(m.tris for m in mine); print(f"{os.path.basename(path)}: {tr} tris drawn, {len(I)} stored, {sum(len(m.v) for m in mine)} verts, {len(inst)} copies, {len(names)} joints, {len(blob) / 1024:.0f} KB"); return s
+        print(f"{os.path.basename(path)}: {drawn} tris drawn, {len(I)} stored, {sum(len(l) for l in light)} verts, {len(inst)} copies, {len(names)} joints, {len(blob) / 1024:.0f} KB"); return s

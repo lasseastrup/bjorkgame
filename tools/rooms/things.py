@@ -22,7 +22,7 @@ def framed(name, w, h=None, c=PINE, t=.03, gloss=.3, mat=.0):
     x0, y0, x1, y1 = pictures.RECT[name]; h = h or w * (y1 - y0) / (x1 - x0); W, H = w + 2 * mat, h + 2 * mat; o = dict(c=c, kind="wood" if c in (PINE, HONEY, OAK, DARK, WALNUT) else "paint", gloss=gloss, wonk=.0, par=.7); q = [art(name, w, h).move(0, mat, .006)]
     if mat: q.append(box(W, H, .004, 0, c="#e9e0c9", kind="paper", at=(0, 0, .002), base=True))
     a, b = W / 2 + t / 2, t / 2
-    q += [beam((-a - b, -b, .008), (a + b, -b, .008), t, .024, .006, 1, **o), beam((-a - b, H + b, .008), (a + b, H + b, .008), t, .024, .006, 1, **o), beam((-a, 0, .007), (-a, H, .007), t, .022, .006, 1, up=(0, 0, 1), **o), beam((a, 0, .007), (a, H, .007), t, .022, .006, 1, up=(0, 0, 1), **o)]
+    q += [beam((-a - b, -b, .008), (a + b, -b, .008), t, .024, .006, 1, **o), beam((-a - b, H + b, .008), (a + b, H + b, .008), t, .024, .006, 1, **o), beam((-a, -b, .007), (-a, H + b, .007), t, .022, .006, 1, up=(0, 0, 1), **o), beam((a, -b, .007), (a, H + b, .007), t, .022, .006, 1, up=(0, 0, 1), **o)] # the sides run in under the top and the bottom
     return join(q)
 def taped(name, w, peg=None):
     """A child's drawing stuck on the wall, corners lifting. peg: colour of a clothes peg or drawing pin."""

@@ -63,6 +63,7 @@ export class Nisser {
     if (b.t < 0 && d < 17) {
       b.t = 4.5 + Math.random() * 4;
       g.audio.sfx(["mos_giggle_1", "mos_giggle_2"], { pos: b.pos, rate: 1.75, gain: 0.55 });
+      b.actor.giggle?.();
       g.fx.notes(b.pos, 0.7, 1, "#ff8f8f");
     }
   }

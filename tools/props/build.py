@@ -209,7 +209,8 @@ def rounded(prof, r, n=2):
     return out + [P[-1]]
 def lathe(prof, sides=20, r=0., crease=38, squash=1., wob=0., arc=360., nr=2):
     """Turned on a lathe: outline as (radius, y) points from the bottom up (outside), optionally with rounded corners r."""
-    P = np.array(rounded(prof, r, nr) if r else prof, float); k = len(P); D = np.diff(P, axis=0); N2 = np.c_[D[:, 1], -D[:, 0]]; N2 /= np.maximum(np.linalg.norm(N2, axis=1, keepdims=True), 1e-9); L = np.linalg.norm(D, axis=1)
+    P = np.array(rounded(prof, r, nr) if r else prof, float); P = P[np.r_[True, np.linalg.norm(np.diff(P, axis=0), axis=1) > 1e-6]]  # (no point twice: its normal would point nowhere)
+    k = len(P); D = np.diff(P, axis=0); N2 = np.c_[D[:, 1], -D[:, 0]]; N2 /= np.maximum(np.linalg.norm(N2, axis=1, keepdims=True), 1e-9); L = np.linalg.norm(D, axis=1)
     rows, nor = [], []; co = cos(radians(crease)); run = np.r_[0, np.cumsum(L)]
     for i in range(k):
         prev, nxt = (N2[i - 1] if i else None), (N2[i] if i < k - 1 else None)

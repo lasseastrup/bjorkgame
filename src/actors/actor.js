@@ -40,7 +40,7 @@ class Jiggle {
     const a = p2.copy(rest).sub(pivot).normalize(),
       b = p3.copy(this.pos).sub(pivot).normalize();
     const ang = Math.acos(clamp(a.dot(b), -1, 1));
-    if (ang > this.max) b.copy(a).lerp(p3.copy(this.pos).sub(pivot).normalize(), this.max / ang).normalize();
+    if (ang > this.max) b.lerp(a, 1 - this.max / ang).normalize(); // never further than this
     this.pos.copy(pivot).addScaledVector(b, this.len * s);
     qa.setFromUnitVectors(a, b);
     j.parent.getWorldQuaternion(qb);

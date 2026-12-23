@@ -1108,6 +1108,8 @@ export class Finale {
     G2.always = true;
     G2.place(S.x, S.z, -EAST - 0.3, null, "island");
     a.shown = true;
+    a.hatOn = false;
+    a.holding = null;
     a.stopGestures();
     a.gesture("sit", { hold: true });
     a.feel("sad");

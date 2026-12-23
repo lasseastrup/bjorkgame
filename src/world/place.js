@@ -461,7 +461,7 @@ export class Place {
         if (p.grounded || p.vel.y > -1 || g.space.id !== "island") return;
         for (const s of sheep)
           if (s && flat(s.pos, p.pos) < 0.75 && p.pos.y - s.pos.y < 1.1 && p.pos.y > s.pos.y + 0.3) {
-            p.pos.y = s.pos.y + 1.05;
+            p.pos.y = s.pos.y + (s.actor.top ?? 0.62) + 0.05;
             p.bounce(10.5, { sound: "bounce_2" });
             s.actor.boing?.();
             s.actor.land?.(1.4);
@@ -476,7 +476,7 @@ export class Place {
       ["crab0", "crab", { radius: 0.15, speed: 1.2 }, 196, 30, 5, { pause: [0.5, 2], speed: 1.4, flee: 2.4, fleeSpeed: 3 }, ["fnug_rustle_1"]],
       ["crab1", "crab", { radius: 0.15, speed: 1.2 }, 192, -28, 5, { pause: [0.5, 2], speed: 1.4, flee: 2.4, fleeSpeed: 3 }, ["fnug_rustle_2"]],
       ["frog1", "frog", { radius: 0.15, speed: 1.6 }, -30, 118, 4, { pause: [1, 5], hop: 0.7 }, ["frog_1", "frog_2"]],
-      ["duckL0", "duck", { radius: 0.2, speed: 0.8, swims: true }, -40, 100, 10, { pause: [2, 6], speed: 0.7 }, ["duck_1", "duck_2"]],
+      ["duckL0", "duck", { radius: 0.2, speed: 0.8, swims: true, actor: { drake: true } }, -40, 100, 10, { pause: [2, 6], speed: 0.7 }, ["duck_1", "duck_2"]],
       ["duckL1", "duck", { radius: 0.2, speed: 0.8, swims: true }, -34, 95, 10, { pause: [2, 6], speed: 0.7 }, ["duck_1", "duck_3"]],
     ];
     for (const [n, m, o, x, z, r, w, snd] of others) {
@@ -516,12 +516,17 @@ export class Place {
         return null;
       }
     };
-    put("Butterflies", REGIONS.meadow, 130, gr, [...round(100, 120, 34, 26), ...round(70, 96, 16, 8), ...round(118, 98, 10, 6)], {});
-    put("Butterflies", REGIONS.hill, 80, gr, [...round(8, 14, 16, 10), ...round(30, 40, 14, 6)], {});
-    put("Butterflies", REGIONS.forest, 90, gr, round(-126, 30, 20, 12), {});
+    put("Butterflies", REGIONS.meadow, 130, gr, [...round(100, 120, 34, 26), ...round(70, 96, 16, 8), ...round(118, 98, 10, 6)], { flowers: g.world.items });
+    put("Butterflies", REGIONS.hill, 80, gr, [...round(8, 14, 16, 10), ...round(30, 40, 14, 6)], { flowers: g.world.items });
+    put("Butterflies", REGIONS.forest, 90, gr, round(-126, 30, 20, 12), { flowers: g.world.items });
     this.fireflies = put("Fireflies", REGIONS.bog, 90, [...round(P.bogStage.x, P.bogStage.z, 30, 60, 1), ...round(P.bogHut.x, P.bogHut.z, 14, 20, 1)], {});
     put("Fireflies", P.lake, 80, round(P.lake.x, P.lake.z, 36, 30, 0.8), {});
-    put("Fish", P.lake, 60, round(P.lake.x, P.lake.z, 16, 26, -0.4));
+    put("Fish", P.lake, 60, round(P.lake.x, P.lake.z, 16, 26, -0.4), {
+      onSplash: (x, y, z, down) => {
+        g.world.water?.ripple?.(x, z, down ? 0.8 : 0.4);
+        if (down) g.audio.sfx(["step_water_1", "step_water_3"], { pos: v3(x, y, z), gain: 0.5, rate: 0.8 });
+      },
+    });
     put("Birds", REGIONS.beach, 260, v3(P.lighthouse.x + 6, 34, P.lighthouse.z), {});
     put("Birds", REGIONS.mountain, 260, v3(P.peak.x, 84, P.peak.z), {});
     put("Bees", { x: 120, z: 99 }, 60, round(120, 99, 5, 24, 1), {});

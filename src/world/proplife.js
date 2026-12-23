@@ -4,7 +4,7 @@
 // update returns true when joints have moved. A prop with nothing to do has no entry and costs nothing.
 // p.drive(key, start, { k, c, min, max }, apply) makes a property that joints follow softly.
 import { G } from "../render/globals.js";
-import { clamp } from "../core/math.js";
+import { clamp, smooth } from "../core/math.js";
 import { PLACES } from "./map.js";
 
 export const PROPS = {};
@@ -700,6 +700,28 @@ PROPS.advent_wreath = {
       },
     });
     p.candles = o.candles ?? 0;
+  },
+};
+
+// --- The nose ----------------------------------------------------------------------------------
+// When Holgers Høj stands up there is no cave any more: it was his nose! What lay around it slides into
+// the hole he leaves behind, under the dust of the crack, and is back when he has lain down again.
+PROPS.nose_cave = {
+  placed(p) {
+    p.homeY = p.root.position.y;
+    p.sunk = 0;
+  },
+  update(p) {
+    if (p.homeY === undefined || (!G.uHillOn.value && !p.sunk)) return false;
+    const e = G.uHill.value.elements,
+      { x, z } = p.root.position,
+      lift = G.uHillOn.value ? e[1] * x + e[5] * p.homeY + e[9] * z + e[13] - p.homeY : 0,
+      sunk = smooth(0.25, 2.1, lift);
+    if (sunk === p.sunk) return false;
+    p.sunk = sunk;
+    p.root.position.y = p.homeY - 8 * sunk;
+    p.shown = sunk < 1;
+    return true;
   },
 };
 
