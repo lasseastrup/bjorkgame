@@ -96,7 +96,7 @@ export class Bot {
   travel(space) {
     const g = this.g,
       h = this.dev.story.home;
-    const at = g.space.id === "island" ? h.outDoor : g.space.id === "cellar" ? h.cellar.spot("ladder") : space === "cellar" ? h.shop.spot("hatch") : h.shop.spot("doorIn");
+const at = h.way(space);
     const p = g.player.pos,
       d = Math.hypot(at.x - p.x, at.z - p.z);
     this.note(`travel ${g.space.id} -> ${space}`);

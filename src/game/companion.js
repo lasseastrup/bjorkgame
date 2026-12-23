@@ -110,6 +110,14 @@ export class Companion extends Body {
       this.actor.puppet.lookAt(null);
       return;
     }
+    // Look! Here!
+    const show = g.help.at;
+    if (show) {
+      if (this.dist(show) > 0.5) this.target = { x: show.x, z: show.z, speed: 6.5, near: 0.3, face: null, done: false, t: 0, timeout: 3, snap: false };
+      else a.yaw = dampAngle(a.yaw, Math.atan2(p.pos.x - this.pos.x, p.pos.z - this.pos.z), 8, dt);
+      a.feel("happy");
+      return;
+    }
     const still = p.stillT > 0.4;
     this.idle = still ? this.idle + dt : 0;
     const way = still || p.speed < 3 ? g.crumbs.heading(p.pos, 5) : null;

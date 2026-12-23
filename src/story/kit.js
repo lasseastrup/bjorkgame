@@ -15,7 +15,6 @@ export const pick = (l) => l[(Math.random() * l.length) | 0];
 /** What the child should do next. Tests play the game by reading it, and Muffin helps with it. */
 export function want(g, w) {
   g.want = w;
-  g.wantT = 0;
 }
 /** Wait until the big button has been used on something. */
 export function* use(g, o) {

@@ -83,6 +83,12 @@ export class Home {
     if (s.spots.wardrobe) g.act({ space: "shop", pos: s.spot("wardrobe"), r: 1.4, icon: "mirror", label: "Tøj", when: () => g.did("brush"), run: () => this.story.dressUp() });
   }
   /** Out through the door: the island opens up in front of you. */
+  /** Where to go in here to get to another place. */
+  way(space) {
+    const here = this.game.space.id;
+    if (here === "island") return this.outDoor;
+    return here === "cellar" ? this.cellar.spot("ladder") : this.shop.spot(space === "cellar" ? "hatch" : "doorIn");
+  }
   *goOut() {
     const g = this.game,
       o = this.outDoor,
@@ -377,7 +383,8 @@ export class Home {
       nulle = this.pets.b.nulle;
     g.setSpace("shop");
     g.brush.owned = false;
-    p.place(s.spot("doorIn").x - 0.6, s.spot("doorIn").z - 1.2, Math.PI);
+    const mat = { x: s.origin.x - 0.75, z: s.origin.z - 0.15 };
+    p.place(mat.x, mat.z, yawTo(mat, m.pos));
     cam.snap();
     m.knitting = 1;
     // Good morning
@@ -390,7 +397,7 @@ export class Home {
         g.audio.sfx("cloth_flap", { gain: 0.4 });
         g.hero.gesture("cheer", { speed: 0.6 });
         yield beat(g, 1.6);
-        cam.two(m, g.hero, { side: -1, dist: 1.05, onto: 0.3 });
+        cam.two(m, g.hero, { side: -1, dist: 1.12, onto: 0.42 });
         m.knitting = 0;
         m.lookAt(() => p.pos);
         m.gesture("wave");

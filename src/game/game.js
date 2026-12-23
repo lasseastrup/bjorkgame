@@ -14,6 +14,7 @@ import { Body } from "./body.js";
 import { Nav } from "./nav.js";
 import { Crumbs } from "./crumbs.js";
 import { Companion } from "./companion.js";
+import { Help } from "./help.js";
 import { Brush } from "./brush.js";
 import { cast } from "../actors/cast.js";
 import { Actor } from "../actors/actor.js";
@@ -76,6 +77,7 @@ export class Game {
     const m = await cast("muffin", this.engine.q, {}, this.base);
     this.muffin = new Companion(this, m);
     this.cast.muffin = m;
+    this.help = new Help(this);
     m.shown = false;
     this.muffin.on = false;
     progress(1);
@@ -133,6 +135,7 @@ export class Game {
       b.step(dt);
     }
     this.stepWorld?.(dt);
+    this.help.update(dt);
     const rush = this.rush;
     this.sched.step(dt * rush);
     this.brush.step(dt);
