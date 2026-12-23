@@ -46,6 +46,8 @@ export class Hero extends Humanoid {
       a = Math.max(Math.abs(this.j.legL.rotation.x), Math.abs(this.j.legR.rotation.x));
     h.scale.z = 1 + 0.24 * a;
     h.scale.x = 1 + 0.05 * a;
+    // The buns are put away under a big hat
+    if (this.look.style === "buns") for (const k of ["hairL", "hairR"]) this.j[k].scale.setScalar(1 - 0.72 * (this.tuck ?? 0));
   }
 }
 

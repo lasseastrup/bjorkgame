@@ -17,7 +17,7 @@ import { After } from "./after.js";
 import { Christmas, greeting } from "./christmas.js";
 import { Nisser } from "./nisser.js";
 import { ROUTES } from "./routes.js";
-import { makeHat } from "../content/hats.js";
+import { makeHat, onHead, HATS } from "../content/hats.js";
 import { REGIONS } from "../world/map.js";
 import { Task, all, over, until, beat, flat, want, clamp, ease, v3, TILE } from "./kit.js";
 
@@ -127,6 +127,7 @@ export class Story {
     const g = this.game;
     this.hat?.removeFromParent();
     this.hat = null;
+    g.hero.tuck = HATS[id]?.tuck ?? 0;
     if (!id) return;
     const m = (this.hat = makeHat(id));
     m.matrixAutoUpdate = false;
@@ -137,10 +138,7 @@ export class Story {
         if (!h) return;
         const j = g.hero.j.head;
         h.visible = g.hero.shown && !g.player.bush;
-        this._hl ||= new THREE.Matrix4();
-        const buns = g.hero.look.style === "buns";
-        this._hl.compose(new THREE.Vector3(0, buns ? 0.235 : 0.215, -0.02), new THREE.Quaternion().setFromEuler(new THREE.Euler(-0.14, 0, 0)), new THREE.Vector3(1, 1, 1));
-        h.matrix.multiplyMatrices(j.matrixWorld, this._hl);
+        h.matrix.multiplyMatrices(j.matrixWorld, onHead);
         h.matrixWorldNeedsUpdate = true;
       },
     });

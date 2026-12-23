@@ -8,6 +8,7 @@ import { item, hold, toss } from "../game/items.js";
 import { use, reach, heard, walk, meet, want, beat, flat, yawTo, all, over, until, ease, lerp, damp, TILE, v3, pick, atWord } from "./kit.js";
 import { prologue } from "./prologue.js";
 import { Pets } from "./pets.js";
+import { Pinned } from "../world/pinned.js";
 
 /** How far the garden is in colour, by the number of friends in the cellar. */
 export const YARD = [0, 10, 15, 20, 26, 33, 33];
@@ -25,6 +26,10 @@ export class Home {
       load = (n) => Room.load(n, g.engine, g.base);
     const [shop, cellar] = await Promise.all([load("shop"), load("cellar").catch((e) => (console.error(e), new PlainRoom("cellar")))]);
     this.shop = g.addRoom("shop", shop);
+    if (shop.meta) {
+      this.pinned = new Pinned(shop, g.ui.album, () => g.did("prologue"));
+      shop.group.add(this.pinned.group);
+    }
     this.cellar = g.addRoom("cellar", fillSpots(cellar));
     this.mormor = await g.bring("mormor", { space: "shop", actor: { skin: g.state.look.skin }, solid: false });
     this.pets = new Pets(this);
@@ -77,6 +82,12 @@ export class Home {
       run: function* () {
         yield* g.enter("shop", s.spot("hatchDown") ?? s.spot("hatch"), { yaw: 0 });
       },
+    });
+    // A new photograph? Mormor has already put it up
+    g.on("space", (id) => {
+      const p = g.ui.album.list[0];
+      if (id === "shop" && this.pinned && g.did("prologue")) this.pinned.hang();
+      if (id === "shop" && p && p.when > (g.state.done.photo_seen ?? 0) && g.did("prologue") && !this.story.locked) g.sched.run(this.admire(p));
     });
     g.act({ space: "shop", pos: this.mormor.pos, r: 1.6, icon: "talk", label: "Mormor", when: () => g.did("brush") && !g.talking, run: () => this.chat() });
     if (s.spots.book) g.act({ space: "shop", pos: s.spot("book"), r: 1.3, icon: "book", label: "Bogen", when: () => g.bookOwned, run: () => g.ui.toggleBook() });
@@ -168,6 +179,22 @@ export class Home {
     this.mormor.actor.feel("happy");
     this.mormor.actor.lookAt(() => g.player.pos);
     if (Math.random() < 0.6) this.mormor.actor.gesture("wave");
+  }
+  /** "What a lovely picture!" */
+  *admire(p) {
+    const g = this.game,
+      m = this.mormor.actor;
+    yield 1.4;
+    if (g.space.id !== "shop" || g.cutscene || g.talking) return;
+    g.mark("photo_seen", p.when);
+    const at = { x: this.shop.origin.x + 4.8, y: 1.9, z: this.shop.origin.z + 0.8 };
+    m.lookAt(at);
+    g.hero.lookAt(at);
+    g.fx.burst(at, 22, { y: 0, tile: [TILE.star, TILE.heart], size: 0.13, speed: 1.4, add: 0.6 });
+    g.audio.sfx("ui_star", { pos: at });
+    yield* g.say("mor_6", { actor: m, mood: "love" });
+    m.lookAt(null);
+    if (!g.cutscene) g.hero.lookAt(null);
   }
   *chat() {
     const g = this.game,

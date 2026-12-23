@@ -5,6 +5,8 @@ import { LOOK } from "../actors/cast.js";
 import { cleanName } from "../core/save.js";
 import { clamp } from "../core/math.js";
 import { Book } from "./book.js";
+import { Photo } from "./photo.js";
+import { Album } from "../core/album.js";
 
 const el = (html) => {
   const t = document.createElement("template");
@@ -61,6 +63,8 @@ export class UI {
     this.bind();
     this.applySettings();
     this.book = new Book(this);
+    this.album = new Album();
+    this.camera = new Photo(this, this.album);
   }
   bind() {
     for (const b of this.root.querySelectorAll("[data-k]")) {
@@ -458,26 +462,9 @@ export class UI {
     if (this.paper) return this.close();
     this.book.open(tab);
   }
-  /** Photo mode: everything stands still, no buttons, one shutter. */
+  /** The camera: see photo.js. */
   photo() {
-    const g = this.game;
-    const n = el(`<div class="photo"><button class="round big shutter" aria-label="Tag billede">${blob(8)}${icon("camera")}</button><button class="round small" data-x aria-label="Tilbage">${blob(6)}${icon("back")}</button></div>`);
-    this.e.hud.classList.add("away");
-    g.photo = true;
-    n.querySelector("[data-x]").onclick = () => this.close();
-    n.querySelector(".shutter").onclick = () => {
-      this.sfx("ui_star");
-      n.classList.add("flash");
-      setTimeout(() => n.classList.remove("flash"), 300);
-      g.engine.snapshot?.((blobbed) => {
-        const a = document.createElement("a");
-        a.href = URL.createObjectURL(blobbed);
-        a.download = `pote-og-magi-${new Date().toISOString().slice(0, 10)}.jpg`;
-        a.click();
-        setTimeout(() => URL.revokeObjectURL(a.href), 5000);
-      });
-    };
-    this.open(n, { pause: false, onClose: () => ((g.photo = false), this.e.hud.classList.remove("away")) });
+    this.camera.open();
   }
 
   // --- Title and "Who are you?" ----------------------------------------------------------------------

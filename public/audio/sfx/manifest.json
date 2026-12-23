@@ -7,6 +7,7 @@
   "ui_page_2": {"file": "ui_page_2.mp3", "duration": 0.503, "loop": null},
   "ui_page_3": {"file": "ui_page_3.mp3", "duration": 0.383, "loop": null},
   "ui_star": {"file": "ui_star.mp3", "duration": 2.164, "loop": null},
+  "shutter": {"file": "shutter.mp3", "duration": 1.066, "loop": null},
   "ui_paint": {"file": "ui_paint.mp3", "duration": 0.595, "loop": null},
   "step_grass_1": {"file": "step_grass_1.mp3", "duration": 0.644, "loop": null},
   "step_grass_2": {"file": "step_grass_2.mp3", "duration": 0.673, "loop": null},

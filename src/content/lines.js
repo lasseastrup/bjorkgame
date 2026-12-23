@@ -312,6 +312,7 @@ export const LINES = {
   mor_3: ["mormor", "Husk at drikke lidt vand, skat. Og at hoppe i vandpytter.", "[loving]"],
   mor_4: ["mormor", "Hører du den der dybe lyd om natten? Det er nok bare vandrørene.", "[puzzled, yawning]"],
   mor_5: ["mormor", "Jeg er så stolt af dig.", "[deeply loving]"],
+  mor_6: ["mormor", "Hvor er det et fint billede! Det hænger jeg op på væggen.", "[delighted, admiring]"],
 
   // --- At home in the cellar --------------------------------------------------------------------------------------------
   c_mos_1: ["mos", "Vil du høre en vits? Nej … jeg kommer til at grine for tidligt.", "[giggling, slow]"],

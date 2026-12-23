@@ -421,6 +421,7 @@ export class Game {
   // --- Scenes ------------------------------------------------------------------------------------
   /** Wrap a story moment: the hero stands still, the picture gets its frame, no buttons. */
   *scene(gen, { frame = true, skip = true } = {}) {
+    if (this.photo) this.ui.close(true);
     this.hush();
     const p = this.player;
     this.cutscene++;

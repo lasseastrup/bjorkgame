@@ -83,6 +83,22 @@ def ui_star(r):
     return space(y.x, 'magic', -20)
 
 
+@sound('shutter', 'ui')
+def shutter(r):
+    """An old instant camera: click, the mirror flaps back, and the little motor pushes the picture out."""
+    y = Tape(1.25)
+    y.add(strike('plank', 1450, .05, r, .001), 0, .5).add(paper(.03, r, hit(.03, .001, .03), 1.6), 0, .12)
+    y.add(strike('plank', 980, .07, r, .001), .055, .55).add(thump(150, .1, .3, .05), .055, .35)
+    d = .78
+    n = N(d)
+    env = curve(d, (0, 0), (.05, 1), (d - .1, .9), (d, 0))
+    whirr = svf(np.sign(np.sin(2 * np.pi * np.cumsum(curve(d, (0, 95), (.12, 128), (d - .08, 134), (d, 90))) / SR)) * .5 + noise(n, r, -1) * .3, 1250, 1.4, 'bp') * env
+    y.add(rms1(whirr), .2, .075)
+    y.add(paper(d, r, env * .7, .9), .2, .10)
+    y.add(flop(r, 210, .1), .2 + d - .03, .3)
+    return space(y.x, 'near', -16)
+
+
 @sound('ui_paint', 'ui')
 def ui_paint(r):
     d = .55

@@ -359,9 +359,10 @@ export class CameraRig {
       sp = this.game.space,
       z = this.game.input.zoom ?? 0;
     const ahead = pl.ride ? 0 : 0.16;
-    const h = this.preset?.height ?? this.height;
+    const shoot = this.photo; // the child is taking pictures: closer, and a longer lens
+    const h = shoot?.height ?? this.preset?.height ?? this.height;
     tmp.set(p.x + pl.vel.x * ahead, p.y + h, p.z + pl.vel.z * ahead);
-    const stay = this.preset?.at; // a seat in the front row: the picture belongs to a place, not to the child
+    const stay = shoot ? null : this.preset?.at; // a seat in the front row: the picture belongs to a place, not to the child
     if (stay) {
       const f = this.preset.follow ?? 0.25;
       tmp.set(lerp(stay.x, tmp.x, f), lerp(stay.y + h, tmp.y, f), lerp(stay.z, tmp.z, f));
@@ -374,7 +375,7 @@ export class CameraRig {
       if (this.target.distanceTo(tmp) > 14) this.target.copy(tmp);
     }
     if (pl.ride?.camera) return pl.ride.camera(this, dt);
-    const base = (stay ? this.preset.dist * (this.portrait ? 1.45 : 1) : (this.preset?.dist ?? (this.portrait ? 6.6 : 5.3))) * (1 + z * 0.55) + pl.superNow * 1.3 + (pl.gliding ? 1.2 : 0);
+    const base = (shoot ? shoot.dist : stay ? this.preset.dist * (this.portrait ? 1.45 : 1) : (this.preset?.dist ?? (this.portrait ? 6.6 : 5.3))) * (1 + z * 0.55) + pl.superNow * 1.3 + (pl.gliding ? 1.2 : 0);
     this.dist = damp(this.dist, base, 3, dt || 1);
     const cp = Math.cos(this.pitch),
       dx = Math.sin(this.yaw) * cp,
@@ -391,7 +392,7 @@ export class CameraRig {
       this.pos.y = Math.max(this.pos.y, this.game.world.ground.heightAt(this.pos.x, this.pos.z) + 0.45, sp.water(this.pos.x, this.pos.z) + 0.35);
     } else sp.room.clampCamera?.(this.pos);
     this.fovKick = damp(this.fovKick, pl.superNow * 11 + (pl.gliding ? 4 : 0), 4, dt || 1);
-    this.fov = (this.preset?.fov ?? 48) + this.fovKick;
+    this.fov = damp(this.fov ?? 48, (shoot?.fov ?? this.preset?.fov ?? 48) + this.fovKick, shoot || this.fov < 44 ? 6 : 60, dt || 1);
     m4.lookAt(this.pos, this.target, UP);
     this.quat.setFromRotationMatrix(m4);
     this.focusPoint = this.target;

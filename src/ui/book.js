@@ -6,6 +6,7 @@ import { REGIONS } from "../world/map.js";
 import { LINES } from "../content/lines.js";
 import { HATS, hatIcon } from "../content/hats.js";
 import { NISSE_AT } from "../story/nisser.js";
+import { dated, keepPhoto } from "./photo.js";
 
 const HOUSE = `<svg class="ic" viewBox="0 0 64 64"><path d="M2 58C8 30 56 30 62 58z" fill="#8fc65a" stroke="#4a3426" stroke-width="3" stroke-linejoin="round"/><path d="M25 32V20l8-8 8 8v12z" fill="#fff" stroke="#4a3426" stroke-width="3" stroke-linejoin="round"/><path d="M21 22L33 9l12 13z" fill="#e8b24a" stroke="#4a3426" stroke-width="3" stroke-linejoin="round"/><path d="M18 48c3 3 7 3 10 0M37 48c3 3 7 3 10 0" fill="none" stroke="#4a3426" stroke-width="3" stroke-linecap="round"/></svg>`;
 
@@ -57,7 +58,7 @@ export class Book {
     this.ui.sfx("ui_open");
     const t = document.createElement("template");
     t.innerHTML = `<div class="paper bookish"><div class="book">
-      <nav>${[["friends", "heart", "Venner"], ["map", "map", "Kort"], ["nisser", "hat", "Nisser"]].map(([k, i, n]) => `<button data-t="${k}">${icon(i)}<span>${n}</span></button>`).join("")}</nav>
+      <nav>${[["friends", "heart", "Venner"], ["map", "map", "Kort"], ["nisser", "hat", "Nisser"], ["photos", "camera", "Billeder"]].map(([k, i, n]) => `<button data-t="${k}">${icon(i)}<span>${n}</span></button>`).join("")}</nav>
       <div class="cover"><div class="leaf"></div></div>
       <button class="round small x" aria-label="Luk">${blob(6)}${icon("close")}</button></div></div>`;
     const n = (this.node = t.content.firstElementChild);
@@ -74,11 +75,15 @@ export class Book {
     if ($(".x") || e.target === n) return this.ui.close();
     const tab = $("[data-t]")?.dataset.t;
     if (tab && tab !== this.tab) {
-      const order = ["friends", "map", "nisser"];
+      const order = ["friends", "map", "nisser", "photos"];
       this.turn(order.indexOf(tab) - order.indexOf(this.tab));
       this.tab = tab;
+      this.big = null;
       return this.draw();
     }
+    if (tab && this.big) return (this.big = null), this.draw();
+    const ph = $("[data-ph]")?.dataset.ph;
+    if (ph) return this.photo(ph, $("[data-ph]"));
     const f = $("[data-f]")?.dataset.f;
     if (f) return this.show(f);
     if ($("[data-snore]")) {
@@ -332,6 +337,74 @@ export class Book {
     if (!st.active && g.space.outside) st.suggest();
     this.ui.sfx("ui_star");
     this.way(q.start);
+  }
+
+  // --- The child's own photographs ------------------------------------------------------------------
+  photos() {
+    const A = this.ui.album,
+      wall = new Set(A.wall(2).map((p) => p.when));
+    const p = this.big && A.list.find((q) => q.when === this.big);
+    if (p)
+      return `<section class="one"><div class="pola"><img src="${p.url}" alt="" style="aspect-ratio:${p.aspect}" /><b>${dated(p.when)}</b></div></section>
+        <section class="do"><h2>Dit billede</h2>
+        <button data-ph="hang" ${p.hung ? "disabled" : ""}>${icon("pin")}<span>${p.hung ? "Hænger hos Mormor" : "Hæng op hos Mormor"}</span></button>
+        <button data-ph="save">${icon("save")}<span>Gem billedet</span></button>
+        <button data-ph="bin">${icon("bin")}<span>Smid ud</span></button>
+        <button data-ph="back">${icon("back")}<span>Tilbage</span></button></section>`;
+    const all = ["new", ...A.list],
+      pages = Math.ceil(all.length / 8);
+    this.sheet = Math.min(this.sheet ?? 0, pages - 1);
+    const cells = Array.from({ length: 8 }, (_, i) => all[this.sheet * 8 + i]).map((q, i) => {
+      const tilt = [-2.2, 1.6, 1.2, -1.4, 1.9, -1.7, -0.9, 2.1][(i + this.sheet) % 8];
+      if (q === "new") return `<button class="pola fresh" data-ph="new" style="rotate:${tilt}deg"><i>${icon("camera")}</i><b>Nyt billede</b></button>`;
+      if (!q) return `<span class="pola gap" style="rotate:${tilt}deg"></span>`;
+      return `<button class="pola" data-ph="${q.when}" style="rotate:${tilt}deg"><img src="${q.url}" alt="" /><b>${dated(q.when)}</b>${wall.has(q.when) ? `<em>${icon("pin")}</em>` : ""}</button>`;
+    });
+    const arrow = (d, k) => (pages > 1 ? `<button class="leafing ${d}" data-ph="${d}" ${k ? "" : "disabled"} aria-label="${d === "prev" ? "Forrige side" : "Næste side"}">${icon("play")}</button>` : "");
+    return `<section class="polas">${cells.slice(0, 4).join("")}</section><section class="polas">${cells.slice(4).join("")}</section>${arrow("prev", this.sheet > 0)}${arrow("next", this.sheet < pages - 1)}`;
+  }
+  photo(what, el) {
+    const A = this.ui.album,
+      p = A.list.find((q) => q.when === this.big);
+    if (what === "new") {
+      this.ui.close(true);
+      return this.ui.photo();
+    }
+    if (what === "prev" || what === "next") {
+      this.sheet += what === "next" ? 1 : -1;
+      this.turn(what === "next" ? 1 : -1);
+      return this.draw();
+    }
+    if (what === "back") {
+      this.big = null;
+      this.ui.sfx("ui_back");
+      return this.draw();
+    }
+    if (p && what === "save") {
+      this.ui.sfx("ui_star");
+      return void keepPhoto(p);
+    }
+    if (p && what === "hang") {
+      this.ui.sfx("ui_star");
+      A.hang(p.when);
+      return this.draw();
+    }
+    if (p && what === "bin") {
+      // Ask once, in the same place
+      if (!el.classList.contains("sure")) {
+        el.classList.add("sure");
+        el.querySelector("span").textContent = "Er du helt sikker?";
+        this.ui.sfx("ui_tap");
+        return;
+      }
+      this.big = null;
+      this.ui.sfx("ui_page_3", { rate: 0.8 });
+      A.remove(p.when);
+      return this.draw();
+    }
+    this.big = +what;
+    this.ui.sfx(["ui_page_1", "ui_page_2"]);
+    this.draw();
   }
 
   // --- Nisser and hats ----------------------------------------------------------------------------
