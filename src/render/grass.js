@@ -75,7 +75,7 @@ export class Grass {
         ...KEEP_ALPHA,
         uniforms: { uGrassScale: this.scaleU },
         vertex: /* glsl */ `
-          uniform sampler2D uHeightTex, uNormalTex, uSplatA, uSplatB, uWorldCol; uniform float uGrassScale;
+          uniform sampler2D uHeightTex, uNormalTex, uSplatA, uSplatB, uWorldCol; uniform float uGrassScale; uniform vec4 uPeek;
           attribute vec2 aV; attribute vec4 aCell; varying vec3 vC; varying vec3 vW; varying float vT;
           void main(){
             vec4 B = position4();
@@ -104,6 +104,14 @@ export class Grass {
             H *= show * (1.0 - fade * smoothstep(NEXT - 0.12, NEXT + 0.12, pick));
             #if LODI > 0
               H *= 1.12;
+            #endif
+            #if LODI == 0
+              // Tall grass ducks under the line of sight: never a blade across the lens or somebody's face.
+              vec2 ca = uPeek.xz - cameraPosition.xz, cd = xz - cameraPosition.xz;
+              float along = sat(dot(cd, ca) / max(dot(ca, ca), 0.01)), off = length(cd - ca * along);
+              float free = max(0.06, mix(cameraPosition.y - 0.10, uPeek.y - 0.22, along) - h0);
+              H = min(H, mix(free, H, max(smoothstep(0.35, 0.9, off - 0.35 * along), smoothstep(6.0, 9.0, dist))));
+              H = min(H, mix(max(0.05, cameraPosition.y - 0.14 - h0), H, smoothstep(0.7, 2.4, dist)));
             #endif
             vec2 nn = texture2D(uNormalTex, uv).rg * 2.0 - 1.0;
             vec3 gn = normalize(vec3(nn.x, sqrt(max(0.05, 1.0 - dot(nn, nn))), nn.y));

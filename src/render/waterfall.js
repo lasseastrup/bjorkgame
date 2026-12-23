@@ -250,8 +250,9 @@ export class Waterfall {
         ...WET,
         blendSrc: THREE.OneFactor,
         depthWrite: false,
+        vlight: true,
         vertex: /* glsl */ `
-          attribute vec4 aFrom, aGo; varying vec2 vQ; varying vec4 vA; varying vec3 vW;
+          attribute vec4 aFrom, aGo; varying vec2 vQ; varying vec4 vA; varying vec3 vW; varying float vSun;
           void main(){
             float drop = aFrom.w, life = mix(3.6, 0.42 * aGo.y * 0.55, drop), age = fract(uTime / life + aGo.w), s = age * life;
             vec3 c = aFrom.xyz + vec3(aGo.x, 0.0, aGo.z) * s;
@@ -259,6 +260,7 @@ export class Waterfall {
             c.xz += uWind.xy * uWind.z * 0.10 * s * s * (1.0 - drop);
             float size = mix(0.45 + 1.5 * sqrt(age), 0.045 * (1.0 - 0.5 * age), drop);
             vec3 right = vec3(viewMatrix[0][0], viewMatrix[1][0], viewMatrix[2][0]), up = vec3(viewMatrix[0][1], viewMatrix[1][1], viewMatrix[2][1]);
+            vSun = 0.25 + 0.75 * sunShadowV(c + vec3(0.0, 0.6, 0.0));
             vW = c + (right * position.x + up * position.y) * size; vQ = position.xy;
             vA = vec4(mix(0.26 * sin(3.1416 * pow(age, 0.7)), 0.9, drop), drop, aGo.w, smoothstep(1.2, 4.5, distance(cameraPosition, c)));
             vec3 to = uPlayer.xyz + vec3(0.0, 0.5, 0.0) - cameraPosition, r = c - cameraPosition; float far = length(to), along = dot(r, to / far);
@@ -266,12 +268,12 @@ export class Waterfall {
             gl_Position = projectionMatrix * viewMatrix * vec4(vW, 1.0);
           }`,
         fragment: /* glsl */ `
-          varying vec2 vQ; varying vec4 vA; varying vec3 vW;
+          varying vec2 vQ; varying vec4 vA; varying vec3 vW; varying float vSun;
           void main(){
             float r = length(vQ); if (r > 1.0) discard;
             float soft = pow(1.0 - r * r, 1.6) * (0.55 + 0.9 * texture2D(uNoise, vQ * 0.11 + vA.z * 3.0 + vec2(0.0, uTime * 0.01)).a);
             float a = vA.x * mix(soft, smoothstep(1.0, 0.7, r), vA.y) * mix(vA.w, 1.0, vA.y);
-            vec3 c = vec3(0.92, 0.96, 1.0) * (uSunCol * 0.42 + uSkyCol * 0.7);
+            vec3 c = vec3(0.92, 0.96, 1.0) * (uSunCol * 0.42 * vSun + uSkyCol * 0.7);
             gl_FragColor = vec4(applyFog(c, vW) * a, a);
           }`,
       }),

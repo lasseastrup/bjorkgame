@@ -108,10 +108,15 @@ function rockFace(th, up, height) {
   out *= 1 - smooth(-0.8, 1, FALL.floor + up - height(...at(0)));
   // Both ends turn away, into the slope
   out -= 2.4 * Math.max(smooth(LEFT + 0.4, LEFT, th), smooth(RIGHT - 0.36, RIGHT, th)) ** 1.5;
-  const [x, z] = at(out),
-    top = height(x, z),
-    over = FALL.floor + up - top;
-  return { x, y: over > 0 ? top - 0.03 - Math.min(3, over * 0.5) : FALL.floor + up, z, ao: clamp(1 - 0.6 * big.crack - 0.12 * small.crack - 0.55 * smooth(1.05, 0.7, hole)), tone: 0.86 + 0.36 * big.out };
+  let [x, z] = at(out),
+    y = FALL.floor + up;
+  const over = y - height(x, z);
+  if (over > 0) {
+    // … after it has crept a good metre over the edge, so that there is never a gap, however coarse the ground is drawn
+    [x, z] = at(out - 0.85 * Math.min(over, 1.9));
+    y = height(x, z) + 0.07 - Math.max(0, over - 1.4) * 0.6;
+  }
+  return { x, y, z, ao: clamp(1 - 0.6 * big.crack - 0.12 * small.crack - 0.55 * smooth(1.05, 0.7, hole)), tone: 0.86 + 0.36 * big.out };
 }
 /** The rock is as solid as it looks: you can stand on it, and it pushes you out. Also for the camera. */
 function solidRock(before, now, colliders) {

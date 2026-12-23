@@ -233,7 +233,7 @@ export class Meadow extends Quest {
     });
     this.goHome();
     this.busy = false;
-    yield* this.story.lessons.power("super");
+    this.story.lessons.learn("super");
   }
   /** One round: run, tease, run out of breath. */
   *run1(r, b, rib) {

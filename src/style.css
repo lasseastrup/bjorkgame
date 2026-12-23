@@ -88,6 +88,7 @@ h1, h2, .logo, .card, kbd, .go, .play { font-family: Grandstander, "Trebuchet MS
 @media (max-aspect-ratio: 1/1) { .bars::before, .bars::after { height: 5vh; } }
 .speech { position: absolute; left: 50%; bottom: calc(var(--safe-b) + var(--u) * 1.6); transform: translateX(-50%); width: max-content; max-width: min(92vw, calc(var(--u) * 62)); display: flex; align-items: center; gap: calc(var(--u) * 1.1); background: rgba(44, 33, 27, 0.86); color: #fff; border-radius: calc(var(--u) * 1.9); padding: calc(var(--u) * 0.7) calc(var(--u) * 1.8) calc(var(--u) * 0.7) calc(var(--u) * 0.8); pointer-events: auto; animation: rise 0.22s ease-out; }
 @keyframes rise { from { opacity: 0; transform: translate(-50%, 0.6em); } }
+@keyframes riseBeside { from { opacity: 0; transform: translateY(0.6em); } }
 .speech .who { flex: none; width: calc(var(--u) * 5.2); text-align: center; }
 .speech .who img { display: block; width: calc(var(--u) * 4.4); height: calc(var(--u) * 4.4); margin: 0 auto calc(var(--u) * 0.1); object-fit: cover; border-radius: 50%; background: var(--c); border: 3px solid #fff; }
 .speech .who span { font: 700 calc(var(--u) * 1.02)/1 Andika; color: var(--c); white-space: nowrap; }
@@ -135,6 +136,10 @@ h1, h2, .logo, .card, kbd, .go, .play { font-family: Grandstander, "Trebuchet MS
 .toast b { display: block; font: 800 calc(var(--u) * 1.8)/1.1 Grandstander; }
 .toast span { font-size: calc(var(--u) * 1.4); }
 .hint { position: absolute; z-index: 0; left: 50%; bottom: calc(var(--safe-b) + var(--u) * 9.5); transform: translateX(-50%); display: flex; align-items: center; gap: calc(var(--u) * 1.1); padding: calc(var(--u) * 1) calc(var(--u) * 2); font: 600 calc(var(--u) * 1.8)/1.15 Grandstander; animation: rise 0.3s; }
+.hint.for-move { left: calc(var(--safe-l) + var(--u) * 1); transform: none; animation-name: riseBeside; } /* where the left hand is; never over the hero */
+.hint:is(.for-jump, .for-act, .for-bush, .for-shell) { left: auto; right: calc(var(--safe-r) + var(--u) * 17); transform: none; animation-name: riseBeside; }
+@media (max-aspect-ratio: 1/1) { .hint:is(.for-jump, .for-act, .for-bush, .for-shell) { right: calc(var(--safe-r) + var(--u) * 14.5); } }
+.watching .hint { visibility: hidden; }
 .hint .ic { width: calc(var(--u) * 3.4); height: calc(var(--u) * 3.4); }
 kbd { display: inline-grid; place-items: center; min-width: 2.1em; height: 2.1em; padding: 0 0.6em; background: #fff; border: 3px solid var(--ink); border-bottom-width: 6px; border-radius: 0.6em; font-weight: 800; font-size: calc(var(--u) * 1.6); }
 .keys { display: grid; grid-template-columns: repeat(3, auto); gap: 3px; }

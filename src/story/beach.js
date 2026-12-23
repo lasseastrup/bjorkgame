@@ -321,7 +321,7 @@ export class Beach extends Quest {
     });
     this.goHome();
     this.busy = false;
-    yield* this.story.lessons.power("glide");
+    this.story.lessons.learn("glide");
   }
   /** Up from the sea in a bubble, back to the last one you stood on. */
   lift(done) {

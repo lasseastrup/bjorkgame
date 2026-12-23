@@ -252,7 +252,7 @@ export class Forest extends Quest {
     });
     g.mark("mushrooms");
     this.goHome();
-    yield* this.story.lessons.power("mush");
+    this.story.lessons.learn("mush");
     this.busy = false;
   }
   clear() {

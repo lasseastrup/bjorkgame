@@ -87,7 +87,11 @@ export class Lessons {
     }
     p.setBush(false);
   }
-  /** Mormor explains a gift, and the child tries it at once. */
+  /** A new gift. The child may try it at once, or later and somewhere else: the story does not wait. */
+  learn(id) {
+    this.game.sched.run(this.power(id));
+  }
+  /** Mormor explains it, the right button waves, and the first time is worth a cheer. */
   *power(id) {
     const g = this.game,
       p = g.player;
@@ -101,19 +105,27 @@ export class Lessons {
     }
     g.goalLine = L[0];
     g.tell(L[0], { prio: 2 });
-    if (L[1]) g.ui.hint(L[1]);
-    const ev = { prut: "prut", glide: "glide", super: "super", snow: "snowed" }[id];
-    if (!ev || id === "snow") {
-      yield beat(g, 4);
+    if (!L[1]) return;
+    yield beat(g, 0.4);
+    const before = g.want,
+      mine = { trick: id };
+    g.ui.hint(L[1]);
+    let did = false;
+    try {
+      if (id === "snow") yield beat(g, 4); // there may be nobody about to throw at
+      else {
+        want(g, mine);
+        did = yield* heard(g, id, null, g.fast ? 4 : 16);
+      }
+    } finally {
+      if (g.want === mine) want(g, before);
       g.ui.hint(null);
-      return;
     }
-    want(g, { trick: id });
-    yield* heard(g, ev, null, g.fast ? 0.2 : 16);
-    want(g, null);
-    g.ui.hint(null);
-    yield beat(g, 0.6);
-    if (id === "prut") g.muffin.actor.gesture?.("laugh");
+    if (!did) return;
+    yield beat(g, 0.5);
+    g.audio.sfx("ui_star");
+    g.fx.burst(p.pos, 16, { y: 0.7, tile: [TILE.star, TILE.spark], size: 0.2, speed: 3 });
+    g.muffin.actor.gesture?.(id === "prut" ? "laugh" : "cheer");
   }
 }
 export { flat, v3 };

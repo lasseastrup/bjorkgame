@@ -1,6 +1,6 @@
 # Sound effects
 
-Every effect in the game is made here, in Python: 233 recipes, no hand editing. The list of ids comes from
+Every effect in the game is made here, in Python: 237 recipes, no hand editing. The list of ids comes from
 [docs/AUDIO.md](../../../docs/AUDIO.md); the result is `public/audio/sfx/*.mp3` and `manifest.json`.
 
 ```bash

@@ -305,6 +305,7 @@ export class UI {
   scene(on, { frame = true, skip = true } = {}) {
     this.e.bars.classList.toggle("on", !!on && frame);
     this.e.skip.hidden = !(on && skip);
+    this.root.classList.toggle("watching", !!(on && skip)); // nothing to press but "Spring over"
   }
   /** The name of a place, brushed onto the picture. */
   title(text, sub = "", seconds = 3.4, color = "#fff") {

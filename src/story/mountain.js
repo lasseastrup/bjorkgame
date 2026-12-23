@@ -362,7 +362,7 @@ export class Mountain extends Quest {
     });
     this.goHome();
     this.busy = false;
-    yield* this.story.lessons.power("snow");
+    this.story.lessons.learn("snow");
   }
 }
 export { pick };

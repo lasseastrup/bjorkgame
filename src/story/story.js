@@ -366,7 +366,7 @@ export class Story {
     this.drones?.step(dt);
     this.place?.step?.(dt);
     this.pause(dt);
-    if (!this.roaming) return;
+    if (!this.roaming || this.locked) return;
     if (g.space.id !== "island") return this.indoors();
     const p = g.player.pos;
     let now = null;

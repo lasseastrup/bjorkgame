@@ -94,6 +94,23 @@ hug and a job: "Jeg er faktisk ret god til at støvsuge." Free play with everyth
 - Hiding means becoming a **bush with feet**. It works anywhere. It is always funny.
 - No meters. Magic is shown by the brush and by how large your circle of colour is.
 
+## Small wonders
+
+Nobody tells you about these. They are there for the child who stands still, turns round, or goes the wrong way.
+
+- **Birds only live in coloured lands.** They fly up when you run. Become a bush and stand still, and they come back one
+  by one, right up to your feet and into the branches. Swallows fly along with anybody who flies.
+- **Ice cream by the sea**, with guf and a flødebolle, and three gulls who know about it. They come closer behind your back
+  and stand quite still when you turn round. No gull has ever stolen from a bush.
+- **The waterfall** in Himmelbjerget can be swum under, jumped from and walked behind. In there is a stone that somebody
+  painted on a very long time ago: a hill with a house on it, and the one who lies underneath. There is room for more hands.
+  The rainbow comes back together with the colours; the moon makes a pale one at night.
+- **The photographs know what is on them** ("Mig og syv gråspurve"), and the best ones hang on Mormor's wall.
+- **The map is a photograph** of the island as it looks at this moment, with your own brush strokes on it.
+- **In December** there is snow on the hill, something to shake under the tree and a little steam train around it, and on the
+  24th everybody dances.
+- After three quarters of an hour Mormor thinks that the legs could do with a run too. The island waits.
+
 ## World
 
 One island, about 460 m across, seamless. Holgers Høj in the middle (shop on top, visible

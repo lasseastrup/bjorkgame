@@ -329,7 +329,7 @@ export class Bog extends Quest {
     });
     this.goHome();
     this.busy = false;
-    yield* this.story.lessons.power("prut");
+    this.story.lessons.learn("prut");
   }
   /** Prut plays, the mushrooms light up. Slower and slower for each new try. */
   /** The stage lamps: the whole stage glows in colour while the concert lasts. */

@@ -38,13 +38,16 @@ Things worth knowing:
 - **Drones are bored by bushes.** Being a bush works everywhere.
 - **The five lands can be visited in any order.** Tap a sign on the map to have crumbs show the way.
 - **The camera** (pause → *Foto*) lets the hero pose with the friends. The best pictures hang on Mormor's wall.
+- **There are things nobody tells you about.** Stand still as a bush where the birds are. Buy an ice cream by the sea, and
+  keep an eye on the gulls. Walk behind the waterfall.
 - **In December** the island celebrates Christmas, and on the 24th there is a present under the tree. Curious
   grown-ups can try `?jul=24` at the end of the address.
 
 ### For the grown-ups
 
 No adverts, no purchases, no accounts and no tracking. The game talks to no server: progress, photographs and settings
-stay in the browser on that device. A whole story takes about two hours, and it is saved all the time. *Pause → Til de
+stay in the browser on that device. A whole story takes an hour or two, and it is saved all the time. After
+three quarters of an hour Mormor suggests a break. *Pause → Til de
 voksne* has the graphics setting (choose *Let* on an old tablet) and shows how long somebody has been playing.
 
 ## Development

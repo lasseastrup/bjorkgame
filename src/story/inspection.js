@@ -93,13 +93,20 @@ export class Inspection {
         a.holding = "notes";
         a.writing = 1;
         yield* g.say("ins_7", { mood: "angry" });
-        a.writing = 0;
-        a.holding = "case";
-        // And then the rug begins to live
-        cam.cut([rug.x + 0.7, 1.3, rug.z + 2.4], [rug.x, 0.15, rug.z], 38);
+        // And then the rug begins to live. He is looking at his notes; the others are not.
+        cam.cut([rug.x + 1.0, 1.75, rug.z - 3.3], [rug.x + 0.05, 0.47, rug.z + 0.1], 50);
+        g.sched.run(cam.move([rug.x + 0.75, 1.6, rug.z - 3.0], [rug.x + 0.05, 0.47, rug.z + 0.1], { time: 3, fov: 49 }));
+        yield beat(g, 0.35);
         s.bump?.(1, 1);
         g.audio.sfx("mos_giggle_2", { pos: rug, gain: 0.6, rate: 1.4 });
-        yield beat(g, 0.9);
+        m.lookAt(rug);
+        g.hero.lookAt(rug);
+        yield beat(g, 0.7);
+        s.bump?.(1, 0), s.bump?.(3, 1);
+        yield beat(g, 0.7);
+        m.lookAt(null), g.hero.lookAt(null);
+        a.writing = 0;
+        a.holding = "case";
         cam.two(m, g.hero, { side: -1, dist: 1.1, onto: 0.3 });
         yield* g.say("ins_8", { mood: "scared", gesture: "shh" });
       }.call(this),
@@ -255,9 +262,12 @@ export class Inspection {
     const d = s.spots.drawing;
     if (d) {
       const w = d.yaw ?? 0;
+      cam.cut([d.x - 0.5, 1.5, d.z + 0.75], [rug.x + 1.5, 1.18, rug.z + 0.2], 42); // as the drawing sees him coming
+      a.lookAt(d);
       yield G2.go(lerp(d.x, rug.x, 0.45), lerp(d.z, rug.z, 0.45), { speed: 1.4, near: 0.4, timeout: g.fast ? 0.02 : 4 });
       a.facePoint(d);
-      a.lookAt(d);
+      a.feel("surprised");
+      yield beat(g, 0.5);
       g.mood.tune = { set: "reunion", gains: { reunion: 0.55 } };
       cam.cut([d.x + Math.sin(w) * 1.5 + 0.2, d.y + 0.05, d.z + Math.cos(w) * 1.5], [d.x, d.y, d.z], 32);
       yield beat(g, 1.8);
@@ -290,7 +300,14 @@ export class Inspection {
       g.hero.gesture("laugh");
       yield beat(g, 0.5);
     }
-    cam.two(m, g.hero, { side: 1, dist: 1.1, onto: 0.4 });
+    // Everybody can breathe again
+    p.place(rug.x + 0.15, rug.z + 0.25, 0.1, 0);
+    m.facePoint({ x: p.pos.x + 0.3, z: p.pos.z + 1.6 });
+    m.lookAt(g.hero);
+    g.hero.lookAt(m);
+    g.hero.feel("joy");
+    cam.cut([rug.x + 0.1, 1.02, rug.z + 3.0], [rug.x - 0.5, 0.8, rug.z + 0.2], 40);
+    g.sched.run(cam.move([rug.x + 0.02, 0.98, rug.z + 2.7], [rug.x - 0.5, 0.8, rug.z + 0.2], { time: 5, fov: 38 }));
     m.gesture("laugh");
     g.muffin.actor.feel("joy");
     yield* g.say("ins_15", { mood: "joy" });
