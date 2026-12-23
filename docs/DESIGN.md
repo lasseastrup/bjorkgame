@@ -106,6 +106,10 @@ Nobody tells you about these. They are there for the child who stands still, tur
   painted on a very long time ago: a hill with a house on it, and the one who lies underneath. There is room for more hands.
   The rainbow comes back together with the colours; the moon makes a pale one at night.
 - **The photographs know what is on them** ("Mig og syv gråspurve"), and the best ones hang on Mormor's wall.
+- **Three old photographs** hang on the one wall of the shop you never see, because you look into the room through it. Walk
+  up to it, and Mormor tells about them. The boy by the lighthouse always played alone, but his shadow has horns, and it waves.
+  "And here is the hill. It doesn't do much." Only Muffin notices the eye. When you know the truth, Mormor sees it too, and
+  from the very first visit of Hr. Grå he has been standing right in front of himself as a boy.
 - **The map is a photograph** of the island as it looks at this moment, with your own brush strokes on it.
 - **In December** there is snow on the hill, something to shake under the tree and a little steam train around it, and on the
   24th everybody dances.

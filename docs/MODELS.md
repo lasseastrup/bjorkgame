@@ -81,6 +81,9 @@ run; the moods happy, joy, sad, scared, surprised, angry, asleep. Iterate until 
 
 ## Buildings and props (`src/world/props.js`, `src/render/prop.js`)
 
+Rooms are made in `tools/rooms` (`shop.py`, `cellar.py`; the flat pictures in `pictures.py`), and the three old photographs on
+the shop's front wall are taken inside the game and developed afterwards (`photographs.mjs`, then `photographs.py`).
+
 Same file format, own material: it belongs to the *drawing*, so it is written with alpha 0 (`KEEP_ALPHA`, see
 flora.js) and becomes coloured when the ground does. Rooms (inside) are always in colour (alpha 1).
 ```js

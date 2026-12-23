@@ -9,6 +9,7 @@ import { use, reach, heard, walk, meet, want, beat, flat, yawTo, all, over, unti
 import { prologue } from "./prologue.js";
 import { Pets } from "./pets.js";
 import { Pinned } from "../world/pinned.js";
+import { OldPhotos } from "../world/oldphotos.js";
 
 /** How far the garden is in colour, by the number of friends in the cellar. */
 export const YARD = [0, 10, 15, 20, 26, 33, 33];
@@ -29,6 +30,7 @@ export class Home {
     if (shop.meta) {
       this.pinned = new Pinned(shop, g.ui.album, () => g.did("prologue"));
       shop.group.add(this.pinned.group);
+      this.old = new OldPhotos(g, shop);
     }
     this.cellar = g.addRoom("cellar", fillSpots(cellar));
     this.mormor = await g.bring("mormor", { space: "shop", actor: { skin: g.state.look.skin }, solid: false });
@@ -91,6 +93,7 @@ export class Home {
     });
     g.act({ space: "shop", pos: this.mormor.pos, r: 1.6, icon: "talk", label: "Mormor", when: () => g.did("brush") && !g.talking, run: () => this.chat() });
     if (s.spots.book) g.act({ space: "shop", pos: s.spot("book"), r: 1.3, icon: "book", label: "Bogen", when: () => g.bookOwned, run: () => g.ui.toggleBook() });
+    if (this.old) g.act({ space: "shop", pos: v3(s.origin.x + 0.62, s.origin.y, s.origin.z + 2.95), r: 0.95, icon: "camera", label: "Billeder", when: () => g.did("brush") && !g.talking && !this.story.locked, run: () => this.photographs() });
     if (s.spots.wardrobe) g.act({ space: "shop", pos: s.spot("wardrobe"), r: 1.4, icon: "mirror", label: "Tøj", when: () => g.did("brush"), run: () => this.story.dressUp() });
   }
   /** Out through the door: the island opens up in front of you. */
@@ -195,6 +198,90 @@ export class Home {
     yield* g.say("mor_6", { actor: m, mood: "love" });
     m.lookAt(null);
     if (!g.cutscene) g.hero.lookAt(null);
+  }
+  /** Mormor's old photographs hang on the wall that is not there. Two of them are not quite still. */
+  *photographs() {
+    const g = this.game,
+      { x, y, z } = this.shop.origin,
+      { cam, player: p } = g,
+      old = this.old,
+      M = this.mormor,
+      m = M.actor,
+      f = g.muffin,
+      aspect = g.engine.camera.aspect;
+    // Close enough to fill the picture, on a telephone too; everybody waits behind the lens
+    const close = (id, seconds) => {
+      const a = old.at(id),
+        fov = aspect < 1 ? 56 : 34,
+        t = Math.tan((fov * Math.PI) / 360),
+        d = Math.max(a.h / 2 / t, a.w / 2 / (t * aspect)) * (aspect < 1 ? 0.84 : 1.1);
+      cam.cut([a.x + 0.05, a.y - 0.03, a.z - d], [a.x, a.y - 0.01, a.z], fov);
+      g.sched.run(cam.move([a.x - 0.03, a.y, a.z - d * 0.88], [a.x, a.y - 0.005, a.z], { time: seconds, fov }));
+    };
+    const back = aspect < 1 ? 1.3 : 2.25,
+      wide = () => cam.cut([x + 0.2, y + 1.28, z - (aspect < 1 ? 2.2 : 0.35)], [x + 0.62, y + 1.12, z + 3.6], aspect < 1 ? 52 : 42);
+    try {
+      yield* g.scene(
+        function* () {
+          p.place(x + 0.62, z + back, 0, y);
+          M.place(x + 1.42, z + back - 0.12, -0.12);
+          m.knitting = 0;
+          f.mode = "scene";
+          f.held = true;
+          f.actor.place(x - 0.02, y, z + back + 0.02, 0.12);
+          f.actor.feel("happy");
+          wide();
+          yield beat(g, 1.5);
+          close("house", 7);
+          yield* g.say("foto_1", { mood: "joy" });
+          close("boy", 8);
+          if (g.did("home_horn")) {
+            old.wave(6);
+            yield* g.say("foto_6", { mood: "love" });
+          } else {
+            yield* g.say("foto_2", { mood: "neutral" });
+            old.wave(4.4);
+            g.audio.sfx("stardust_3", { gain: 0.7 });
+            yield beat(g, 0.5);
+            yield* g.say("foto_3", { mood: "surprised" });
+          }
+          close("hill", 9);
+          if (g.did("sneeze")) {
+            old.peek(true);
+            yield* g.say("foto_7", { mood: "joy" });
+            old.peek(false);
+            yield beat(g, 0.5);
+          } else {
+            yield* g.say("foto_4", { mood: "happy" });
+            yield beat(g, 0.35);
+            old.peek(true);
+            g.audio.sfx("giant_groan", { gain: 0.22, rate: 1.25 });
+            yield beat(g, 1.15);
+            old.peek(false);
+            yield beat(g, 0.45);
+            // Did nobody else see that?
+            f.actor.yaw = f.actor.yawGoal = Math.PI - 0.5;
+            f.actor.feel("scared");
+            cam.cut([x + 0.35, y + 0.72, z + back - 1.75], [x + 0.28, y + 0.62, z + back], 40);
+            f.actor.hopStretch?.();
+            yield* g.say("foto_5", { mood: "scared" });
+          }
+        }.call(this),
+      );
+    } finally {
+      old.waving = 0;
+      old.peek(false);
+      M.at(this.shop.spot("mormor"));
+      m.knitting = 1;
+      m.feel("neutral");
+      f.held = false;
+      f.mode = "follow";
+      f.actor.feel("happy");
+      f.beside();
+    }
+    if (g.did("old_photos")) return;
+    g.mark("old_photos");
+    g.stardust(v3(x + 0.62, y + 1.4, z + 3.3), 0.2, 10);
   }
   *chat() {
     const g = this.game,

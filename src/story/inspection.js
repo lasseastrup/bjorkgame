@@ -68,9 +68,14 @@ export class Inspection {
         a.colour = 0;
         a.feel("angry");
         G2.solid = false;
-        yield G2.go(rug.x + 0.5, rug.z + 1.9, { speed: 1.3, near: 0.2, timeout: g.fast ? 0.02 : 5 });
+        const there = G2.go(rug.x + 0.5, rug.z + 1.9, { speed: 1.3, near: 0.2, timeout: g.fast ? 0.02 : 5 });
+        // Straight at us, nose first; then we see him stride across the rug
+        yield* until(() => G2.pos.z > O.z + 0.2, g.fast ? 0.02 : 3.2);
+        cam.cut([rug.x - 1.35, 1.35, rug.z - 2.5], [rug.x + 0.45, 0.95, rug.z + 1.3], 48);
+        yield there;
         s.door?.(0);
         a.facePoint(p.pos);
+        a.yaw = a.yawGoal; // the lens looks him in the face at once
         p.yaw = yawTo(p.pos, G2.pos);
         m.facePoint(G2.pos);
         cam.close(a, { yaw: 0.35, dist: 1.05, height: -0.12, fov: 32 });
