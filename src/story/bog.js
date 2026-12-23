@@ -253,7 +253,7 @@ export class Bog extends Quest {
           }
           if (ok) break;
           tries++;
-          yield* g.say("prut_8", { mood: "happy", gesture: "nod" });
+          yield beat(g, 0.3);
         }
         g.fx.confetti(S, 40, 3, 3.4);
         a.gesture("cheer");
@@ -317,16 +317,26 @@ export class Bog extends Quest {
       p = g.player,
       M = this.shrooms;
     let i = 0,
-      wrong = false,
-      idle = 0;
+      wrong = 0,
+      idle = 0,
+      last = null;
     this.heardNote = (m) => {
       idle = 0;
-      if (wrong || i >= song.length) return;
+      if (wrong > 3 || i >= song.length) return;
       if (m.i === song[i]) {
         i++;
         g.fx.burst(m.pos, 12, { y: 1, tile: TILE.star, color: m.col, size: 0.2 });
         g.hero.feel("joy");
-      } else wrong = true;
+        this.monster.actor.gesture("nod");
+      } else if (m !== last) {
+        // A silly note is no disaster: Prut laughs, and the right one lights up
+        wrong++;
+        this.monster.actor.gesture("laugh");
+        M[song[i]].set.glow(1);
+        g.fx.ring(M[song[i]].pos, M[song[i]].col, 1.2, 0.3, 0.8);
+        if (wrong === 2) g.tell("prut_8");
+      }
+      last = m;
     };
     g.cam.release(0.9);
     const res = yield* until((dt) => {
@@ -341,14 +351,14 @@ export class Bog extends Quest {
         g.fx.ring(next.pos, next.col, 1.2, 0.3, 0.8);
       }
       if (flat(p.pos, this.stage) > 24) return true;
-      return wrong || i >= song.length;
+      return wrong > 3 || i >= song.length;
     });
     void res;
     this.heardNote = null;
     want(g, null);
     if (flat(p.pos, this.stage) > 24) return null;
     yield beat(g, 0.6);
-    return !wrong;
+    return i >= song.length;
   }
   *finaleTune() {
     const g = this.game,

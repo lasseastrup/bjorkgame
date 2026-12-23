@@ -429,21 +429,24 @@ def firework_burst(r, i):
     """Bum! And then the sky is full of bells."""
     y = Tape(2.6)
     f = (58, 50, 66)[i - 1]
-    bang = svf(noise(N(.7), r, -1.5), curve(.7, (0, 5200), (.03, 1500), (.25, 420), (.7, 180), shape='exp'), .7, 'lp') * hit(.7, .0012, .42)
-    y.add(warm(norm(bang), 2.2), 0, 1.0).add(boom(1.0, r, f, .5, 1.7, .7), 0, .65)
+    bang = warm(norm(svf(noise(N(.9), r, -1.5), curve(.9, (0, 5200), (.03, 1560), (.25, 420), (.9, 160), shape='exp'), .7, 'lp')
+                    * hit(.9, .0012, .55)), 2.2)
+    y.add(bang, 0, 1.0).add(boom(1.0, r, f, .5, 1.7, .7), 0, .65)
+    for k, (t0, a) in enumerate(((.17, .40), (.31, .28), (.52, .24), (.83, .16), (1.2, .10))):  # the hills throw it back and forth
+        y.add(lp(bang, 1500 * .75 ** k), t0, a)
     e = (curve(1.9, (0, 0), (.06, 1), (.7, .6), (1.9, 0)), curve(1.9, (0, 0), (.3, .4), (.7, 1), (1.9, 0)),
          curve(1.9, (0, 0), (.04, 1), (.6, .45), (1.9, 0)))[i - 1]
     crackle = Tape(2.2)
-    for t0 in scatter((90, 260, 70)[i - 1] * e + .01, r):                                      # each spark is a tiny bang
+    for t0 in scatter((225, 650, 175)[i - 1] * e + .01, r):                                      # each spark is a tiny bang
         m = .02
-        crackle.add(noise(N(m), r, 0, 1200, 14000) * hit(m, .0003, .007), t0, np.exp(r.normal(0, .5)))
-    y.add(3 * np.tanh(rms1(crackle.x) / 3), .16, .20)
+        crackle.add(noise(N(m), r, 0, 1200, 14000) * hit(m, .0003, .003), t0, np.exp(r.normal(0, .6)))
+    y.add(3 * np.tanh(rms1(crackle.x) / 3), .16, .35)
     if i == 2:                                                                               # willow: hiss that sinks
         y.add(rms1(svf(noise(N(1.7), r), curve(1.7, (0, 6500), (1.7, 2400), shape='exp'), 1.4, 'bp')) * swell(1.7, .25, 1, 2), .12, .12)
     chord = ((74, 78, 81, 86, 90, 93, 98), (76, 81, 83, 88, 93, 95, 100), (78, 81, 86, 90, 93, 98, 102))[i - 1]
     for k in range(24):
         t0 = .14 + 1.35 * r.random() ** 1.3
-        y.add(glock(int(r.choice(chord)), .9, .8), t0, r.uniform(.03, .11) * (1 - t0 / 2.2))
+        y.add(glock(int(r.choice(chord)), .9, .8), t0, r.uniform(.012, .044) * (1 - t0 / 2.2))
     return space(warm(norm(y.x), 1.8), 'valley', -11)
 
 

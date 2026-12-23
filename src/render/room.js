@@ -42,7 +42,7 @@ export function parseRoom(buffer) {
     xs = X.length / Math.max(1, head.sections.inst[2]);
   const unit = head.scale / head.steps,
     SIX = 255 / 63,
-    LIT = 255 / head.levels;
+    LIT = 255 / (head.levels ?? 63);
   let lit = 0; // running position in the light table, which follows the finished room
   const chunks = head.chunks.map((ch) => {
     const list = [];
@@ -317,6 +317,9 @@ const FRAG = /* glsl */ `
     } else if (id == 31) { float f = tri(vP * 1.1, n); alb *= 0.95 + 0.08 * f; h = f; bump = 0.02; trans = 0.5; fuzz = 0.25; float s = texture2D(uNoise, vP.xz * 3.1 + vP.y * 1.7).b; emit += irr * step(0.965, s) * 1.2; // snow
     } else if (id == 38) { float f = tri(vP * 1.2, n), s = texture2D(uNoise, vP.xz * 4.0).b; alb *= 0.84 + 0.18 * f + 0.14 * s; h = f; bump = 0.012; // sand
     } else if (id == 64) { h = tri(vP * 0.6, n); bump = 0.004; trans = 0.6; fuzz = 0.25; // icing
+    } else if (id == 71) { float e = fwidth(q.x) + 1e-4, s = abs(fract(q.x) - 0.5) * 2.0; alb = mix(alb, vec3(0.86, 0.82, 0.76), smoothstep(0.5 - e, 0.5 + e, s)); trans = 0.35; // candy cane
+    } else if (id == 61) { // crystal: light caught inside
+      float f = triR(vP * 0.9 + n * 0.3, n), g = pow(1.0 - sat(dot(n, v)), 2.0); vec3 k = par > 0.5 ? vec3(0.5, 0.8, 1.0) * dot(irr, vec3(0.5)) : uGlows[12]; emit += alb * k * (0.18 + 0.9 * smoothstep(0.35, 0.75, f) + 0.9 * g); alb *= 0.45 + 0.55 * f; trans = 0.7; h = f; bump = 0.01;
     } else if (id == 8 || id == 28) { int k = int(par * 255.0 + 0.5); float tw = 1.0; if (k >= 24) { float s = vUv.x; tw = mix(1.0, 0.45 + 0.75 * smoothstep(-0.4, 0.8, sin(uTime * (0.8 + s * 1.7) + s * 40.0)), uTwinkle); } emit += alb * uGlows[k] * tw; alb *= 0.75;
     } else { float f = tri(vP * 1.6, n); alb *= 0.93 + 0.14 * f; if (id == 4 || id == 39 || id == 69) trans = 0.6; }
     #ifdef DETAIL

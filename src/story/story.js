@@ -127,7 +127,7 @@ export class Story {
     if (!id) return;
     const m = (this.hat = makeHat(id));
     m.matrixAutoUpdate = false;
-    g.scene.add(m);
+    g.root.add(m);
     this.hatProp ??= g.prop({
       update: () => {
         const h = this.hat;
@@ -274,7 +274,8 @@ export class Story {
     const g = this.game;
     this.drones?.step(dt);
     this.place?.step?.(dt);
-    if (!this.roaming || g.space.id !== "island") return;
+    if (!this.roaming) return;
+    if (g.space.id !== "island") return this.indoors();
     const p = g.player.pos;
     let now = null;
     for (const r of FIVE) {
@@ -326,6 +327,17 @@ export class Story {
     g.goalLine = "hint_go";
     g.setGoal({ icon: "map", quest: this.aimed, x: at.x, z: at.z, text: REGIONS[this.aimed].title });
     want(g, { pos: at, r: 4, space: "island" });
+  }
+  /** At home between two adventures: the door (or the ladder) is the way on. */
+  indoors() {
+    const g = this.game;
+    if (g.cutscene || this.locked) return;
+    const cellar = g.space.id === "cellar",
+      at = cellar ? this.home.cellar.spot("ladder") : this.home.shop.spot("doorIn");
+    if (g.want?.out === g.space.id) return;
+    want(g, { pos: at, press: "act", r: 1.1, space: g.space.id, out: g.space.id });
+    const r = this.aimed && !g.state.friends[MONSTER[this.aimed]] ? this.aimed : FIVE.find((k) => !g.state.friends[MONSTER[k]]);
+    g.setGoal(r ? { icon: "map", x: at.x, z: at.z, space: g.space.id, text: REGIONS[r].title, quest: null } : null);
   }
   aim(region) {
     this.aimed = region;

@@ -328,17 +328,19 @@ def grid(fn, nu, nv, size=None, thick=0., look=None):
         q = Mesh(v, None, f, np.r_[m.uv[ring], b.uv[ring] + thick]); mid = m.v.mean(0); side = v[:k] - mid; q.n = -q.n if np.sum(q.n[:k] * side) < 0 else q.n; q.seed[:] = m.seed[0]; out.append(q)
     b.seed[:] = m.seed[0]; return join(out)
 LEAVES = {  # outline as (along, half width) from the stalk to the tip
-    "ivy": [(0, .06), (.26, .50), (1, 0)], "round": [(0, .12), (.48, .48), (1, .10)], "long": [(0, .05), (.30, .20), (.70, .15), (1, 0)], "petal": [(0, .10), (.45, .34), (.80, .36), (1, .16)], "blade": [(0, .10), (.5, .08), (1, 0)]}
-def leaves(P, D, N, size, shape="ivy", fold=.18, droop=.15, seeds=None):
-    """Many small leaves at once. P: stalks, D: directions, N: which way they face, size: lengths."""
+    "ivy": [(0, .06), (.26, .50), (1, 0)], "round": [(0, .12), (.48, .48), (1, .10)], "long": [(0, .05), (.30, .20), (.70, .15), (1, 0)], "petal": [(0, .10), (.45, .34), (.80, .36), (1, .16)], "blade": [(0, .10), (.5, .08), (1, 0)],
+    "spruce": [(0, .03), (.13, .115), (.12, .070), (.27, .165), (.25, .100), (.42, .180), (.40, .100), (.57, .160), (.55, .085), (.72, .125), (.70, .060), (.86, .080), (.85, .035), (1, 0)]}
+def leaves(P, D, N, size, shape="ivy", fold=.18, droop=.15, seeds=None, rib=True):
+    """Many small leaves at once. P: stalks, D: directions, N: which way they face, size: lengths. rib: a fold down the middle (False: half the triangles)."""
     P, D, N = (np.atleast_2d(np.asarray(x, float)) for x in (P, D, N)); k = len(P); size = np.broadcast_to(np.asarray(size, float), (k,)); D = D / np.linalg.norm(D, axis=1, keepdims=True); X = np.cross(D, N); X /= np.maximum(np.linalg.norm(X, axis=1, keepdims=True), 1e-9); Z = np.cross(X, D)
     o = LEAVES[shape]; q = len(o); v, uv, nn = [], [], []
+    col = (-1, 0, 1) if rib else (-1, 1); C = len(col)
     for a, w in o:
-        for sd in ((-1, 0, 1)): v.append(P + D * (a * size)[:, None] + X * (sd * w * size)[:, None] + Z * ((abs(sd) * w * fold - droop * a * a) * size)[:, None]); uv.append(np.c_[a * size, sd * w * size]); m = Z - X * sd * fold * 1.6; nn.append(m)
+        for sd in col: v.append(P + D * (a * size)[:, None] + X * (sd * w * size)[:, None] + Z * ((abs(sd) * w * fold - droop * a * a) * size)[:, None]); uv.append(np.c_[a * size, sd * w * size]); m = Z - X * sd * fold * 1.6; nn.append(m)
     v, uv, nn = np.stack(v, 1).reshape(-1, 3), np.stack(uv, 1).reshape(-1, 2), np.stack(nn, 1).reshape(-1, 3); nn /= np.maximum(np.linalg.norm(nn, axis=1, keepdims=True), 1e-9); f = []
     for i in range(q - 1):
-        a, b = i * 3, i * 3 + 3; f += [[a, a + 1, b + 1], [a, b + 1, b], [a + 1, a + 2, b + 1], [a + 2, b + 2, b + 1]]
-    f = np.array(f); F = (f[None] + np.arange(k)[:, None, None] * q * 3).reshape(-1, 3); sd = np.repeat(rng.random(k) if seeds is None else seeds, q * 3); return clean(Mesh(v, nn, F, uv, seed=sd))
+        for j in range(C - 1): a, b = i * C + j, i * C + C + j; f += [[a, a + 1, b + 1], [a, b + 1, b]]
+    f = np.array(f); F = (f[None] + np.arange(k)[:, None, None] * q * C).reshape(-1, 3); sd = np.repeat(rng.random(k) if seeds is None else seeds, q * C); return clean(Mesh(v, nn, F, uv, seed=sd))
 def straws(P, D, N, L, W, lift=.06, tips=4, k=None):
     """Bundles of straw lying on a surface: P roots, D downhill, N outwards, L lengths, W widths; tips stand off by `lift`."""
     P, D, N = (np.asarray(x, float) for x in (P, D, N)); n = len(P); L, W = (np.broadcast_to(np.asarray(x, float), (n,)) for x in (L, W)); X = np.cross(D, N); X /= np.maximum(np.linalg.norm(X, axis=1, keepdims=True), 1e-9); v, uv, nn, kk = [], [], [], []
@@ -362,7 +364,9 @@ def _ao():
         _lib = ctypes.CDLL(so)
     return _lib
 def occlusion(v, f, p, n, samples=72, near=.22, far=2.2):
-    v, p, n = (np.ascontiguousarray(x, np.float32) for x in (v, p, n)); f = np.ascontiguousarray(f, np.int32); out = np.zeros((len(p), 2), np.float32); P = lambda a: a.ctypes.data_as(ctypes.c_void_p)
+    v, p, n = (np.ascontiguousarray(x, np.float32) for x in (v, p, n)); f = np.ascontiguousarray(f, np.int32); out = np.zeros((len(p), 2), np.float32)
+    if not len(f): return out
+    P = lambda a: a.ctypes.data_as(ctypes.c_void_p)
     _ao().ao(P(v), len(v), P(f), len(f), P(p), P(n), len(p), samples, ctypes.c_float(near), ctypes.c_float(far), P(out)); return out
 
 def caller():
@@ -441,7 +445,7 @@ class Build:
         for i in order:
             o = out[i]; m, p = o["m"], o["p"]; q = shade[so[i]:so[i + 1]]; a = np.clip((1 - .66 * q[:, 0]) * (1 - .86 * np.maximum(0, q[:, 1] - .03)), 0, 1) ** power; a = np.clip(1 + (np.clip(a, aomin, 1) - 1) * p["ao"], 0, 1); N = len(m.v)
             g = groups.setdefault(p["group"], [io, 0]); A["f"].append((o["f"] + vo).ravel()); g[1] += o["f"].size; io += o["f"].size; vo += N; A["v"].append(m.v); A["n"].append(m.n); A["c"].append(np.c_[o["col"], a]); A["b"].append(o["W"][0]); A["w"].append(o["W"][1]); A["uv"].append(np.c_[m.uv, m.seed, o["acc"]])
-            A["m"].append(np.c_[m.x / mf, np.full(N, p["gloss"]), np.full(N, p["trans"]), np.full(N, KIND[p["kind"]] / 255)])
+            A["m"].append(np.c_[m.x / mf, np.broadcast_to(np.asarray(p["gloss"], float), (N,)), np.full(N, p["trans"]), np.full(N, KIND[p["kind"]] / 255)])
         A = {k: np.concatenate(x) for k, x in A.items()}; P = A["v"]; assert len({len(A[k]) for k in A if k != "f"}) == 1, "parts and weights do not match"; lo, hi = P.min(0), P.max(0); sc = float((hi - lo).max()); n = len(P); I = A["f"]
         q16 = np.c_[np.round((P - lo) / sc * 65535), np.zeros(n)].astype(np.uint16); n8 = np.c_[np.round(A["n"] * 127), np.zeros(n)].astype(np.int8); u8 = lambda a: np.clip(np.round(a * 255), 0, 255).astype(np.uint8)
         ul = A["uv"][:, :2].min(0); us = max(1e-6, float(np.ptp(A["uv"][:, :2], 0).max())); uv = np.c_[(A["uv"][:, :2] - ul) / us, np.clip(A["uv"][:, 2:], 0, 1)]; uv[:, 2] = np.round(uv[:, 2] * 255) / 255; uv = np.round(uv * 65535).astype(np.uint16)

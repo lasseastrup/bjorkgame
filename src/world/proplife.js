@@ -140,10 +140,13 @@ PROPS.signpost = {
     return moved;
   },
 };
-// Garden gate: open -1..1 (both ways).
+// Garden gate: open -1..1 (both ways). Its collider goes away while it stands open.
 PROPS.gate_small = {
   setup(p) {
-    p.drive("open", 0, { k: 26, c: 5.5, min: -1, max: 1 }, (v) => (p.j.gate.rotation.y = -v * 1.75));
+    p.drive("open", 0, { k: 26, c: 5.5, min: -1, max: 1 }, (v) => {
+      p.j.gate.rotation.y = -v * 1.75;
+      p.bar("gate", Math.abs(v) < 0.4);
+    });
   },
 };
 // Well: down 0..1 lowers the bucket into the water.
@@ -442,5 +445,260 @@ PROPS.echo_horn = {
     p.j.horn.rotation.x = -0.05 * p.air * (1 + 0.3 * Math.sin(t * 55));
     p.j.horn.scale.setScalar(1 + 0.02 * p.air * Math.sin(t * 60));
     return true;
+  },
+};
+
+// --- The dark forest ---------------------------------------------------------------------------
+// Stone gate: lamp(i, colour, amount) for the five lamps 0..4 (dark until then), open 0..1 slides the
+// slabs aside (and takes their colliders away), runes 0..1 lights the carving; opening lights it too.
+PROPS.gate = {
+  setup(p, o) {
+    for (let i = 0; i < 5; i++) p.lamp(i, "#ffffff", 0);
+    p.lamp(5, "#9a7cff", 0).lamp(6, "#a890ff", null);
+    const shine = () => p.lamp(5, null, 1.25 * Math.max(p.runesNow ?? 0, clamp((p.openNow ?? 0) * 3, 0, 1)));
+    p.drive("runes", o.runes ?? 0, { k: 5, c: 4 }, shine);
+    p.drive("open", o.open ?? 0, { k: 1.5, c: 2.6 }, (v, s) => {
+      for (const [k, d] of [["doorL", -1], ["doorR", 1]]) {
+        const j = p.j[k],
+          r = j.userData.rest;
+        j.position.set(r.x + d * v * 1.52, r.y + Math.min(0.03, Math.abs(s) * 0.05) * Math.sin(v * 160 + d), r.z);
+        p.bar(k, v < 0.62);
+      }
+      shine();
+    });
+  },
+};
+// Ruin: glow 0..1 for the star chart in the floor and the runes; a faint shine of its own at night.
+PROPS.ruin = {
+  setup(p, o) {
+    p.lamp(5, "#9a7cff", 0).lamp(6, "#b7a6ff", 0);
+    p.drive("glow", o.glow ?? 0, { k: 4, c: 3.6 }, () => (p.seen = -1));
+  },
+  update(p, dt, t) {
+    const v = p.glowNow * 1.35 + 0.22 * G.uNight.value * (1 + 0.35 * Math.sin(t * 0.9));
+    if (Math.abs(v - (p.seen ?? -1)) > 0.004) (p.seen = v), p.lamp(5, null, v * 0.8).lamp(6, null, v);
+    return false;
+  },
+};
+// Moon stone: glow 0..1; in a set: lit 0..1 for each copy.
+PROPS.moonstone = {
+  setup(p, o) {
+    p.lamp(0, "#c4adff", p.items ? null : 0);
+    if (!p.items) p.drive("glow", o.glow ?? 0, { k: 5, c: 4 }, (v) => p.lamp(0, null, v * 1.4));
+  },
+};
+/** A lantern that hangs in a joint and swings a little; its lamps burn at night. */
+PROPS.lantern_post = {
+  setup(p) {
+    p.lamp(0, "#d0b0ff", null).lamp(1, "#ffe08a", null);
+    p.hang = pendulum(p, "lamp", "z", { length: 0.45, damp: 0.35, wind: 0.5 });
+    p.knock = (v = 3) => p.hang.push(v);
+  },
+  update(p, dt, t) {
+    if (!close(p, 40)) return false;
+    p.hang.step(dt, t);
+    return true;
+  },
+};
+
+// --- Toys --------------------------------------------------------------------------------------
+// Swing: `swing` is its angle in radians (+ = forwards, +z); 0 lets the wind play with it, push(v) gives it a shove.
+// The branch comes from +x. At its place in the beech wood the swing turns itself so the branch reaches the old oak.
+const OAK = { x: PLACES.swing.x + 4.5, z: PLACES.swing.z + 4.5 };
+PROPS.swing = {
+  margin: 1.1,
+  setup(p) {
+    p.swing = 0;
+    p.sway = pendulum(p, "seat", "x", { length: 3.3, damp: 0.09, wind: 0.05, max: 1.2 });
+    p.push = (v = 1.2) => p.sway.push(-v);
+  },
+  placed(p) {
+    const { x, z } = p.root.position,
+      d = Math.hypot(OAK.x - x, OAK.z - z);
+    if (p.opts.free || d > 9 || d < 2) return;
+    p.root.rotation.y = Math.atan2(-(OAK.z - z), OAK.x - x);
+    p.dirty();
+  },
+  update(p, dt, t) {
+    if (p.swing) return (p.j.seat.rotation.x = -p.swing), true;
+    if (!close(p, 60)) return false;
+    return p.sway.step(dt, t);
+  },
+};
+// Seesaw: tilt -1..1 (+ = the blue end, +x, goes down).
+PROPS.seesaw = {
+  setup(p) {
+    p.drive("tilt", 0.6, { k: 14, c: 3.2, min: -1, max: 1 }, (v) => (p.j.plank.rotation.z = -v * 0.27));
+  },
+};
+// Bell: push(v) rings it.
+PROPS.bell = {
+  setup(p) {
+    p.ding = pendulum(p, "bell", "x", { length: 0.35, damp: 0.45, wind: 0.05, max: 0.9 });
+    p.push = (v = 4) => p.ding.push(v);
+  },
+  update(p, dt, t) {
+    if (!close(p, 45)) return false;
+    const live = p.ding.step(dt, t);
+    p.j.clapper.rotation.x = -0.6 * p.ding.angle;
+    return live;
+  },
+};
+// Kite: flies by itself, height 0..1 (1 = 9 m up), never quite still.
+PROPS.kite = {
+  margin: 1.6,
+  shadow: true,
+  setup(p, o) {
+    p.drive("height", o.height ?? 1, { k: 0.8, c: 1.6 }, () => {});
+  },
+  update(p, dt, t) {
+    if (!close(p, 120)) return false;
+    const w = windYaw() - p.root.rotation.y,
+      g = gust(p, t),
+      up = 1.2 + p.heightNow * 7.6 + 0.7 * p.heightNow * Math.sin(t * 0.8) + 0.3 * Math.sin(t * 1.7),
+      out = 2.2 + 4.2 * p.heightNow + 0.6 * Math.sin(t * 0.5),
+      side = (1.6 * Math.sin(t * 0.43) + 0.7 * Math.sin(t * 1.1)) * p.heightNow,
+      k = p.j.kite,
+      l = p.j.line;
+    k.position.set(Math.sin(w) * out + Math.cos(w) * side, up, Math.cos(w) * out - Math.sin(w) * side);
+    k.rotation.set(0.45 + 0.1 * Math.sin(t * 2.1), w + Math.PI + 0.12 * side, -0.16 * side + 0.05 * Math.sin(t * 3.3) * g, "YXZ");
+    // The line runs from the peg to the kite
+    const dx = k.position.x - l.position.x,
+      dy = k.position.y - l.position.y,
+      dz = k.position.z - l.position.z,
+      L = Math.hypot(dx, dy, dz);
+    l.scale.set(1, L, 1);
+    l.rotation.set(Math.acos(dy / L), Math.atan2(dx, dz), 0, "YXZ");
+    return true;
+  },
+};
+PROPS.picnic = vane("flag", 25);
+// Campfire: burn 0..1.
+PROPS.campfire = {
+  setup(p, o) {
+    p.lamp(0, "#ff6a24", 0);
+    p.drive("burn", o.burn ?? 0, { k: 6, c: 4 }, (v) => {
+      p.j.flame.scale.set(0.55 + 0.45 * v, v, 0.55 + 0.45 * v).multiplyScalar(v < 0.02 ? 0 : 1);
+      p.lamp(0, null, v * 1.3);
+    });
+  },
+  update(p, dt, t) {
+    if (p.burnNow < 0.02 || !close(p, 50)) return false;
+    const v = p.burnNow,
+      f = 1 + 0.08 * Math.sin(t * 11) + 0.06 * Math.sin(t * 17.3);
+    p.j.flame.scale.set(0.55 + 0.45 * v, v * f, 0.55 + 0.45 * v);
+    p.lamp(0, null, v * (1.1 + 0.25 * Math.sin(t * 7.1) + 0.15 * Math.sin(t * 13)));
+    return true;
+  },
+};
+// Balloon: string (metres, 0.3..4); free() lets go: it sails off and is gone when p.gone is true.
+PROPS.balloon = {
+  margin: 1.5,
+  setup(p, o) {
+    p.string = o.string ?? 1.2;
+    p.free = () => (p.loose = 0.01);
+    p.back = () => ((p.loose = 0), (p.gone = false), (p.shown = true));
+  },
+  update(p, dt, t) {
+    if (!close(p, 60) || p.gone) return false;
+    const b = p.j.balloon,
+      l = p.j.line,
+      g = gust(p, t),
+      a = 0.16 * Math.sin(t * 0.9 + p.seed) + 0.1 * g,
+      c = 0.14 * Math.sin(t * 0.7 + p.seed * 2);
+    if (p.loose) p.loose += dt;
+    const up = p.loose ? p.loose * p.loose * 0.9 + p.loose * 0.6 : 0;
+    b.position.set(Math.sin(a) * p.string, 0.08 + p.string + up, Math.sin(c) * p.string);
+    b.rotation.set(c * 0.8, 0, -a * 0.8);
+    l.position.y = 0.08 + up;
+    l.scale.y = p.string;
+    l.rotation.set(c, 0, -a);
+    if (up > 60) (p.gone = true), (p.shown = false);
+    return true;
+  },
+};
+PROPS.wheelbarrow = {
+  setup(p) {
+    p.drive("roll", 0, { k: 200, c: 28, min: -1e6, max: 1e6 }, (v) => (p.j.wheel.rotation.x = v));
+  },
+};
+// Treasure chest: open 0..1; the gold begins to shine.
+PROPS.treasure_chest = {
+  setup(p, o) {
+    p.lamp(0, "#ffc24a", 0);
+    p.drive("open", o.open ?? 0, { k: 38, c: 6.5 }, (v) => {
+      p.j.lid.rotation.x = -clamp(v, -0.02, 1.2) * 1.9;
+      p.lamp(0, null, clamp(v, 0, 1) * 0.75);
+    });
+  },
+};
+// Jar of stardust: fill 0..1, glow 0..1.
+PROPS.star_jar = {
+  setup(p, o) {
+    p.lamp(0, "#ffd86a", 0.5);
+    p.drive("fill", o.fill ?? 1, { k: 30, c: 7 }, (v) => p.j.stars.scale.set(v > 0.01 ? 1 : 0, Math.max(0.02, v), v > 0.01 ? 1 : 0));
+    p.drive("glow", o.glow ?? 0.5, { k: 40, c: 10 }, (v) => p.lamp(0, null, v * 1.4));
+  },
+};
+
+// --- December ----------------------------------------------------------------------------------
+// Christmas tree: candles null (by themselves in the dark) or 0..1, star 0..1.
+PROPS.christmas_tree = {
+  setup(p, o) {
+    p.lamp(1, "#ffc864", null).lamp(2, "#ffd860", 0.35);
+    p.drive("star", o.star ?? 0.35, { k: 12, c: 6 }, (v) => p.lamp(2, null, v * 1.5));
+    Object.defineProperty(p, "candles", { get: () => p.wax ?? null, set: (v) => p.lamp(1, null, (p.wax = v)) });
+    if (o.candles !== undefined) p.candles = o.candles;
+  },
+};
+// Snowman: wave 0..1, hat 0..1 (lifts it politely).
+PROPS.snowman = {
+  setup(p) {
+    p.drive("wave", 0, { k: 30, c: 7 }, () => {});
+    p.drive("hat", 0, { k: 60, c: 9 }, (v) => {
+      p.j.hat.position.y = p.j.hat.userData.rest.y + v * 0.16;
+      p.j.hat.rotation.z = v * 0.35;
+    });
+  },
+  update(p, dt, t) {
+    if (!close(p, 30)) return false;
+    p.j.armL.rotation.z = p.waveNow * (0.35 + 0.4 * Math.sin(t * 9));
+    p.j.head.rotation.set(0.03 * Math.sin(t * 0.9), 0.14 * Math.sin(t * 0.4), 0.05 * Math.sin(t * 0.7) + 0.1 * p.waveNow);
+    return true;
+  },
+};
+// Present: open 0..1, light shines out of it; jiggle(v): somebody is in there.
+PROPS.present = {
+  setup(p, o) {
+    p.lamp(0, "#ffd070", 0);
+    p.shaking = 0;
+    p.jiggle = (v = 1) => (p.shaking = v);
+    p.drive("open", o.open ?? 0, { k: 60, c: 7, max: 1 }, (v) => {
+      p.j.lid.rotation.x = -clamp(v, 0, 1.3) * 1.7;
+      p.lamp(0, null, clamp(v, 0, 1) * 1.2);
+    });
+  },
+  update(p, dt, t) {
+    if (!p.items && p.shaking > 0) {
+      p.shaking = Math.max(0, p.shaking - dt * 1.4);
+      p.j.root.rotation.z = Math.sin(t * 31) * 0.09 * p.shaking;
+      p.j.root.position.y = Math.abs(Math.sin(t * 17)) * 0.05 * p.shaking;
+      return true;
+    }
+    return false;
+  },
+};
+// Advent wreath: candles 0..4, how many are lit.
+PROPS.advent_wreath = {
+  setup(p, o) {
+    let n = 0;
+    Object.defineProperty(p, "candles", {
+      get: () => n,
+      set(v) {
+        n = clamp(Math.round(v), 0, 4);
+        for (let i = 0; i < 4; i++) p.lamp(i + 1, "#ffc864", i < n ? 1 : 0);
+      },
+    });
+    p.candles = o.candles ?? 0;
   },
 };

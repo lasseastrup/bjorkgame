@@ -36,7 +36,7 @@ def bog_hut():
     def side(w, holes, peak=None):
         h = 1.95; n = int(round(w * 2 / .2)); W = 2 * w / n
         for i in range(n):
-            x = -w + (i + .5) * W; top = h if peak is None else h + (w - abs(x)) * 1.18; hs = [q for q in holes if q[0] < x < q[2]]; seg = [(0, top)] if not hs else [(0, hs[0][1]), (hs[0][3], top)]
+            x = -w + (i + .5) * W; top = h - .04 if peak is None else h - .06 + (w - abs(x)) * .98; hs = [q for q in holes if q[0] < x < q[2]]; seg = [(0, top)] if not hs else [(0, hs[0][1]), (hs[0][3], top)]
             for a, b in seg:
                 if b - a > .03: m.add(block(W - .012, b - a, .045, .006, wob=.003).move(x, (a + b) / 2, 0), "wood", mixc(DARK, "#8d7a74", R(.15, .85)), vary=.10)
     with m.at(OX, Y, OZ):

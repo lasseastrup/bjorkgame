@@ -87,8 +87,8 @@ def spring_basin():
     m.add(lathe([(.045, 0), (.062, .10), (.054, .10), (.04, .012), (0, .012)], 12, crease=40).move(.88, .39, 1.12), "wood", "#b98d58"); m.add(tube([(.94, .42, 1.12), (1.0, .46, 1.12), (.945, .48, 1.12)], .009, 5, smooth=6), "wood", "#b98d58")
     for x, z, n, L in ((-1.55, .30, 9, .62), (1.62, .28, 9, .58), (-.85, -.05, 6, .42), (1.0, -.02, 6, .40), (-1.35, 1.0, 6, .4)):
         for i in range(n):
-            a = i / n * TAU + R(-.2, .2); d = np.array([sin(a), 0, cos(a)]); q = np.array([x, .12, z]); C_ = curve([q, q + d * L * .45 + [0, L * .75, 0], q + d * L + [0, L * .55, 0]], 8); t = C_[1:]; side_ = np.cross(d, [0, 1, 0]); w = .22 * L * np.sin(np.linspace(.35, pi * .97, 7))
-            for s in (-1, 1): m.add(leaves(t, side_ * s + d * .5, np.tile([0, 1., .0], (7, 1)), w, "long", droop=.1), "leaf", pick(("#5f8f3a", "#76a548", "#4f7f36")), trans=.25, flex=.03, shade=False, group="base" if i % 2 else "near")
+            a = i / n * TAU + R(-.2, .2); d = np.array([sin(a), 0, cos(a)]); q = np.array([x, .12, z]); C_ = curve([q, q + d * L * .45 + [0, L * .75, 0], q + d * L + [0, L * .55, 0]], 8); t = C_[1:]; side_ = np.cross(d, [0, 1, 0]); w = .40 * L * np.sin(np.linspace(.35, pi * .97, 7))
+            for s in (-1, 1): m.add(leaves(t, side_ * s + d * .5, np.tile([0, 1., .0], (7, 1)), w, "petal", droop=.1), "leaf", pick(("#5f8f3a", "#76a548", "#4f7f36")), trans=.25, flex=.03, shade=False, group="base" if i % 2 else "near")
     f = np.array([(R(-1.7, 1.7), R(.10, .22), R(1.4, 1.75)) for _ in range(12)]); m.add(flowers(f, np.tile([0, 1, .4], (12, 1)), rng.uniform(.03, .05, 12), ("#efe6f4", "#7a9ad8", "#f2d25a")), "leaf", trans=.4, flex=.02, group="near", shade=False)
     m.solid(0, -.55, 1.75, .62, 0, 1.9, noTop=True); [m.circle(sin(a) * 1.12, .62 + cos(a) * .98, .27, 0, .38) for a in np.linspace(-1.95, 1.95, 9)]; m.spot("water", 0, .30, .75).spot("mouth", 0, .72, .35).spot("stand", 0, 0, 2.15, pi); m.build(near=.3, far=2)
 

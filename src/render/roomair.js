@@ -11,6 +11,7 @@ export const gateUniforms = () => ({
   uGateCol: { value: [new THREE.Vector4(), new THREE.Vector4()] }, // colour, strength
   uGateIn: { value: new THREE.Vector4(-99, 99, -99, 99) }, // a second frame further in ...
   uGateInZ: { value: 99 }, // ... on this plane (99: none)
+  uGateSoft: { value: 0.0001 }, // beams start gently: share of their length
 });
 const GATE = /* glsl */ `
   uniform vec4 uGate[2], uGateZ[2], uGateCol[2], uGateIn; uniform float uGateInZ;
@@ -62,12 +63,12 @@ export function makeBeams(u, counts = [15, 7]) {
     }`,
     GATE +
       /* glsl */ `
-    varying vec3 vP, vW; flat varying vec4 vK;
+    varying vec3 vP, vW; flat varying vec4 vK; uniform float uGateSoft;
     void main(){
       int k = int(vK.x + 0.5); float m = gate(k, vP); if (m < 0.004) discard;
       float n = texture2D(uNoise, vP.xy * 0.35 + vec2(uTime * 0.008 + vK.w, -uTime * 0.012)).r, f = texture2D(uNoise, vP.xy * 1.7 + vec2(vK.w * 7.0 - uTime * 0.02, uTime * 0.015)).a;
       vec3 v = normalize(vW - cameraPosition); float ph = 0.35 + 1.5 * pow(sat(dot(v, uSunDir) * 0.5 + 0.5), 5.0);
-      gl_FragColor = vec4(uGateCol[k].rgb * uGateCol[k].w * m * vK.z * ph * (0.35 + 1.1 * smoothstep(0.25, 0.75, n)) * (0.75 + 0.5 * f) * smoothstep(-0.02, 0.35, vP.y) * smoothstep(1.0, 0.75, vK.y), 0.0);
+      gl_FragColor = vec4(uGateCol[k].rgb * uGateCol[k].w * m * vK.z * ph * (0.35 + 1.1 * smoothstep(0.25, 0.75, n)) * (0.75 + 0.5 * f) * smoothstep(-0.02, 0.35, vP.y) * smoothstep(1.0, 0.75, vK.y) * smoothstep(0.0, uGateSoft, vK.y), 0.0);
     }`,
     66,
   );

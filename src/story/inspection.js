@@ -91,9 +91,11 @@ export class Inspection {
         cam.close(m, { yaw: 0.3, dist: 1.0 });
         yield* g.say("ins_6", { mood: "guilty", gesture: "talk2" });
         cam.close(a, { yaw: 0.35, dist: 1.0 });
-        a.notes = 1;
+        a.holding = "notes";
+        a.writing = 1;
         yield* g.say("ins_7", { mood: "angry" });
-        a.notes = 0;
+        a.writing = 0;
+        a.holding = "case";
         // And then the rug begins to live
         cam.cut([rug.x + 0.7, 1.3, rug.z + 2.4], [rug.x, 0.15, rug.z], 38);
         s.bump?.(1, 1);

@@ -180,6 +180,12 @@ class Base {
     }
     return !!this.def.update?.(this, dt, this.t) || moved;
   }
+  /** Colliders with this id on or off: a door that stands open is no wall. */
+  bar(id, on) {
+    (this.barred ??= {})[id] = on;
+    for (const s of this.solids) if (s.id === id) s.off = !on;
+    return this;
+  }
   /** For good: frees the materials. The model itself stays in the cache. */
   dispose() {
     this.remove();
@@ -281,6 +287,7 @@ export class Prop extends Base {
     const c = Math.cos(yaw),
       k = Math.sin(yaw);
     this.solids = (this.def.solids?.(this) ?? this.meta.solids ?? []).map((s) => turned(s, x, y, z, c, k, scale, yaw));
+    for (const id in this.barred) this.bar(id, this.barred[id]);
     this.dirty();
     this.def.placed?.(this);
     this.far();
@@ -516,6 +523,26 @@ export function along(points, step, height, extra = {}) {
     }
   }
   return items;
+}
+/**
+ * A string of small things hung between points: flags ("bunting") or paper hearts ("heart_garland").
+ *   (await garland("bunting", engine, [[x, y, z], [x, y, z], ...], { sag: 0.35 })).add(scene);
+ */
+export async function garland(name, engine, points, { sag = 0.35, step = 0.5, ...opts } = {}, base) {
+  const items = [];
+  for (let i = 0; i + 1 < points.length; i++) {
+    const [a, b] = [points[i], points[i + 1]].map((p) => (Array.isArray(p) ? p : [p.x, p.y, p.z])),
+      flat = Math.hypot(b[0] - a[0], b[2] - a[2]) || 1e-3,
+      n = Math.max(1, Math.round(flat / step)),
+      k = flat / n / step,
+      yaw = Math.atan2(-(b[2] - a[2]), b[0] - a[0]),
+      y = (t) => a[1] + (b[1] - a[1]) * t - 4 * sag * t * (1 - t);
+    for (let j = 0; j < n; j++) {
+      const t = j / n;
+      items.push({ x: a[0] + (b[0] - a[0]) * t, y: y(t), z: a[2] + (b[2] - a[2]) * t, yaw, scale: k, slope: (y((j + 1) / n) - y(t)) / (step * k) });
+    }
+  }
+  return props(name, engine, items, opts, base);
 }
 /** The optional parts a model has. */
 export const optionalGroups = (data) => Object.keys(data.groups).filter((g) => !HIDDEN_GROUPS.has(g));

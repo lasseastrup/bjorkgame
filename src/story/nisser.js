@@ -119,7 +119,7 @@ export class Nisser {
     const g = this.game,
       p = g.player,
       hat = makeHat(h);
-    g.scene.add(hat);
+    g.root.add(hat);
     g.audio.sfx("ui_star");
     let t = 0;
     const a = b.pos.clone();

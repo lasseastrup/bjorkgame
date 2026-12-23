@@ -161,7 +161,7 @@ export const SURFACE_GLSL = /* glsl */ `
   }
   vec4 stoneAt(vec2 uv, vec3 bp, float seed){
     float big = Nr(uv * 0.21 + seed * 3.7), mid = Na(uv * 0.34 + seed), sp = texture2D(uNoise, uv * 1.3 + seed).b;
-    float f = 0.60 + 0.46 * big + 0.32 * mid; f *= 1.0 - 0.22 * smoothstep(0.42, 0.34, mid);
+    float f = 0.60 + 0.50 * big + 0.26 * mid; f *= 1.0 - 0.10 * smoothstep(0.44, 0.30, mid);
     vec3 t = vec3(f) * mix(vec3(0.94, 0.98, 1.06), vec3(1.06, 1.0, 0.92), smoothstep(0.35, 0.65, Nr(uv * 0.4 + 0.3)));
     return vec4(t * (0.94 + 0.12 * sp), big * 0.03 + mid * 0.010);
   }
@@ -241,7 +241,9 @@ const FRAG = /* glsl */ `
       vec2 q = uv * vec2(37.0, 28.0), px = fwidth(q) + 1e-4; vec2 c = smoothstep(px, -px, abs(q - vec2(14.0, 14.0)) - 2.0); float w = Na(uv * vec2(1.3, 1.0));
       alb = mix(vec3(0.62, 0.010, 0.022), vec3(0.86, 0.83, 0.76), max(c.x, c.y)) * (0.92 + 0.16 * w);
     }
-    else if (id == 27) { float mid = lineAt(uv.y, 0.006); s.rgb = vec3(0.86 + 0.30 * Na(uv * 1.5 + seed)) * mix(vec3(1.0), vec3(1.28, 1.2, 0.95), mid * 0.7) * mix(vec3(1.10, 1.0, 0.8), vec3(0.88, 1.0, 1.05), seed); rim = 0.4; }
+    else if (id == 27) { float mid = lineAt(uv.y, 0.006); s.rgb = vec3(0.86 + 0.30 * Na(uv * 1.5 + seed)) * mix(vec3(1.0), vec3(1.28, 1.2, 0.95), mid * 0.7) * mix(vec3(1.10, 1.0, 0.8), vec3(0.88, 1.0, 1.05), seed); rim = 0.4;
+      if (gloss > 0.0) { vec4 L = uLamps[1]; emit += (alb * vec3(1.7, 1.0, 0.8) + vec3(0.016, 0.007, 0.002)) * L.rgb * gloss * 1.35 * (L.w < 0.0 ? lit : L.w); gloss = 0.0; } // how close the candles are (the Christmas tree)
+    }
     else if (id == 31) { float a = Nr(uv * 0.4 + seed), sp = step(0.93, texture2D(uNoise, uv * 1.4 + floor(cameraPosition.xz) * 0.13).b); s.rgb = mix(vec3(0.86, 0.93, 1.04), vec3(1.04, 1.02, 1.0), a); emit += uSunCol * sp * 0.35 * smoothstep(12.0, 2.0, distance(vW, cameraPosition)) * ao; s.a = a * 0.02; rim = 0.6; }
     else if (id == 38) { float a = Na(uv * 2.4), b = Nr(uv * 0.6); s = vec4(vec3(0.82 + 0.24 * a + 0.14 * b), a * 0.004); }
     else if (id == 39) { float a = Nr(uv * vec2(0.6, 0.25) + seed), f = Na(uv * vec2(0.25, 1.6)); s = vec4(vec3(0.86 + 0.20 * a + 0.10 * f) * mix(vec3(1.05, 0.97, 0.95), vec3(0.97, 1.02, 1.05), a), 0.0); rim = 0.6; }
@@ -285,7 +287,8 @@ const FRAG = /* glsl */ `
       float fr = 0.04 + 0.90 * pow(1.0 - sat(dot(n, v)), 4.0); c = mix(alb * (uSunCol * 0.6 * sh + uSkyCol * 0.8), skyIn(r), fr) + uSunCol * pow(sat(dot(r, uSunDir)), 240.0) * 3.0 * sh + pointLights(vW, n) * 0.3;
     } else if (id == 29) { // x -1..1, y 0..1: a flame
       float t = uTime * 1.5 + seed * 9.0, w = (Nr(vec2(uv.x * 0.10 + seed, uv.y * 0.16 - t * 0.35)) - 0.5) * 1.5 * uv.y; float r = abs(uv.x + w * 0.8) / max(1e-3, (1.0 - pow(uv.y, 1.35)) * smoothstep(-0.05, 0.22, uv.y));
-      if (r > 1.0) discard; float heat = (1.0 - r * r) * (1.0 - uv.y * 0.75); c = mix(vec3(1.9, 0.22, 0.02), vec3(2.6, 1.25, 0.18), smoothstep(0.10, 0.45, heat)); c = mix(c, vec3(3.0, 2.5, 1.3), smoothstep(0.45, 0.85, heat)); c *= alb * 1.1;
+      float on = 1.0; if (aux > 0.02) { float w4 = uLamps[min(int(aux * 15.0 + 0.5), ${LAMPS - 1})].w; on = w4 < 0.0 ? smoothstep(0.05, 0.5, lit) : sat(w4); } // a candle that belongs to a lamp
+      if (r > 1.0 || uv.y > on) discard; float heat = (1.0 - r * r) * (1.0 - uv.y * 0.75); c = mix(vec3(1.9, 0.22, 0.02), vec3(2.6, 1.25, 0.18), smoothstep(0.10, 0.45, heat)); c = mix(c, vec3(3.0, 2.5, 1.3), smoothstep(0.45, 0.85, heat)); c *= alb * 1.1;
     } else {
       if (id == 32) { env = skyIn(reflect(-v, n)); float cr = smoothstep(0.05, 0.0, abs(Nr(uv * 0.35 + seed) - 0.5)); alb = mix(alb, vec3(0.9, 0.97, 1.0), cr * 0.5); gloss = max(gloss, 0.6); rim = 0.9; trans = vec3(0.5, 0.75, 0.9); }
       c = storyLight(alb, n, v, vW, ao, sh, gloss, trans, rim) + alb * uFill * ao;
@@ -296,7 +299,7 @@ const FRAG = /* glsl */ `
       }
       if (id == 8) c = mix(c, alb * uGlow, sat(max(uGlow.r, max(uGlow.g, uGlow.b))));
     }
-    c += emit * (0.3 + 0.7 * sh);
+    c += id == 27 ? emit : emit * (0.3 + 0.7 * sh);
     if (uHint > 0.001) c += vec3(1.0, 0.72, 0.28) * uHint * (0.10 + 0.9 * pow(1.0 - ndv, 2.0)) * (0.65 + 0.35 * sin(uTime * 4.0));
     #ifdef INSIDE
       gl_FragColor = vec4(c, 1.0);

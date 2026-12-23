@@ -261,6 +261,16 @@ export class Player {
       hit.onTouch?.(this);
       if (sup && Math.hypot(p.x - ox, p.z - oz) < Math.hypot(dx, dz) * 0.4) this.superT = 0;
     }
+    if (!sp.outside) {
+      // Never end up behind the wallpaper
+      const safe = (this.lastIn ||= { x: ox, z: oz, sp });
+      if (sp.lost(p.x, p.z)) {
+        if (safe.sp === sp) {
+          p.x = safe.x;
+          p.z = safe.z;
+        }
+      } else Object.assign(safe, { x: p.x, z: p.z, sp });
+    }
     let floor = sp.floor(p.x, p.z, feet);
     if (floor > feet + STEP + 0.02 && !this.swimming) {
       // A wall of earth: slide along it instead.

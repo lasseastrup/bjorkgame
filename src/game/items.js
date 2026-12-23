@@ -59,7 +59,7 @@ export function item(name, scale = 1) {
 export function hold(g, mesh, { joint = "handR", at = [0, -0.02, 0.06], rot = [1.2, 0, 0], actor = g.hero } = {}) {
   const j = actor.j[joint] ?? actor.j.head,
     l = new THREE.Matrix4().compose(new THREE.Vector3(...at), new THREE.Quaternion().setFromEuler(new THREE.Euler(...rot)), new THREE.Vector3(1, 1, 1).multiplyScalar(mesh.scale.x));
-  g.scene.add(mesh);
+  g.root.add(mesh);
   mesh.matrixAutoUpdate = false;
   const p = {
     update() {
@@ -73,12 +73,12 @@ export function hold(g, mesh, { joint = "handR", at = [0, -0.02, 0.06], rot = [1
     g.props.delete(p);
     mesh.matrix.decompose(mesh.position, mesh.quaternion, mesh.scale);
     mesh.matrixAutoUpdate = true;
-    g.scene.remove(mesh);
+    g.root.remove(mesh);
   };
 }
 /** Fly an object along a small arc. */
 export function* toss(g, mesh, from, to, { time = 0.6, height = 0.8, spin = 6, keep = false } = {}) {
-  g.scene.add(mesh);
+  g.root.add(mesh);
   mesh.matrixAutoUpdate = true;
   const a = new THREE.Vector3().copy(from),
     b = typeof to === "function" ? to : () => to;
@@ -91,5 +91,5 @@ export function* toss(g, mesh, from, to, { time = 0.6, height = 0.8, spin = 6, k
     mesh.rotation.z += dt * spin * 0.4;
     return t >= 1;
   };
-  if (!keep) g.scene.remove(mesh);
+  if (!keep) g.root.remove(mesh);
 }

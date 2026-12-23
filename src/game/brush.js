@@ -78,7 +78,7 @@ export class Brush {
     this.shadow.castShadow = true;
     this.mesh.add(this.shadow);
     this.mesh.visible = false;
-    game.scene.add(this.mesh);
+    game.root.add(this.mesh);
     this.mesh.matrixAutoUpdate = false;
     this.t = 9;
     this.did = true;
@@ -193,7 +193,7 @@ export class Brush {
     sh.castShadow = true;
     this.bush.add(sh);
     this.bush.visible = false;
-    this.game.scene.add(this.bush);
+    this.game.root.add(this.bush);
     this.bushS = new Spring(0, 240, 13);
   }
   updateBush(dt) {
@@ -228,7 +228,7 @@ export class Brush {
     this.duck.renderOrder = 30;
     this.duck.frustumCulled = false;
     this.duck.visible = false;
-    this.game.scene.add(this.duck);
+    this.game.root.add(this.duck);
     this.duckS = new Spring(0, 300, 14);
     this.duckOn = false;
   }
@@ -253,7 +253,7 @@ export class Brush {
   buildBubble() {
     this.bubble = makeBubble();
     this.bubble.visible = false;
-    this.game.scene.add(this.bubble);
+    this.game.root.add(this.bubble);
     this.bubbleS = new Spring(0, 200, 12);
   }
   updateBubble(dt) {

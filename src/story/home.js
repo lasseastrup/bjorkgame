@@ -2,7 +2,7 @@
 // place everybody comes back to.
 import * as THREE from "three";
 import { Room } from "../world/rooms.js";
-import { PlainRoom } from "../world/standin.js";
+import { PlainRoom, fillSpots } from "../world/standin.js";
 import { wander } from "../game/body.js";
 import { item, hold, toss } from "../game/items.js";
 import { use, reach, heard, walk, meet, want, beat, flat, yawTo, all, over, until, ease, lerp, TILE, v3, pick } from "./kit.js";
@@ -21,7 +21,7 @@ export class Home {
       load = (n) => Room.load(n, g.engine, g.base);
     const [shop, cellar] = await Promise.all([load("shop"), load("cellar").catch((e) => (console.error(e), new PlainRoom("cellar")))]);
     this.shop = g.addRoom("shop", shop);
-    this.cellar = g.addRoom("cellar", cellar);
+    this.cellar = g.addRoom("cellar", fillSpots(cellar));
     this.mormor = await g.bring("mormor", { space: "shop", actor: { skin: g.state.look.skin }, solid: false });
     this.pets = new Pets(this);
     await this.pets.load();
@@ -378,7 +378,7 @@ export class Home {
     );
     // Whatever was skipped: put the world back exactly as it is now.
     gr.waves.length = 0;
-    gr.owned.splice(0, gr.owned.length, ...saved);
+    gr.owned.set(saved);
     gr.rebuild();
     st.graa.place(0, 0, 0, -50);
     st.graa.space = "none";
@@ -551,7 +551,7 @@ export class Home {
       meshes = pts.map((q) => {
         const c = item("cookie", 0.6);
         c.position.set(q.x, q.y + 0.03, q.z);
-        g.scene.add(c);
+        g.root.add(c);
         return c;
       });
     let i = 0;

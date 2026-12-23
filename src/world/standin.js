@@ -45,3 +45,15 @@ export class PlainRoom {
   enter() {}
   leave() {}
 }
+/** Places a room has not named (yet): put them somewhere sensible on its floor. */
+export function fillSpots(room) {
+  const o = room.origin;
+  for (const [k, [x, y, z, yaw]] of Object.entries(SPOTS))
+    for (const [n, dz] of [[k, 0], [`${k}View`, 2]]) {
+      if (room.spots[n]) continue;
+      const p = new THREE.Vector3(x + o.x, y + o.y, z + dz + o.z);
+      p.yaw = yaw;
+      room.spots[n] = p;
+    }
+  return room;
+}

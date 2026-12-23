@@ -51,7 +51,7 @@ export class Crumbs {
     this.mesh.material.uniforms = { ...G, uOn: { value: 0 } };
     this.mesh.frustumCulled = false;
     this.mesh.renderOrder = 68;
-    game.scene.add(this.mesh);
+    game.root.add(this.mesh);
     this.goal = null;
     this.field = null;
     this.t = 0;

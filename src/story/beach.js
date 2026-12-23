@@ -181,7 +181,7 @@ export class Beach extends Quest {
       i = PLACES.bubbleIsle,
       j = this.story.place.spot("jetty", "end") ?? { x: 211, y: 1.2, z: 9 };
     this.pier = v3(j.x, j.y ?? 1.2, j.z);
-    const n = 8,
+    const n = 7,
       list = (this.row = []),
       dx = i.x - i.r * 0.6 - j.x,
       dz = i.z - j.z;
@@ -275,7 +275,7 @@ export class Beach extends Quest {
         const at = p.pos,
           onIsle = flat(at, isle) < isle.r - 0.5 && p.grounded && at.y > 0.2;
         if (onIsle) return true;
-        const next = this.row.find((q) => q.n === this.last + 1) ?? { x: isle.x, z: isle.z };
+        const next = (flat(at, isle) > isle.r + 2 && this.row.find((q) => q.n === this.last + 1)) || { x: isle.x, z: isle.z };
         want(g, { pos: { x: next.x, y: at.y, z: next.z }, r: 0.2, hop: true, space: "island", pier: this.pier });
         g.crumbs.set(null);
         // In the water: Boble sends a lift
@@ -337,7 +337,7 @@ export class Beach extends Quest {
     p.swimming = false;
     g.onSwim(false);
     p.noControl = 0;
-    g.scene.add(m);
+    g.root.add(m);
     g.audio.sfx("bubble_wobble", { pos: from });
     p.rail = { curve: { getLength: () => 1, getPointAt: () => from, getTangentAt: () => v3(0, 0, 1) }, speed: 0, t: 0 };
     let t = 0;
@@ -358,7 +358,7 @@ export class Beach extends Quest {
         p.grounded = false;
         p.airTime = 0.2;
         free();
-        g.scene.remove(m);
+        g.root.remove(m);
         g.audio.sfx(["bubble_pop_1", "bubble_pop_2"], { pos: p.pos });
         done();
       })(),

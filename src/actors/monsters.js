@@ -251,6 +251,10 @@ class FourLegs extends Monster {
     if (this.move > 0.3 && Math.floor(this.phase * 2) !== Math.floor(old * 2)) this.onStep?.();
     const off = { BL: 0, BR: lerp(0.5, 0.1, run), FL: lerp(lerp(0.25, 0.5, trot), 0.52, run), FR: lerp(lerp(0.75, 1, trot), 0.62, run) };
     this.cycle = { S, duty, off, trot };
+    // Crouching happens in the legs: the paws stay where they are. The heavy ones never leave the ground at all.
+    const sink = this.heavy ? this.lift : Math.min(0, this.lift);
+    this.j.body.position.y += sink / this.scaleNow;
+    this.lift -= sink;
     return this.phase * TAU;
   }
   finish(dt, v) {
@@ -464,7 +468,7 @@ class MosHill extends Actor {
 const SUNNY = /* glsl */ `
   uniform float uFlare;
   vec3 pattern(vec3 alb, vec3 p, vec3 n, int id){
-    if (id == 10) { // the flames shine more towards their tips, and flicker
+    if (id == 10 || id == 45) { // the flames shine more towards their tips, and flicker
       float k = smoothstep(0.30, 0.85, alb.g), f = 0.5 + 0.5 * sin(uTime * 9.0 + p.x * 31.0 - p.y * 23.0) * sin(uTime * 5.3 + p.y * 17.0);
       return alb * (0.92 + k * (0.30 + 0.30 * f + uFlare * 1.8) + uFlare * 0.4);
     }
@@ -1244,6 +1248,8 @@ const WINGS = {
   // A tent over his own head
   cover: { wing: [D(-0.10, 0.42, 0.90), D(-0.36, 0.9, 0.0)], wing2: [D(0.95, -0.24, 0.10), D(0, 1, 0.2)], rib1: [D(0.72, -0.48, -0.45), D(0.3, 0.9, 0.2)], rib2: [D(0.39, -0.18, -0.85), D(0.1, 1, 0)], rib3: [D(0.12, -0.08, -0.95), D(0, 1, 0)], rib4: [D(-0.24, -0.02, -0.91), D(0, 1, 0)] },
 };
+const STEPBACK = 2.35,
+  BACKSTEP = { FL: [0, 0.5], BR: [0.15, 0.65], FR: [0.4, 0.88], BL: [0.5, 1] };
 const SEG = ["wing", "wing2", "rib1", "rib2", "rib3", "rib4"];
 
 /** Skyggehorn: a dragon who is mostly cat, and afraid of the dark. */
@@ -1265,6 +1271,7 @@ class Horn extends FourLegs {
       radius: 1.5,
     });
     this.puppet.furReach = 2.2;
+    this.heavy = true;
     this.wishes({ fly: [26, 8.4], flap: 7, bank: 5, pitch: 5, curl: [20, 7.6], tremble: 2.2, roar: [130, 13], sit: [40, 11], wild: 4 });
     this.gentle = 0; // seconds he still keeps his head down at the child's height
     this.low3 = new Spring(0, 34, 10);
@@ -1296,7 +1303,7 @@ class Horn extends FourLegs {
   /** Where his face will be when he has done what you asked: cameras, hearts and labels go there. */
   get headHeight() {
     const near = this.gentle > 0 && !this.wild && !this.roar && !this.sit ? 1 : 0;
-    return lerp(lerp(lerp(4.5, 2.7, near) - 0.75 * (this.sit || 0), 1.15, clamp(this.curl || 0)), 2.75, smooth(0.45, 1, this.fly || 0));
+    return lerp(lerp(lerp(4.5, 2.45, near) - 0.75 * (this.sit || 0), 1.15, clamp(this.curl || 0)), 2.75, smooth(0.45, 1, this.fly || 0));
   }
   set headHeight(v) {}
   /** When somebody small matters to him he bends down to them. */
@@ -1307,6 +1314,10 @@ class Horn extends FourLegs {
   feel(m) {
     if (this.gentle > 0) this.gentle = Math.max(this.gentle, 6);
     return super.feel(m);
+  }
+  gesture(name, o) {
+    if (name === "hug") this.gentle = Math.max(this.gentle, 5);
+    return super.gesture(name, o);
   }
   /** One mighty stroke, now. */
   flapNow(power = 1) {
@@ -1339,7 +1350,8 @@ class Horn extends FourLegs {
     const lp = this.lookPoint;
     if ((lp && lp.y - this.pos.y < 2.4 && Math.hypot(lp.x - this.pos.x, lp.z - this.pos.z) < 9) || (this.gentle > 0 && this.puppet.talk > 0.02)) this.gentle = Math.max(this.gentle, 2.5);
     this.gentle = Math.max(0, this.gentle - dt);
-    const near = this.low3.step(dt, this.gentle > 0 && move < 0.1 && !wild && this.fly < 0.5 && this.curl < 0.5 && !this.sit ? 1 : 0) * still * (1 - clamp(curl));
+    const near = this.low3.step(dt, this.gentle > 0 && move < 0.1 && !wild && this.fly < 0.5 && this.curl < 0.5 && !this.sit ? 1 : 0) * (1 - clamp(curl)) * (1 - fl);
+    this.bowed = clamp(near);
     const trot = move * (1 - run) * (1 - this.air),
       gal = move * run * (1 - this.air);
     this.lean.step(dt, clamp(this.accel * 0.006, -0.12, 0.14) * (1 - fl));
@@ -1365,8 +1377,9 @@ class Horn extends FourLegs {
     b.rotation.order = "YXZ";
     b.position.y += gal * hop * 0.12 + trot * Math.cos(p * 2) * 0.06 - 0.10 * move - fl * (1.42 - 0.20 * push + 0.05 * Math.sin(t * 1.3)) - curl * 1.93 - sit * 0.82 - near * 0.52 + breath * 0.02 + rise * 0.10 + purr + sh(0) * 0.012;
     b.position.x += sh(3) * 0.012 + Math.sin(t * 0.6) * 0.03 * still * (1 - curl);
-    b.position.z -= sit * 0.25 + curl * 0.75 + near * 0.35 - fl * 2.0;
-    b.position.x += curl * 0.35;
+    // Low down his face is right above `pos`: that is where people pet him and cameras look
+    b.position.z -= sit * 0.25 + curl * 1.95 + near * (STEPBACK + 0.35) - fl * 2.0;
+    b.position.x += curl * 0.85;
     b.rotation.set(this.lean.x + gal * Math.sin(c * TAU) * 0.13 - fl * (s.pitch * 0.85 + push * 0.05 - 0.07) - sit * 0.44 + near * 0.25 - rise * 0.10 + (1 - fl) * this.air * clamp(-this.vy * 0.03, -0.4, 0.4), -1.45 * curl, -fl * s.bank * 1.0 + this.roll.x + trot * Math.sin(p) * 0.03 + curl * 0.10 + sh(1) * 0.012);
     const breathe = 1 + breath * 0.014 + sh(2) * 0.006;
     j.chest.scale.set(breathe, 1, breathe);
@@ -1379,6 +1392,14 @@ class Horn extends FourLegs {
     j.neck2.rotation.set(0.34 * fl + curl * 0.35 + near * 0.36 - rise * 0.20 + ly * 0.30 + breath * 0.010, lx * 0.34 + curl * 0.80 + s.bank * 0.12 * fl, 0);
     j.head.rotation.set(-0.94 * fl - this.lean.x - curl * 1.22 - near * 0.92 + rise * 0.16 + ly * 0.45 + sit * 0.34 - push * 0.04 * fl + trot * 0.05 * Math.cos(p * 2) - gal * 0.10 * Math.sin(c * TAU - 0.4) + sh(4) * 0.02, lx * 0.42 - curl * 0.85 + s.bank * 0.12 * fl + Math.sin(t * 0.41) * 0.05 * still * (1 - curl), -s.bank * -0.30 * fl + Math.sin(t * 0.53) * 0.03 * still + rise * Math.sin(t * 37) * 0.018);
     j.head.position.z += rise * 0.12;
+    // The tag hangs straight down, in front of the fluff
+    chain(j.neck, this.root, mA);
+    qA.setFromRotationMatrix(mA).invert();
+    const low = Math.max(near, fl * 0.7);
+    j.tag.quaternion.slerp(qA, 0.85 * Math.max(low, 0.3));
+    j.tag.position.add(vA.set(0, 0, 0.26 * near).applyQuaternion(qA));
+    j.ruff.position.z -= 0.20 * near;
+    j.ruff.rotation.x += 0.22 * near;
     // --- Mouth ---
     const f = this.puppet.f,
       jaw = Math.max(this.puppet.talkSmooth.x * 0.42, f.mouth * 0.40, clamp(s.roar, 0, 1.15) * (0.86 + 0.05 * Math.sin(t * 43)), P.mouth?.[0] ?? 0);
@@ -1441,6 +1462,14 @@ class Horn extends FourLegs {
       side = f.side,
       from = f.front ? this.j.chest : this.j.rump;
     let lean = 0;
+    if (this.bowed > 0.001) {
+      // He walks backwards to make room for his big head: one paw after the other
+      const [a, b] = BACKSTEP[k],
+        u = smooth(a, b, this.bowed);
+      p.z -= STEPBACK * u;
+      p.y += Math.sin(Math.PI * u) * 0.42;
+      f.pitch += Math.sin(Math.PI * u) * 0.5;
+    }
     if (si > 0.001) {
       p.z += (f.front ? -0.26 : 0.92) * si;
       p.x += side * (f.front ? -0.14 : 0.16) * si;
@@ -1537,8 +1566,8 @@ class Horn extends FourLegs {
 Horn.prototype.moves = {
   wave: { len: 2.8, keys: [[0, {}], [0.5, { FR: [0.10, 1.75, 0.95], FRr: [-1.25, 0, 0], body: [0, 0, -0.05], head: [0, 0.1, 0.16] }], ...beat(6, 0.75, 0.24, (o) => [{ FR: [o ? -0.45 : 0.25, 1.80, 0.95], FRr: [-1.25, 0, 0], body: [0, 0, -0.05], head: [0, 0.1, 0.18] }]), [2.8, {}]] },
   cheer: { len: 2.7, keys: [[0, {}], [0.28, { body: [0.10, 0, 0], neck: [0.14, 0, 0], head: [0.1, 0, 0], lids: [0.4, 0, 0] }, -0.45], ...beat(5, 0.62, 0.32, (o, i) => [{ body: [-0.13, 0, o ? 0.03 : -0.03], neck: [-0.16, 0, 0], neck2: [-0.12, 0, 0], head: [0.02, 0, o ? 0.16 : -0.16], [o ? "FL" : "FR"]: [0, 0.85, 0.35], [o ? "FLr" : "FRr"]: [0.7, 0, 0], [o ? "FR" : "FL"]: [0, 0.05, 0], mouth: [i === 4 ? 0.2 : 0.45, 0, 0], lids: [0.55, 0, 0], wings: [0.62, 0.35, o ? -0.22 : 0.26], tail1: [0.35, o ? 0.25 : -0.25, 0] }, o ? 0.10 : 0.28]), [2.7, {}]] },
-  // He folds a wing round you and pushes his forehead against you
-  hug: { len: 3.6, loop: [0.9, 2.8], keys: [[0, {}], [0.9, { neck: [0.72, 0, 0], neck2: [0.52, 0, 0], head: [-0.42, 0, 0.12], body: [0.05, 0, 0], lids: [1, 0, 0], wings: [0.30, 0, -0.1] }, -0.25], [1.5, { neck: [0.72, 0.06, 0], neck2: [0.55, 0.05, 0], head: [-0.38, 0.05, 0.22], body: [0.05, 0, 0], lids: [1, 0, 0], wings: [0.33, 0, -0.1] }, -0.27], [2.2, { neck: [0.74, -0.05, 0], neck2: [0.52, -0.05, 0], head: [-0.42, -0.05, -0.10], body: [0.05, 0, 0], lids: [1, 0, 0], wings: [0.33, 0, -0.1] }, -0.27], [2.8, { neck: [0.72, 0, 0], neck2: [0.52, 0, 0], head: [-0.42, 0, 0.12], body: [0.05, 0, 0], lids: [1, 0, 0], wings: [0.30, 0, -0.1] }, -0.25], [3.6, {}]] },
+  // Down he comes, folds his wings round you and rubs his cheek against you (from the bowed position)
+  hug: { len: 3.8, loop: [1.0, 3.0], keys: [[0, {}], [1.0, { neck: [0.10, 0, 0], neck2: [0.06, 0.05, 0], head: [-0.10, 0.10, 0.16], lids: [1, 0, 0], wings: [0.42, 0, -0.45] }, -0.20], [1.6, { neck: [0.12, 0.05, 0], neck2: [0.08, 0.10, 0], head: [-0.04, 0.06, 0.30], lids: [1, 0, 0], wings: [0.46, 0, -0.52] }, -0.26], [2.4, { neck: [0.12, -0.05, 0], neck2: [0.08, -0.10, 0], head: [-0.06, -0.06, -0.22], lids: [1, 0, 0], wings: [0.46, 0, -0.52] }, -0.26], [3.0, { neck: [0.10, 0, 0], neck2: [0.06, 0.05, 0], head: [-0.10, 0.10, 0.16], lids: [1, 0, 0], wings: [0.42, 0, -0.45] }, -0.20], [3.8, {}]] },
   point: { len: 2.6, keys: [[0, {}], [0.5, { FR: [-0.12, 1.45, 1.25], FRr: [-0.35, 0, 0], head: [0.06, 0.06, 0.05], neck: [0.10, 0, 0] }], [1.9, { FR: [-0.12, 1.50, 1.30], FRr: [-0.35, 0, 0], head: [0.06, 0.06, 0.08], neck: [0.12, 0, 0] }], [2.6, {}]] },
   laugh: { len: 2.6, loop: [0.35, 2.0], keys: [[0, {}], ...beat(11, 0.35, 0.165, (o, i) => [{ neck: [-0.12, 0, 0], head: [o ? -0.26 : -0.12, 0, 0.08], mouth: [o ? 0.42 : 0.28, 0, 0], lids: [0.85, 0, 0], chest: [o ? -0.03 : 0.02, 0, 0], FL: [0, i % 4 === 1 ? 0.22 : 0, 0], FR: [0, i % 4 === 3 ? 0.22 : 0, 0] }, o ? 0.05 : -0.04]), [2.6, {}]] },
   think: { len: 3.2, loop: [0.7, 2.4], keys: [[0, {}], [0.7, { FR: [-0.34, 2.05, 0.95], FRr: [-0.9, 0, 0], neck: [0.10, 0.05, 0], head: [0.10, -0.12, -0.24] }], [1.5, { FR: [-0.34, 2.12, 0.95], FRr: [-0.7, 0, 0], neck: [0.10, 0.05, 0], head: [0.02, -0.18, -0.30] }], [2.4, { FR: [-0.34, 2.05, 0.95], FRr: [-0.9, 0, 0], neck: [0.10, 0.05, 0], head: [0.10, -0.12, -0.24] }], [3.2, {}]] },

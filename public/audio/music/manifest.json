@@ -30,7 +30,7 @@
   "wake": {"file": "wake.mp3", "duration": 59.34, "loop": null, "pad": 0, "bpm": 76.0, "beatsPerBar": 4, "bars": 17, "markers": {"rumble": 0.12, "crack": 9.594, "eyes": 18.293, "rise": 29.723, "calm": 49.555}},
   "finale": {"file": "finale.mp3", "duration": 61.0, "loop": 60.0, "pad": 0.5, "bpm": 128.0, "beatsPerBar": 4, "bars": 32},
   "sneeze_build": {"file": "sneeze_build.mp3", "duration": 7.03308, "loop": null, "pad": 0, "bpm": 104.0, "beatsPerBar": 4, "bars": 3},
-  "color": {"file": "color.mp3", "duration": 51.16, "loop": null, "pad": 0, "bpm": 126.0, "beatsPerBar": 3, "bars": 31},
+  "color": {"file": "color.mp3", "duration": 51.08, "loop": null, "pad": 0, "bpm": 126.0, "beatsPerBar": 3, "bars": 31},
   "reunion": {"file": "reunion.mp3", "duration": 66.98, "loop": null, "pad": 0, "bpm": 68.0, "beatsPerBar": 3, "bars": 23},
   "credits": {"file": "credits.mp3", "duration": 105.6, "loop": null, "pad": 0, "bpm": 132.0, "beatsPerBar": 3, "bars": 73, "markers": {"verse1": 5.555, "verse2": 27.373, "dance": 49.191, "verse3": 60.1, "tag": 81.918}},
   "sting_friend": {"file": "sting_friend.mp3", "duration": 4.88, "loop": null, "pad": 0, "bpm": 138.0, "beatsPerBar": 4, "bars": 2},

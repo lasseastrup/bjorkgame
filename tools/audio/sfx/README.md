@@ -78,7 +78,9 @@ and sample cutting by Elan Hickler (Soundemote). Public domain, CC0 1.0.
 | Violin section, cello section, French horn, tuba, tenor trombone | swells under colour, Holger, the machine's horn, the conch |
 | Old trombone, lip buzz without instrument | the farts, all of them |
 | Bass drum, muted bass drum, bongos | big landings, booms, super-run |
-| Brake drum, sheet metal, flexatones, vibraslap | the machine falling apart |
+| Brake drum, sheet metal hits, flexatones, vibraslap | the machine falling apart, the presses in `factory_loop` |
+| Chain grinding round a wheel | `factory_loop` |
 | Sleigh bells | `sleigh_bells` |
 | Brick scraped over brick | `gate_stone`, `earth_crack`, `giant_rise` |
+| Güiro, a notched gourd scraped with a stick, played at half speed | everything that creaks: `door_creak`, `hatch_open`, `swing_1..2`, `windmill_loop` |
 | Bubbles in water | `stream_loop` |

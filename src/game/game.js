@@ -23,7 +23,7 @@ const v3 = (x, y, z) => new THREE.Vector3(x, y, z);
 export class Game {
   constructor({ engine, world, audio, input, ui, save, base = "/" }) {
     Object.assign(this, { engine, world, audio, input, ui, save, base });
-    this.scene = engine.scene;
+    this.root = engine.scene;
     this.sched = new Scheduler();
     this.bodies = new Set();
     this.props = new Set(); // things with update(dt)
@@ -55,14 +55,14 @@ export class Game {
     return this.save.state.stats;
   }
   async load(progress = () => {}) {
-    this.fx = new Fx(this.scene);
-    this.shadows = new BlobShadows(this.scene);
+    this.fx = new Fx(this.root);
+    this.shadows = new BlobShadows(this.root);
     this.spaces.island = new IslandSpace(this.world);
     this.space = this.spaces.island;
     this.nav = new Nav(this.spaces.island);
     progress(0.2);
     const hero = await cast("hero", this.engine.q, { look: this.state.look }, this.base);
-    hero.add(this.scene);
+    hero.add(this.root);
     this.hero = this.cast.hero = hero;
     this.player = new Player(this, hero);
     this.cam = new CameraRig(this, this.engine.camera);
@@ -78,7 +78,7 @@ export class Game {
   }
   addRoom(id, room) {
     this.spaces[id] = new RoomSpace(room);
-    this.scene.add(room.group);
+    this.root.add(room.group);
     room.group.visible = false;
     return room;
   }

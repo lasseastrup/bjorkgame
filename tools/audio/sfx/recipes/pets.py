@@ -53,7 +53,7 @@ def cat_meow(r, i):
 
 @sound('cat_purr_loop', 'voice', loop=True, offset=-3)
 def cat_purr_loop(r):
-    return purr(5.6, r, 26.0, 23.5, 2, 1.0)
+    return purr(5.6, r, 26, 24, 2)
 
 
 def bark(r, d, f, a=1.0, scale=1.12):

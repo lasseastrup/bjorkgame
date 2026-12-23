@@ -101,7 +101,7 @@ export class Drone extends Body {
     this.t = 0;
     this.doubt = 0;
     this.calmFor = 0;
-    this.lamp = new Lamp(game.scene);
+    this.lamp = new Lamp(game.root);
     this.lampA = 1;
     this.spot = { x: 0, z: 0, r: 1.55 };
     this.swing = Math.random() * 9;
@@ -507,7 +507,7 @@ export class Drones {
     g.audio.sfx("snowball_throw", { pos: p.pos, delay: 0.18 });
     const m = (this.pool ||= []).pop() ?? snowball();
     m.visible = false;
-    g.scene.add(m);
+    g.root.add(m);
     this.balls.push({ m, d, t: -0.24, from: null });
   }
   step(dt) {
@@ -536,7 +536,7 @@ export class Drones {
       b.m.rotation.x += dt * 14;
       if (Math.random() < dt * 50) g.fx.add({ x: b.m.position.x, y: b.m.position.y, z: b.m.position.z, life: 0.5, size: 0.08, tile: TILE.dot, color: "#ffffff", g: 2 });
       if (k >= 1) {
-        g.scene.remove(b.m);
+        g.root.remove(b.m);
         this.pool.push(b.m);
         this.balls.splice(this.balls.indexOf(b), 1);
         g.audio.sfx("snowball_hit", { pos: b.d.pos });

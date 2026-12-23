@@ -206,7 +206,7 @@ export class Forest extends Quest {
       function* () {
         g.cam.cut([c.x + Math.sin(yawTo(c, p.pos) + 0.35) * 4.2, c.y + 1.5, c.z + Math.cos(yawTo(c, p.pos) + 0.35) * 4.2], [c.x, c.y + 0.7, c.z], 38);
         g.audio.sfx("mos_giggle_3", { pos: c });
-        m.giggle?.();
+        giggle(g, m);
         yield beat(g, 1.1);
         m.hide = 0;
         m.facePoint(p.pos);
@@ -369,7 +369,7 @@ export class Forest extends Quest {
       }
       if (t < 0) {
         t = Math.max(1.5, 2.7 + Math.random() * 1.6 + r * 0.5 - hintT * 0.03);
-        m.giggle?.();
+        giggle(g, m);
         g.audio.sfx(["mos_giggle_1", "mos_giggle_2", "mos_giggle_3", "mos_giggle_4"], { pos: src.pos, gain: 1.25, reach: 34 });
         g.fx.notes(v3(src.pos.x, src.pos.y, src.pos.z), 0.9, hintT > 14 ? 3 : 1, "#b9e07a");
         if (hintT > 22 && !last) g.fx.ring(src.pos, "#d8ff9a", 1.6, 0.2, 0.8);
@@ -400,7 +400,7 @@ export class Forest extends Quest {
           g.muffin.beside();
           yield* g.say("mos_5");
           g.audio.sfx("mos_giggle_2", { pos: b.pos });
-          m.giggle?.();
+          giggle(g, m);
           yield beat(g, 0.9);
           g.muffin.startle();
           yield* g.say("mos_6", { mood: "surprised" });
@@ -441,3 +441,13 @@ function inView(g, q) {
   return v.z < 1 && Math.abs(v.x) < 0.95 && Math.abs(v.y) < 0.95;
 }
 export { over, ease, walk };
+/** Mos shakes with laughter for a moment. */
+function giggle(g, m, seconds = 1.4) {
+  m.giggle = 1;
+  g.sched.run(
+    (function* () {
+      yield seconds;
+      m.giggle = 0;
+    })(),
+  );
+}

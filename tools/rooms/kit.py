@@ -15,7 +15,7 @@ HERE = os.path.dirname(os.path.abspath(__file__)); ROOT = os.path.normpath(os.pa
 sys.path.insert(0, os.path.join(HERE, "..", "characters"))
 import sculpt as S
 from sculpt import rot, noise
-KIND = dict(S.KIND); KIND.update(picture=60, crystal=61, mosaic=62, velvet=63, icing=64, rock=65, cavern=66, knitrug=67, earth=68, candle=69, leafy=70)
+KIND = dict(S.KIND); KIND.update(picture=60, crystal=61, mosaic=62, velvet=63, icing=64, rock=65, cavern=66, knitrug=67, earth=68, candle=69, leafy=70, candy=71)
 TWO, GHOST, NOCAST, GLASS, SHEET, SKIP = 1, 2, 4, 8, 16, 32  # face flags: two sided, light passes, no shadow, see-through, dust sheet, only for the light
 
 R = np.random.default_rng(7)

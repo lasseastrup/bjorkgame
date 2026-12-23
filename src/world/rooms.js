@@ -89,6 +89,7 @@ export class Room {
     const [files, art] = await Promise.all([Promise.all(T.files.map((f) => fetchRoom(`${base}models/${f}.mdl`))), picture(`${base}tex/room_art.webp`).catch(() => null)]);
     const room = new T(engine, files, art ?? blank());
     room.base = base;
+    await room.ready?.();
     return room;
   }
   constructor(engine, name, origin, files, art) {
@@ -158,6 +159,14 @@ export class Room {
       set.glass = make(c.glass, mat("glass", { glass: true }), 61);
     }
     if (o.shadow !== false) set.cast = make(c.cast, mat("depth", { depth: true }), 0, 2);
+  }
+  /** Shows or hides one piece of the room. */
+  show(name, v) {
+    const c = this.chunks[name];
+    if (c && c.shown !== v) {
+      c.shown = v;
+      for (const m of c.meshes) m.visible = v;
+    }
   }
   /** A place in the room by name, in the world, with .yaw. The same object every time: copy it. */
   spot(name) {
@@ -350,13 +359,6 @@ export class ShopRoom extends Room {
   look(name) {
     if (name === "rug") return { key: "rug", move: RUG_MOVE, shadow: false, own: (this.uRug ??= { uRug: { value: new THREE.Vector4() }, uBump: { value: new V3() }, uBumpAt: { value: [1, 2, 3].map((i) => new V3(this.meta.spots[`bump${i}`][0] - RUG.x, 0, this.meta.spots[`bump${i}`][2] - RUG.z)) } }) };
     return { shadow: ["_blind", "window", "door", "left", "front_low", "hatch"].includes(name) };
-  }
-  show(name, v) {
-    const c = this.chunks[name];
-    if (c && c.shown !== v) {
-      c.shown = v;
-      for (const m of c.meshes) m.visible = v;
-    }
   }
   // --- Things the story can do (0..1; the room eases there by itself) ---
   door(v) {
@@ -597,20 +599,25 @@ const COLD = C("#4fc9c0"),
   MOON = C("#a9bcff"),
   JAR = C("#ffb868"),
   DUSK = C("#8d8fe0"),
+  LAMPS = ["#ffa9b8", "#ffb468", "#ffce62", "#a99cff", "#ffd884", "#7fe6de", "#cfe6ff"].map((c) => C(c)), // the light of each home
   LANTERNS = ["#ff9cc0", "#ffab58", "#ffdc5a", "#a98cff", "#a6e070", "#66e0dc", "#bfe4ff"].map((c) => C(c));
 export class CellarRoom extends Room {
   static files = ["room_cellar"];
   constructor(engine, files, art) {
     super(engine, "cellar", new V3(3000, 0, 0), files, art);
-    const { u, origin, meta } = this;
-    this.half = 13;
+    const { u, origin, meta } = this,
+      own = this.uCave;
+    this.half = 16;
     this.camera = { yaw: 0, pitch: 0.24, dist: 8.2, height: 1.2, fov: 48 };
     this.bounds = { minX: 2987.6, maxX: 3012.4, minZ: -11, maxZ: 17.5, maxY: 10 };
     this.k = { glow: 1, heart: 1, moon: 1, hall: 1, open: 1, stage: 1, homes: 1 };
-    this.cosy = null; // 0..1, or null: rises with every friend who moves in
+    this.cosy = null; // 0..1, null = 1: how cosy it may be; how cosy it is also depends on how many live here
     this.res = Object.fromEntries(HOMES.map((h) => [h, 0]));
+    this.res.muffin = 1; // the first one has always lived here
     this.want = { heart: 0.35, open: 0, party: 0, muffin: true, christmas: 0 };
-    this.now = { cosy: 0, heart: 0.35, open: 0, party: 0 };
+    this.now = { cosy: 0.2, heart: 0.35, open: 0, party: 0, tree: 0 };
+    this.on = new Float32Array(7);
+    this.seen = new Float32Array(7).fill(-1);
     this.beatT = 0;
     this.beat = 0; // 0..1, the pulse itself: for whoever wants to thump along
     this.warm = new V3();
@@ -619,44 +626,72 @@ export class CellarRoom extends Room {
     u.uGateZ.value[1].set(-99, 1, 1, 0);
     u.uWin.value.set(0, 5.35, 0, -14.4);
     u.uWinIn.value.set(1.5, 1.5, 1, 0);
-    this.uVoid = { uVoid: { value: new V3() }, uVoid2: { value: new V3() } };
+    this.uSky = { uOpen: { value: 0 } };
     this.uFlies = { uFlies: { value: new THREE.Vector4() } };
-    this.uSnow = { uSnowAt: { value: new THREE.Vector4(0, 0, 0, 2.6) }, uSnowK: { value: new THREE.Vector2(4.2, 0) } };
-    this.uWake = { uWakeAt: { value: new THREE.Vector4() }, uWakeCol: { value: new V3() } };
+    const S = meta.snow;
+    this.uSnow = { uSnowAt: { value: new THREE.Vector4(S[0], 0.1, S[1], 2.7) }, uSnowK: { value: new THREE.Vector2(4.4, 0) } };
+    this.uWakeU = { uWakeAt: { value: new THREE.Vector4() }, uWakeCol: { value: new V3() } };
     this.uShake = { uShake: { value: new THREE.Vector4(0, 0, 99, 1) } };
     this.halos = makeHalos(u, meta.halos, 0.13);
-    this.night = CAVE.makeNight(u, [0, 5.35, -15.9], 1.55);
-    this.group.add(this.halos, this.night, CAVE.makeThreads(u, meta.threads), CAVE.makeFlies(u, this.uFlies), CAVE.makeWake(u, this.uWake), CAVE.makeFall(u, this.uShake), makeBeams(u, [16]), makeDust(u, engine.q.shafts ? 150 : 70, [-3.5, 3.5, 0.1, 6.5, -13, 4]), makeVoid(u, this.uVoid, 60));
+    this.candles = makeHalos(u, meta.xmasHalos, 0.15);
+    this.candles.visible = false;
+    this.wake = CAVE.makeWake(u, this.uWakeU);
+    this.fall = CAVE.makeFall(u, this.uShake);
+    this.snow = CAVE.makeSnow(u, this.uSnow);
+    this.wake.visible = this.fall.visible = this.snow.visible = false;
+    this.group.add(this.halos, this.candles, CAVE.makeNight(u, [0, 5.35, -15.9], 1.55), CAVE.makeThreads(u, meta.threads), CAVE.makeFlies(u, this.uFlies), this.wake, this.fall, this.snow, makeBeams(u, [16]), makeDust(u, engine.q.shafts ? 150 : 70, [-3.5, 3.5, 0.1, 6.5, -13, 4]), CAVE.makeDome(u, this.uSky), makeBlind(5.35, -14.5, 1.5));
     this.group.updateMatrixWorld(true);
     this.slide = new THREE.CatmullRomCurve3(meta.slide.map((p) => new V3(...p).add(origin)), false, "centripetal");
-    const L = this.lamps;
+    // Seven homes: where their waves start, what pops up, what swings
+    this.homes = HOMES.map((id, i) => {
+      const H = meta.homes[id],
+        c = Math.cos(H.yaw),
+        n = Math.sin(H.yaw);
+      own.uHome.value[i].set(H.x, H.z, 0, 0);
+      own.uHomeCol.value[i].copy(HOME_COL[i]);
+      for (const [k, x, y, z, r] of H.sheets) own.uSheetAt.value[k].set(x, y, z, r);
+      return { id, i, sheets: H.sheets.map((q) => q[0]), pops: H.pops.filter((q) => q[1] >= 0).map(([name, at]) => ({ o: this.j[name], at })), centre: new V3(H.x, 2.2, H.z), x: new V3(c, 0, -n), z: new V3(n, 0, c), lamp: null };
+    });
+    const L = this.lamps,
+      lamp = (i, x, y, z, reach, weight = 1) => {
+        const h = this.homes[i],
+          p = h.centre;
+        h.lamp = L.add(`home${i}`, p.x + h.x.x * x + h.z.x * z, y + (i === 3 ? 2.55 : 0), p.z + h.x.z * x + h.z.z * z, reach, "#ffffff", weight);
+        h.lamp.col.copy(LAMPS[i]);
+      };
     L.add("moon", 0, 4.6, -11.5, 7, "#a9bcff", 0.7);
     L.add("heart", 0, 1.2, -10.4, 5, "#ff6a30", 0.8);
-    L.add("tower", 5.6, 2.6, 6.6, 6, "#ffd9a0", 0.9);
+    L.add("tower", 5.6, 2.6, 7.6, 6, "#ffd9a0", 0.9);
     L.add("stage", 0, 2.6, -5.6, 4.6, "#ffd2a0", 1);
+    L.add("lamp", -4.1, 1.9, 4.7, 5, "#ffc67a", 1);
+    L.add("wheel", 0, 4.6, 1.2, 7.5, "#ffcf96", 0.8);
+    lamp(0, 0.4, 2.3, 0.9, 5);
+    lamp(1, 0.9, 2.2, 0.6, 5);
+    lamp(2, 0.2, 2.9, 0.6, 6);
+    lamp(3, 1.2, 2.0, 1.0, 5);
+    lamp(4, 0.4, 2.2, 0.9, 5);
+    lamp(5, -0.6, 1.6, 0.9, 5);
+    lamp(6, 0.6, 2.4, 1.0, 5.5);
+    this.muffin(true);
+  }
+  /** Loads what only this room needs. */
+  async ready() {
+    const t = await picture(`${this.base}tex/mosaic.webp`).catch(() => null);
+    if (t) this.uCave.uMosaic.value = t;
   }
   look(name) {
-    const own = (this.uCave ??= CAVE.cellarUniforms(blank())),
-      base = { head: CAVE.HEAD, detail: CAVE.DUST, after: CAVE.SPARKLE, own, shadow: false };
-    if (name === "shell" || name === "roof" || name === "balcony") return { ...base, key: "rock", detail: CAVE.ROCK + CAVE.DUST };
+    const own = (this.uCave ??= CAVE.cellarUniforms(blank(), this.meta.homes.fnug.sheets.at(-1)[0] + 1)),
+      base = { head: CAVE.HEAD, after: CAVE.SPARKLE, own, shadow: false };
     if (name === "floor") return { ...base, key: "floor", detail: CAVE.FLOOR + CAVE.DUST };
     if (name === "heart") return { ...base, key: "heart", detail: CAVE.HEART, after: "" };
     if (name === "water") return { ...base, key: "water", detail: CAVE.WATER, after: "" };
     if (name === "sheets") return { ...base, key: "sheets", head: CAVE.HEAD + "varying float vFly;", detail: CAVE.LINEN, after: "", move: CAVE.FLY, culled: false };
-    if (name === "tower") return { ...base, key: "tower", cut: true, own: { ...own, uFade: (this.uTower ??= { value: 1 }) } };
-    return { ...base, key: "cave" };
-  }
-  show(name, v) {
-    const c = this.chunks[name];
-    if (c && c.shown !== v) {
-      c.shown = v;
-      for (const m of c.meshes) m.visible = v;
-    }
+    return { ...base, key: "cave", detail: CAVE.MELT + CAVE.ROCK + CAVE.DUST, shadow: name === "horn" };
   }
   /** How far a monster has moved in: 0 dust and sheets, 1 home. May be moved back and forth. */
   resident(id, t = 1) {
-    this.res[id] = clamp(t);
     if (this.playing?.id === id) this.playing = null;
+    this.res[id] = clamp(+t);
   }
   /** Plays the whole transformation by itself. */
   welcome(id, seconds = 6.5) {
@@ -682,138 +717,294 @@ export class CellarRoom extends Room {
   shakeDust(power = 1) {
     this.uShake.uShake.value.set(this.local.x, this.local.z - 2.5, 0, power);
   }
+  christmas(on) {
+    this.want.christmas = +on;
+    this.december();
+  }
+  december() {
+    const on = !!this.want.christmas;
+    if (on && !this.chunks.xmas && !this.packing) this.packing = fetchRoom(`${this.base}models/room_cellar_xmas.mdl`).then((f) => (f.chunks.forEach((c) => this.addChunk(c)), this.december()));
+    this.show("xmas", on);
+    this.candles.visible = on;
+  }
   light(dt, hour, night) {
     const { u, now, k, want } = this,
       own = this.uCave,
-      t = this.time,
-      n = HOMES.reduce((a, h) => a + smooth(0.3, 0.8, this.res[h]), 0),
-      c = (now.cosy = damp(now.cosy, this.cosy ?? n / 7, 2.5, dt)),
-      open = (now.open = damp(now.open, want.open, 5, dt)),
-      party = (now.party = damp(now.party, want.party, 3, dt)),
-      flick = 0.86 + 0.09 * Math.sin(t * 8.3) + 0.05 * Math.sin(t * 17.1 + 2);
-    // The heart: two soft thumps, then rest
-    now.heart = damp(now.heart, want.heart, 2, dt);
-    this.beatT = (this.beatT + dt / lerp(1.9, 1.15, clamp(now.heart))) % 1;
-    const thump = (at, w) => Math.exp(-Math.pow((this.beatT - at) / w, 2)),
-      beat = (this.beat = thump(0.1, 0.045) + 0.7 * thump(0.27, 0.06)),
-      H = 0.35 + 0.65 * now.heart;
-    own.uBeat.value.set(0.2 + 0.25 * H, 1.2 * H, this.beatT * 12, 0);
-    // The key light is the moon, through the round window
-    G.uSunDir.value.set(0.06, 0.42, -0.9).normalize();
-    const mk = lerp(1.5, 1.1, c) * k.moon;
-    G.uSunCol.value.setRGB(MOON.x * mk, MOON.y * mk, MOON.z * mk);
-    const w = this.warm.copy(COLD).multiplyScalar(0.34).addScaledVector(VIOLET, 0.42).multiplyScalar(lerp(1, 0.55, c)).addScaledVector(JAR, 0.42 * c);
-    this.lit("glow", w, k.glow * lerp(0.9, 1.15, c), CROWN, 0.5);
-    this.lit("heart", HEARTLIGHT, k.heart * H * (0.55 + 0.75 * beat), HEART_AT, 1);
-    this.lit("moon", MOON, k.moon * lerp(0.75, 0.5, c), MOON_AT, 1);
-    this.lit("hall", JAR, k.hall * c * 1.1 * flick, CROWN, 0.6);
-    this.lit("open", DUSK, k.open * open * 1.2, CROWN, 0.8);
-    this.lit("stage", LANTERNS[1], k.stage * (0.10 * c + 0.8 * smooth(0, 7, n) + party * (0.5 + 0.3 * Math.sin(t * 4))), STAGE_AT, 1);
-    this.lit("lamp", JAR, 1.1 * flick, LAMP_AT, 1);
-    this.lit("tower", JAR, lerp(0.8, 1, c), TOWER_AT, 0.8);
-    for (let i = 0; i < 7; i++) this.home(i, dt);
-    this.ambient(this.local.x, this.local.z, 0.9, 0.7);
-    G.uSkyCol.value.r += 0.03 + 0.03 * c;
-    G.uSkyCol.value.g += 0.035 + 0.02 * c;
-    G.uSkyCol.value.b += 0.06;
-    G.uCloudShade.value = 0;
-    G.uNight.value = lerp(0.6, 0.2, c);
-    G.uFog.value.set(0.010, 0.02, 0, 0.55);
-    G.uFogCol.value.setRGB(w.x * 0.20 + 0.004, w.y * 0.20 + 0.006, w.z * 0.24 + 0.012);
-    G.uFogSunCol.value.setRGB(w.x * 0.24 + 0.03, w.y * 0.24 + 0.035, w.z * 0.28 + 0.07);
-    u.uEnvMid.value.copy(w).multiplyScalar(0.5);
-    u.uEnvUp.value.copy(w).multiplyScalar(0.35);
-    u.uEnvDown.value.copy(w).multiplyScalar(0.22);
-    u.uWinCol.value.copy(MOON).multiplyScalar(1.4);
-    u.uGateCol.value[0].set(MOON.x, MOON.y, MOON.z, 0.05);
-    own.uDull.value = lerp(0.55, 0, smooth(0.02, 0.7, c));
-    this.uVoid.uVoid.value.set(0.006, 0.007, 0.016).multiplyScalar(1 + 5 * open);
-    this.uVoid.uVoid2.value.set(0.010, 0.007, 0.014).multiplyScalar(1 + 5 * open);
-    this.uFlies.uFlies.value.x = 0.08 + 0.92 * c;
-    const g = u.uGlows.value,
-      dance = (i) => 1 + party * 0.9 * Math.sin(t * 5.2 + i * 1.7);
-    g[0].copy(JAR).multiplyScalar(0.05 + 2.9 * c * flick);
-    g[1].copy(HEARTLIGHT).multiplyScalar(1 + beat);
-    g[2].set(1.4, 1.1, 1.8);
-    g[3].copy(FLAME).multiplyScalar((1.7 + 1.1 * flick) * smooth(0.02, 0.2, c));
-    for (let i = 0; i < 7; i++) {
-      const r = this.on[i];
-      g[4 + i].copy(HOME_COL[i]).multiplyScalar(2.3 * r);
-      g[16 + i].copy(LANTERNS[i]).multiplyScalar((0.05 + 1.35 * r) * dance(i));
-    }
-    g[11].copy(COLD).multiplyScalar(lerp(1.5, 1.0, c));
-    g[12].copy(VIOLET).multiplyScalar(lerp(0.25, 0.9, c) * (1 + 0.2 * Math.sin(t * 0.8)));
-    g[13].set(0.35, 1.5, 1.2).multiplyScalar(0.35 + 0.65 * c);
-    g[14].copy(FIRE).multiplyScalar(2.2 * flick);
-    g[15].copy(LAMP).multiplyScalar(2.6 * this.on[6]);
-    g[23].copy(JAR).multiplyScalar(1.5 * flick);
-    g[29].copy(JAR).multiplyScalar(2.6 * flick);
-    for (let i = 0; i < 5; i++) g[24 + i].copy(FAIRY[i]).multiplyScalar(2.6 * smooth(0.05, 0.4, c) * (1 + party * Math.sin(t * 6 + i)));
-    const L = this.lamps;
-    L.moon.power = 0.9;
-    L.heart.power = (0.5 + 0.6 * beat) * H;
-    L.tower.power = 0.7;
-    L.stage.power = 0.12 * c + 0.7 * smooth(0, 7, n) + 0.5 * party;
-    this.engine.focus.set(this.origin.x, 0, this.origin.z - 3);
-    const p = this.engine.post;
-    p.exposure = lerp(1.22, 1.0, c);
-    p.u.uBloom.value = 0.42;
-    p.u.uVignette.value = 0.38;
-  }
-  on = [0, 0, 0, 0, 0, 0, 0];
-  /** Everything about one home that only depends on how far it has come. */
-  home(i, dt) {
-    const id = HOMES[i],
-      t = this.res[id],
-      own = this.uCave,
-      wob = t > 0.25 && t < 0.5 ? 0.55 + 0.45 * Math.sin(this.time * 37 + i) * Math.sin(this.time * 23) : 1,
-      on = (this.on[i] = smooth(0.24, 0.56, t) * wob),
-      H = this.meta.homes?.[id];
-    this.lit(id, HOME_COL[i], on * this.k.homes, H ? this.homeAt(id) : CROWN, 0.9);
-    own.uHomeCol.value[i].copy(HOME_COL[i]);
-    if (H) own.uHome.value[i].set(H.x, H.z, smooth(0.16, 0.8, t) * 7.5, smooth(0.16, 0.3, t) * (1 - smooth(0.6, 0.8, t)));
-    own.uSeg.value[i] = smooth(0.45, 0.95, t);
-    own.uFlash.value[i] = t > 0.5 && t < 1 ? (t - 0.5) * 2 : 0;
-  }
-  homeAt(id) {
-    return ((this.homePos ??= {})[id] ??= new V3(this.meta.homes[id].x, 2.2, this.meta.homes[id].z));
-  }
-  update(dt, time, focus) {
-    this.time = time;
-    if (focus) this.focus.copy(focus);
-    const l = this.local.copy(this.focus).sub(this.origin);
+      t = this.time;
     if (this.playing) {
       const p = this.playing;
       p.t = Math.min(1, p.t + dt / p.seconds);
       this.res[p.id] = p.t;
       if (p.t >= 1) this.playing = null;
     }
+    let n = 0;
+    for (const h of HOMES) n += smooth(0.3, 0.9, this.res[h]);
+    const c = (now.cosy = damp(now.cosy, (this.cosy ?? 1) * lerp(0.22, 1, clamp((n - 1) / 6)), 2.5, dt)),
+      open = (now.open = Math.abs(now.open - want.open) < 0.002 ? want.open : damp(now.open, want.open, 5, dt)),
+      party = (now.party = damp(now.party, want.party, 3, dt)),
+      full = smooth(4, 7, n),
+      flick = 0.86 + 0.09 * Math.sin(t * 8.3) + 0.05 * Math.sin(t * 17.1 + 2);
+    // The heart: two soft thumps, then rest
+    now.heart = damp(now.heart, want.heart, 2, dt);
+    this.beatT = (this.beatT + dt / lerp(1.9, 1.15, clamp(now.heart))) % 1;
+    const thump = (at, w) => Math.exp(-(((this.beatT - at) / w) ** 2)),
+      beat = (this.beat = thump(0.1, 0.045) + 0.7 * thump(0.27, 0.06)),
+      H = 0.35 + 0.65 * now.heart;
+    own.uBeat.value.set(0.2 + 0.25 * H, 1.2 * H, this.beatT * 12, 0);
+    // The key light is the moon, through the round window
+    G.uSunDir.value.set(0.06, 0.42, -0.9).normalize();
+    const mk = lerp(1.6, 1.2, c) * k.moon;
+    G.uSunCol.value.setRGB(MOON.x * mk, MOON.y * mk, MOON.z * mk);
+    const w = this.warm.copy(COLD).multiplyScalar(lerp(0.34, 0.2, c)).addScaledVector(VIOLET, lerp(0.42, 0.4, c)).addScaledVector(JAR, 0.14 * c);
+    this.lit("glow", w, k.glow * lerp(2.5, 2.9, c), CROWN, 0.5);
+    this.lit("heart", HEARTLIGHT, k.heart * H * (0.55 + 0.75 * beat), HEART_AT, 1);
+    this.lit("moon", MOON, k.moon * lerp(0.7, 0.5, c), MOON_AT, 1);
+    this.lit("hall", JAR, k.hall * (0.05 + 2.6 * c) * flick, CROWN, 0.6);
+    this.lit("open", DUSK, k.open * open * 1.2, CROWN, 0.8);
+    this.lit("stage", LANTERNS[1], k.stage * (0.1 * c + 0.7 * full + party * (0.5 + 0.3 * Math.sin(t * 4))), STAGE_AT, 1);
+    this.lit("lamp", JAR, 1.1 * flick, LAMP_AT, 1);
+    this.lit("tower", JAR, lerp(0.8, 1, c), TOWER_AT, 0.8);
+    for (let i = 0; i < 7; i++) this.home(i);
+    this.lit("fnugwarm", LAMP, 1.7 * this.on[6] * k.homes * flick, this.homes[6].centre, 0.9);
+    this.ambient(this.local.x, this.local.z, 0.9, 0.7);
+    G.uSkyCol.value.r += 0.03 + 0.03 * c;
+    G.uSkyCol.value.g += 0.035 + 0.02 * c;
+    G.uSkyCol.value.b += 0.06;
+    G.uCloudShade.value = 0;
+    G.uNight.value = lerp(0.6, 0.2, c);
+    G.uFog.value.set(0.01, 0.02, 0, 0.55);
+    G.uFogCol.value.setRGB(w.x * 0.24 + 0.004, w.y * 0.24 + 0.006, w.z * 0.28 + 0.012);
+    G.uFogSunCol.value.setRGB(w.x * 0.24 + 0.03, w.y * 0.24 + 0.035, w.z * 0.28 + 0.07);
+    u.uEnvMid.value.copy(w).multiplyScalar(0.5);
+    u.uEnvUp.value.copy(w).multiplyScalar(0.35);
+    u.uEnvDown.value.copy(w).multiplyScalar(0.22);
+    u.uWinCol.value.copy(MOON).multiplyScalar(1.4);
+    u.uGateCol.value[0].set(MOON.x, MOON.y, MOON.z, 0.02);
+    u.uGateSoft.value = 0.5;
+    own.uDull.value = lerp(0.55, 0, smooth(0.02, 0.7, c));
+    this.uSky.uOpen.value = open;
+    this.uFlies.uFlies.value.x = 0.08 + 0.92 * c;
+    const g = u.uGlows.value,
+      dance = (i) => 1 + party * 0.9 * Math.sin(t * 5.2 + i * 1.7);
+    g[0].copy(JAR).multiplyScalar(0.05 + 2.9 * c * flick);
+    g[1].copy(HEARTLIGHT).multiplyScalar((0.25 + beat) * H);
+    g[2].set(1.4, 1.1, 1.8);
+    g[3].copy(FLAME).multiplyScalar((1.7 + 1.1 * flick) * smooth(0.02, 0.2, c));
+    for (let i = 0; i < 7; i++) {
+      const r = this.on[i];
+      g[4 + i].copy(LAMPS[i]).multiplyScalar(2.3 * r);
+      g[16 + i].copy(LANTERNS[i]).multiplyScalar((0.05 + 1.35 * r) * dance(i));
+    }
+    g[11].copy(COLD).multiplyScalar(lerp(1.5, 1, c));
+    g[12].copy(VIOLET).multiplyScalar(lerp(0.25, 0.9, c) * (1 + 0.2 * Math.sin(t * 0.8)));
+    g[13].set(0.35, 1.5, 1.2).multiplyScalar(0.35 + 0.65 * c);
+    g[14].copy(FIRE).multiplyScalar(2.2 * flick * this.on[1]);
+    g[15].copy(LAMP).multiplyScalar(2.6 * this.on[6] * flick);
+    g[23].copy(JAR).multiplyScalar(1.5 * flick);
+    g[29].copy(JAR).multiplyScalar(2.6 * flick);
+    for (let i = 0; i < 5; i++) g[24 + i].copy(FAIRY[i]).multiplyScalar(2.6 * smooth(0.24, 0.6, c) * (1 + party * Math.sin(t * 6 + i)));
+    const L = this.lamps;
+    L.moon.power = 0.9;
+    L.heart.power = (0.5 + 0.6 * beat) * H;
+    L.tower.power = 0.7;
+    L.stage.power = 0.12 * c + 0.6 * full + 0.5 * party;
+    L.lamp.power = 0.85 * flick;
+    L.wheel.power = 0.9 * c * flick;
+    for (const h of this.homes) h.lamp.power = 0.9 * this.on[h.i];
+    // December: the big tree has a light of its own
+    now.tree = damp(now.tree, want.christmas, 3, dt);
+    const T = this.meta.tree;
+    u.uX.value[0].set(T[0], T[1], T[2] + 0.9, 6);
+    u.uXCol.value[0].copy(JAR).multiplyScalar(1.6 * now.tree * flick);
+    this.engine.focus.set(this.origin.x, 0, this.origin.z - 3);
+    const p = this.engine.post;
+    p.exposure = lerp(1.22, 1.0, c);
+    p.u.uBloom.value = 0.42;
+    p.u.uVignette.value = 0.38;
+  }
+  /** Everything about one home that only depends on how far it has come. */
+  home(i) {
+    const h = this.homes[i],
+      t = this.res[h.id],
+      own = this.uCave,
+      wob = t > 0.25 && t < 0.5 ? 0.55 + 0.45 * Math.sin(this.time * 37 + i) * Math.sin(this.time * 23) : 1,
+      on = (this.on[i] = smooth(0.24, 0.56, t) * wob);
+    this.lit(h.id, LAMPS[i], 1.9 * on * this.k.homes, h.centre, 0.9);
+    const w = own.uHome.value[i];
+    w.z = smooth(0.16, 0.8, t) * 7.5;
+    w.w = smooth(0.16, 0.3, t) * (1 - smooth(0.6, 0.8, t));
+    own.uSeg.value[i] = smooth(0.45, 0.95, t);
+    own.uFlash.value[i] = t > 0.5 && t < 1 ? (t - 0.5) * 2 : 0;
+    if (t > 0 && t < 1) {
+      this.uWakeU.uWakeAt.value.set(w.x, w.y, t, 1);
+      this.uWakeU.uWakeCol.value.copy(HOME_COL[i]);
+      this.waking = true;
+    }
+    if (t === this.seen[i]) return;
+    this.seen[i] = t;
+    h.sheets.forEach((k, j) => (own.uFly.value[k] = clamp((t - 0.02 - 0.06 * j) / 0.44)));
+    for (const { o, at } of h.pops) {
+      const q = clamp((t - at) / 0.15);
+      o.scale.setScalar(q <= 0 ? 0.0001 : ease.outBack(q));
+    }
+    this.joints.dirty = true;
+  }
+  update(dt, time, focus) {
+    this.time = time;
+    if (focus) this.focus.copy(focus);
+    const l = this.local.copy(this.focus).sub(this.origin),
+      { j, uCave: own } = this,
+      cam = this.engine.camera;
     this.uShake.uShake.value.z += dt;
+    this.fall.visible = this.uShake.uShake.value.z < 5;
+    this.wake.visible = !!this.waking;
+    this.waking = false;
+    this.snow.visible = this.on[6] > 0.02;
+    this.uSnow.uSnowK.value.y = this.on[6];
+    // What stands between the lens and the hero melts, but only while the camera is following
+    cam.getWorldDirection(DIR);
+    TO.copy(this.focus).sub(cam.position);
+    TO.y += 0.6;
+    own.uSee.value.set(this.focus.x, this.focus.y + 0.7, this.focus.z, 1.5 * smooth(0.93, 0.985, DIR.dot(TO.normalize())));
     // The lid
     const o = this.now.open;
     if (o !== this.opened) {
       this.opened = o;
       this.meta.lids.forEach((a, i) => {
-        const j = this.j[`lid${i}`],
+        const b = j[`lid${i}`],
           q = clamp(o * 1.35 - 0.35 * ((i * 0.618) % 1)),
           e = ease.inOut(q);
-        j.quaternion.setFromAxisAngle(AXIS.set(Math.cos(a), 0, Math.sin(a)), -1.95 * e);
-        j.position.copy(j.userData.rest);
-        j.position.x += Math.sin(a) * 2.2 * e;
-        j.position.z -= Math.cos(a) * 2.2 * e;
-        j.position.y += 0.6 * Math.sin(q * Math.PI);
+        b.quaternion.setFromAxisAngle(AXIS.set(Math.cos(a), 0, Math.sin(a)), -1.95 * e);
+        b.position.copy(b.userData.rest);
+        b.position.x += Math.sin(a) * 2.2 * e;
+        b.position.z -= Math.cos(a) * 2.2 * e;
+        b.position.y += 0.6 * Math.sin(q * Math.PI);
       });
       this.show("roof", o < 0.995);
-      this.joints.dirty = true;
+      j.wheel.position.y = j.wheel.userData.rest.y + 7 * ease.inOut(clamp(o * 1.6));
+      j.wheel.scale.setScalar(o > 0.9 ? 0.0001 : 1);
     }
+    this.idle(time);
     this.lamps.update(dt, l.x, l.y + 0.8, l.z);
+    this.joints.dirty = true;
     this.joints.update();
   }
+  /** Small movements that make the homes live. */
+  idle(t) {
+    const { j, homes: h, on, now } = this,
+      p = now.party;
+    if (on[2] > 0) {
+      j.sol_hammock.quaternion.setFromAxisAngle(h[2].x, 0.13 * Math.sin(t * 1.25) * on[2]);
+      j.sol_sun.quaternion.setFromAxisAngle(h[2].z, 0.10 * Math.sin(t * 0.5));
+      j.sol_sun.scale.setScalar(1 + 0.02 * Math.sin(t * 2.1) + 0.05 * p * Math.sin(t * 5.2));
+    }
+    if (on[1] > 0) j.prut_gramophone.quaternion.setFromAxisAngle(h[1].z, 0.02 * Math.sin(t * 9) * on[1]);
+    j.horn_moon.quaternion.setFromAxisAngle(UP, 0.12 * Math.sin(t * 0.6));
+    if (on[5] > 0) {
+      j.boble_clam.quaternion.setFromAxisAngle(AXIS.set(Math.cos(h[5].yaw ?? 0), 0, 0).copy(this.clamAxis ??= h[5].x.clone().multiplyScalar(Math.cos(0.663)).addScaledVector(h[5].z, -Math.sin(0.663))), 0.09 * Math.sin(t * 0.8));
+      j.boble_duck.position.y = j.boble_duck.userData.rest.y + 0.018 * Math.sin(t * 1.7);
+      j.boble_duck.quaternion.setFromAxisAngle(UP, 0.5 * Math.sin(t * 0.23));
+      j.boble_duck2.position.y = j.boble_duck2.userData.rest.y + 0.014 * Math.sin(t * 2.0 + 1);
+      j.boble_duck2.quaternion.setFromAxisAngle(UP, 0.7 * Math.sin(t * 0.19 + 2));
+    }
+    for (let i = 0; i < 7; i++) j[LANTERN[i]].quaternion.setFromAxisAngle(AXIS.set(0.4, 0, 1).normalize(), (0.05 + 0.16 * p) * Math.sin(t * (1.1 + 0.07 * i + 1.6 * p) + i * 1.3));
+    j.wheel.quaternion.setFromAxisAngle(UP, 0.05 * Math.sin(t * 0.21));
+  }
+  /** How high the floor is here; y (current height) decides between the balcony and what lies under it. */
+  heightAt(X, Z, Y = 0) {
+    const x = X - this.origin.x,
+      z = Z - this.origin.z,
+      M = this.meta,
+      top = Y - this.origin.y + 0.62;
+    let h = 0;
+    const d = this.streamDistance(x, z),
+      pool = Math.hypot(x - M.pool[0], z - M.pool[1]);
+    if (pool < M.pool[2]) h = 0.1; // paddling
+    else h -= 0.34 * smooth(0.66, 0.28, d);
+    const S = M.stage;
+    if (Math.hypot(x - S[0], z - S[1]) < S[2] + 0.04) h = Math.max(h, S[3]);
+    for (const k of MOUNDS) {
+      const m = M[k.id];
+      h = Math.max(h, k.h * smooth(m[2], m[2] - 0.8, Math.hypot(x - m[0], z - m[1])));
+    }
+    const B = M.bridge,
+      bx = Math.abs(x - B[0]) / B[2];
+    if (bx < 1.02 && Math.abs(z - B[1]) < B[3] + 0.05) h = Math.max(h, 0.05 + B[4] * (1 - Math.min(1, bx * bx)));
+    if (top > 0.4 && z < -5.2 && x < -1.5 && x > -4) {
+      // the stairs: height runs evenly from step to step
+      let best = 0.72,
+        y = 0;
+      const T = M.stairs;
+      for (let i = 0; i < T.length - 1; i++) {
+        const a = T[i],
+          b = T[i + 1],
+          ux = b[0] - a[0],
+          uz = b[1] - a[1],
+          q = clamp(((x - a[0]) * ux + (z - a[1]) * uz) / (ux * ux + uz * uz)),
+          e = Math.hypot(x - a[0] - ux * q, z - a[1] - uz * q);
+        if (e < best) (best = e), (y = lerp(a[2], b[2], q));
+      }
+      if (best < 0.7 && y < top) h = Math.max(h, y);
+    }
+    if (top > 2.4 && inside(M.balcony, x, z)) h = Math.max(h, 2.56);
+    return h + this.origin.y;
+  }
+  streamDistance(x, z) {
+    const P = this.meta.stream;
+    let best = 99;
+    for (let i = 0; i < P.length - 1; i++) {
+      const a = P[i],
+        b = P[i + 1],
+        ux = b[0] - a[0],
+        uz = b[1] - a[1],
+        q = clamp(((x - a[0]) * ux + (z - a[1]) * uz) / (ux * ux + uz * uz));
+      best = Math.min(best, Math.hypot(x - a[0] - ux * q, z - a[1] - uz * q));
+    }
+    return best;
+  }
+  surfaceAt(X, Z, Y = 0) {
+    const x = X - this.origin.x,
+      z = Z - this.origin.z,
+      M = this.meta,
+      B = M.bridge;
+    if (Math.abs(x - B[0]) < B[2] && Math.abs(z - B[1]) < B[3] + 0.05 && Y > this.origin.y - 0.1) return "wood";
+    if (Math.hypot(x - M.stage[0], z - M.stage[1]) < M.stage[2]) return "wood";
+    if (Math.hypot(x - M.pool[0], z - M.pool[1]) < M.pool[2] || this.streamDistance(x, z) < 0.5) return "water";
+    for (const k of MOUNDS) if (Math.hypot(x - M[k.id][0], z - M[k.id][1]) < M[k.id][2] - 0.3) return k.kind;
+    return "stone";
+  }
+}
+const inside = (P, x, z) => {
+  let c = false;
+  for (let i = 0, k = P.length - 1; i < P.length; k = i++) if (P[i][1] > z !== P[k][1] > z && x < ((P[k][0] - P[i][0]) * (z - P[i][1])) / (P[k][1] - P[i][1]) + P[i][0]) c = !c;
+  return c;
+};
+/** A wall with a round hole that only the shadow map sees: the moon comes in through the skylight and nowhere else. */
+function makeBlind(y, z, r) {
+  const s = new THREE.Shape([new THREE.Vector2(-40, -20), new THREE.Vector2(40, -20), new THREE.Vector2(40, 45), new THREE.Vector2(-40, 45)]);
+  s.holes.push(new THREE.Path().absarc(0, y, r, 0, Math.PI * 2, true));
+  const mat = new THREE.MeshBasicMaterial({ side: THREE.DoubleSide, colorWrite: false }),
+    m = new THREE.Mesh(new THREE.ShapeGeometry(s, 24), mat);
+  m.position.z = z;
+  m.layers.set(2);
+  m.castShadow = true;
+  m.frustumCulled = false;
+  m.customDepthMaterial = new THREE.ShaderMaterial({ side: THREE.DoubleSide, vertexShader: "void main(){ gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }", fragmentShader: "void main(){ gl_FragColor = vec4(1.0); }" });
+  return m;
 }
 const AXIS = new V3(),
+  DIR = new V3(),
+  TO = new V3(),
+  UP = new V3(0, 1, 0),
+  LANTERN = [0, 1, 2, 3, 4, 5, 6].map((i) => `lantern${i}`),
+  MOUNDS = [
+    { id: "sand", kind: "sand", h: 0.16 },
+    { id: "snow", kind: "snow", h: 0.18 },
+    { id: "moss", kind: "grass", h: 0.1 },
+  ],
   CROWN = new V3(0, 7.5, 0),
   HEART_AT = new V3(0, 1, -11.5),
   MOON_AT = new V3(0, 5.4, -14),
   STAGE_AT = new V3(0, 3, -6),
-  LAMP_AT = new V3(-5.9, 1.4, 3.9),
-  TOWER_AT = new V3(6.2, 9, 5.2);
+  LAMP_AT = new V3(-4.3, 1.4, 4.2),
+  TOWER_AT = new V3(7.2, 9, 5.8);

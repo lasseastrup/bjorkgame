@@ -23,45 +23,32 @@ def heartbeat(r):
     return space(bell(y.x, 200, 3, .7), 'cellar', -20)
 
 
-def snorer(d, f, path, amp, r, rattle=.8, breath=.55, scale=.72, wide=1.3):
-    """The palate flapping in a stream of air."""
-    x = voice(f, path, r, scale, amp, .20, 3000, breath, .05, .22, .25, extra=.10, wide=wide)
-    n = N(d)
-    p = 2 * np.pi * np.cumsum(f) / SR
-    flap = np.clip(np.sin(p + .6 * wander(n, 11, r)), 0, 1) ** 1.5
-    air = breathe(d, path, r, scale * 1.25, amp, -2)
-    return rms1(x) + .55 * rms1(air) * (1 - rattle + rattle * 1.6 * flap)
-
-
 @sound('snore_in', 'huge', offset=-3)
 def snore_in(r):
     """Hhhrrrrrrnnnnk."""
     d = 2.35
-    amp = curve(d, (0, 0), (.25, .22), (1.0, .60), (1.8, 1), (2.16, .95), (2.26, .25), (d, 0))
-    f = glide(d, (0, 25), (.9, 31), (1.8, 42), (2.2, 50), (d, 38))
-    x = snorer(d, f, [(0, 'ə'), (1.1, 'å'), (1.9, 'a'), (d, 'n')], amp, r)
-    y = Tape(d + .1)
-    y.add(x).add(thump(120, .2, .5, .08), 2.20, .55)                                         # the tongue falls back
-    y.add(rms1(lp(noise(N(d), r, -4, 40, 700), 240)) * amp, 0, .55)
-    return space(warm(y.x, 1.5), 'cellar', -17)
+    f = glide(d, (0, 32), (d * .72, 44), (d, 40)) * (1 + .013 * wander(N(d), 9, r))
+    amp = curve(d, (0, 0), (d * .36, .4), (d * .72, 1), (d * .93, .75), (d, 0))
+    y = Tape(d + .1).add(flutter(f, amp, r, .85))
+    y.add(rms1(lp(noise(N(d), r, -3, 40, 700), 260) * np.exp(-(np.cumsum(f) / SR % 1) / .3)) * amp, 0, .30)       # the chest
+    y.add(thump(120, .2, .5, .08), 2.24, .8)                                                 # the tongue falls back
+    return space(y.x, 'cellar', -17)
 
 
 @sound('snore_out', 'huge', offset=-5)
 def snore_out(r):
-    """Puuuh-b-b-b-b-b, and a thin whistle from one nostril."""
-    d = 2.5
-    amp = curve(d, (0, 0), (.06, 1), (.35, .85), (1.4, .5), (d, 0))
-    lips = glide(d, (0, 24), (.3, 21), (1.3, 14), (d, 9))
-    p = 2 * np.pi * np.cumsum(lips) / SR
-    blub_ = np.clip(np.sin(p), 0, 1) ** 1.2 * curve(d, (0, .1), (.25, 1), (1.7, 1), (d, .4))
-    breath = breathe(d, [(0, 'w'), (.12, 'ø'), (1.4, 'u'), (d, 'w')], r, .80, amp, -2.4)
-    lip = voice(lips * 2, [(0, 'w'), (.2, 'u'), (d, 'w')], r, .75, amp, .35, 1200, .2, .06, .2)
+    """P-huuuuh-b-b-b-b, and a thin whistle from one nostril."""
+    d = 2.4
+    amp = curve(d, (0, 0), (.05, 1), (.4, .8), (1.4, .45), (d, 0))
+    f = glide(d, (0, 34), (.4, 27), (1.4, 17), (d, 11))
     y = Tape(d + .1)
-    y.add(breath * (.35 + .9 * blub_)).add(rms1(lip) * blub_, 0, .85)
+    loose = np.exp(-(np.cumsum(f) / SR % 1) / .35)
+    y.add(breathe(d, [(0, 'w'), (.12, 'ø'), (1.2, 'u'), (d, 'w')], r, .85, amp, -1.6) * (.45 + .9 * loose), .01, .75)
+    y.add(flutter(f, amp * curve(d, (0, .3), (.5, 1), (d, .8)), r, .8), .01, .45)
     y.add(rms1(prut(glide(.12, (0, 105), (.12, 85)), curve(.12, (0, 0), (.02, 1), (.12, 0)), r, .4)), 0, .5)         # "p"
     t0, w = .55, 1.6
     y.add(whistle(w, [(0, 640), (.25, 780), (.7, 700), (1, 560)], r, curve(w, (0, 0), (.3, 1), (1.0, .7), (w, 0)),
-                  (1, .08, .03), (5.5, .012), .12), t0, .42)
+                  (1, .08, .03), (5.5, .012), .12), t0, .30)
     return space(y.x, 'cellar', -17)
 
 
@@ -164,15 +151,18 @@ def giant_groan(r):
     return space(y, 'valley', -15)
 
 
+INHALE = ((605, 1110, 1770, 3920), (531, 838, 1770, 3920))                                  # found by search, see README
+
+
 def gasp(d, r, f0, f1, top, a, tremble=0.0):
-    """Air going in, a voice hanging on to it, and things being sucked along."""
+    """Air going in, a rough voice hanging on to it, and things being sucked along."""
     amp = curve(d, (0, 0), (d * .12, .35), (d * .6, .75), (d * .90, 1), (d * .955, .5), (d, 0))
     f = glide(d, (0, f0), (d * .35, f0 * 1.12), (d * .8, f1), (d, f1 * 1.1)) * (1 + tremble * np.sin(2 * np.pi * 7.5 * T(d)))
-    path = [(0, 'ə'), (d * .25, 'a'), (d * .8, 'a'), (d, 'æ')]
-    v = voice(f, path, r, .74, amp, .55, 2400, .55, .025, .12, .10, .2, 23)
-    h = breathe(d, path, r, .80, amp, -1.6)
+    path = [(0, INHALE[0]), (d * .8, INHALE[1]), (d, INHALE[1])]
+    v = voice(f, path, r, .92, amp, .345, 3400, .35, .029, .35, .74, .16, 37, wide=.65)
+    h = formants(noise(N(d), r, -1.6, 120, 14000), *mouth(d, path, 1.0, .65)) * amp
     rush = svf(noise(N(d), r, -2, 60, 14000), curve(d, (0, 260), (d * .9, top), (d, top), shape='exp'), 1.1, 'bp') * amp ** 1.5
-    return a * (rms1(v) + .75 * rms1(h) + .55 * rms1(rush))
+    return a * (.5 * rms1(v) + rms1(h) + .35 * rms1(rush))
 
 
 @sound('sneeze_up', 'huge', 3)
@@ -202,28 +192,44 @@ def sneeze_up(r, i):
     return space(warm(y.x, 1.3), 'valley', (-19, -18, -21)[i - 1])
 
 
+MOUTH = ((550, 1622, 2846, 3233), (250, 1411, 2846, 3233))                                  # "T-ju", found by search
+
+
+def tju(r, m, hz, size):
+    """One sneeze as people do it: teeth first, and then everything the chest has. m: seconds of voice."""
+    t = T(m)
+    teeth = svf(noise(N(m), r, -.96, 200, 16000), size ** .5 * curve(m, (0, 4514), (.10, 3837), (m, 1805), shape='exp'), 1.16, 'bp')
+    y = Tape(m + .1).add(rms1(teeth * np.clip(t / .004, 0, 1) * np.exp(-t / .086)), 0, 2.0).add(click(r, 2500, .008), 0, .9)
+    f = glide(m, (0, 1.75 * hz), (.09, 2.60 * hz), (m * .5, 1.23 * hz), (m, .86 * hz))
+    a = curve(m, (0, 0), (.054, 1), (.21, .75), (m * .75, .15), (m, 0))
+    path = [(0, MOUTH[0]), (.12, MOUTH[0]), (.26, MOUTH[1]), (m, MOUTH[1])]
+    y.add(rms1(voice(f, path, r, size, a, .2, 4316, .078, .08, .24, .4, wide=1.34, extra=.13)), .071, 1.57)
+    return y.x
+
+
+SNEEZERS = ((.80, 210, .95, .90), (1.5, 120, .80, .45), (2.6, 72, .62, .34))                # seconds, pitch, size, level
+
+
 @sound('sneeze_blast', 'huge', kbps=128, offset=1)
 def sneeze_blast(r):
     """TJUUUUUUUUUU! Six seconds that paint a whole island."""
     d = 6.3
     n = N(d)
     y = Tape(d)
-    # the shock
-    y.add(click(r, 2100, .012), 0, 1.3)
-    y.add(boom(2.6, r, 38, 1.7, 2.2, .8), .012, 1.45)
-    y.add(vsco('Percussion/BDrumNewhit_v7_rr1_Sum.wav', -5, 2.2), .010, .8)
-    y.add(rms1(svf(noise(N(.5), r, -1), curve(.5, (0, 9000), (.12, 2600), (.5, 700), shape='exp'), .6, 'lp') * hit(.5, .002, .4)), 0, .55)
-    # the voice: T-JUUUUUHhhh
+    # the shock, a breath after the "T"
+    y.add(click(r, 2100, .012), 0, .6)
+    y.add(boom(2.6, r, 38, 1.7, 2.2, .8), .12, 1.15)
+    y.add(vsco('Percussion/BDrumNewhit_v7_rr1_Sum.wav', -5, 2.2), .11, .6)
+    y.add(rms1(svf(noise(N(.5), r, -1), curve(.5, (0, 9000), (.12, 2600), (.5, 700), shape='exp'), .6, 'lp') * hit(.5, .002, .4)), .10, .34)
+    # the voice: T-JUUUUUHhhh, one giant made of three people of different sizes
+    for m, hz_, size, a in SNEEZERS:
+        y.add(tju(r, m, hz_, size), 0, a)
     m = 2.7
-    f = glide(m, (0, 205), (.10, 262), (.45, 205), (1.3, 122), (m, 66))
     amp = curve(m, (0, 0), (.02, 1), (.55, .9), (1.3, .55), (m, 0))
-    path = [(0, 'i'), (.12, 'y'), (.35, 'u'), (1.4, 'o'), (m, 'u')]
-    for k, a, sc in ((1, 1, .74), (.5, .7, .60), (1.503, .35, .85)):
-        y.add(rms1(voice(f * k, path, r, sc, amp, .42, 3600, .45, .03, .14, .25, .3, 27, extra=.10)), .015, .55 * a)
-    y.add(breathe(m, path, r, .95, amp ** .8, -1.2), .010, .40)
+    y.add(breathe(m, [(0, 'i'), (.12, 'y'), (.35, 'u'), (1.4, 'o'), (m, 'u')], r, .95, amp ** .8, -1.2), .010, .30)
     # the wind, rolling out over fields and water
     way = curve(d, (0, 700), (.20, 3400), (1.2, 1500), (3.0, 650), (d, 330), shape='exp')
-    e = curve(d, (0, 0), (.03, 1), (.8, .85), (2.2, .42), (4.0, .13), (d, 0))
+    e = curve(d, (0, 0), (.04, .30), (.30, .45), (.75, 1), (2.2, .45), (4.0, .13), (d, 0))        # the storm lets the sneeze go first
     gust = np.clip(1 + .45 * wander(n, 5, r), .2, 2)
     y.add(rms1(whoosh(d, way, r, .8, e * gust, -2.4, .3)), 0, .62)
     y.add(rms1(bp(noise(n, r, -3), 70, 420) * e * gust), 0, .42)

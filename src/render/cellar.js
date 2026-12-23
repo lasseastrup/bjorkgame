@@ -7,6 +7,7 @@ import { ADD, BLEND } from "./room.js";
 const vecs = (n, T) => Array.from({ length: n }, () => new T());
 export const SHEETS = 24;
 export const cellarUniforms = (mosaic) => ({
+  uSee: { value: new THREE.Vector4(0, 0, 0, 0) }, // what the camera must be able to see (world), and how wide around it
   uHome: { value: vecs(7, THREE.Vector4) }, // x, z, how far the wave has come, how bright its edge is
   uHomeCol: { value: vecs(7, THREE.Vector3) },
   uSeg: { value: new Array(7).fill(0) }, // how awake each part of the mosaic is
@@ -20,7 +21,7 @@ export const cellarUniforms = (mosaic) => ({
 });
 
 export const HEAD = /* glsl */ `
-  uniform vec4 uHome[7]; uniform vec3 uHomeCol[7]; uniform float uSeg[7], uFlash[7]; uniform sampler2D uMosaic; uniform vec4 uHeart, uBeat; uniform float uDull;
+  uniform vec4 uHome[7]; uniform vec3 uHomeCol[7]; uniform float uSeg[7], uFlash[7]; uniform sampler2D uMosaic; uniform vec4 uHeart, uBeat, uSee; uniform float uDull;
   // How much dust still lies here, and the glittering edge of the wave that takes it away.
   float dustAt(vec3 p, out vec3 ring){
     ring = vec3(0.0); float own = 0.0, du = 0.0, w = (Nr(p.xz * 0.16 + p.y * 0.05) - 0.5) * 1.6;
@@ -32,6 +33,10 @@ export const HEAD = /* glsl */ `
     float i = floor(r / T), rr = (i + 0.5) * T, n = max(3.0, floor(6.28318 * rr / L + 0.5)), o = hash12(vec2(i, seed)) * 0.9, u = (a / 6.28318 + 0.5 + o) * n, j = floor(u), f = fract(u), g = fract(r / T);
     float ac = ((j + 0.5) / n - 0.5 - o) * 6.28318; return vec4(min(min(g, 1.0 - g) * T, min(f, 1.0 - f) * 6.28318 * rr / n), hash12(vec2(i + seed, mod(j, n))), rr * sin(ac), -rr * cos(ac));
   }
+`;
+/** Doll's house: whatever stands between the lens and the hero melts away, and whatever touches the lens. */
+export const MELT = /* glsl */ `
+  { vec3 a = uSee.xyz - cameraPosition, d = vW - cameraPosition; float t = dot(d, a) / dot(a, a), off = length(d - a * t), k = smoothstep(uSee.w, uSee.w * 0.55, off + 0.001) * smoothstep(0.93, 0.82, t) * step(0.0, t) * step(0.1, uSee.w) * smoothstep(-0.35, 0.05, vW.y - uSee.y); k = max(k, smoothstep(1.25, 0.65, length(d))); if (k > 0.02 && ign(gl_FragCoord.xy) < k) discard; }
 `;
 export const DUST = /* glsl */ `
   vec3 ringC; float dust = dustAt(vP, ringC);
@@ -45,23 +50,23 @@ export const ROCK = /* glsl */ `
     float a = triR(vP * 0.11, n), b = triR(vP * 0.31 + 0.2, n), f = tri(vP * 0.95, n), y = vP.y * 1.5 + a * 5.0 + b * 1.2, s = abs(fract(y) - 0.5) * 2.0;
     alb *= 0.62 + 0.55 * b + 0.22 * f; alb *= mix(vec3(0.90, 0.92, 1.10), vec3(1.12, 1.0, 0.88), smoothstep(0.3, 0.7, a)); alb *= 0.90 + 0.16 * smoothstep(0.1, 0.5, s); h = a * 0.10 + b * 0.055 + f * 0.012 - 0.018 * smoothstep(0.18, 0.0, s); bump = 1.0; gloss = max(gloss, 0.30 * smoothstep(0.62, 0.35, b));
     float dh = distance(vP, uHeart.xyz), v1 = abs(triR(vP * 0.135 + 0.31, n) - 0.5), v2 = abs(triR(vP * 0.34 + 0.13, n) - 0.5), vein = smoothstep(0.020, 0.002, v1) + 0.55 * smoothstep(0.014, 0.002, v2) * smoothstep(0.16, 0.05, v1), run = exp(-pow((dh - uBeat.z) * 0.55, 2.0));
-    emit += mix(vec3(1.0, 0.20, 0.05), vec3(1.0, 0.58, 0.18), smoothstep(0.4, 1.4, vein)) * vein * exp(-dh * 0.20) * (uBeat.x + uBeat.y * run) * 2.4;
+    emit += mix(vec3(1.0, 0.18, 0.06), vec3(1.0, 0.50, 0.16), smoothstep(0.4, 1.4, vein)) * vein * exp(-dh * 0.34) * (uBeat.x * 0.6 + uBeat.y * run) * 2.2;
     float sp = texture2D(uNoise, vP.xy * 1.9 + vP.zz * 1.3).b; emit += vec3(0.55, 0.75, 1.0) * smoothstep(0.985, 1.0, sp) * irr * 6.0; // specks of crystal
   }
 `;
 export const FLOOR = /* glsl */ `
   if (id == 14) {
-    vec2 m = vP.xz - vec2(0.0, 0.5); float r = length(m), a = atan(m.x, -m.y), px = fwidth(r);
+    vec2 m = vP.xz - vec2(0.0, 0.5); float r = length(m), a = atan(m.x, -m.y), px = 0.5 * (length(dFdx(m)) + length(dFdy(m)));
     if (r < 4.42) {
-      float lod = log2(max(1.0, px * 119.0)), far = smoothstep(0.35, 1.0, px / 0.085); vec4 t = tiles(r, a, 0.082, 0.088, 1.0); vec2 at = mix(t.zw, m, far); vec3 pic = pow(textureLod(uMosaic, at / 8.6 + 0.5, lod).rgb, vec3(2.2));
+      float far = smoothstep(0.012, 0.030, px); vec4 t = tiles(r, a, 0.082, 0.088, 1.0); vec3 pic = pow(mix(textureLod(uMosaic, t.zw / 8.6 + 0.5, 1.6).rgb, texture2D(uMosaic, m / 8.6 + 0.5).rgb, far * 0.75), vec3(2.2)); pic *= 1.12 - 0.12 * pic;
       int k = int(clamp(floor(a / 6.28318 * 7.0 + 3.5), 0.0, 6.0)); float all = 0.0; for (int i = 0; i < 7; i++) all += uSeg[i] / 7.0; float on = r < 1.12 ? smoothstep(0.0, 0.5, all) * 0.4 + 0.6 * all : uSeg[k], fl = r < 1.12 ? 0.0 : uFlash[k];
-      float grout = smoothstep(0.014 + px, 0.004, t.x) * (1.0 - far * 0.6), g = dot(pic, vec3(0.3, 0.5, 0.2)), wave = exp(-pow((r - 0.9 - 3.6 * fl) * 3.0, 2.0)) * step(0.001, fl) * (1.0 - fl);
-      alb = mix(mix(vec3(g), pic, 0.16) * 0.55 + 0.02, pic * 1.04, on) * (0.80 + 0.36 * t.y); emit += pic * (on * (0.20 + 0.10 * sin(uTime * 0.9 + t.y * 6.0)) + 2.2 * wave) * step(t.y, 0.94) + pic * on * step(0.94, t.y) * 0.55;
+      float grout = mix(smoothstep(0.0055 + px * 0.6, 0.0055 - px * 0.6, t.x), 0.16, far), g = dot(pic, vec3(0.3, 0.5, 0.2)), wave = exp(-pow((r - 0.9 - 3.6 * fl) * 3.0, 2.0)) * step(0.001, fl) * (1.0 - fl), jit = mix(t.y, 0.5, far * 0.6);
+      alb = mix(mix(vec3(g), pic, 0.22) * 0.55 + 0.02, pic, on) * (0.86 + 0.28 * jit); emit += pic * (on * (0.20 + 0.10 * sin(uTime * 0.9 + t.y * 6.0)) + 2.2 * wave) + pic * on * step(0.95, t.y) * (1.0 - far) * 0.6;
       alb = mix(alb, vec3(0.055, 0.045, 0.05), grout); emit *= 1.0 - grout; h = smoothstep(0.0, 0.02, t.x) * 0.006 + t.y * 0.004; bump = 1.0 - far; gloss = 0.62 * (0.4 + 0.6 * on) * (1.0 - grout);
       if (r > 4.30) { float rim = smoothstep(4.30, 4.32, r); alb = mix(alb, vec3(0.50, 0.33, 0.12), rim); emit *= 1.0 - rim; gloss = 0.7; }
     } else {
-      vec2 w = vec2(Nr(vP.xz * 0.21), Nr(vP.zx * 0.21 + 0.4)) - 0.5; float r2 = r + w.x * 0.34, a2 = a + w.y * 0.9 / r; vec4 t = tiles(r2, a2, 0.74, 1.02, 7.0); float f = Na(vP.xz * 0.9), k = smoothstep(9.3, 8.4, r + w.x * 3.0 + 1.4 * step(0.72, t.y) * smoothstep(7.0, 9.0, r)) * step(-0.05, vP.y), e = smoothstep(0.050 + f * 0.03, 0.012, t.x);
-      vec3 slab = alb * (0.74 + 0.42 * t.y) * mix(vec3(0.95, 0.95, 1.08), vec3(1.12, 1.0, 0.86), fract(t.y * 7.0)); alb = mix(alb, mix(slab, mix(vec3(0.045, 0.040, 0.038), vec3(0.075, 0.11, 0.030), smoothstep(0.35, 0.6, Nr(vP.xz * 0.5))), e), k);
+      vec2 w = vec2(Nr(vP.xz * 0.21), Nr(vP.zx * 0.21 + 0.4)) - 0.5; float r2 = r + w.x * 0.34, a2 = a + w.y * 0.9 / r; vec4 t = tiles(r2, a2, 0.74, 1.02, 7.0); float f = Na(vP.xz * 0.9), k = smoothstep(9.3, 8.4, r + w.x * 3.0 + 1.4 * step(0.72, t.y) * smoothstep(7.0, 9.0, r)) * step(-0.05, vP.y), e = smoothstep(0.034 + f * 0.022, 0.008, t.x);
+      vec3 slab = alb * (0.80 + 0.46 * t.y) * mix(vec3(0.90, 0.95, 1.16), vec3(1.14, 1.0, 0.88), fract(t.y * 7.0)) * (0.86 + 0.28 * smoothstep(0.0, 0.16, t.x)); alb = mix(alb, mix(slab, mix(vec3(0.060, 0.052, 0.055), vec3(0.075, 0.12, 0.030), smoothstep(0.35, 0.55, Nr(vP.xz * 0.5))), e), k);
       h = mix(h, smoothstep(0.0, 0.075, t.x) * 0.022 + t.y * 0.01 + f * 0.007, k); gloss = max(gloss, k * (1.0 - e) * 0.34 * smoothstep(0.62, 0.42, Nr(vP.xz * 0.3)));
     }
   }
@@ -83,10 +88,12 @@ export const WATER = /* glsl */ `
 `;
 /** The wall with the warm heart behind it. */
 export const HEART = /* glsl */ `
-  { vec2 q = vP.xy - vec2(0.0, 1.02); float w = Nr(vP.xy * 0.20 + 0.3), d = length(q * vec2(0.62, 1.0) + (w - 0.5) * 0.5), v1 = abs(Nr(vP.xy * 0.16 + 0.1) - 0.5), v2 = abs(Nr(vP.xy * 0.45 + 0.6) - 0.5), dark = max(smoothstep(0.030, 0.006, v1), 0.7 * smoothstep(0.030, 0.006, v2)), f = Na(vP.xy * 0.8);
-    float g = exp(-d * d * 1.5) + 0.22, p = uBeat.x + uBeat.y * exp(-pow(d - uBeat.z * 0.5, 2.0) * 1.2) * 1.3; vec3 k = mix(vec3(0.75, 0.05, 0.02), mix(vec3(1.0, 0.26, 0.05), vec3(1.0, 0.72, 0.30), smoothstep(0.55, 1.1, g)), smoothstep(0.1, 0.6, g));
-    alb *= 0.35; emit += k * g * (1.0 - 0.72 * dark) * (0.75 + 0.45 * f) * p * 2.6; gloss = 0.55; h = -dark * 0.03 + w * 0.05; bump = 1.0; }
+  { float bt = uBeat.y * (exp(-pow((uBeat.z / 12.0 - 0.10) / 0.045, 2.0)) + 0.7 * exp(-pow((uBeat.z / 12.0 - 0.27) / 0.06, 2.0))), sz = 0.86 + 0.07 * bt; vec2 q = (vP.xy - vec2(0.0, 0.98)) / sz; float w = Nr(vP.xy * 0.20 + 0.3), f = Na(vP.xy * 0.8 - uTime * 0.01); q += (w - 0.5) * 0.12;
+    float x = abs(q.x), y = q.y * 1.12 + 0.10 - 0.42 * sqrt(x + 0.02) , d = length(vec2(q.x * 0.92, y)) - 0.62; // the shape of a heart, as soft as a lamp behind skin
+    float v1 = abs(Nr(vP.xy * 0.16 + 0.1) - 0.5), v2 = abs(Nr(vP.xy * 0.45 + 0.6) - 0.5), dark = max(smoothstep(0.026, 0.004, v1), 0.6 * smoothstep(0.026, 0.004, v2)); float core = smoothstep(0.16, -0.34, d), glow = exp(-max(d, 0.0) * 1.9), p = uBeat.x + 0.45 * bt;
+    alb *= 0.30; emit += (mix(vec3(0.55, 0.03, 0.03), vec3(1.0, 0.22, 0.05), glow) * glow * 0.55 + mix(vec3(1.0, 0.25, 0.06), vec3(1.0, 0.74, 0.34), core) * core * 1.5) * (1.0 - 0.6 * dark) * (0.72 + 0.5 * f) * (0.35 + 1.5 * p); gloss = 0.5; h = -dark * 0.03 + w * 0.05; bump = 1.0; }
 `;
+/** Sheets on their way out: billow, rise, whirl, gone. */
 export const FLY = /* glsl */ `
   uniform float uFly[${SHEETS}]; uniform vec4 uSheetAt[${SHEETS}]; varying float vFly;
   void move(inout vec3 p, inout vec3 n){
@@ -231,5 +238,31 @@ export function makeNight(u, at, r) {
   );
   m.position.set(...at);
   m.renderOrder = 20;
+  return m;
+}
+
+/** The sky over the hill, for the moment when the roof opens. Until then only darkness lies out there. */
+export function makeDome(u, own) {
+  const m = new THREE.Mesh(
+    new THREE.SphereGeometry(60, 24, 14),
+    new THREE.ShaderMaterial({
+      uniforms: { ...u, ...own },
+      defines: { ...DEFINES },
+      vertexShader: GLSL_COMMON + `varying vec3 vD; void main(){ vD = normalize(position); gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
+      fragmentShader:
+        GLSL_COMMON +
+        GLSL_LIGHT +
+        /* glsl */ `uniform float uOpen; varying vec3 vD;
+      float star(vec2 p, float n, float s){ vec2 q = p * n, f = fract(q) - 0.5; float r = hash12(floor(q) + s); vec2 o = (vec2(r, fract(r * 17.0)) - 0.5) * 0.7; return step(0.66, r) * smoothstep(0.09 * r, 0.0, length(f - o)) * (0.6 + 0.4 * sin(uTime * (0.6 + r * 1.8) + r * 90.0)); }
+      void main(){
+        vec3 d = normalize(vD); float up = smoothstep(0.0, 0.35, d.y); vec2 p = d.xz / (0.35 + abs(d.y)); vec3 dark = mix(vec3(0.006, 0.007, 0.016), vec3(0.010, 0.007, 0.014), smoothstep(0.15, -0.55, d.y));
+        float n = texture2D(uNoise, p * 0.35 + 0.1).r, band = exp(-pow((p.y - p.x * 0.6 + 0.2 * (n - 0.5)) * 2.2, 2.0)); vec3 sky = mix(vec3(0.05, 0.06, 0.17), vec3(0.018, 0.020, 0.085), smoothstep(0.1, 0.9, d.y)); sky += vec3(0.22, 0.17, 0.42) * band * smoothstep(0.3, 0.75, n) + vec3(1.0, 0.96, 0.88) * (star(p, 14.0, 1.0) * 1.3 + star(p + 0.4, 27.0, 5.0) * 0.8 + star(p + 0.2, 46.0, 9.0) * (0.25 + 0.6 * band));
+        vec3 c = mix(dark, sky, up * smoothstep(0.0, 0.25, uOpen)); c += (ign(gl_FragCoord.xy) - 0.5) * 0.004; gl_FragColor = vec4(max(c, 0.0), 1.0);
+      }`,
+      side: THREE.BackSide,
+    }),
+  );
+  m.frustumCulled = false;
+  m.renderOrder = 48;
   return m;
 }

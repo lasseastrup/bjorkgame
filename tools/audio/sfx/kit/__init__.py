@@ -9,7 +9,7 @@ from .samples import glock, guiro, harp, marimba, play, scrape, vsco
 from .space import echo, push, space
 from .things import (boom, click, crunch, dust, grains, puff, resonate, ring, rustle, slips, strike, thump, whoosh,
                      wind)
-from .voice import Throat, breathe, glide, mouth, purr, voice, whistle
+from .voice import breathe, flutter, glide, mouth, purr, voice, whistle
 from .water import bloop, bubbles, damping, drip, running, splash, spray
 
 __all__ = [k for k in dir() if not k.startswith('_')]

@@ -28,7 +28,7 @@ export class Body {
     this.swims = o.swims ?? false;
     this.on = true;
     game.bodies.add(this);
-    actor.add(game.scene);
+    actor.add(game.root);
   }
   get yaw() {
     return this.actor.yaw;

@@ -96,7 +96,7 @@ export class Bubble {
     this.liftGoal = 0;
     this.t = 0;
     this.v = 0;
-    g.scene.add(this.mesh);
+    g.root.add(this.mesh);
     g.props.add(this);
   }
   update(dt) {
@@ -127,7 +127,7 @@ export class Bubble {
   }
   remove() {
     this.g.props.delete(this);
-    this.g.scene.remove(this.mesh);
+    this.g.root.remove(this.mesh);
     if (this.actor.offset) this.actor.offset.y = 0;
   }
 }

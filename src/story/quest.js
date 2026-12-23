@@ -161,7 +161,7 @@ function makeBushGeo() {
 /** Something on the ground that you pick up by walking over it. */
 export function pickup(g, mesh, p, onTake, { r = 0.9, y = 0.35 } = {}) {
   mesh.position.set(p.x, p.y + y, p.z);
-  g.scene.add(mesh);
+  g.root.add(mesh);
   const it = {
     pos: v3(p.x, p.y, p.z),
     t: Math.random() * 5,

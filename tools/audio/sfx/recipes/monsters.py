@@ -333,8 +333,7 @@ def horn_whimper(r, i):
 
 @sound('horn_purr_loop', 'voice', loop=True)
 def horn_purr_loop(r):
-    y = purr(6.4, r, 19.5, 17.5, 2, .72, .4, ring=.06)
-    return y + .5 * circ(lambda v: lp(hp(v, 45), 150), y)
+    return purr(6.4, r, 22, 20, 2, .5, .45)
 
 
 @sound('wing', 'foley', 4, offset=3)

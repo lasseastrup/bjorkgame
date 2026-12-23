@@ -1,5 +1,5 @@
 """Throats: a glottis (pulses of air) behind a mouth (formants). Animals, monsters and giants."""
-from dataclasses import dataclass
+
 
 import numpy as np
 from numba import njit
@@ -7,7 +7,7 @@ from scipy import signal
 from scipy.interpolate import PchipInterpolator
 
 from .core import N, SR, T, Tape, curve, rms1, wander
-from .filters import body, circ, formants, lp, noise
+from .filters import body, circ, formants, hp, lp, noise, svf
 
 OS = 4  # oversampling of the glottis, so high voices do not alias
 
@@ -125,73 +125,47 @@ def whistle(dur, pts, r, amp=None, partials=(1.0, 0.06, 0.02), vib=(0.0, 0.0), a
         amp = np.clip(np.minimum(u, 1 - u) / edge, 0, 1)
         amp = amp * amp * (3 - 2 * amp)
     if air:
-        from .filters import svf
         y = y + air * svf(noise(n, r), f, 9, 'bp') * 3
     return y * amp
 
 
-@dataclass(frozen=True)
-class Throat:
-    """An animal as an instrument. Keyword names as in voice()."""
-    open: tuple                 # four formants (Hz) at the top of a call ...
-    shut: tuple                 # ... and on the way out
-    oq: float = .5
-    tilt: float = 4000.0
-    breath: float = .1
-    jitter: float = .01
-    shimmer: float = .06
-    sub: float = 0.0
-    growl: float = 0.0
-    growl_hz: float = 60.0
-    wide: float = 1.0
-    extra: float = 0.0
-    puff: float = 0.0           # air that is pushed out with the voice
-    returns: bool = False       # the mouth opens again at the end
-
-    def call(self, r, d, hz, peak=.2, bend=(.6, 1.0, .6), push=(.01, .8, .8), shake=None):
-        """One call of d seconds with its highest note, hz, at `peak` (0..1).
-
-        bend: pitch at the start, halfway down and at the end, relative to hz.
-        push: attack (s), level just after it, level near the end.  shake: (Hz, pitch depth, level depth), a bleat.
-        """
-        n, down = N(d), (peak + 1) / 2
-        f = glide(d, (0, hz * bend[0]), (d * peak, hz), (d * down, hz * bend[1]), (d, hz * bend[2]))
-        a = curve(d, (0, 0), (min(push[0], d * .4), push[1]), (d * max(peak, .42), 1), (d * .8, push[2]), (d, 0))
-        if shake:
-            s = np.sin(2 * np.pi * np.cumsum(shake[0] * (1 + .12 * wander(n, 5, r))) / SR)
-            on = curve(d, (0, 0), (d * .2, .4), (d * .35, 1), (d, 1))
-            f = f * (1 + shake[1] * on * s)
-            a = a * (1 - shake[2] * on * (.5 - .5 * s))
-        path = [(0, self.open), (d * peak * .8 + .001, self.open), (d * down, self.shut), (d, self.open if self.returns else self.shut)]
-        y = rms1(voice(f, path, r, 1, a, self.oq, self.tilt, self.breath, self.jitter, self.shimmer, self.sub, self.growl,
-                       self.growl_hz, wide=self.wide, extra=self.extra))
-        if self.puff:
-            y = y + self.puff * rms1(noise(n, r, -2.5, 200, 9000) * a ** 1.5)
-        return y
+SLACK = ((393, 1800, 1720, 3500), (451, 1450, 1700, 3500))      # a mouth that is asleep
 
 
-def purr(dur, r, hz_in, hz_out, breaths, scale=1.0, rough=.35, soft=.010, ring=.045, air=.14, low=1.0):
-    """Vocal cords twitching some twenty times a second, on the way in as well as on the way out. Loops.
+def flutter(f, amp, r, scale=1.0, puff=.21, shiver=.5, throat=SLACK, wide=2.4, loop=False):
+    """Air pushing past something loose, one sudden puff at a time: at 45 per second it snores, at 25 it purrs.
 
-    soft: how gently each twitch begins (s).  ring: how long the chest answers (s); long rings melt together.
+    f: puffs per second (curve).  puff: how much of each round it lasts.  shiver: unevenness.
     """
+    n = len(f)
+    if loop:
+        f = f * round(f.sum() / SR) / (f.sum() / SR)
+    turn = np.cumsum(f) / SR
+    p = np.exp(-(turn % 1) / puff) * (1 + shiver * wander(n, 25, r, loop))
+    air = noise(n, r, -1.05, 80, 12000)
+    path = [(0, throat[0]), (n / SR / 2, throat[0]), (n / SR, throat[1])] if not loop else [(0, throat[0])]
+    fs, bs = mouth(n / SR, path, scale, wide)
+    if loop:
+        twice = lambda v: np.tile(v, 2)
+        x = formants(twice(air * p), [twice(v) for v in fs], [twice(v) for v in bs])[n:]
+    else:
+        x = formants(air * p, fs, bs)
+    tick = lp(np.diff(np.floor(turn), prepend=0.0), 1420, 1)
+    nose = circ(lambda v: svf(v, 1050 * scale, 3.1, 'bp'), air) * (.4 + .6 * p)
+    y = rms1(x) + .06 * rms1(formants(tick, fs, bs)) + .045 * rms1(nose)
+    return rms1(y * amp) * np.abs(amp) ** .3
+
+
+def purr(dur, r, hz_in, hz_out, breaths, scale=.75, low=.3):
+    """In and out, in and out, without a pause. Loops."""
+    n = N(dur)
     half = dur / breaths / 2
-    y = Tape(dur, loop=True)
-    m = max(4 * ring, .09)
-    t = T(m)
-    e = np.clip(t / soft, 0, 1) ** 2 * np.exp(-np.maximum(t - soft, 0) / (ring / 3))
-    for k in range(breaths * 2):
-        out = k % 2
-        f = (hz_in, hz_out)[out]
-        at = k * half
-        while at < (k + 1) * half - .3 / f:
-            u = (at - k * half) / half
-            a = np.sin(np.pi * u) ** .5 * (1.0 if out else .70) * np.exp(r.normal(0, .14))
-            x = np.sin(2 * np.pi * 62 * scale * t) + .8 * np.sin(2 * np.pi * 128 * scale * t + 1) + rough * 2 * noise(len(t), r, -3, 60, 6000)
-            y.add(x * e * a, at)
-            at += np.exp(r.normal(0, .03)) / f
-    x = y.x - y.x.mean()
-    chest = [(95 * scale, 80, low), (215 * scale, 130, 1), (520 * scale, 260, .6), (1250 * scale, 500, .28), (2700 * scale, 1200, .10)]
-    z = circ(lambda v: body(v, chest, .05), x)
-    breath = noise(N(dur), r, -2.5, 250 * scale, 6000) * np.abs(np.sin(np.pi * T(dur) / half))
-    return z / z.std() + air * breath / breath.std()
+    u = (T(dur) / half) % 2                                                                  # 0..1 in, 1..2 out
+    swing = np.clip(np.sin(np.pi * (u % 1)), 0, 1) ** .45
+    f = np.where(u < 1, hz_in, hz_out) * (1 + .05 * (swing - .5)) * (1 + .013 * wander(n, 9, r, True))
+    amp = swing * np.where(u < 1, .72, 1.0) + .02
+    y = flutter(f, amp, r, scale, loop=True)
+    chest = circ(lambda v: lp(hp(v, 45), 240 * scale / .75), y)
+    return rms1(y + low * rms1(chest))
+
+

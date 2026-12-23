@@ -155,11 +155,59 @@ export class RoomSpace {
     this.id = room.name;
     this.room = room;
     this.solids = new Solids(3);
-    this.solids.add(room.solids.map((s) => ({ ...s })));
+    const own = room.solids.map((s) => ({ ...s }));
+    this.solids.add(own);
     this.outside = false;
+    const at = room.spots?.doorIn ?? room.spots?.arrive;
+    if (at) this.survey(own, at);
   }
   floor(x, z, y) {
     return Math.max(this.room.heightAt(x, z, y), this.solids.top(x, z, y));
+  }
+  /** Which parts of the floor can be reached at all? 0 behind the walls, 1 in the room, 2 wall. */
+  survey(list, from) {
+    const C = 0.15,
+      walls = list.filter((s) => s.y1 - from.y > 1.7 && s.y0 - from.y < 1 && (s.r ?? Math.min(s.hx, s.hz)) > 0);
+    let x0 = from.x - 1,
+      x1 = from.x + 1,
+      z0 = from.z - 1,
+      z1 = from.z + 1;
+    for (const s of walls) {
+      const r = s.r ?? Math.hypot(s.hx, s.hz);
+      x0 = Math.min(x0, s.x - r);
+      x1 = Math.max(x1, s.x + r);
+      z0 = Math.min(z0, s.z - r);
+      z1 = Math.max(z1, s.z + r);
+    }
+    const nx = Math.ceil((x1 - x0) / C) + 1,
+      nz = Math.ceil((z1 - z0) / C) + 1,
+      m = new Uint8Array(nx * nz);
+    for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) if (walls.some((s) => inside(s, x0 + i * C, z0 + j * C, 0.05))) m[j * nx + i] = 2;
+    const queue = [Math.round((from.z - z0) / C) * nx + Math.round((from.x - x0) / C)];
+    m[queue[0]] = 1;
+    let edge = false;
+    while (queue.length) {
+      const k = queue.pop(),
+        i = k % nx,
+        j = (k / nx) | 0;
+      if (i === 0 || j === 0 || i === nx - 1 || j === nz - 1) edge = true;
+      for (const [u, v] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+        const a = i + u,
+          b = j + v;
+        if (a < 0 || b < 0 || a >= nx || b >= nz || m[b * nx + a]) continue;
+        m[b * nx + a] = 1;
+        queue.push(b * nx + a);
+      }
+    }
+    this.plan = edge ? null : { m, nx, nz, x0, z0, C }; // a room with a hole in its walls has no outside
+  }
+  /** Behind the wallpaper, where nobody should be. */
+  lost(x, z) {
+    const q = this.plan;
+    if (!q) return false;
+    const i = Math.round((x - q.x0) / q.C),
+      j = Math.round((z - q.z0) / q.C);
+    return i < 0 || j < 0 || i >= q.nx || j >= q.nz || q.m[j * q.nx + i] === 0;
   }
   water() {
     return -99;
