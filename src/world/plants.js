@@ -673,12 +673,12 @@ export function log(seed) {
       const t = i / 5;
       pts.push([(t - 0.5) * L, 0.26 + 0.05 * Math.sin(t * 5), 0.12 * Math.sin(t * 4 + seed), r * (1 - 0.2 * t) * R.range(0.95, 1.06)]);
     }
-    b.tube(pts, lod ? 7 : 12, rgb("#7b6a55"), { ao: [0.75, 0.75] });
+    b.tube(pts, lod ? 7 : 12, rgb("#7b6a55"), { ao: [0.75, 0.75], rnd: -1 });
     for (const e of [0, 5]) {
       const p = pts[e];
       b.blob([p[0], p[1], p[2]], [0.03, p[3] * 0.98, p[3] * 0.98], (n) => mixc(rgb("#e0bf8a"), rgb("#a87c4c"), clamp(Math.sin(Math.hypot(n[1], n[2]) * 16) * 0.5 + 0.5)), { seg: lod ? 7 : 12, rings: lod ? 3 : 6 });
     }
-    b.tube([[0.4, 0.4, 0.1, 0.12], [0.65, 0.75, 0.3, 0.07], [0.7, 0.95, 0.34, 0.05]], 5, rgb("#7b6a55"), { cap: true });
+    b.tube([[0.4, 0.4, 0.1, 0.12], [0.65, 0.75, 0.3, 0.07], [0.7, 0.95, 0.34, 0.05]], 5, rgb("#7b6a55"), { cap: true, rnd: -1 });
     for (let i = 0; i < (lod ? 5 : 16); i++) {
       const x = R.range(-1.5, 1.5),
         a = R.range(-0.9, 0.9);
@@ -691,7 +691,7 @@ export function log(seed) {
 export function stump(seed) {
   return [0, 1].map((lod) => {
     const b = new Builder();
-    b.tube([[0, -0.2, 0, 0.72], [0, 0.1, 0, 0.52], [0, 0.5, 0, 0.42]], lod ? 7 : 14, rgb("#77654f"), { ao: [0.55, 0.9], wob: 0.16 });
+    b.tube([[0, -0.2, 0, 0.72], [0, 0.1, 0, 0.52], [0, 0.5, 0, 0.42]], lod ? 7 : 14, rgb("#77654f"), { ao: [0.55, 0.9], wob: 0.16, rnd: -1 });
     b.blob([0, 0.5, 0], [0.42, 0.03, 0.42], (n) => mixc(rgb("#ecd09c"), rgb("#b98d58"), clamp(Math.sin(Math.hypot(n[0], n[2]) * 22) * 0.5 + 0.5)), { seg: lod ? 7 : 14, rings: lod ? 2 : 8, to: Math.PI * 0.5 });
     return { geo: b.build(), until: [22, 70][lod] };
   });

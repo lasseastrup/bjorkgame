@@ -88,7 +88,15 @@ const VERT = /* glsl */ `
     #ifndef DEPTH_ONLY
       if (tile >= 0.0) c = mix(c, vec3(0.66, 0.74, 0.86), winterAt(base.xz) * smoothstep(-0.05, 0.6, normalize(n).y + tint * 0.5) * 0.92);
     #endif
-    vCol = c; vM = vec4(color.a, aMisc.y, aMisc.z, aMisc.w);
+    float inWay = 0.0, gone = aMisc.y;
+    #ifndef DEPTH_ONLY
+      if (aCard.z == 0.0 && tile > -3.5 && (tile < -1.5 || tile >= 0.0)) { // Does this tree stand between the camera and the one it is looking at?
+        vec2 a = uPeek.xz - cameraPosition.xz, d = base.xz - cameraPosition.xz; float t = dot(d, a) / max(dot(a, a), 0.01), on = step(0.01, uPeek.w), r = 0.4 * sc;
+        if (tile >= 0.0) inWay = 2.0 * on * step(length(d - a * sat(t)), 2.2 + 3.4 * sc); // of its branches every bit decides for itself (below),
+        else gone = on * step(0.0, aMisc.y) * max(smoothstep(r + 0.75, r + 0.35, length(d - a * t)) * step(0.0, t) * smoothstep(0.97, 0.88, t), smoothstep(r + 0.75, r + 0.35, length(d))); // its trunk goes as a whole. Logs and stumps (below zero) stay
+      }
+    #endif
+    vCol = c; vM = vec4(color.a, gone, aMisc.z + inWay, aMisc.w);
     #ifndef DEPTH_ONLY
       if (tile >= 0.0) {
         vec3 v = normalize(cameraPosition - p); n = normalize(n);
@@ -106,15 +114,24 @@ const VERT = /* glsl */ `
 
 const FRAG = /* glsl */ `
   uniform sampler2D uLeaves, uDetB; varying vec3 vCol; varying vec4 vUvK; varying vec3 vW; varying vec3 vN; varying vec4 vM; varying vec3 vP;
+  uniform vec4 uPeek;
+  // What is in the way breaks off along the needles and the bark (grain), so there is no veil and no circle.
+  bool inTheWay(float grain){
+    vec3 a = uPeek.xyz - cameraPosition, d = vW - cameraPosition; float aa = max(dot(a, a), 0.01), hh = dot(a.xz, a.xz), t = hh > aa * 0.3 ? dot(d.xz, a.xz) / hh : dot(d, a) / aa; // how far along the way, over the ground
+    vec3 o = d - a * t; o.y = max(o.y, 0.0); // what hangs over the line of sight stays
+    float k = smoothstep(uPeek.w * 1.55, uPeek.w * 0.75, length(o)) * step(0.0, t) * smoothstep(0.995, 0.92, t);
+    return max(k, smoothstep(2.6, 1.1, length(d))) > 0.12 + 0.76 * grain;
+  }
   void main(){
     float tile = vUvK.z;
     #ifdef DEPTH_ONLY
       if (tile > -0.5 && texture2D(uLeaves, vUvK.xy).g < 0.42) discard;
       gl_FragColor = vec4(1.0);
     #else
-    float a = 1.0; vec3 c;
+    float a = 1.0, gloss = vM.z; vec3 c; bool gone = false, close = gloss > 1.5; if (close) gloss -= 2.0;
     if (tile > -0.5) {
       vec4 t = texture2D(uLeaves, vUvK.xy);
+      if (close) gone = inTheWay(t.r);
       a = t.g;
       // Keep coverage constant as the texture shrinks in the distance.
       vec2 tx = vUvK.xy * vec2(2048.0, 1024.0); float lod = max(0.0, 0.5 * log2(max(dot(dFdx(tx), dFdx(tx)), dot(dFdy(tx), dFdy(tx)))));
@@ -127,7 +144,7 @@ const FRAG = /* glsl */ `
       float hue = (t.b - 0.5) + (vM.y - 0.5) * 0.5;
       c = vCol * mix(0.42, 1.42, t.r * t.r * 0.45 + t.r * 0.62) * vec3(1.0 + hue * 0.42, 1.0 + hue * 0.05, 1.0 - hue * 0.45);
     } else {
-      vec3 n = normalize(vN), alb = vCol; float gloss = vM.z;
+      vec3 n = normalize(vN), alb = vCol;
       if (tile < -4.5) { // Seeds sit in spirals, thirteen one way and twenty-one the other
         vec2 q = vUvK.xy * 2.0 - 1.0; float r = length(q), an = atan(q.y, q.x), s = sqrt(r);
         float seeds = sin(an * 13.0 + s * 25.0) * sin(an * 21.0 - s * 31.0), clear = sat(1.4 - 9.0 * max(fwidth(q.x), fwidth(q.y)));
@@ -139,6 +156,7 @@ const FRAG = /* glsl */ `
         float an = atan(vP.z, vP.x);
         vec2 q = vec2(an * 0.32, vP.y * 0.16) + vUvK.w;
         float d = texture2D(uDetB, tile < -3.5 ? vW.xz * 0.21 + vW.y * 0.17 : q * vec2(2.0, 0.8)).g;
+        gone = tile > -3.5 && vM.y > 0.12 + 0.76 * d;
         if (tile > -2.5) alb *= 0.55 + 0.85 * d;
         else if (tile > -3.5) {
           float m = texture2D(uNoise, vec2(an * 0.10, vP.y * 0.9) + vUvK.w).r, m2 = texture2D(uNoise, vec2(an * 0.3, vP.y * 0.22) + vUvK.w * 3.0).a;
@@ -159,6 +177,7 @@ const FRAG = /* glsl */ `
         c = alb * (uSunCol * sh * (0.34 + 0.66 * smoothstep(-0.05, 0.7, abs(d)) + 0.45 * back) + amb * (0.45 + 0.75 * vM.x) + pointLights(vW, n));
       } else c = storyLight(alb, n, v, vW, vM.x, sh, gloss, vec3(vM.w), 0.3);
     }
+    if (gone) discard;
     gl_FragColor = vec4(applyFog(c, vW), a);
     #endif
   }`;
