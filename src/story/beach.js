@@ -2,8 +2,11 @@
 import { Quest, freeSpot } from "./quest.js";
 import { approach, arrive, reach, want, beat, flat, yawTo, until, count, reward, over, pick, v3, TILE, ease, lerp, clamp, all, TAU } from "./kit.js";
 import { makeBubble } from "../game/brush.js";
+import { RAINBOW } from "../render/fx.js";
 import { wander } from "../game/body.js";
 import { PLACES } from "../world/map.js";
+
+const tmp = v3(0, 0, 0);
 
 export class Beach extends Quest {
   constructor(story) {
@@ -172,7 +175,10 @@ export class Beach extends Quest {
   }
 
   // --- From bubble to bubble ------------------------------------------------------------------------
-  /** A row of bubbles you can stand on for exactly one bounce. They stay for ever once met. */
+  /**
+   * A row of bubbles you can stand on for exactly one bounce: seven, in the colours of the rainbow, and each
+   * sings its own note. They stay for ever once met.
+   */
   bubbles() {
     const g = this.game,
       i = PLACES.bubbleIsle,
@@ -186,8 +192,8 @@ export class Beach extends Quest {
       const t = k / (n + 0.7),
         side = Math.sin(k * 2.1) * 1.5,
         l = Math.hypot(dx, dz);
-      const m = makeBubble(65);
-      const b = { mesh: m, x: j.x + dx * t + (-dz / l) * side, z: j.z + dz * t + (dx / l) * side, y: 0.75 + 0.35 * Math.sin(k * 1.7), r: 1.18, k: 0, goal: g.did("bob_met") ? 1 : 0, s: 0, v: 0, n: k, ph: k * 1.3 };
+      const m = makeBubble(65, RAINBOW[k - 1]);
+      const b = { mesh: m, colour: RAINBOW[k - 1], ring: k * 0.3, x: j.x + dx * t + (-dz / l) * side, z: j.z + dz * t + (dx / l) * side, y: 0.75 + 0.35 * Math.sin(k * 1.7), r: 1.18, k: 0, goal: g.did("bob_met") ? 1 : 0, s: 0, v: 0, n: k, ph: k * 1.3 };
       m.visible = false;
       g.world.scene.add(m);
       list.push(b);
@@ -198,10 +204,33 @@ export class Beach extends Quest {
       update: (dt) => this.moveBubbles(dt),
     });
   }
+  /**
+   * In the air above the row the landing is drawn towards the bubble you are heading for, so a near miss
+   * becomes a hit. Who runs the other way is left alone.
+   */
+  aim(p, dt) {
+    let best = null,
+      near = 3;
+    for (const b of this.row) {
+      const h = p.pos.y - (b.cy + b.r * 0.82),
+        up = Math.max(0, p.vel.y),
+        fall = Math.min(0, p.vel.y),
+        t = Math.max(0.12, up / 21 + (fall + Math.sqrt(Math.max(0, fall * fall + 54 * (h + (up * up) / 42)))) / 27),
+        x = b.x - p.pos.x - p.vel.x * t,
+        z = b.z - p.pos.z - p.vel.z * t,
+        e = Math.hypot(x, z);
+      if (e < near) (near = e), (best = { x: x / t, z: z / t, v: e / t });
+    }
+    if (!best) return;
+    const k = 0.85 * dt * Math.min(1, 6 / best.v);
+    p.pos.x += best.x * k;
+    p.pos.z += best.z * k;
+  }
   moveBubbles(dt) {
     const g = this.game,
       p = g.player,
       t = g.time;
+    if (this.row[0].k > 0.9 && !p.grounded && !p.swimming && !p.gliding && !p.ride && !p.rail && g.space.id === "island") this.aim(p, dt);
     for (const b of this.row) {
       b.k = lerp(b.k, b.goal, Math.min(1, dt * 3));
       b.v += (-b.s * 160 - b.v * 7) * dt;
@@ -212,17 +241,18 @@ export class Beach extends Quest {
       const r = b.r * b.k;
       m.position.set(b.x, b.cy - b.s * 0.5, b.z);
       m.scale.set(r * (1 + b.s * 0.35), r * (1 - b.s * 0.45), r * (1 + b.s * 0.35));
+      // Rings on the water below show where it is, and the next one calls the loudest
+      if ((b.ring -= dt) < 0 && b.k > 0.5) {
+        const next = b.n === this.last + 1;
+        b.ring = next ? 0.8 : 2;
+        g.fx.ring(tmp.set(b.x, 0, b.z), b.colour, next ? 3.4 : 2.3, 0.08, next ? 1.3 : 1.9);
+      }
       if (b.k < 0.9 || g.space.id !== "island" || p.ride || p.rail) continue;
       const d = Math.hypot(p.pos.x - b.x, p.pos.z - b.z),
         top = b.cy + b.r * 0.82;
-      // A little helping hand towards the middle
-      if (!p.grounded && !p.swimming && d < 2.4 && p.vel.y < 2 && p.pos.y > top - 0.4) {
-        p.pos.x += (b.x - p.pos.x) * dt * 1.9;
-        p.pos.z += (b.z - p.pos.z) * dt * 1.9;
-      }
       if (d < b.r + 0.2 && p.vel.y <= 0.5 && p.pos.y < top + 0.1 && p.pos.y > b.cy - 0.7) {
         p.pos.y = top;
-        p.bounce(9.4, { sound: pick(["bounce_1", "bounce_2", "bounce_3"]) });
+        p.bounce(10.2, { sound: pick(["bounce_1", "bounce_2", "bounce_3"]) });
         b.v = 9;
         g.audio.sfx(`stardust_${b.n}`, { gain: 0.6 });
         g.fx.burst(v3(b.x, top, b.z), 9, { y: 0, tile: TILE.drop, color: "#bff3ff", size: 0.12, speed: 2.4, add: 0.4 });
@@ -245,12 +275,23 @@ export class Beach extends Quest {
         function* () {
           p.yaw = yawTo(p.pos, b.pos);
           a.facePoint(p.pos);
-          g.cam.cut([b.pos.x - 7, 3.2, b.pos.z - 3.5], [b.pos.x, b.pos.y + 1.3, b.pos.z], 36);
+          const face = [b.pos.x, b.pos.y + 0.75, b.pos.z];
+          g.cam.cut([b.pos.x - 4.6, b.pos.y + 1.6, b.pos.z - 2.5], face, 34);
+          g.sched.run(g.cam.move([b.pos.x - 3.2, b.pos.y + 1.15, b.pos.z - 1.75], face, { time: 7, fov: 34 }));
           yield* g.say("bob_1", { mood: "neutral", gesture: "think", reach: 200 });
-          for (const q of this.row) {
-            q.goal = 1;
-            g.audio.sfx(["boble_blub_1", "boble_blub_2", "boble_blub_3"], { gain: 0.6, delay: q.n * 0.12, rate: 0.9 + q.n * 0.05 });
-          }
+          // One after the other, each with its note
+          const row = this.row;
+          g.sched.run(
+            (function* () {
+              yield 0.5;
+              for (const q of row) {
+                q.goal = 1;
+                g.audio.sfx(["boble_blub_1", "boble_blub_2", "boble_blub_3"], { gain: 0.5, rate: 0.9 + q.n * 0.05 });
+                g.audio.sfx(`stardust_${q.n}`, { gain: 0.5 });
+                yield 0.3;
+              }
+            })(),
+          );
           g.cam.cut([this.pier.x - 7, 5.4, this.pier.z - 5], [this.pier.x + 14, 0.8, this.pier.z + 5], 46);
           g.sched.run(g.cam.move([this.pier.x - 4, 5.6, this.pier.z - 5], [this.pier.x + 24, 0.8, this.pier.z + 9], { time: 4, fov: 46 }));
           yield* g.say("bob_2", { mood: "happy", gesture: "wave", reach: 200 });
@@ -264,6 +305,7 @@ export class Beach extends Quest {
     g.setGoal({ icon: "bubble", x: isle.x, z: isle.z, say: "bob_3" });
     let wet = 0,
       falls = 0,
+      at0 = -1,
       lifted = false;
     this.best = 0;
     this.last = 0;
@@ -281,7 +323,10 @@ export class Beach extends Quest {
           wet += dt;
           if (wet > 1.1 && !lifted) {
             lifted = true;
+            // Twice in the water at the same place? Then Boble carries you one bubble further.
             falls++;
+            if (at0 === this.last) this.last = Math.min(this.last + 1, this.row.length);
+            at0 = this.last;
             if (falls === 1) g.tell("bob_4", { prio: 1 });
             else if (falls % 3 === 0) g.tell("bob_5", { prio: 1 });
             this.lift(() => (lifted = false));
@@ -344,7 +389,7 @@ export class Beach extends Quest {
         yield (dt) => {
           t = Math.min(1, t + dt / T);
           const k = ease.sine(t);
-          p.pos.set(lerp(from.x, to.x, k), lerp(from.y, to.cy + to.r + 1.2, ease.out(Math.min(1, t * 1.3))), lerp(from.z, to.z, k));
+          p.pos.set(lerp(from.x, to.x, k), lerp(from.y, to.cy + to.r * 0.82 + 0.05, ease.out(Math.min(1, t * 1.3))), lerp(from.z, to.z, k));
           p.yaw = yawTo(p.pos, PLACES.bubbleIsle);
           p.vel.set(0, 0, 0);
           m.position.set(p.pos.x, p.pos.y + 0.5, p.pos.z);
