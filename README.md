@@ -58,7 +58,7 @@ Node 22 and `npm ci`.
 
 ```sh
 npm run dev                                   # http://localhost:5173
-npm test                                      # rules, saves, content and the island itself, a few seconds
+npm test                                      # rules, saves, content, the lens and the island itself, a few seconds
 npm run test:play                             # a robot child plays the whole story in a real browser
 npm run build -- --base=/bjorkgame/           # what GitHub Pages serves
 ```
@@ -67,7 +67,8 @@ npm run build -- --base=/bjorkgame/           # what GitHub Pages serves
 in any order and reload in the middle: `npm run test:play -- --order beach,forest --reload 60`. With `--webkit` it plays in
 Safari's engine instead (how to start one is at the top of `tests/browser/webkit.mjs`). With `--slow --wander --eyes pictures`
 it lets everybody finish what they are saying, walks up to them from any side, and keeps a picture of every moment when
-something stands between the lens and the hero or the one who speaks; `--tall` holds the phone upright.
+something stands between the lens and the hero or the one who speaks. `--board` adds a picture of every shot in every scene,
+so the whole story can be looked through as a storyboard; `--tall` holds the phone upright.
 
 Pushes to `main` are tested, built and published by GitHub Actions (Settings → Pages → *GitHub Actions*).
 

@@ -136,13 +136,35 @@ for height, regions, paths, water, colliders and placement, and is pure (unit-te
   fog, wind, fur shells) shared by everything, plus terrain, grass, water and sky shaders.
 - Characters are sculpted as signed distance fields in Python, meshed, skinned, given
   baked occlusion and packed into small `.mdl` files (see MODELS.md). Faces are drawn by shaders, so expressions are free.
-- **The camera** is laid out from the people it films, never by the compass, because a child may come from any side. Whatever
-  stands between the lens and the one it is looking at steps aside: leaves, trunks, walls, mushrooms. If a scene hands back
-  to play from the opposite side, the picture cuts instead of swinging through somebody's head. The robot child measures it
-  (`tests/browser/eyes.js`): it reads the depth of the picture and knows when a face cannot be seen.
+- **The camera** has a chapter of its own below.
 - Simulation runs in fixed steps separately from rendering. Cutscenes are generator
   coroutines on game time, so they can be skipped, and a bot can play the whole game fast.
 - Quality adapts to the device (resolution, grass, fur shells, shadows, MSAA).
+
+## The camera (`src/game/camera.js`)
+
+A scene can begin with the child coming from any side, on a television or on a phone held upright. So nobody writes down
+where the camera stands. A scene says *who* it is about, and the lens finds its own place:
+
+- `close(who)`: a face. `two(a, b)`: two people. `stack(tiny, tall)`: somebody tiny right in front of the lens, with the
+  other one behind. Each tries a couple of dozen places, laid out from the people and never by the compass, and takes the
+  one with the least in the way.
+- **Outdoors** what still stands in between steps aside: leaves, trunks, walls, mushrooms. **Indoors** the lens asks a map
+  of the room made of small cubes (`src/world/stuff.js`), so it also knows about lamps, shelves and garlands. A wall that is
+  lifted off, as in a doll's house, does not count; but then the lens may not look out at the night along it.
+- **Head heights** run from a frog (10 cm) to a dragon (4.5 m). Anybody under 40 cm is filmed with `stack`. Beside somebody
+  as big as a haystack one looks over the small one's shoulder. A cat is two circles, a head in front and a body behind.
+- **Upright** there is no room at the sides. Two people are seen over a shoulder, aimed and opened so that neither is cut off
+  at the edge (`fit`); too far apart, and it becomes a close look at the one who matters most. `tests/lens.test.js` keeps
+  that promise by calculation, for hundreds of pairs in both formats.
+- **People help.** The child steps closer while the picture changes (`closer` in `src/story/kit.js`). Muffin stays put while
+  she is being filmed, and never stands in front of the hero.
+- **Cuts.** If the way from one picture to the next would go through somebody, it is a cut and not a glide; the same when
+  a scene hands back to play from the opposite side.
+- Focus lies on the real distance to the face. Soft behind, a hint softer in front, and very slowly closer.
+
+The robot child measures it all (`tests/browser/eyes.js`): it reads the depth of the picture and knows when a face cannot be
+seen, and it can save one picture of every shot in the whole story as a storyboard.
 
 ## Directories
 
