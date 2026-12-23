@@ -601,7 +601,7 @@ export class Christmas {
 export function* greeting(story) {
   const g = story.game,
     d = new Date(),
-    day = `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`;
+    day = d.getFullYear() * 1e4 + (d.getMonth() + 1) * 100 + d.getDate(); // (only numbers survive in a save)
   if (!story.place.xmas || (g.state.done.jul === day && !new URLSearchParams(location.search).has("jul"))) return;
   yield () => story.jul && g.did("hill") && story.calm();
   const c = story.jul,

@@ -250,6 +250,13 @@ export class Title {
       g.mood.snapLight = true;
       p.place(o.x + 0.35, o.z + 1.35, -0.28); // from here nothing stands between the camera and the hero
       if (g.muffin.on) g.muffin.place(p.pos.x - 0.72, p.pos.z - 0.55, -0.1, null, "island"), (g.muffin.mode = "stay");
+    } else if (g.space.id === "shop") {
+      // In front of the open wardrobe, with the whole room to look from
+      const shop = this.story.home.shop,
+        w = shop.spot("wardrobe");
+      shop.wardrobe(1);
+      p.place(w.x + 0.25, w.z - 0.02, Math.PI / 2);
+      if (g.muffin.on) g.muffin.place(w.x + 0.35, w.z + 0.78, Math.PI / 2 + 0.2, null, "shop"), (g.muffin.mode = "stay");
     }
     g.hero.gesture("wave");
     g.hero.feel("happy");
@@ -272,6 +279,8 @@ export class Title {
         this.dressing = false;
         this.dressed = true;
         g.props.delete(mirror);
+        this.story.home.shop?.wardrobe(0);
+        if (!this.on) g.muffin.mode = "follow";
         if (onDone) return onDone();
         g.cam.shot = null;
         g.mood.hour = this.hour;
@@ -306,7 +315,7 @@ export class Title {
       fov = 32,
       t = Math.tan((fov * Math.PI) / 360) * (beside ? 1 : 1.32),
       tall = 1.62, // from the soles to the top of the buns, with a hat on
-      room = this.game.space.outside ? 7 : 4.2, // no further away than the wall
+      room = this.game.space.outside ? 7 : 6, // no further away than the wall
       d = Math.min(room, Math.max(tall / (2 * t * (freeH / H) * 0.8), 1.2 / (2 * t * (W / H) * (freeW / W) * 0.8))),
       side = (1 - freeW / W) * t * (W / H) * d,
       yaw = p.yaw + 0.12,

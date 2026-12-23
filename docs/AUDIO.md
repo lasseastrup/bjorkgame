@@ -74,6 +74,7 @@ contrabass, horns, timpani.
 | `color` | one-shot ≈ 50 s | The sneeze has painted the world. Explosion, then Farvesangen triumphant, settling into warmth. |
 | `reunion` | one-shot ≈ 64 s | Hr. Grå and his monster. Upright piano, solo violin, then strings. His motif turns round. Restrained and heartfelt. |
 | `credits` | one-shot ≈ 110 s | Farvesangen as a song arrangement, 132 bpm: 4 bars intro, verse 1, verse 2, 8 bars of instrumental dance, verse 1 again at full power, tag. Leaves room for voices in the middle register; list the verse start times as markers. |
+| `jul` | one-shot ≈ 41 s | Christmas Eve. The dance round the tree: 220 bpm, 4/4, fiddle and accordion-like winds, faster and faster. Markers: `chorus`, `second`, `verse`, `last`, `end`. |
 | `sting_friend` ≈ 5 s, `sting_wave` ≈ 6 s, `sting_nisse` ≈ 2.5 s, `sting_quest` ≈ 2.5 s, `sting_seen` ≈ 1.5 s, `sting_power` ≈ 4 s, `sting_title` ≈ 4 s | one-shots | Caught a friend; the colour wave; found a nisse; new goal; spotted by a drone; learned a new power; region title card. |
 
 ## Sound effects
@@ -85,7 +86,7 @@ huge things −14. Loops follow the same padding rule as music.
 Delivered as single files in `public/audio/sfx/<id>.mp3` with `public/audio/sfx/manifest.json`:
 `{ id: { file, duration, loop: seconds|null } }`. Numbered variations are separate ids (`step_grass_1`).
 
-- **UI**: ui_tap, ui_back, ui_open (storybook opens), ui_close, ui_page_1..3, ui_star, ui_paint (soft brush stroke)
+- **UI**: ui_tap, ui_back, ui_open (storybook opens), ui_close, ui_page_1..3, ui_star, ui_paint (soft brush stroke), shutter (an old instant camera and its little motor)
 - **Movement**: step_grass_1..5, step_wood_1..5, step_stone_1..4, step_sand_1..4, step_snow_1..5, step_water_1..4, jump_1..2, land_soft_1..2, land_hard, splash_big, swim_loop, superrun_loop, glide_loop, bounce_1..3 (rubbery boing), slide_loop, cloth_flap
 - **Magic**: brush_swing_1..3, paint_splash_1..4, bubble_shoot, bubble_wobble, bubble_pop_1..3, capture (bubble closes round a monster, joyful), stardust_1..8 (one sparkle per note of a D major pentatonic, rising), brush_full, color_wave (3.5 s whoosh with shimmer and paint), sketch_wipe (colour being sucked away), glow_loop
 - **Pets**: rabbit_munch_1..3, rabbit_squeak, cat_meow_1..2, cat_purr_loop, dog_bark_1..3, dog_pant_loop, guinea_wheek_1..3, parrot_squawk_1..2, scrub_1..3, water_pour, ball_bounce, heart_pop

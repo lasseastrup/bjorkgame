@@ -1,60 +1,96 @@
-# Pote & magi
+# Pote & Magi
 
-A Danish Three.js adventure made from Bjørk's idea: help the animals in a pet shop, earn magic, catch strange monsters, and keep a secret monster cellar safe from drones.
+**Den hemmelige monsterkælder.** A fully voiced Danish 3D fairy tale for children, grown from Bjørk's idea: *help
+the animals in a pet shop, earn magic, catch strange monsters, and keep a secret monster cellar safe from drones.*
 
-**Play: https://lasseastrup.github.io/bjorkgame/**
+**Play: https://lasseastrup.github.io/bjorkgame/** – in any browser on a computer, tablet or phone. Nothing to install.
 
-The game uses Three.js with a wider perspective camera and a 160 × 144 metre playable forest, 48 times the original area. Winding trails link the pet shop, a fern glade, a flower meadow, lakes, a lookout, and a softly glowing stone ruin. More than 1,600 trees surround the paths, with wind-blown leaves, dense grass, ferns, flowers, mossy rocks, and logs.
+![The title page: the child's own friends in front of the shop](docs/pictures/title.jpg)
 
-The forest includes real CC0 glTF models and textures from [Poly Haven](https://polyhaven.com/). Sources and license links are in `public/models/CREDITS.txt` and `public/materials/CREDITS.txt`. All assets are served locally with the game. Characters, trees, grass, and buildings are generated in code. Fonts and Three.js licenses are included in `public/THIRD_PARTY_LICENSES.txt`.
+The island has become a pencil drawing that nobody has coloured in. The hero carries the only spot of colour, and every
+monster friend paints a whole land back to life. There are seven friends to find, a grey man with a very large vacuum
+cleaner, twenty-four hidden nisser, and something about the hill that Mormor would rather not talk about.
 
-## Play
+| | |
+|---|---|
+| ![](docs/pictures/forest.jpg) | ![](docs/pictures/cellar.jpg) |
+| ![](docs/pictures/meadow.jpg) | ![](docs/pictures/map.jpg) |
 
-The only permanent controls are **Pause** and **one action button**. Its picture and short Danish label change with the situation. There are no quest panels, resource bars, navigation tabs, or mandatory tutorial dialogs over the world.
+## How to play
 
-- Press **Spil**. Tap the rabbit or its bowl to help it and earn magic.
-- Tap the ground to walk. Drag anywhere on the world to bring up a temporary thumbstick. A second finger can press the action button while walking.
-- Approach a monster and press **Fang**. Harmless strange monsters need one bubble; silly monsters need two; Skyggehorn needs three.
-- If a drone approaches, the action becomes **Gem**. Hide and stand still. Moving reveals the hero again.
-- Walk to the shop's wooden hatch and press **Ned**. **Lås** protects the cellar against one drone raid. Tap the stairs or approach them and press **Op** to leave.
-- **Hjælp/Mad** finds an available animal task when magic is empty. **Find** guides the player to the next monster, routing around trees, buildings, and lakes. Use **Pause → Butik** to return home quickly.
-- Open **Pause** to customize the hero, see the monster collection, use travel shortcuts, toggle evening or sound, or get picture help. Reset is behind **Hjælp → Til voksne** and requires confirmation.
-- Keyboard: **WASD/arrows** walk, **Space/E** use the current action, **H** hides, and **Esc** pauses.
+One never has to be able to read: everything is spoken in Danish, the words light up as they are said, and the shell
+repeats what to do. One cannot lose, drown, fall off or get stuck. If somebody stands still for long, Muffin comes to help.
 
-Chores award three magic points (maximum eight) and can be repeated after 20 seconds. Drones release one captured monster if the hero stays in their light for too long. Catch all five to win, then continue exploring. Progress saves automatically in the current browser's `localStorage`; no account or backend is needed. Optional speech uses a Danish system voice when one is available.
+| | Keyboard | Touch | Gamepad |
+|---|---|---|---|
+| Walk | arrows or WASD | left thumb, anywhere | left stick |
+| Look | drag with the mouse | drag on the right | right stick |
+| The big button: talk, paint, whatever fits here | E or Enter | the big one | X or B |
+| Jump (and what the friends teach you to do in the air) | Space | the boot | A |
+| Become a bush | C | the bush | Y |
+| "What was I doing?" | Q | the shell | LB |
+| The book: friends, map, nisser, photographs | M | the book | View |
+| Pause, photograph, settings | P or Esc | the pause sign | Menu |
+
+Things worth knowing:
+
+- **Drones are bored by bushes.** Being a bush works everywhere.
+- **The five lands can be visited in any order.** Tap a sign on the map to have crumbs show the way.
+- **The camera** (pause → *Foto*) lets the hero pose with the friends. The best pictures hang on Mormor's wall.
+- **In December** the island celebrates Christmas, and on the 24th there is a present under the tree. Curious
+  grown-ups can try `?jul=24` at the end of the address.
+
+### For the grown-ups
+
+No adverts, no purchases, no accounts and no tracking. The game talks to no server: progress, photographs and settings
+stay in the browser on that device. A whole story takes about two hours, and it is saved all the time. *Pause → Til de
+voksne* has the graphics setting (choose *Let* on an old tablet) and shows how long somebody has been playing.
 
 ## Development
 
-Node.js 20.19+ or 22.12+ is required.
+Node 22 and `npm ci`.
 
 ```sh
-npm ci
-npm run dev -- --host 0.0.0.0 --port 3000 --strictPort
-npm test
-npm run build -- --base=/bjorkgame/
+npm run dev                                   # http://localhost:5173
+npm test                                      # rules, saves, content and the island itself, a few seconds
+npm run test:play                             # a robot child plays the whole story in a real browser
+npm run build -- --base=/bjorkgame/           # what GitHub Pages serves
 ```
 
-GitHub Actions tests, builds, and deploys each push to `main`. Repository Settings → Pages must use **GitHub Actions**. The production artifact is `dist/`; the workflow supplies the Pages subpath to Vite.
+`npm run test:play` needs a Chromium: `npx playwright install chromium`, or point `CHROMIUM` at one. It can play the lands
+in any order and reload in the middle: `npm run test:play -- --order beach,forest --reload 60`.
 
-With the dev server running and system Chromium installed:
+Pushes to `main` are tested, built and published by GitHub Actions (Settings → Pages → *GitHub Actions*).
 
-```sh
-npm run test:browser
-npm run test:forest
+Useful at the end of the address: `?q=low|medium|high|ultra` (graphics), `?jul` or `?jul=24` (Christmas, any time of year),
+`?still` (nothing moves by itself; `dev.sim(seconds)` in the console steps the world).
+
+### Where things are
+
+```
+src/core      loop, input, sound, saves, photographs, coroutines, maths
+src/render    shaders: the living drawing, sky, sea, grass, trees, fur, particles
+src/world     the island, its buildings, props and rooms
+src/actors    skeletons, faces and the way everybody moves
+src/game      walking, camera, brush, drones, companions, flying
+src/story     every scene, land and mini game, as generators on game time
+src/ui        the book, the buttons, the camera, the title page
+src/content   every Danish line; the hats
+tools/        what makes the figures, buildings, music, sounds and voices
+tests/        unit tests, and the robot
+docs/         DESIGN (what and why), MODELS and AUDIO (how things are made)
 ```
 
-Set `CHROMIUM_PATH` or `TEST_BASE_URL` when needed. `TEST_MODE=desktop` or `TEST_MODE=mobile` selects a subset. Browser checks cover the minimal HUD, customization, touching physical pet stations, the cellar hatch, capture, hiding, saves, recovery from empty magic, and phone portrait/landscape layouts. The forest check follows the helper beyond the original map, catches a distant monster, and returns home. Use `TEST_MODE=mobile npm run test:forest` for the phone version. Screenshots go to ignored `artifacts/`.
+Everything one sees is made for this game: figures, animals and buildings are sculpted in Python as distance fields
+(`tools/characters`), and there are no model packs, no stock textures and no game engine. The score is written for it as
+well and played on recorded orchestral instruments (`tools/audio`).
 
-## Structure and performance
+## Thanks
 
-- `src/scene.js`: terrain, cottage, landmarks, water, lighting, and postprocessing.
-- `src/forest.js`: tree batches, streamed grass patches, and downloaded plant/rock models.
-- `src/geography.js`: shared map, terrain elevations, obstacles, and walking routes.
-- `src/models.js`: character models and shared geometry/material helpers.
-- `src/game.js`: movement, context actions, world picking, camera, monsters, and drones.
-- `src/main.js` / `src/app.css`: Danish menus, temporary thumbstick, storage, and audio.
-- `src/state.js`: game rules and save validation, independent of rendering.
+- **Idea and art direction:** Bjørk
+- [three.js](https://threejs.org) (MIT), the fonts [Andika](https://software.sil.org/andika/) and
+  [Grandstander](https://github.com/Etcetera-Type-Co/Grandstander) (SIL Open Font License)
+- Orchestra: [VSCO 2 Community Edition](https://github.com/sgossner/VSCO-2-CE) by Versilian Studios (CC0)
+- Voices: synthetic voices from ElevenLabs, checked word by word with Whisper
 
-Vegetation is instanced in spatial chunks and culled by distance. Distant trees use lightweight crown cards; the detailed leaves are reserved for nearby trees. Twenty-five grass patches are recycled around the player as she explores. Foreground branches and crowns clear the view of the hero; nearby trunk bases remain visible so obstacles are easy to see. Static meshes are merged by material, scenery shadows follow the player and are cached between moves, and characters use soft contact shadows. Hardware renderers get ambient occlusion, antialiasing, and restrained bloom. Software renderers use simpler lighting, fewer distant plants, and a lower resolution. Rendering stops while paused. Hardware-accelerated WebGL provides the best experience; a software-only cloud browser is much slower and is not representative of a phone's GPU.
-
-There are six clearings, three ponds/lakes, one patrolling drone, and one cellar. There is no multiplayer or cross-device cloud save.
+Full licence texts: [`public/THIRD_PARTY_LICENSES.txt`](public/THIRD_PARTY_LICENSES.txt).

@@ -7,6 +7,8 @@ import { clamp } from "../core/math.js";
 import { Book } from "./book.js";
 import { Photo } from "./photo.js";
 import { Album } from "../core/album.js";
+import { stamped } from "../core/load.js";
+import { screenful, isApple, isTouch } from "../core/device.js";
 
 const el = (html) => {
   const t = document.createElement("template");
@@ -94,8 +96,8 @@ export class UI {
     addEventListener("pointerdown", () => delete this.root.dataset.ring, { capture: true });
     this.e.skip.addEventListener("click", () => this.game?.skipScene());
     this.e.speech.addEventListener("pointerdown", () => this.game?.skipLine());
-    addEventListener("pointerdown", () => this.game?.audio.unlock(), { capture: true });
-    addEventListener("keydown", () => this.game?.audio.unlock(), { capture: true });
+    // (A finger only counts as "somebody wants sound" when it is lifted again)
+    for (const e of ["pointerdown", "pointerup", "touchend", "click", "keydown"]) addEventListener(e, () => this.game?.audio.unlock(), { capture: true, passive: true });
     document.addEventListener("visibilitychange", () => {
       if (document.hidden) {
         this.game?.audio.suspend(true);
@@ -105,6 +107,10 @@ export class UI {
   }
   sfx(id, o) {
     this.game?.audio.sfx(id, { gain: 0.7, ...o });
+  }
+  /** The address of somebody's portrait. */
+  img(who) {
+    return stamped(`${this.base}img/${who}.webp`, this.base);
   }
   loading(k) {
     this.e.track.style.transform = `scaleX(${k})`;
@@ -203,7 +209,7 @@ export class UI {
   }
   friends(f, fresh) {
     const list = ["muffin", "mos", "sol", "boble", "prut", "fnug", "horn"];
-    this.e.friends.innerHTML = list.map((id) => `<span class="${f[id] ? "got" : ""} ${fresh === id ? "new" : ""}" style="--c:${FRIEND[id].color}">${f[id] ? `<img src="${this.base}img/${id}.webp" alt="${FRIEND[id].name}" />` : "<i>?</i>"}</span>`).join("");
+    this.e.friends.innerHTML = list.map((id) => `<span class="${f[id] ? "got" : ""} ${fresh === id ? "new" : ""}" style="--c:${FRIEND[id].color}">${f[id] ? `<img src="${this.img(id)}" alt="${FRIEND[id].name}" />` : "<i>?</i>"}</span>`).join("");
     this.e.friends.hidden = !f.muffin;
   }
   /** The little sign at the top: a picture and dots to fill. */
@@ -226,7 +232,7 @@ export class UI {
     e.speech.classList.toggle("far", !!far);
     e.speech.style.setProperty("--c", voice?.color ?? "#fff");
     e.who.textContent = voice?.name ?? "";
-    const src = `${this.base}img/${who}.webp`;
+    const src = this.img(who);
     if (e.face.getAttribute("src") !== src) e.face.src = src;
     let k = 0;
     const spoken = words.filter((w) => /[\p{L}\p{N}]/u.test(w)).length;
@@ -263,7 +269,7 @@ export class UI {
     const box = this.e.choices;
     let pick = -1;
     if (this.game.fast) return 0;
-    box.innerHTML = list.map((c, i) => `<button data-i="${i}">${blob(20 + i, { w: 160, h: 170, r: 0.3 })}${c.img ? `<img src="${this.base}img/${c.img}.webp" alt="" />` : icon(c.icon)}<span>${esc(c.text)}</span></button>`).join("");
+    box.innerHTML = list.map((c, i) => `<button data-i="${i}">${blob(20 + i, { w: 160, h: 170, r: 0.3 })}${c.img ? `<img src="${this.img(c.img)}" alt="" />` : icon(c.icon)}<span>${esc(c.text)}</span></button>`).join("");
     box.hidden = false;
     const free = [...box.children].map((b, i) => {
       b.onclick = () => {
@@ -345,7 +351,7 @@ export class UI {
     if (text) this.root.append(this.frame), this.sfx("ui_star"), this.scene(true, { frame: false, skip: false });
   }
   toast({ img, ic = "star", text, sub = "", seconds = 3.2 }) {
-    const t = el(`<div class="toast">${blob(31, { w: 300, h: 84, r: 0.28 })}${img ? `<img src="${this.base}img/${img}.webp" alt="" />` : icon(ic)}<div><b>${esc(text)}</b>${sub ? `<span>${esc(sub)}</span>` : ""}</div></div>`);
+    const t = el(`<div class="toast">${blob(31, { w: 300, h: 84, r: 0.28 })}${img ? `<img src="${this.img(img)}" alt="" />` : icon(ic)}<div><b>${esc(text)}</b>${sub ? `<span>${esc(sub)}</span>` : ""}</div></div>`);
     this.e.toasts.append(t);
     setTimeout(() => t.classList.add("out"), seconds * 1000);
     setTimeout(() => t.remove(), seconds * 1000 + 600);
@@ -409,11 +415,15 @@ export class UI {
       <div class="main"><div><button class="go" data-a="play" autofocus>${icon("play")}<span>Spil videre</span></button>
       <div class="row">${big("text", "text", "Tekst", s.text)}${big("photo", "camera", "Foto")}${big("home", "home", "Forsiden")}</div></div>
       <div>${slider("music", "music", "Musik")}${slider("sfx", "sound", "Lyde")}${slider("voice", "voice", "Stemmer")}</div></div>
-      <div class="grown"><p>Spillet gemmer af sig selv på denne enhed. Der er ingen reklamer og ingen køb, og intet bliver sendt nogen steder hen.</p>
-      <p>I har spillet i <b>${playtime(this.game.state.seconds)}</b>.</p>
-      <label>Grafik <select data-q><option value="auto">Automatisk</option><option value="low">Let (ældre tablets)</option><option value="medium">Mellem</option><option value="high">Flot</option><option value="ultra">Alt på fuld damp</option></select></label>
-      <label>Kameraets fart <input type="range" min="0.4" max="1.8" step="0.1" value="${s.look}" data-s="look" /></label></div>
+      <div class="grown"><div><p>Spillet gemmer af sig selv på denne enhed. Der er ingen reklamer og ingen køb, og intet bliver sendt nogen steder hen.</p>
+      ${isTouch() && !screenful.installed ? `<p>Læg spillet på hjemmeskærmen (${isApple() ? "Del-knappen → Føj til hjemmeskærm" : "browserens menu → Føj til startskærm"}). Så fylder det hele skærmen og glemmer aldrig jeres eventyr.</p>` : ""}
+      </div>
+      <div><label><span>Grafik</span><select data-q><option value="auto">Automatisk</option><option value="low">Let (ældre tablets)</option><option value="medium">Mellem</option><option value="high">Flot</option><option value="ultra">Alt på fuld damp</option></select></label>
+      <label><span>Kamerafart</span><input type="range" min="0.4" max="1.8" step="0.1" value="${s.look}" data-s="look" /></label>
+      ${screenful.can ? `<button class="tool" data-a="full">${icon("full")}<span></span></button>` : ""}${this.offline?.can ? `<button class="tool" data-a="fetch">${icon("save")}<span></span></button>` : ""}
+      <p>I har spillet i <b>${playtime(this.game.state.seconds)}</b>.</p></div></div>
       <div class="foot"><button class="link" data-a="adult">Til de voksne</button></div></div></div>`);
+    this.tools(n);
     const sel = n.querySelector("[data-q]");
     sel.value = s.quality;
     sel.onchange = () => {
@@ -454,8 +464,48 @@ export class UI {
         this.close(true);
         this.photo();
       }
+      if (a === "full") screenful.set(!screenful.on).then(() => setTimeout(() => this.tools(n), 200));
+      if (a === "fetch") this.pack(n);
     });
     this.open(n);
+  }
+  /** What the two buttons for grown-ups say right now. */
+  tools(n) {
+    const full = n.querySelector('[data-a="full"] span'),
+      pack = n.querySelector('[data-a="fetch"] span'),
+      o = this.offline;
+    if (full) full.textContent = screenful.on ? "Lille skærm igen" : "Fuld skærm";
+    if (!pack) return;
+    const mb = (n) => Math.ceil(n / 1e6);
+    if (o.busy) pack.textContent = `Henter … ${Math.floor((o.got / o.all) * 100)} %`;
+    else if (o.ready) pack.textContent = "Hele spillet er hentet";
+    else if (o.failed) pack.textContent = "Nettet drillede. Prøv igen";
+    else {
+      pack.textContent = "Hent hele spillet, så det virker uden net"; // until it is known how much that is
+      o.missing?.().then((l) => {
+        const size = l.reduce((n, f) => n + f.size, 0);
+        o.ready = !size;
+        if (!o.busy) pack.textContent = size ? `Hent hele spillet (${mb(size)} MB), så det virker uden net` : "Hele spillet er hentet";
+      }, () => {});
+    }
+  }
+  /** Everything into the drawer, for a long drive. */
+  async pack(n) {
+    const o = this.offline;
+    if (o.busy || o.ready) return;
+    Object.assign(o, { busy: true, failed: false, got: 0, all: 1 });
+    try {
+      await o.fetchAll((got, all) => (Object.assign(o, { got, all }), this.tools(this.paper ?? n)));
+      o.ready = true;
+    } catch {
+      o.failed = true;
+    }
+    o.busy = false;
+    this.tools(this.paper ?? n);
+  }
+  /** The tablet has taken its drawing memory back (see device.js). */
+  redrawing() {
+    this.root.insertAdjacentHTML("beforeend", `<div class="oops"><p>Øen bliver lige tegnet igen …</p></div>`);
   }
   toggleBook(tab) {
     if (!this.game.bookOwned) return;
@@ -477,6 +527,8 @@ export class UI {
       <p class="finger">Prøv at male med ${mouse ? "musen" : "fingeren"}</p></div>`);
     n.querySelector(".play").onclick = () => {
       this.sfx("ui_open");
+      // Phones have little room to spare. (On an iPad a finger sliding down would close it again)
+      if (isTouch() && !isApple() && screenful.can && !screenful.on) screenful.set(true);
       onPlay();
     };
     n.querySelector('[data-a="look"]').onclick = () => {

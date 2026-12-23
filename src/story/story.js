@@ -149,8 +149,10 @@ export class Story {
       g.scene(
         function* () {
           let done = false;
+          g.hush();
           this.title.dress(() => (done = true));
           yield () => done;
+          g.cam.behind();
         }.call(this),
         { frame: false, skip: false },
       ),

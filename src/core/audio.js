@@ -39,11 +39,13 @@ export class Audio {
   /** Must be called from a tap or a key press. */
   unlock() {
     if (this.ctx) {
-      if (this.ctx.state === "suspended" && !this.paused) this.ctx.resume();
+      if (this.ctx.state !== "running" && !this.paused) this.ctx.resume(); // also after a phone call
       return;
     }
     const AC = window.AudioContext || window.webkitAudioContext;
     if (!AC) return;
+    // This is a story that is told. It must be heard on an iPad whose bell is switched off, just like a film.
+    if (navigator.audioSession) navigator.audioSession.type = "playback";
     let c;
     try {
       c = this.ctx = new AC({ latencyHint: "interactive" });

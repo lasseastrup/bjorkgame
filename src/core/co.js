@@ -1,7 +1,7 @@
 // Coroutines on game time. Story code is written as generators:
 //
 //   function* scene(g) {
-//     yield* g.say("mormor", "hello");
+//     yield* g.say("mor_1");
 //     yield 0.5;                     // wait half a second
 //     yield () => door.open;         // wait until true
 //     yield all(a(), b());           // run together

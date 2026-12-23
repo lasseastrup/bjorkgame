@@ -1,6 +1,6 @@
 # Pote & Magi — Den hemmelige monsterkælder
 
-A fully voiced Danish 3D adventure for a seven-year-old, grown from Bjørk's idea: *help
+A fully voiced Danish 3D adventure for children who are just learning to read, grown from Bjørk's idea: *help
 the animals in a pet shop, earn magic, catch strange monsters, and keep a secret monster
 cellar safe from drones.* Those four pillars stay at the centre of everything below.
 
@@ -83,7 +83,7 @@ times. **TJUUUUU.** Every colour in the world at once.
 **Epilogue.** Skyggehorn recognises a small grey man sitting in the flowers. "Georg?" He gets a
 hug and a job: "Jeg er faktisk ret god til at støvsuge." Free play with everything unlocked.
 
-## How it plays (seven-year-old rules)
+## How it plays (the rules of the playground)
 
 - Left thumb walks, right thumb jumps, one big button does whatever makes sense here.
   Keyboard, mouse and gamepad work the same way. The camera looks after itself.
@@ -110,7 +110,7 @@ for height, regions, paths, water, colliders and placement, and is pure (unit-te
 - One custom story shader (soft ramp light, translucency, rim, cloud shadows, sun-scattering
   fog, wind, fur shells) shared by everything, plus terrain, grass, water and sky shaders.
 - Characters are sculpted as signed distance fields in Python, meshed, skinned, given
-  baked occlusion and exported as GLB. Faces are drawn by shaders, so expressions are free.
+  baked occlusion and packed into small `.mdl` files (see MODELS.md). Faces are drawn by shaders, so expressions are free.
 - Simulation runs in fixed steps separately from rendering. Cutscenes are generator
   coroutines on game time, so they can be skipped, and a bot can play the whole game fast.
 - Quality adapts to the device (resolution, grass, fur shells, shadows, MSAA).

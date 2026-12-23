@@ -61,8 +61,16 @@ export function fromOld(raw) {
   return repair({ name: h.name, look: { outfit: m(h.outfit), hair: m(h.hair), skin: m(h.skin), style: h.style } });
 }
 
+/** Some frames and private windows do not even allow one to ask. */
+function drawer() {
+  try {
+    return globalThis.localStorage;
+  } catch {
+    return null;
+  }
+}
 export class Save {
-  constructor(store = globalThis.localStorage) {
+  constructor(store = drawer()) {
     this.store = store;
     this.state = freshState();
     this.exists = false;

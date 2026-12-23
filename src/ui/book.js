@@ -140,12 +140,11 @@ export class Book {
   }
   friends() {
     if (!this.friend || !this.knows(this.friend)) this.friend = ALBUM.slice(0, SMALL).findLast((a) => this.knows(a[0]))?.[0] ?? "mormor";
-    const base = this.ui.base;
     const cards = ALBUM.map(([who]) => {
       const f = this.face(who);
-      if (this.knows(who)) return `<button class="mon got ${who === this.friend ? "sel" : ""}" data-f="${who}" style="--c:${f.colour}"><img src="${base}img/${f.img}.webp" alt="" /><span>${f.name}</span></button>`;
+      if (this.knows(who)) return `<button class="mon got ${who === this.friend ? "sel" : ""}" data-f="${who}" style="--c:${f.colour}"><img src="${this.ui.img(f.img)}" alt="" /><span>${f.name}</span></button>`;
       if (who === "holger") return `<button class="mon riddle" data-snore aria-label="Hvem er det?">${HOUSE}<span>?</span></button>`;
-      return `<button class="mon" disabled><img src="${base}img/${who}.webp" alt="" /><span>?</span></button>`;
+      return `<button class="mon" disabled><img src="${this.ui.img(who)}" alt="" /><span>?</span></button>`;
     });
     return `<div class="grid">${cards.join("")}</div>${this.article()}`;
   }
@@ -153,10 +152,10 @@ export class Book {
     const f = this.face(this.friend),
       hearts = Math.min(5, this.s.cared[this.friend] ?? 0),
       lines = LINES[f.line][1].match(/[^.!?…]+(?:[.!?…]+|$)\s*/g);
-    return `<article style="--c:${f.colour}"><button class="face" aria-label="${f.name}">${blob(90 + f.name.length, { w: 200, h: 200, r: 0.5, wob: 0.05 })}<img src="${this.ui.base}img/${f.img}.webp" alt="" /></button><h2>${f.name}</h2>
+    return `<article style="--c:${f.colour}"><button class="face" aria-label="${f.name}">${blob(90 + f.name.length, { w: 200, h: 200, r: 0.5, wob: 0.05 })}<img src="${this.ui.img(f.img)}" alt="" /></button><h2>${f.name}</h2>
       ${hearts ? `<div class="cared" aria-label="Passet ${hearts} gange">${icon("heart").repeat(hearts)}</div>` : ""}
       <p class="read">${lines.map((s) => `<span class="s">${s.trim().split(/\s+/).map((w) => `<b>${w}</b>`).join(" ")}</span>`).join(" ")}</p>
-      <button class="aloud" data-read><img src="${this.ui.base}img/mormor.webp" alt="" />${icon("sound")}<span>Læs højt</span></button></article>`;
+      <button class="aloud" data-read><img src="${this.ui.img("mormor")}" alt="" />${icon("sound")}<span>Læs højt</span></button></article>`;
   }
   show(who) {
     if (who !== this.friend) this.turn(1);
@@ -249,7 +248,7 @@ export class Book {
     const signs = Object.entries(LAND).map(([id, o]) => {
       const met = o.who && this.s.friends[o.who],
         shut = id === "dark" && !g.did("gate_open");
-      const pic = id === "hill" ? `<i class="pin home">${icon("home")}</i>` : `<i class="pin ${met ? "got" : ""}" style="--c:${met ? this.face(o.who).colour : "#fff"}">${met ? `<img src="${base}img/${o.who}.webp" alt="" />` : "?"}</i>`;
+      const pic = id === "hill" ? `<i class="pin home">${icon("home")}</i>` : `<i class="pin ${met ? "got" : ""}" style="--c:${met ? this.face(o.who).colour : "#fff"}">${met ? `<img src="${this.ui.img(o.who)}" alt="" />` : "?"}</i>`;
       return `<button class="sign ${id} ${shut ? "shut" : ""}" data-land="${id}" style="${put(...o.at)}">${pic}<span>${shut ? "?" : REGIONS[id].title}</span></button>`;
     });
     const me = g.space.outside ? g.player.pos : { x: 0, z: 4 };
@@ -415,8 +414,8 @@ export class Book {
     for (const id of own) if (!(HATS[id]?.at > 0) && HATS[id]) hats.push([id, HATS[id]]);
     const now = this.s.look.hat;
     return `<section><h2>Nisserne <small>${got.size} ud af 24</small></h2>
-      <div class="gate">${Array.from({ length: 24 }, (_, i) => `<button class="${got.has(i) ? "got" : ""}" data-n="${i}" aria-label="Nisse ${i + 1}">${got.has(i) ? `<img src="${this.ui.base}img/nisse.webp" alt="" />` : ""}<b>${i + 1}</b></button>`).join("")}</div>
-      <div class="peep"><img src="${this.ui.base}img/nisse.webp" alt="" /><p class="tip">${got.size > 23 ? "Hi hi! Du har fundet os alle sammen!" : "Hi hi! Vi gemmer os over hele øen. Lyt efter os, når vi fniser!"}</p></div></section>
+      <div class="gate">${Array.from({ length: 24 }, (_, i) => `<button class="${got.has(i) ? "got" : ""}" data-n="${i}" aria-label="Nisse ${i + 1}">${got.has(i) ? `<img src="${this.ui.img("nisse")}" alt="" />` : ""}<b>${i + 1}</b></button>`).join("")}</div>
+      <div class="peep"><img src="${this.ui.img("nisse")}" alt="" /><p class="tip">${got.size > 23 ? "Hi hi! Du har fundet os alle sammen!" : "Hi hi! Vi gemmer os over hele øen. Lyt efter os, når vi fniser!"}</p></div></section>
       <section><h2>Hatte</h2><p>Hver gang du finder tre nisser, får du en ny hat.</p>
       <div class="hatte">${hats.map(([id, h]) => (own.has(id) ? `<button class="own ${id === now ? "sel" : ""}" data-hat="${id}" aria-pressed="${id === now}">${hatIcon(id)}<span>${h.name}</span></button>` : `<button disabled>${hatIcon(id)}<span>${h.at} nisser</span></button>`)).join("")}</div></section>`;
   }

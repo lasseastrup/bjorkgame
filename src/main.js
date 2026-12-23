@@ -6,12 +6,15 @@ import { Save } from "./core/save.js";
 import { Game } from "./game/game.js";
 import { UI } from "./ui/ui.js";
 import { Story } from "./story/story.js";
+import { Device } from "./core/device.js";
+import { Offline } from "./core/offline.js";
 
 const params = new URLSearchParams(location.search);
 const base = import.meta.env.BASE_URL;
 
 async function boot() {
   const canvas = document.querySelector("#world");
+  if (!document.createElement("canvas").getContext("webgl2")) throw Object.assign(new Error("no WebGL 2"), { old: true });
   const save = new Save().load();
   if (save.settings.quality !== "auto") canvas.dataset.quality = save.settings.quality;
   const ui = new UI(document.querySelector("#ui"), { base, save });
@@ -63,6 +66,8 @@ async function boot() {
     document.body.append(c);
   };
   window.dev = { engine, world, game, story, ui, audio, input, sim, strip, unstrip: () => document.querySelector("#strip")?.remove() };
+  const device = new Device(game);
+  ui.offline = new Offline(base);
   story.start(params);
   if (params.has("still")) {
     game.frame(0.016);
@@ -82,6 +87,7 @@ async function boot() {
       // Better one odd frame than a game that stands still
       if (trouble++ < 20) console.error(e);
     }
+    device.update(ms / 1000);
     engine.adapt(ms);
   };
   requestAnimationFrame((t) => {
@@ -89,9 +95,10 @@ async function boot() {
     loop(t);
     window.ready = true;
   });
+  story.rest.then(() => ui.offline.start());
 }
 boot().catch((e) => {
   console.error(e);
   window.failed = String(e?.stack ?? e);
-  document.querySelector("#ui").insertAdjacentHTML("beforeend", `<div class="oops"><p>Åh nej, øen kunne ikke tegnes.</p><button onclick="location.reload()">Prøv igen</button></div>`);
+  document.querySelector("#ui").insertAdjacentHTML("beforeend", `<div class="oops"><p>${e?.old ? "Åh nej! Denne browser er for gammel til at tegne øen.<br />Prøv en nyere, eller opdatér tabletten." : "Åh nej, øen kunne ikke tegnes."}</p><button onclick="location.reload()">Prøv igen</button></div>`);
 });

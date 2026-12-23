@@ -2,6 +2,7 @@
 import * as THREE from "three";
 import { G, DEFINES, makeNoiseTexture } from "../render/globals.js";
 import { Post } from "../render/post.js";
+import { Pace } from "./pace.js";
 
 export const TIERS = {
   // dpr: highest pixel ratio, px: most pixels drawn, grass: blades, fur: shells
@@ -54,9 +55,7 @@ export class Engine {
     this.farDir = new THREE.Vector3();
     this.focus = new THREE.Vector3();
     this.frame = 0;
-    this.avg = 16;
-    this.slow = 0;
-    this.fast = 0;
+    this.pace = new Pace(ORDER.indexOf(this.tier), { top: navigator.maxTouchPoints > 1 ? 2 : 3 });
     this.applyTier();
   }
   get q() {
@@ -154,6 +153,7 @@ export class Engine {
     if (TIERS[name]) this.tier = name;
     else this.tier = guessTier(this.renderer).tier;
     this.scaleNow = 1;
+    this.pace.begin(ORDER.indexOf(this.tier));
     this.applyTier();
     this.onTier?.(this.tier);
   }
@@ -161,31 +161,14 @@ export class Engine {
   snapshot(done) {
     this.wantShot = done;
   }
-  /** Lower or raise resolution (then the tier) from measured frame times. */
+  /** The sharpness (and then the number of leaves) follows what the machine can manage: see pace.js. */
   adapt(ms) {
-    if (this.locked || this.software || document.hidden) return;
-    this.avg += (Math.min(ms, 100) - this.avg) * 0.05;
-    if (this.frame < 90) return;
-    if (this.avg > 21) {
-      this.fast = 0;
-      if (++this.slow > 45) {
-        this.slow = 0;
-        if (this.scaleNow > 0.72) this.scaleNow = Math.max(0.7, this.scaleNow - 0.1);
-        else if (ORDER.indexOf(this.tier) > 0) {
-          this.tier = ORDER[ORDER.indexOf(this.tier) - 1];
-          this.scaleNow = 0.95;
-          this.applyTier();
-          this.onTier?.(this.tier);
-        }
-        this.avg = 17;
-        this.frame = 0;
-      }
-    } else if (this.avg < 17.5) {
-      this.slow = 0;
-      if (this.scaleNow < 1 && ++this.fast > 600) {
-        this.fast = 0;
-        this.scaleNow = Math.min(1, this.scaleNow + 0.05);
-      }
-    }
+    if (this.locked || this.software || document.hidden || !this.pace.frame(ms)) return;
+    this.scaleNow = this.pace.scale;
+    const tier = ORDER[this.pace.tier];
+    if (tier === this.tier) return;
+    this.tier = tier;
+    this.applyTier();
+    this.onTier?.(tier);
   }
 }

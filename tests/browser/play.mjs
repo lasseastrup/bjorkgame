@@ -1,0 +1,92 @@
+// A robot child plays the whole fairy tale in a real browser and complains about everything that goes wrong.
+//
+//   npm run test:play                                   the whole story, quickly, with a reload now and then
+//   npm run test:play -- --order beach,dark --until gate_open --reload 60 --slow --port 5310
+//
+//   --order   which lands to visit first     --until   stop when this has happened (default: epilogue)
+//   --reload  game seconds between reloads   --slow    everybody finishes what they are saying
+//   --save    a file with a saved game to begin from
+import { readFileSync } from "node:fs";
+import { createServer } from "vite";
+import { chromium } from "playwright";
+
+const arg = (k, d) => {
+  const i = process.argv.indexOf(`--${k}`);
+  return i < 0 ? d : (process.argv[i + 1]?.startsWith("--") ?? true) ? true : process.argv[i + 1];
+};
+const order = String(arg("order", "")).split(",").filter(Boolean),
+  goal = arg("until", "epilogue"),
+  every = +arg("reload", 150),
+  fast = !arg("slow", false),
+  KEY = "bjorkgame.pote-og-magi.v2";
+
+const server = await createServer({ server: { port: +arg("port", 5310), host: "127.0.0.1", hmr: false, watch: null }, logLevel: "error" });
+await server.listen();
+const url = `http://127.0.0.1:${server.config.server.port}/`;
+const browser = await chromium.launch({ executablePath: process.env.CHROMIUM || undefined, args: ["--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist"] });
+const page = await (await browser.newContext({ viewport: { width: 640, height: 360 } })).newPage();
+const errors = [];
+page.on("pageerror", (e) => errors.push(e.stack ?? String(e)));
+page.on("console", (m) => m.type() === "error" && !/favicon/.test(m.text()) && errors.push(m.text()));
+
+const save = arg("save", null);
+await page.goto(`${url}?still&q=low`);
+await page.evaluate(([k, v]) => (v ? localStorage.setItem(k, v) : localStorage.clear()), [KEY, save && readFileSync(save, "utf8")]);
+
+let clock = 0,
+  quiet = 0,
+  last = "",
+  ok = false;
+const T0 = Date.now(),
+  log = (t) => console.log(`${String(Math.round((Date.now() - T0) / 1000)).padStart(5)} s  ${t}`);
+try {
+  while (!ok) {
+    await page.goto(`${url}?still&q=low&play`);
+    await page.waitForFunction(() => window.dev?.story?.rest, null, { timeout: 60000 });
+    await page.evaluate(async (fast) => {
+      await dev.story.rest;
+      const { Bot } = await import("/tests/browser/bot.js");
+      dev.game.fast = fast;
+      dev.game.said ??= [];
+      window.bot = new Bot(dev);
+    }, fast);
+    for (let round = 0; round < every && !ok; ) {
+      const r = await page.evaluate(
+        async ([goal, order, seconds]) => {
+          const g = dev.game,
+            st = dev.story,
+            t = g.time,
+            b = window.bot;
+          const next = order.find((id) => st.quests[id] && !st.quests[id].done);
+          if (next && st.roaming && !st.active && st.aimed !== next) st.aim(next), st.suggest();
+          b.log.length = 0;
+          let err = null;
+          const ok = await b.play(seconds, () => g.did(goal), { wall: 20000 }).catch((e) => ((err = e.stack), false));
+          g.save.write();
+          return { ok, err, t: g.time - t, log: b.log, at: [g.player.pos.x, g.player.pos.y, g.player.pos.z].map((v) => +v.toFixed(1)), space: g.space.id, region: g.region, active: st.active?.id, want: g.want && Object.keys(g.want).join(), label: g.near?.label, done: Object.keys(g.state.done).length, fps: null };
+        },
+        [goal, order, Math.min(30, every - round)],
+      );
+      round += Math.max(1, r.t);
+      clock += r.t;
+      for (const l of r.log) log(l);
+      ok = r.ok;
+      const now = JSON.stringify([r.done, r.log.at(-1)?.replace(/^\S+/, "")]);
+      quiet = now === last ? quiet + r.t : 0;
+      last = now;
+      if (r.err) errors.push(r.err);
+      if (errors.length) throw new Error(errors.join("\n\n"));
+      if (quiet > 240) throw new Error(`Nothing happens any more: ${JSON.stringify({ ...r, log: undefined })}`);
+    }
+    if (!ok) log(`— reload at ${Math.round(clock)} s of play —`);
+  }
+  log(`The end: ${goal} after ${Math.round(clock / 60)} minutes of play.`);
+} catch (e) {
+  console.error(`\nFAILED after ${Math.round(clock)} s of play\n${e.stack}`);
+  process.exitCode = 1;
+  const state = await page.evaluate((k) => localStorage.getItem(k), KEY).catch(() => null);
+  if (state) console.error(`\nThe saved game:\n${state}`);
+} finally {
+  await browser.close();
+  await server.close();
+}

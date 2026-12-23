@@ -10,8 +10,7 @@ external assets. **Look at `tools/characters/hero.py`, `tools/characters/muffin.
 
 Think *a film-quality children's picture book made of real toys*: Ghibli warmth, Animal Crossing
 proportions, Pixar materials. Big simple shapes, big heads, small hands and feet, soft edges, one
-funny idea per character that reads as a silhouette from 40 m. Never realistic, never scary for a
-seven-year-old, always Danish in detail (thatch, half-timber, dunes, wool, rubber boots).
+funny idea per character that reads as a silhouette from 40 m. Never realistic, never too scary for the youngest, always Danish in detail (thatch, half-timber, dunes, wool, rubber boots).
 
 * Units are metres, y up, everybody **faces +z**, feet at y = 0. The hero is 1.15 m tall.
 * Albedo colours: **use saturated mid-tones, not pastels**. The light and tone curve brighten things a
