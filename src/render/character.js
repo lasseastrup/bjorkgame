@@ -146,7 +146,11 @@ const BODY_F = /* glsl */ `
       vec3 r = reflect(-v, n); vec3 env = mix(uGroundCol * 1.2, mix(uHorizon, uZenith, sat(r.y)), smoothstep(-0.15, 0.2, r.y));
       c = alb * (env * 1.1 + uSunCol * 0.30 * sh * sat(dot(n, uSunDir))) + uSunCol * pow(sat(dot(r, uSunDir)), 48.0) * 1.6 * sh + pointLights(vW, n) * alb;
       c *= 0.4 + 0.6 * ao;
-    } else if (id == 9) { c = stars(v, n) + (uSkyCol * 0.5 + 0.1) * pow(1.0 - abs(dot(n, v)), 3.0) * vec3(0.55, 0.35, 1.0); }
+    } else if (id == 9) {
+      c = stars(v, n) + (uSkyCol * 0.5 + 0.1) * pow(1.0 - abs(dot(n, v)), 3.0) * vec3(0.55, 0.35, 1.0);
+      float coat = smoothstep(0.02, 0.13, vMat.x); // where fur grows on it, the sky is covered
+      if (coat > 0.0) c = mix(c, storyLight(alb, n, v, vW, ao, sh, gloss, trans, rim) + alb * (uSkyCol * 0.18 + uFill + kindShade(n)) * ao, coat);
+    }
     else {
       vec3 amb = uSkyCol * 0.18 * alb * ao; // characters get a little more light than the world, so they always read
       c = storyLight(alb, n, v, vW, ao, sh, gloss, trans, rim) + amb + alb * (uFill + kindShade(n)) * ao;

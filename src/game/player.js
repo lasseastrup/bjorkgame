@@ -371,11 +371,12 @@ export class Player {
   /** Once per rendered frame. */
   present(dt) {
     const a = this.actor;
+    a.puppet.u.uDrawn.value = this.drawnNow;
+    if (this.ride) return; // the ride puts the hero in the saddle
     a.grounded = this.grounded || !!this.rail;
     a.swimming = this.swimming;
-    if (!this.ride) a.yaw = this.yaw;
+    a.yaw = this.yaw;
     a.yawGoal = null;
-    a.puppet.u.uDrawn.value = this.drawnNow;
     a.update(dt);
   }
 }

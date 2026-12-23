@@ -1,0 +1,45 @@
+"""Pip and Pop: two guinea pigs from one model. The game gives them different patches (pattern) and different
+rosettes (groups whorlA: a crown on the head, whorlB: two on the back)."""
+from sculpt import *
+KIND.update(coat=10, plume=36)  # surfaces drawn by this character's own pattern (GLSL)
+m = Model("marsvin")
+m.joint("body", None, (0, .078, -.020)).joint("head", "body", (0, .098, .062)).joint("jaw", "head", (0, .078, .108)).joint("nose", "head", (0, .098, .146)).joint("mouth", "head", (0, .066, .150))
+m.pair("earL", "head", (.046, .136, .062)).pair("browL", "head", (.040, .143, .104)).pair("legFL", "body", (.040, .040, .052)).pair("legBL", "body", (.050, .042, -.078))
+m.joint("whorl1", "head", (0, .154, .062)).joint("whorl2", "body", (.034, .150, -.045)).joint("whorl3", "body", (-.036, .138, -.098))
+F = .019
+coat = m.part("coat", "#c9c2b6", 2600, 92, kind="coat", fur=F, trans=.2, soft=.026)
+coat.add(ball((0, .084, -.050), (.078, .070, .092)), "body").add(ball((0, .084, .015), (.068, .064, .070)), "body", k=.05).add(ball((0, .060, -.022), (.070, .046, .096)), "body", k=.04)
+coat.add(ball((0, .104, .076), (.062, .056, .060)), "head", k=.035).add(ball((0, .094, .118), (.043, .038, .034)), "head", k=.035, fur=.0055).both(ball((.032, .086, .092), (.034, .032, .034)), "head", k=.03)
+coat.cut(plane((0, 1, 0), .014), .02)
+for s in (1, -1): coat.cut(ball((s * .0415, .117, .1135), .0205), .006)
+coat.cut(ball((0, .0735, .142), (.013, .0045, .022)), .004)
+feet = m.part("feet", "#d99a8c", 760, 86, gloss=.15, trans=.4, soft=.01)
+for z, x, n in ((.062, .042, "legFL"), (-.070, .054, "legBL")):
+    feet.both(limb((x, .040, z - .008), (x, .013, z), .0145, .0115), n).both(ball((x + .001, .0085, z + .010), (.0125, .0085, .0175 if n == "legFL" else .023)), n, k=.008)
+    for dx in (-.0075, 0, .0075): feet.both(limb((x + dx, .0075, z + (.024 if n == "legFL" else .030)), (x + dx * 1.3, .0060, z + (.031 if n == "legFL" else .037)), .0048, .0034), n, k=.003)
+pads = m.part("pads", "#efe4d3", 480, 44, kind="coat", fur=.0022, trans=.3, soft=.01)
+pads.both(ball((.0135, .0850, .1420), (.0165, .0128, .0145)), "head", k=.006)
+chin = m.part("chin", "#efe4d3", 200, 30, kind="coat", fur=.0022, trans=.3)
+chin.add(ball((0, .0665, .134), (.017, .0085, .017)), "jaw")
+gob = m.part("gob", "#6e2a30", 140, 28)
+gob.add(ball((0, .0735, .134), (.0125, .0070, .0140)), "head")
+te = m.part("teeth", "#f3eee2", 160, 34, gloss=.4)
+for s in (1, -1): te.add(box((s * .0040, .0715, .1505), (.0037, .0070, .0022), .0018), "head", k=.001)
+nose = m.part("nose", "#c9747a", 220, 34, gloss=.35, trans=.4)
+nose.add(ball((0, .0995, .1545), (.0125, .0082, .0070)), "nose").add(limb((0, .095, .158), (0, .087, .1575), .0024, .0016), "nose", k=.003)
+ears = m.part("ears", "#b98a78", 560, 76, kind="coat", fur=.004, trans=.35, soft=.01)
+for s in (1, -1):
+    c = V(s * .063, .130, .064); R = rot(rz=s * -38, ry=s * 28, rx=20)
+    ears.add(ball(c, (.026, .0185, .0062)).turned(R, c).bump(lambda p, s=s: np.cos(p[..., 1] * 300 + p[..., 0] * 120) * .5, .0012), "earL" if s > 0 else "earR")
+br = m.part("brows", "#efe4d3", 200, 40, kind="plume", fur=.003)
+br.both(ball((.0395, .1445, .1040), (.0120, .0048, .0065)).turned(rot(rz=-10), (.0395, .1445, .104)), "browL")
+def rosette(part, c, n, R, r, tilt):  # soft locks fanning out from a parting; the fur does the rest
+    for k in range(6):
+        a = k * 2 * np.pi / 6 + .3; d = R @ V(np.cos(a), 0, np.sin(a)); u = R @ V(0, 1, 0); part.add(tube([V(*c) + d * r * .18 - u * r * .25, V(*c) + d * r * .55 + u * r * tilt * .8, V(*c) + d * r + u * r * tilt * .55], [r * .26, r * .24, r * .07]), n, k=r * .28)
+wa = m.part("crown", "#c9c2b6", 520, 46, kind="coat", fur=.019, group="whorlA", soft=.01, trans=.3)
+rosette(wa, (0, .150, .058), "whorl1", rot(rx=6), .034, .55)
+wb = m.part("back", "#c9c2b6", 900, 78, kind="coat", fur=.019, group="whorlB", soft=.01, trans=.3)
+rosette(wb, (.034, .144, -.045), "whorl2", rot(rz=-24), .036, .42); rosette(wb, (-.036, .134, -.100), "whorl3", rot(rz=26, rx=-22), .034, .42); rosette(wb, (.004, .150, .052), "whorl1", rot(rx=-10), .024, .6)
+EY = dict(iris="#24130c", iris2="#8a5232", ring="#120906", white="#efe4d6", size=1.22, pupil=.66)
+m.eye("head", (.0415, .117, .1085), .0205, lid="#8a6a55", aim=[24, 0], **EY).eye("head", (-.0415, .117, .1085), .0205, lid="#8a6a55", aim=[-24, 0], **EY)
+if __name__ == "__main__": m.build("public/models/marsvin.mdl")

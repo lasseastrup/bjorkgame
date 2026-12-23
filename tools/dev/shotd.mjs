@@ -5,14 +5,16 @@
 import http from "node:http";
 import { createServer } from "vite";
 import { chromium } from "playwright";
-const vite = await createServer({ server: { port: 5199, strictPort: true, host: "127.0.0.1", hmr: false, watch: { ignored: ["**/node_modules/**", "**/.git/**", "**/tools/**", "**/dist/**"] } }, logLevel: "error", clearScreen: false });
+const PORT = +(process.env.PORT || 5198),
+  VITE = +(process.env.VITE || PORT + 1);
+const vite = await createServer({ cacheDir: process.env.VITE_CACHE || undefined, server: { port: VITE, strictPort: true, host: "127.0.0.1", hmr: false, watch: { ignored: ["**/node_modules/**", "**/.git/**", "**/tools/**", "**/dist/**"] } }, logLevel: "error", clearScreen: false });
 await vite.listen();
 const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH || "/opt/pw-browsers/chromium", args: ["--no-sandbox", "--enable-unsafe-swiftshader", "--use-gl=angle", "--use-angle=swiftshader", "--ignore-gpu-blocklist", "--autoplay-policy=no-user-gesture-required"] });
 const pages = new Map();
 async function get(o) {
   const name = o.page || "main";
   let p = pages.get(name);
-  const url = `http://127.0.0.1:5199/${o.url ?? "?still&q=high"}`;
+  const url = `http://127.0.0.1:${VITE}/${o.url ?? "?still&q=high"}`;
   if (!p || o.fresh) {
     await p?.page.context().close();
     const ctx = await browser.newContext({ viewport: { width: o.w || 1280, height: o.h || 720 }, deviceScaleFactor: o.dpr || 1, hasTouch: !!o.touch, isMobile: !!o.touch });
@@ -54,4 +56,4 @@ http
       res.end(JSON.stringify({ error: String(e.message || e).slice(0, 1500), logs: pages.get("main")?.logs.splice(0) }, null, 1) + "\n");
     }
   })
-  .listen(5198, () => console.log("ready"));
+  .listen(PORT, () => console.log("ready"));

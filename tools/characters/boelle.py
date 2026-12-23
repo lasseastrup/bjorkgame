@@ -1,0 +1,51 @@
+"""Bølle: a small Danish-Swedish farmdog and the happiest creature alive. White with black and tan patches
+(drawn by the pattern in animals.js), one ear up, one ear folded, a red collar and a tongue with its own plans."""
+from sculpt import *
+KIND.update(coat=10)  # surfaces drawn by this character's own pattern (GLSL)
+m = Model("boelle")
+m.joint("body", None, (0, .235, -.045)).joint("chest", "body", (0, .250, .045)).joint("neck", "chest", (0, .292, .108)).joint("head", "neck", (0, .382, .150))
+m.joint("jaw", "head", (0, .364, .200)).joint("tongue", "jaw", (0, .356, .262)).joint("tongue2", "tongue", (0, .352, .298)).joint("nose", "head", (0, .388, .305)).joint("tag", "neck", (0, .272, .176)).joint("mouth", "head", (0, .352, .315))
+m.joint("earL", "head", (.062, .468, .138)).joint("earL2", "earL", (.092, .530, .130)).joint("earR", "head", (-.062, .468, .138)).joint("earR2", "earR", (-.095, .520, .140))
+m.pair("browL", "head", (.044, .456, .226))
+m.joint("tail1", "body", (0, .285, -.170)).joint("tail2", "tail1", (0, .335, -.212)).joint("tail3", "tail2", (0, .390, -.226))
+m.pair("legFL", "chest", (.056, .215, .088)).pair("shinFL", "legFL", (.060, .125, .078)).pair("pawFL", "shinFL", (.060, .042, .098))
+m.pair("legBL", "body", (.056, .225, -.118)).pair("shinBL", "legBL", (.066, .138, -.080)).pair("pawBL", "shinBL", (.066, .068, -.142))
+
+F = .011
+coat = m.part("coat", "#ece5d8", 4300, 122, kind="coat", fur=F, trans=.15, soft=.024)
+coat.add(ball((0, .247, .050), (.084, .092, .100)), "chest").add(ball((0, .254, -.085), (.072, .070, .092)), "body", k=.07).add(ball((0, .262, -.142), (.060, .056, .050)), "body", k=.04)
+coat.add(limb((0, .268, .085), (0, .372, .142), .062, .055), Slide(("chest", .275), ("neck", .315), ("head", .385)), k=.05)
+coat.add(ball((0, .424, .150), (.103, .090, .094)), "head", k=.03).both(ball((.050, .388, .186), (.050, .046, .052)), "head", k=.045).add(limb((0, .392, .215), (0, .385, .288), .046, .033), "head", k=.035, fur=.006).both(ball((.018, .374, .284), (.024, .021, .026)), "head", k=.02, fur=.004)
+coat.both(limb((.056, .225, .076), (.060, .130, .080), .040, .024), "legFL", k=.035).both(limb((.060, .125, .080), (.060, .045, .096), .0225, .0195), "shinFL", k=.012, fur=.006).both(ball((.060, .024, .110), (.028, .0235, .035)), "pawFL", k=.014, fur=.005)
+coat.both(limb((.052, .232, -.112), (.066, .150, -.084), .056, .033), "legBL", k=.035).both(limb((.066, .142, -.084), (.066, .074, -.138), .029, .0195), "shinBL", k=.012, fur=.007).both(limb((.066, .070, -.140), (.066, .030, -.128), .0185, .019), "pawBL", k=.008, fur=.005).both(ball((.066, .0235, -.108), (.027, .023, .036)), "pawBL", k=.014, fur=.005)
+for z, j in ((.140, "pawFL"), (-.078, "pawBL")):  # toes
+    x0 = .060 if z > 0 else .066
+    for dx in (-.0095, .0095): coat.cut(limb((x0 + dx, .030, z - .012), (x0 + dx, .006, z + .010), .0022).join(limb((-x0 - dx, .030, z - .012), (-x0 - dx, .006, z + .010), .0022)), .004)
+coat.cut(plane((0, 1, 0), .002), .004)
+for s in (1, -1): coat.cut(ball((s * .047, .430, .224), .033), .008)   # eye sockets
+coat.cut(ball((0, .352, .262), (.030, .0085, .062)), .006)             # the mouth
+coat.paint(ball((0, .352, .262), (.038, .013, .068)), "#5a2a2c", .006, fur=0)
+tail = m.part("tail", "#ece5d8", 520, 70, kind="coat", fur=.010, soft=.02)
+tail.add(tube([(0, .274, -.150), (0, .292, -.186), (0, .340, -.216), (0, .395, -.226), (0, .440, -.214)], [.024, .019, .0155, .013, .007]), Slide(("tail1", .292), ("tail2", .352), ("tail3", .405)))
+ears = m.part("ears", "#ece5d8", 900, 74, kind="coat", fur=.004, trans=.22, soft=.016)
+leaf = lambda c, r, R, d: ball(c, r).turned(R, c).cut(ball(np.array(c) + d, np.array(r) * V(.82, .86, 1.0)).turned(R, c), .004)
+ears.add(ball((.088, .512, .128), (.034, .066, .0125)).turned(rot(rz=-24, ry=24), (.088, .512, .128)).cut(ball((.092, .508, .143), (.024, .052, .0125)).turned(rot(rz=-24, ry=24), (.092, .508, .143)), .004).within(ball((.092, .505, .13), (.05, .075, .05)), .004), Slide(("earL", .49), ("earL2", .55)))
+ears.add(ball((-.082, .490, .130), (.034, .046, .0135)).turned(rot(rz=26, ry=-24), (-.082, .490, .130)), "earR").add(ball((-.106, .512, .160), (.030, .0115, .043)).turned(rot(rx=30, rz=22, ry=-22), (-.106, .512, .160)), "earR2", k=.012)
+ears.paint(ball((.094, .508, .146), (.028, .050, .016)).turned(rot(rz=-24, ry=24), (.094, .508, .146)), "#c4736a", .012, fur=0)
+brow = m.part("brows", "#ece5d8", 260, 40, kind="coat", fur=.006, soft=.01)
+brow.both(ball((.043, .462, .222), (.021, .010, .013)).turned(rot(rz=-10), (.043, .462, .222)), "browL")
+jaw = m.part("jaw", "#ece5d8", 420, 46, kind="coat", fur=.004, soft=.012, trans=.2)
+jaw.add(limb((0, .352, .205), (0, .352, .278), .032, .021).within(plane((0, 1, 0), .3585), .004), "jaw").cut(ball((0, .366, .250), (.021, .012, .044)), .004)
+jaw.paint(Shape(lambda p: .3545 - p[..., 1], (-1,) * 3, (1,) * 3), "#7a262c", .003, fur=0)
+tg = m.part("tongue", "#e8606e", 420, 52, gloss=.5, trans=.5, soft=.012)
+tg.add(ball((0, .3575, .252), (.0165, .0065, .050)).cut(limb((0, .366, .225), (0, .366, .285), .0035), .004), "tongue").add(ball((0, .3565, .306), (.0165, .0062, .034)).cut(limb((0, .3645, .28), (0, .364, .320), .0035), .004), "tongue2", k=.012)
+nose = m.part("nose", "#2a2329", 420, 40, gloss=.75, trans=.1)
+nose.add(ball((0, .397, .313), (.0225, .0165, .0155)), "nose").add(ball((0, .386, .312), (.012, .012, .010)), "nose", k=.01).cut(ball((.0095, .3945, .330), (.0050, .0040, .008)).join(ball((-.0095, .3945, .330), (.0050, .0040, .008))), .003).cut(limb((0, .386, .325), (0, .372, .322), .0016), .002)
+cl = m.part("collar", "#d2303c", 720, 78, kind="plain", gloss=.25, soft=.02)
+RC, CC = rot(rx=30), V(0, .308, .108)
+cl.add(ring(CC, .0665, .0085, squash=1.35).turned(RC, CC), "neck")
+tag = m.part("tag", "#e8b43a", 340, 44, kind="metal", gloss=.9)
+tag.add(ball((0, .252, .183), (.0165, .0165, .0042)), "tag").add(ring((0, .2705, .178), .0062, .0017, axis="x"), "tag", k=.002)
+EY = dict(iris="#4b2b14", iris2="#b8763a", ring="#1d0f08", white="#f4efe6", size=1.02, pupil=.60)
+m.eye("head", (.047, .430, .2135), .0335, lid="#2c2830", aim=[13, -2], **EY).eye("head", (-.047, .430, .2135), .0335, lid="#d9d0c2", aim=[-13, -2], **EY)
+if __name__ == "__main__": m.build("public/models/boelle.mdl")

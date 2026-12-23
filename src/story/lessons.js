@@ -1,0 +1,114 @@
+// Small first times: hiding from a vacuum cleaner, trying out a new gift.
+import { heard, until, beat, want, flat, v3, TILE } from "./kit.js";
+
+export class Lessons {
+  constructor(story) {
+    this.game = story.game;
+    this.story = story;
+  }
+  /** A vacuum cleaner comes up the hill. Time slows down until the child has become a bush. */
+  *bush() {
+    const g = this.game,
+      p = g.player;
+    if (g.did("bush_told")) return;
+    const d = this.story.scout ?? (this.story.scout = yield* this.story.waitFor(g.drones.add([[p.pos.x + 20, p.pos.z + 16]], "hill")));
+    const a = p.yaw + 0.5,
+      far = 21;
+    d.place(p.pos.x + Math.sin(a) * far, p.pos.z + Math.cos(a) * far, a + Math.PI, null, "island");
+    d.on = true;
+    d.scripted = true;
+    d.brain = null;
+    d.actor.scan = 1;
+    g.audio.sfx("drone_scan", { pos: d.pos });
+    yield* g.scene(
+      function* () {
+        g.cam.cut([p.pos.x - Math.sin(a) * 3.2 + 1, p.pos.y + 1.5, p.pos.z - Math.cos(a) * 3.2], [d.pos.x, d.pos.y - 0.4, d.pos.z], 38);
+        d.go(p.pos.x + Math.sin(a) * 11, p.pos.z + Math.cos(a) * 11, { speed: 3.2, near: 0.5, snap: false });
+        g.muffin.startle();
+        g.muffin.actor.feel("scared");
+        yield* g.say("hill_4", { mood: "scared" });
+        yield beat(g, 0.5);
+      }.call(this),
+      { skip: false },
+    );
+    g.canBush = true;
+    g.danger = 0.5;
+    g.ui.hint("bush");
+    g.tell("hill_5", { prio: 3 });
+    want(g, { press: "bush" });
+    d.lampFollow = true;
+    d.go(p.pos.x + Math.sin(a) * 6, p.pos.z + Math.cos(a) * 6, { speed: 0.5, near: 0.5, timeout: 60, snap: false });
+    yield* until(() => p.bush, g.fast ? 0.1 : 40);
+    if (!p.bush) p.setBush(true);
+    want(g, null);
+    g.ui.hint(null);
+    const stay = g.on("bush", (on) => {
+      if (!on && !g.did("bush_told")) p.setBush(true); // just this once: stay hidden
+    });
+    const free = p.lock();
+    g.cam.manual = 0;
+    try {
+      yield beat(g, 0.5);
+      d.go(p.pos.x + Math.sin(a) * 1.9, p.pos.z + Math.cos(a) * 1.9, { speed: 3, near: 0.3, snap: false });
+      g.cam.cut([p.pos.x + Math.cos(a) * 4.2, p.pos.y + 1.5, p.pos.z - Math.sin(a) * 4.2], [p.pos.x + Math.sin(a) * 1, p.pos.y + 0.9, p.pos.z + Math.cos(a) * 1], 40, 0.8);
+      yield* until(() => !d.target, g.fast ? 0.05 : 7);
+      d.hover = 1.1;
+      d.actor.facePoint(p.pos);
+      yield* g.say("dro_2", { actor: d.actor });
+      g.audio.sfx("drone_scan", { pos: d.pos });
+      yield beat(g, 1.1);
+      d.actor.gesture?.("nod");
+      yield* g.say("dro_3", { actor: d.actor });
+      d.hover = 1.75;
+      d.go(p.pos.x + Math.cos(a) * 26, p.pos.z - Math.sin(a) * 26, { speed: 4, near: 1, snap: false });
+      yield beat(g, 1.8);
+      g.muffin.actor.feel("joy");
+      yield* g.say("hill_6");
+      yield* g.say("hill_7");
+      g.mark("bush_told");
+    } finally {
+      stay();
+      free();
+      g.cam.release(1);
+      g.danger = 0;
+      d.lampFollow = false;
+      d.scripted = false;
+      d.brain = (b, dt) => d.think(dt);
+      d.route = this.story.routes?.hill?.[0] ?? [[d.pos.x, d.pos.z]];
+      d.i = 0;
+      d.set("patrol");
+      d.calmFor = 12;
+      g.keep();
+    }
+    p.setBush(false);
+  }
+  /** Mormor explains a gift, and the child tries it at once. */
+  *power(id) {
+    const g = this.game,
+      p = g.player;
+    const L = { prut: ["pow_prut", "jump"], glide: ["pow_glide", "jump"], super: ["pow_super", "move"], snow: ["pow_snow", "act"], mush: ["pow_mush", null] }[id];
+    g.audio.sting("sting_power", { duck: 0.4 });
+    g.fx.burst(p.pos, 34, { y: 0.6, tile: [TILE.star, TILE.spark], size: 0.24, speed: 4 });
+    g.fx.ring(p.pos, "#ffe27a", 2, 0.4, 0.9);
+    if (id !== "mush") {
+      p.powers[id] = true;
+      g.mark(`power_${id}`);
+    }
+    g.goalLine = L[0];
+    g.tell(L[0], { prio: 2 });
+    if (L[1]) g.ui.hint(L[1]);
+    const ev = { prut: "prut", glide: "glide", super: "super", snow: "snowed" }[id];
+    if (!ev || id === "snow") {
+      yield beat(g, 4);
+      g.ui.hint(null);
+      return;
+    }
+    want(g, { trick: id });
+    yield* heard(g, ev, null, g.fast ? 0.2 : 16);
+    want(g, null);
+    g.ui.hint(null);
+    yield beat(g, 0.6);
+    if (id === "prut") g.muffin.actor.gesture?.("laugh");
+  }
+}
+export { flat, v3 };

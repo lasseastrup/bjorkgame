@@ -251,6 +251,23 @@ select { font: inherit; padding: 0.25em 0.5em; border: 2.5px solid var(--ink); b
 .photo [data-x] { position: absolute; left: var(--safe-l); top: var(--safe-t); }
 .photo.flash { background: #fff; }
 
+/* The song at the end */
+.credits { position: absolute; inset: 0; overflow: hidden; }
+.credits .roll { position: absolute; right: 6vw; top: 100%; width: min(40vw, calc(var(--u) * 40)); text-align: center; color: #fff; text-shadow: 0 0.06em 0 rgba(44, 33, 27, 0.85), 0 0 0.7em rgba(44, 33, 27, 0.7); animation: roll 92s linear 4s both; }
+@keyframes roll { to { transform: translateY(calc(-100% - 62vh)); } }
+.credits .roll div { margin-bottom: 11vh; }
+.credits h3 { margin: 0 0 0.25em; font: 800 calc(var(--u) * 3)/1.1 Grandstander; color: #ffe27a; }
+.credits h2 { margin: 0; font: 800 calc(var(--u) * 7)/1 Grandstander; color: #ffb3d4; }
+.credits p { margin: 0.1em 0; font: 700 calc(var(--u) * 1.9)/1.35 Andika; }
+.lyric { position: absolute; left: 50%; bottom: calc(7.5vh + var(--u) * 1.4); transform: translateX(-50%); font: 800 calc(var(--u) * 3.7)/1.15 Grandstander; white-space: nowrap; color: #fff; -webkit-text-stroke: 0.16em var(--ink); paint-order: stroke fill; }
+.lyric .sung { position: absolute; left: 0; top: 0; color: var(--c); animation: sung var(--t) linear both; }
+@keyframes sung { from { clip-path: inset(-20% 100% -20% 0); } to { clip-path: inset(-20% 0 -20% 0); } }
+@media (max-aspect-ratio: 1/1) {
+  .credits .roll { right: 5vw; width: 90vw; }
+  .lyric { white-space: normal; width: 94vw; text-align: center; font-size: calc(var(--u) * 2.9); }
+  .lyric .sung { width: 100%; }
+}
+
 /* Before anything else */
 .load { position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; gap: calc(var(--u) * 1.2); background: #f4efe2; transition: opacity 0.8s; }
 .load.gone { opacity: 0; }

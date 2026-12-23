@@ -38,6 +38,8 @@ export class Game {
     this.fast = false; // tests: lines and waits take no time
     this.rush = 1;
     this.goal = null;
+    this.button = null; // a story can take over the big button: { icon, label }
+    this.rideAct = null; // what it does up in the air
     this.brushFull = 0; // 0..1 stardust collected for the next bubble
     this.circle = 0;
     this.circleBonus = 0;
@@ -82,7 +84,12 @@ export class Game {
   }
   /** Bring somebody into the world and remember them by name. */
   async bring(name, o = {}) {
-    const a = await cast(o.model ?? name, this.engine.q, o.actor ?? {}, this.base);
+    const q = this.engine.q,
+      a = await cast(o.model ?? name, q, o.actor ?? {}, this.base).catch((e) => {
+        // One missing figure must not stop the fairy tale
+        console.error(`${name}:`, e);
+        return cast("moshill", q, {}, this.base);
+      });
     const b = new Body(this, a, o);
     this.cast[name] = a;
     a.body = b;
@@ -141,6 +148,13 @@ export class Game {
       }
       if (near && !b.hidden) b.present(dt, cam);
     }
+    if (p.ride?.seat) {
+      p.ride.seat(dt);
+      // Sitting still in the saddle, however fast it goes
+      this.hero.fresh = true;
+      this.hero.grounded = true;
+      this.hero.update(dt);
+    }
     for (const q of this.props) if (q.near === undefined || q.near(this.cam.target)) q.update(dt, this.time, this.cam.target);
     this.fx.update(dt);
     this.cam.update(dt, this.input);
@@ -156,6 +170,7 @@ export class Game {
       this.world.ground.step(dt);
     } else this.world.update(dt, this.time, this.focus);
     this.footShadows();
+    this.loops();
     this.audio.update(real, cam);
     this.ui.update?.(real, this);
     this.engine.render(real);
@@ -165,10 +180,16 @@ export class Game {
     const p = this.player,
       n = Object.keys(this.state.friends).length;
     const want = this.circleOff ? 0 : (this.circleSize ?? 5.2 + 0.85 * n + (this.brushFull >= 1 ? 2 : 0)) * (p.drawnNow > 0.5 ? 0.25 : 1);
-    this.circle = damp(this.circle, want, 2.2, dt);
+    this.circle = this.circleSnap ? want : damp(this.circle, want, 2.2, dt);
+    this.circleSnap = false;
     this.circleBonus = damp(this.circleBonus, 0, 2.5, dt);
     G.uPlayer.value.set(p.pos.x, p.pos.y + 0.4, p.pos.z, this.circle + this.circleBonus);
-    this.engine.post.u.uAllColour.value = damp(this.engine.post.u.uAllColour.value, this.space.outside ? (this.allColour ?? 0) : 1, this.space.outside ? 6 : 1e3, dt || 1);
+    // The sky remembers how much of the island is painted.
+    const own = this.world.ground.owned,
+      sky = this.engine.post.u.uSkyMask;
+    sky.value = damp(sky.value, this.skyColour ?? smooth(0.15, 1, own.reduce((a, b) => a + b, 0) / own.length), 1.2, dt || 1);
+    const all = this.engine.post.u.uAllColour;
+    all.value = this.space.outside ? damp(all.value, this.allColour ?? 0, this.allRate ?? 6, dt || 1) : 1;
   }
   footShadows() {
     const s = this.shadows,
@@ -240,9 +261,14 @@ export class Game {
       if (i.pressed.has("act") || i.pressed.has("jump")) this.skipLine();
       return;
     }
-    if (p.ride) return;
+    if (p.ride) {
+      if (i.pressed.has("act") && !this.button) this.rideAct?.run();
+      return;
+    }
+    if (this.button) return;
     if (i.pressed.has("act")) {
-      if (this.near) this.doAction(this.near);
+      if (p.bush && this.booTarget) this.hook("boo");
+      else if (this.near) this.doAction(this.near);
       else if (p.powers.snow && this.snowTarget?.()) this.throwSnow?.();
       else if (this.brush.owned && !p.bush) this.brush.swing();
       else this.emptyAct?.();
@@ -286,6 +312,8 @@ export class Game {
     const words = text.split(/\s+/),
       guess = 0.7 + text.length * 0.062,
       dur = v.duration || guess;
+    h.dur = dur;
+    h.n = words.length;
     this.ui.line?.({ id, who, text, words, voice: VOICES[who], times: v.words, duration: dur, far });
     let t = 0,
       wait = 0;
@@ -435,7 +463,13 @@ export class Game {
   setSpace(id) {
     const s = this.spaces[id];
     if (!s) throw new Error(`No such place: ${id}`);
-    for (const k in this.spaces) if (this.spaces[k].room) this.spaces[k].room.group.visible = k === id;
+    for (const k in this.spaces) {
+      const r = this.spaces[k].room;
+      if (!r) continue;
+      if (r.group.visible && k !== id) r.leave?.();
+      r.group.visible = k === id;
+      if (k === id) r.enter?.();
+    }
     this.world.shown = !!s.outside;
     this.space = s;
     this.near = null;
@@ -530,6 +564,83 @@ export class Game {
     this.fx.dust(p, 4 + Math.round(force * 8), surface, 0.7 + force);
     if (force > 0.9) this.cam.shake(0.25);
     this.hook("land", force, surface);
+  }
+  onBush(on) {
+    const p = this.player.pos;
+    this.audio.sfx(["bush_rustle_1", "bush_rustle_2", "bush_rustle_3"], { pos: p, gain: 0.8 });
+    this.fx.burst(p, on ? 16 : 22, { tile: TILE.leaf, colors: ["#6fae48", "#8fc65a", "#4f8a3c"], size: 0.17, add: 0, speed: on ? 2 : 3.4, g: 5, spin: 8 });
+    this.hero.hopStretch(on ? 1.2 : 1);
+    if (on) this.stats.bush++;
+    this.hook("bush", on);
+  }
+  onSuper() {
+    this.audio.sfx(["sol_dash_1", "sol_dash_2"], { pos: this.player.pos });
+    this.superLoop ??= this.audio.sfx("superrun_loop", { loop: true, gain: 0.5 });
+    this.fx.ring(this.player.pos, "#ffe27a", 1.8, 0.3, 0.6);
+    this.cam.shake(0.12);
+    this.hook("super");
+  }
+  /** A little help from below. */
+  onPrutJump() {
+    const p = this.player.pos;
+    this.audio.sfx(["prut_a", "prut_b", "prut_d", "prut_e", "prut_fs"], { pos: p, gain: 0.95, vary: 0.1 });
+    this.fx.puff(p, { color: "#ffb066", n: 14, size: 0.42, y: 0.1, speed: 2.2, up: -0.6 });
+    this.fx.ring(p, "#ffb066", 1.1, 0.05, 0.45);
+    this.stats.farts++;
+    this.hook("prut", p);
+  }
+  onGlide(on) {
+    if (on) {
+      this.audio.sfx("bubble_wobble", { pos: this.player.pos });
+      this.glideLoop ??= this.audio.sfx("glide_loop", { loop: true, gain: 0.55 });
+      this.tell("muf_8");
+    } else {
+      this.audio.sfx(["bubble_pop_1", "bubble_pop_2", "bubble_pop_3"], { pos: this.player.pos });
+      this.fx.burst(this.player.pos, 10, { tile: TILE.drop, size: 0.12, speed: 2.5 });
+    }
+    this.hook("glide", on);
+  }
+  /** The conch: Mormor tells what we were doing, and will fetch you if you want. */
+  ringHome() {
+    if (this.ringing) return;
+    this.ringing = true;
+    this.audio.sfx("conch");
+    this.hero.gesture("talk1");
+    this.sched.run(this.shellTalk(), "shell").onEnd(() => (this.ringing = false));
+  }
+  *shellTalk() {
+    this.hush();
+    yield 0.7;
+    const again = this.time - (this.lastRing ?? -99) < 40;
+    this.lastRing = this.time;
+    const line = this.goal?.say ?? this.goalLine;
+    if ((!again && !this.player.powers.fly) || !this.space.outside) {
+      yield* this.say(line ?? (this.space.outside ? "hint_go" : "mor_5"));
+      return;
+    }
+    const free = this.player.lock();
+    try {
+      this.sched.run(this.say("hint_home"));
+      const fly = this.player.powers.fly && !this.story?.locked;
+      const k = yield* this.ui.choose([{ icon: "home", text: "Ja, hent mig!" }, ...(fly ? [{ icon: "fly", text: "Jeg vil flyve!" }] : []), { icon: "map", text: "Nej, jeg leger" }]);
+      this.lastRing = -99;
+      if (k === 0) this.hook("home");
+      else if (fly && k === 1) this.hook("fly");
+    } finally {
+      free();
+    }
+  }
+  /** Loops that belong to how the hero moves. */
+  loops() {
+    const p = this.player;
+    if (this.superLoop && p.superNow < 0.2) {
+      this.superLoop.stop(0.4);
+      this.superLoop = null;
+    }
+    if (this.glideLoop && !p.gliding) {
+      this.glideLoop.stop(0.3);
+      this.glideLoop = null;
+    }
   }
   onSwim(on) {
     if (on) {

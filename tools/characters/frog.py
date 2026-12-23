@@ -1,0 +1,22 @@
+"""A frog: mostly mouth and thighs, with a throat that blows up like a bubble."""
+from sculpt import *
+KIND.update(coat=10)  # surfaces drawn by this character's own pattern (GLSL)
+m = Model("frog")
+m.joint("body", None, (0, .055, -.020)).joint("chest", "body", (0, .062, .015)).joint("neck", "chest", (0, .068, .025)).joint("head", "neck", (0, .075, .030)).joint("throat", "chest", (0, .050, .062))
+m.pair("legFL", "chest", (.044, .058, .030)).pair("shinFL", "legFL", (.064, .036, .024)).pair("pawFL", "shinFL", (.060, .012, .050)).pair("legBL", "body", (.040, .055, -.050)).pair("shinBL", "legBL", (.086, .058, .000)).pair("pawBL", "shinBL", (.074, .014, -.056))
+G1, C = "#6aa52e", "#e8dfa6"
+skin = m.part("skin", G1, 1500, 78, kind="coat", gloss=.5, trans=.35, soft=.02)
+skin.add(ball((0, .060, -.022), (.058, .044, .062)), "body").add(ball((0, .070, .022), (.062, .038, .050)), "chest", k=.03)
+skin.both(limb((.042, .058, -.046), (.084, .058, -.002), .025, .017), "legBL", k=.014).both(limb((.086, .056, -.002), (.074, .018, -.054), .0135, .0080), "shinBL", k=.006).both(limb((.044, .056, .030), (.064, .036, .026), .0135, .0095), "legFL", k=.012).both(limb((.064, .036, .026), (.060, .013, .048), .0092, .0072), "shinFL", k=.005)
+for dx, dz in ((-.014, .040), (.004, .048), (.022, .038)): skin.both(limb((.074, .010, -.056), (.074 + dx, .0055, -.056 + dz), .0068, .0040), "pawBL", k=.006).both(ball((.074 + dx, .0055, -.056 + dz), .0062), "pawBL", k=.003)
+for dx, dz in ((-.012, .016), (.002, .020), (.016, .014)): skin.both(limb((.060, .010, .050), (.060 + dx, .0050, .050 + dz), .0060, .0038), "pawFL", k=.005).both(ball((.060 + dx, .0050, .050 + dz), .0055), "pawFL", k=.003)
+web = Shape(lambda p: np.maximum(np.maximum(np.abs(p[..., 1] - .0052) - .0030, -(p[..., 2] + .058)), np.maximum(p[..., 2] + .058 - .034, np.abs(p[..., 0] - .076 - .10 * (p[..., 2] + .056)) - .003 - .46 * (p[..., 2] + .058))), (.045, 0, -.062), (.105, .010, -.018)); skin.both(web, "pawBL", k=.003)
+skin.both(ball((.034, .104, .030), (.022, .020, .021)), "head", k=.014)
+face = m.part("face", "#7ab238", 620, 52, kind="face", gloss=.5, trans=.35, soft=.02)
+face.add(ball((0, .080, .032), (.0615, .034, .054)), "head", k=.02)
+face.paint(ball((0, .054, .060), (.060, .022, .050)), C, .010)
+sac = m.part("sac", C, 260, 34, kind="plain", gloss=.45, trans=.8, soft=.02)
+sac.add(ball((0, .050, .054), (.036, .019, .026)), "throat")
+EY = dict(iris="#d99a1a", iris2="#ffe27a", ring="#2a2208", white="#f4ecc0", lid="#6aa52e", size=1.05, pupil=.52)
+m.eye("head", (.0360, .1085, .0355), .0178, aim=[22, 6], **EY).eye("head", (-.0360, .1085, .0355), .0178, aim=[-22, 6], **EY)
+if __name__ == "__main__": m.build("public/models/frog.mdl")

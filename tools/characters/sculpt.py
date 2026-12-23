@@ -143,6 +143,8 @@ def noise(p, f=1.0, seed=0.0):
 
 # --- Materials: `kind` tells the shader what a surface is. ------------------------------------
 KIND = dict(plain=0, face=1, outfit=2, hair=3, skin=4, knit=5, metal=6, glass=7, glow=8, galaxy=9, stripes=10, jelly=11, cloth=12, moss=13, stone=14, accent=15)
+# Buildings and props (src/render/prop.js). `lamp` and `glow` shine, `window` and `lamp` wake up at night, `flag`, `leaf` and `dannebrog` move.
+KIND.update(wood=16, planks=17, plaster=18, thatch=19, tile=20, brick=21, paint=22, rope=23, straw=24, window=25, flag=26, leaf=27, lamp=28, fire=29, water=30, snow=31, ice=32, wicker=33, dannebrog=34, mossy=35, paper=36, bark=37, sand=38, shroom=39, cobble=40, swirl=41, inner=42, earth=43, beam=44, stripes=45)
 
 class Part:
     def __init__(s, model, name, color, tris, res, kind, gloss, trans, fur, group, soft, ao):
@@ -238,6 +240,7 @@ class Model:
             P.append(m["v"]); N.append(m["n"]); C.append(np.concatenate([m["col"], m["ao"][:, None]], 1)); B.append(m["bone"]); W.append(m["w"])
             fm = max(1e-6, s.maxfur()); M.append(np.stack([m["fur"] / fm, np.full(n, q.gloss), np.full(n, q.trans), np.full(n, KIND[q.kind] / 255)], 1))
         P, N, C, B, W, M, I = map(np.concatenate, (P, N, C, B, W, M, idx))
+        B, W = (np.pad(a, ((0, 0), (0, 4 - a.shape[1]))) for a in (B, W))   # the reader expects four bones, also from a model with fewer joints
         lo, hi = P.min(0), P.max(0); sc = float((hi - lo).max())
         q16 = np.round((P - lo) / sc * 65535).astype(np.uint16)
         q16 = np.concatenate([q16, np.zeros((len(P), 1), np.uint16)], 1)

@@ -20,7 +20,7 @@ export function parseModel(buffer) {
       for (let i = 0; i < rows; i++) out[i * stride + s] = raw[o + i];
     }
     const a = new T(out.buffer);
-    if (key === "position" || key === "index") {
+    if (key === "position" || key === "index" || key === "uv") {
       const w = a.length / rows;
       for (let i = w; i < a.length; i++) a[i] += a[i - w];
     }
@@ -34,6 +34,7 @@ export function parseModel(buffer) {
   at("aBone", "bone", 4, false);
   at("aWeight", "weight", 4, true);
   at("aMat", "mat", 4, true);
+  if (head.sections.uv) at("aUv", "uv", 4, true); // props: along and across the grain, seed, accent
   g.setIndex(new THREE.BufferAttribute(read("index", head.index), 1));
   g.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 1e6); // never culled by the quantised box
   head.geometry = g;
@@ -271,9 +272,10 @@ export class Puppet {
     }
     const open = f.open * (1 - this.blink);
     // Where to look
-    if (this.lookAtPoint) {
+    const at = this.lookAtPoint;
+    if (at) {
       const head = this.headJoint ?? this.j.head ?? this.j.body ?? this.list[0];
-      v1.copy(this.lookAtPoint).sub(v2.setFromMatrixPosition(head.matrixWorld));
+      v1.copy(at).sub(v2.setFromMatrixPosition(head.matrixWorld));
       head.getWorldQuaternion(q1).invert();
       v1.applyQuaternion(q1);
       const yaw = Math.atan2(v1.x, v1.z),

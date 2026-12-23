@@ -1,0 +1,26 @@
+"""A hedgehog: a small brown brush with a wet nose at one end."""
+from sculpt import *
+KIND.update(coat=10, plume=36)  # surfaces drawn by this character's own pattern (GLSL)
+m = Model("hedgehog")
+m.joint("body", None, (0, .070, -.015)).joint("head", "body", (0, .066, .062)).joint("jaw", "head", (0, .050, .098)).joint("nose", "head", (0, .062, .148)).joint("mouth", "head", (0, .048, .140))
+m.pair("earL", "head", (.034, .098, .070)).pair("browL", "head", (.024, .094, .098)).pair("legFL", "body", (.032, .032, .040)).pair("legBL", "body", (.036, .032, -.060))
+back = m.part("spines", "#6b4a33", 1100, 50, kind="coat", fur=.034, soft=.03)
+back.add(ball((0, .082, -.018), (.074, .062, .086)), "body").add(ball((0, .096, .034), (.056, .044, .042)), "body", k=.03).cut(ball((0, .010, -.005), (.090, .042, .110)), .02).cut(ball((0, .050, .110), (.062, .048, .058)), .012)
+skin = m.part("skin", "#d9b48a", 900, 60, kind="coat", trans=.3, gloss=.08, soft=.02)
+skin.add(ball((0, .060, -.012), (.060, .042, .078)), "body").add(ball((0, .070, .070), (.044, .038, .042)), "head", k=.02).add(limb((0, .066, .090), (0, .061, .136), .027, .0095), "head", k=.022).both(ball((.024, .058, .082), (.022, .020, .024)), "head", k=.018)
+skin.paint(ball((0, .066, .140), (.03, .022, .034)), "#a5764f", .03)
+for s in (1, -1): skin.cut(ball((s * .0250, .0800, .1000), .0128), .004)
+for s in (1, -1):
+    c = V(s * .040, .100, .066); R = rot(ry=s * 35, rz=s * -14); skin.add(ball(c, (.0155, .0160, .0055)).turned(R, c), "earL" if s > 0 else "earR", k=.006, color="#b98a62", fur=0)
+nose = m.part("nose", "#2a2226", 200, 30, gloss=.85)
+nose.add(ball((0, .0640, .1490), (.0100, .0088, .0085)), "nose")
+jw = m.part("jaw", "#c79a6e", 130, 28, kind="coat", trans=.2)
+jw.add(limb((0, .0500, .098), (0, .0510, .124), .0130, .0060), "jaw")
+feet = m.part("feet", "#b57f5c", 420, 70, gloss=.15, trans=.3, soft=.01)
+for z, x, n in ((.044, .034, "legFL"), (-.056, .038, "legBL")):
+    feet.both(limb((x, .034, z - .004), (x, .012, z), .0110, .0090), n).both(ball((x, .0075, z + .009), (.0105, .0075, .0165)), n, k=.006)
+br = m.part("brows", "#8a5f3f", 120, 30, kind="plume", fur=.003)
+br.both(ball((.0245, .0965, .0985), (.0100, .0036, .0050)).turned(rot(rz=-10), (.0245, .0965, .0985)), "browL")
+EY = dict(iris="#1e110b", iris2="#7a4a2c", ring="#0f0705", white="#f0e4d4", lid="#b98a62", size=1.25, pupil=.66)
+m.eye("head", (.0250, .0800, .0975), .0128, aim=[24, 2], **EY).eye("head", (-.0250, .0800, .0975), .0128, aim=[-24, 2], **EY)
+if __name__ == "__main__": m.build("public/models/hedgehog.mdl")

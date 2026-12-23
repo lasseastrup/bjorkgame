@@ -45,6 +45,8 @@ export class UI {
       <div class="speech" hidden><div class="who"><img alt="" /><span></span></div><p></p></div>
       <div class="choices" hidden></div>
       <div class="card" hidden></div>
+      <div class="credits" hidden><div class="roll"></div></div>
+      <div class="lyric" hidden></div>
       <div class="toasts"></div>
       <div class="hint" hidden></div>
       <div class="pages"></div>
@@ -52,7 +54,7 @@ export class UI {
     const q = (s) => root.querySelector(s);
     this.e = {
       hud: q(".hud"), meter: q(".meter i"), meterBox: q(".meter"), friends: q(".friends"), goal: q(".goal"), stick: q(".stick"), act: q('[data-k="act"]'), jump: q('[data-k="jump"]'), bush: q('[data-k="bush"]'), shell: q('[data-k="shell"]'), book: q('[data-k="book"]'), pause: q('[data-k="pause"]'),
-      spot: q(".spot"), spotIn: q(".spot span"), danger: q(".danger"), bars: q(".bars"), skip: q(".skip"), speech: q(".speech"), text: q(".speech p"), who: q(".speech .who span"), face: q(".speech .who img"), choices: q(".choices"), card: q(".card"), toasts: q(".toasts"), hintBox: q(".hint"), pages: q(".pages"), load: q(".load"), track: q(".load .track i"),
+      spot: q(".spot"), spotIn: q(".spot span"), danger: q(".danger"), bars: q(".bars"), skip: q(".skip"), speech: q(".speech"), text: q(".speech p"), who: q(".speech .who span"), face: q(".speech .who img"), choices: q(".choices"), card: q(".card"), toasts: q(".toasts"), hintBox: q(".hint"), pages: q(".pages"), load: q(".load"), track: q(".load .track i"), credits: q(".credits"), roll: q(".credits .roll"), lyric: q(".lyric"),
     };
     this.actIcon = "";
     this.shown = new Map();
@@ -144,15 +146,16 @@ export class UI {
     this.set(e.shell, "own", !!g.shell, (v) => (e.shell.hidden = !v));
     this.set(e.book, "own", !!g.bookOwned, (v) => (e.book.hidden = !v));
     // The big button
-    const a = !cut && p.free ? g.near : null;
+    const a = g.button ?? (p.ride && !cut ? g.rideAct : null) ?? (!cut && p.free ? g.near : null);
     const snow = !a && p.powers.snow && g.snowTarget?.();
-    const ic = a ? a.icon : snow ? "snow" : g.brush.owned && !p.bush ? "brush" : "";
+    const boo = !a && p.bush && !cut && !!g.booTarget;
+    const ic = boo ? "talk" : a ? a.icon : snow ? "snow" : g.brush.owned && !p.bush && !p.ride ? "brush" : "";
     this.set(e.act, "icon", ic, (v) => {
       e.act.hidden = !v;
       if (v) e.act.querySelector(".face").innerHTML = icon(v);
     });
-    this.set(e.act, "ctx", !!a || !!snow, (v) => e.act.classList.toggle("ctx", v));
-    this.set(e.act, "label", a?.label ?? "", (v) => (e.act.querySelector("b").textContent = v));
+    this.set(e.act, "ctx", !!a || !!snow || boo, (v) => e.act.classList.toggle("ctx", v));
+    this.set(e.act, "label", boo ? "BØH!" : (a?.label ?? ""), (v) => (e.act.querySelector("b").textContent = v));
     this.set(e.bush, "own", !!g.canBush && !p.swimming && !p.ride, (v) => (e.bush.hidden = !v));
     this.set(e.bush, "act", p.bush, (v) => e.bush.classList.toggle("ctx", v));
     this.set(e.bush, "pulse", (g.danger ?? 0) > 0.15 && !p.bush && !cut, (v) => e.bush.classList.toggle("pulse", v));
@@ -160,7 +163,7 @@ export class UI {
     e.danger.style.opacity = cut ? 0 : clamp((g.danger ?? 0) - 0.25) * 0.8;
     // A picture floating over what the button will do
     let show = false;
-    if (a) {
+    if (a?.pos) {
       const q = typeof a.pos === "function" ? a.pos() : a.pos;
       const v = (this._v ||= g.focus.clone()).set(q.x, (q.y ?? p.pos.y) + (a.h ?? 1), q.z).project(g.engine.camera);
       if (v.z < 1 && Math.abs(v.x) < 0.95 && Math.abs(v.y) < 0.9) {
@@ -304,6 +307,22 @@ export class UI {
       c.classList.remove("in");
       this.cardT = setTimeout(() => (c.hidden = true), 700);
     }, seconds * 1000);
+  }
+  /** The words of the song, one line at a time, coloured as they are sung. */
+  lyric(text, color = "#fff", seconds = 3) {
+    const l = this.e.lyric;
+    l.hidden = !text;
+    if (!text) return;
+    l.style.setProperty("--c", color);
+    l.style.setProperty("--t", `${seconds}s`);
+    l.innerHTML = `<span>${esc(text)}</span><span class="sung" aria-hidden="true">${esc(text)}</span>`;
+  }
+  /** Who made it. Names drift by while the song plays. */
+  credits(on) {
+    const c = this.e.credits;
+    c.hidden = !on;
+    if (!on) return;
+    this.e.roll.innerHTML = CREDITS.map(([k, ...v]) => `<div><h3>${esc(k)}</h3>${v.map((x) => `<p>${esc(x)}</p>`).join("")}</div>`).join("") + `<div class="end"><h2>Slut</h2><p>… eller hvad?</p></div>`;
   }
   toast({ img, ic = "star", text, sub = "", seconds = 3.2 }) {
     const t = el(`<div class="toast">${blob(31, { w: 300, h: 84, r: 0.28 })}${img ? `<img src="${this.base}img/${img}.webp" alt="" />` : icon(ic)}<div><b>${esc(text)}</b>${sub ? `<span>${esc(sub)}</span>` : ""}</div></div>`);
@@ -526,4 +545,15 @@ const HAIR = {
 export const FRIEND = {
   muffin: { name: "Muffin", color: "#ff8fc4" }, mos: { name: "Mos", color: "#8fc65a" }, sol: { name: "Sol", color: "#ffd23c" }, boble: { name: "Boble", color: "#5fd0d4" }, prut: { name: "Prut", color: "#ff9d4a" }, fnug: { name: "Fnug", color: "#bfe0ff" }, horn: { name: "Skyggehorn", color: "#9a78e8" },
 };
+const CREDITS = [
+  ["Pote & Magi", "Et eventyr om at give verden sine farver tilbage"],
+  ["Idéen", "Bjørk, 7 år", "Hjælp dyrene i dyrehandlen,", "få magi, fang mærkelige monstre", "og pas på kælderen, når dronerne kommer"],
+  ["Medvirkende", "Mormor", "Muffin", "Mos", "Boble", "Sol", "Prut", "Fnug", "Skyggehorn", "Georg (før Hr. Grå)", "Kaptajn Klo", "24 nisser", "og Holger"],
+  ["I dyrehandlen", "Nulle, kaninen", "Bølle, hunden", "Frumis, katten", "Pip og Pop"],
+  ["Farvesangen", "synges af alle, der vil"],
+  ["Musikken", "er spillet på rigtige instrumenter", "fra Versilian Community Sample Library"],
+  ["Bygget med", "three.js, Blender og meget kærlighed"],
+  ["Ingen monstre kom til skade", "En bakke fik ondt i næsen"],
+  ["Tak", "til dig, der malede det hele"],
+];
 export { el, esc };

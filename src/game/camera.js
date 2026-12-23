@@ -140,7 +140,13 @@ export class CameraRig {
     return this.cut(pos, [p.x, p.y - h * down, p.z], fov, seconds);
   }
   clear(pos) {
-    const s = this.game.space;
+    const s = this.game.space,
+      b = s.room?.bounds;
+    if (b) {
+      pos[0] = clamp(pos[0], b.minX, b.maxX);
+      pos[2] = clamp(pos[2], b.minZ, b.maxZ);
+      pos[1] = Math.min(pos[1], b.maxY ?? 99);
+    }
     pos[1] = Math.max(pos[1], s.floor(pos[0], pos[2], pos[1]) + 0.35, s.water(pos[0], pos[2]) + 0.3);
   }
   release(seconds = 1.2) {

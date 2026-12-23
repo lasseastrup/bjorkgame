@@ -83,5 +83,7 @@ export async function cast(name, q, opts = {}, base = import.meta.env?.BASE_URL 
   const c = CAST[name];
   if (!c) throw new Error(`Unknown character: ${name}`);
   const data = await loadModel(`${base}models/${c.file}.mdl`);
-  return c.make(data, { shells: c.fur ? (q?.fur ?? 16) : 0, ...opts });
+  const a = c.make(data, { shells: c.fur ? (q?.fur ?? 16) : 0, ...opts });
+  a.castName = name;
+  return a;
 }

@@ -103,6 +103,7 @@ export class Actor {
     this.opts = opts;
     this.size = opts.size ?? 1;
     this.pos = this.root.position;
+    this.pos.owner = this; // whoever is given this point can find the face
     this.yaw = 0;
     this.yawGoal = null;
     this.turnRate = 0;
@@ -152,10 +153,21 @@ export class Actor {
   get mood() {
     return this.puppet.mood;
   }
+  /** Look at a point, at another actor's `pos` (then: at the face), or at whatever a function returns. */
   lookAt(p) {
-    this.lookPoint = p;
-    this.puppet.lookAt(p);
+    this.lookSource = p;
+    this.findLook();
     return this;
+  }
+  findLook() {
+    const s = this.lookSource,
+      p = typeof s === "function" ? s() : s;
+    if (!p) this.lookPoint = null;
+    else {
+      const o = p.owner;
+      this.lookPoint = (this.lookVec ||= new V()).set(p.x, (p.y ?? this.pos.y + (this.headHeight ?? 0.8)) + (o ? (o.headHeight ?? 0.8) * o.scaleNow + (o.offset?.y ?? 0) : 0), p.z);
+    }
+    this.puppet.lookAtPoint = this.lookPoint;
   }
   face(yaw) {
     this.yawGoal = yaw;
@@ -234,6 +246,7 @@ export class Actor {
     }
     this.active = this.active.filter((a) => !a.done && !(a.out && a.w < 0.02));
     // Head follows the point of interest
+    if (this.lookSource) this.findLook();
     let hy = 0,
       hp = 0;
     if (this.lookPoint) {

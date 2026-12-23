@@ -246,7 +246,7 @@ export class Sky {
     G.uNight.value = night;
     G.uFog.value.x = this.fogDensity * (1 + night * 0.35);
     G.uCloudShade.value = 0.42 * (1 - night);
-    this.u.uStars.value = night;
+    this.u.uStars.value = Math.max(night, 0) * (1 + (this.starBoost ?? 0));
     this.u.uSunDisc.value = 1 - smooth(20.3, 20.9, h) - (1 - smooth(4.9, 5.4, h));
     this.u.uAurora.value = this.aurora;
     this.u.uRainbow.value = this.rainbow;
