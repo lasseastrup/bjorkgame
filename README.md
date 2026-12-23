@@ -5,7 +5,7 @@ the animals in a pet shop, earn magic, catch strange monsters, and keep a secret
 
 **Play: https://lasseastrup.github.io/bjorkgame/** – in any browser on a computer, tablet or phone. Nothing to install.
 
-![The title page: the child's own friends in front of the shop](docs/pictures/title.jpg)
+![The friends in front of the shop, one summer evening](public/icons/cover.jpg)
 
 The island has become a pencil drawing that nobody has coloured in. The hero carries the only spot of colour, and every
 monster friend paints a whole land back to life. There are seven friends to find, a grey man with a very large vacuum
@@ -13,8 +13,9 @@ cleaner, twenty-four hidden nisser, and something about the hill that Mormor wou
 
 | | |
 |---|---|
-| ![](docs/pictures/forest.jpg) | ![](docs/pictures/cellar.jpg) |
-| ![](docs/pictures/meadow.jpg) | ![](docs/pictures/map.jpg) |
+| ![The title page, half painted](docs/pictures/title.jpg)<br>*A new story. The title page wants to be touched.* | ![Hide and seek in a forest that is still a drawing](docs/pictures/forest.jpg)<br>*Hide and seek in Bøgeskoven, which is still a drawing.* |
+| ![The secret monster cellar](docs/pictures/cellar.jpg)<br>*The secret monster cellar. Everybody has a room.* | ![The map in the book](docs/pictures/map.jpg)<br>*The map is a photograph of the island as it looks right now.* |
+| ![The sunflower field](docs/pictures/meadow.jpg)<br>*Solmarken. Somebody in there is not a sunflower.* | ![Christmas on Holgers Høj](docs/pictures/christmas.jpg)<br>*Holgers Høj on the 24th of December.* |
 
 ## How to play
 
@@ -28,7 +29,7 @@ repeats what to do. One cannot lose, drown, fall off or get stuck. If somebody s
 | The big button: talk, paint, whatever fits here | E or Enter | the big one | X or B |
 | Jump (and what the friends teach you to do in the air) | Space | the boot | A |
 | Become a bush | C | the bush | Y |
-| "What was I doing?" | Q | the shell | LB |
+| "What was I doing?" | H | the shell | LB |
 | The book: friends, map, nisser, photographs | M | the book | View |
 | Pause, photograph, settings | P or Esc | the pause sign | Menu |
 
