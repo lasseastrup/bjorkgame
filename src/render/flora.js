@@ -6,7 +6,7 @@
 //   normal    surface normal, or the soft "ball" normal of a leaf clump
 //   color     RGB albedo, A baked occlusion
 //   aCard     corner x, corner y, half size (0 = position is final), tile (0-7 leaf atlas,
-//             -1 smooth, -2 bark, -3 birch bark, -4 stone)
+//             -1 smooth, -2 bark, -3 birch bark, -4 stone, -5 the seeds of a sunflower)
 //   aMisc     flex in the wind, random, gloss, translucency
 import * as THREE from "three";
 import { G, GLSL_COMMON, GLSL_LIGHT, DEFINES } from "./globals.js";
@@ -128,7 +128,14 @@ const FRAG = /* glsl */ `
       c = vCol * mix(0.42, 1.42, t.r * t.r * 0.45 + t.r * 0.62) * vec3(1.0 + hue * 0.42, 1.0 + hue * 0.05, 1.0 - hue * 0.45);
     } else {
       vec3 n = normalize(vN), alb = vCol; float gloss = vM.z;
-      if (tile < -1.5) {
+      if (tile < -4.5) { // Seeds sit in spirals, thirteen one way and twenty-one the other
+        vec2 q = vUvK.xy * 2.0 - 1.0; float r = length(q), an = atan(q.y, q.x), s = sqrt(r);
+        float seeds = sin(an * 13.0 + s * 25.0) * sin(an * 21.0 - s * 31.0), clear = sat(1.4 - 9.0 * max(fwidth(q.x), fwidth(q.y)));
+        seeds = mix(0.45, smoothstep(-0.35, 0.55, seeds), clear * smoothstep(0.03, 0.2, r));
+        vec3 dark = vec3(0.030, 0.013, 0.006), seed = mix(vec3(0.19, 0.17, 0.035), alb * 1.25, smoothstep(0.12, 0.42, r));
+        seed = mix(seed, vec3(0.78, 0.36, 0.035), smoothstep(0.66, 0.92, r));
+        alb = mix(dark, seed, seeds); n = normalize(n + vec3(dFdx(seeds), dFdy(seeds), 0.0) * -0.6 * clear);
+      } else if (tile < -1.5) {
         float an = atan(vP.z, vP.x);
         vec2 q = vec2(an * 0.32, vP.y * 0.16) + vUvK.w;
         float d = texture2D(uDetB, tile < -3.5 ? vW.xz * 0.21 + vW.y * 0.17 : q * vec2(2.0, 0.8)).g;
@@ -140,13 +147,17 @@ const FRAG = /* glsl */ `
         } else alb *= 0.6 + 0.8 * d;
         // Moss grows on the lower, shaded side.
         float moss = smoothstep(1.5, 0.0, vP.y) * smoothstep(0.35, 0.75, d + 0.25 * n.y - 0.2 * n.z);
-        if (tile > -3.5 && tile < -1.5) alb = mix(alb, vec3(0.10, 0.17, 0.035), moss * 0.75);
+        if (tile > -3.5) alb = mix(alb, vec3(0.10, 0.17, 0.035), moss * 0.75);
         n = normalize(n + vec3(dFdx(d), 0.0, dFdy(d)) * -1.5);
       }
       alb = mix(alb, vec3(0.82, 0.88, 0.97), winterAt(vW.xz) * smoothstep(0.35, 0.7, n.y));
       vec3 v = normalize(cameraPosition - vW);
       float sh = sunShadow(vW, n) * cloudShadow(vW.xz);
-      c = storyLight(alb, n, v, vW, vM.x, sh, gloss, vec3(vM.w), 0.3);
+      if (vM.w > 0.9) { // Petals are thin: lit from both sides, glowing against the sun, and warm in the shade instead of muddy
+        float d = dot(n, uSunDir), back = pow(sat(dot(v, -uSunDir) * 0.6 + 0.4), 2.0);
+        vec3 amb = mix(uGroundCol, uSkyCol, n.y * 0.5 + 0.5); amb = mix(amb, dot(amb, vec3(0.3, 0.5, 0.2)) * vec3(1.18, 1.0, 0.8), 0.7);
+        c = alb * (uSunCol * sh * (0.34 + 0.66 * smoothstep(-0.05, 0.7, abs(d)) + 0.45 * back) + amb * (0.45 + 0.75 * vM.x) + pointLights(vW, n));
+      } else c = storyLight(alb, n, v, vW, vM.x, sh, gloss, vec3(vM.w), 0.3);
     }
     gl_FragColor = vec4(applyFog(c, vW), a);
     #endif
@@ -229,7 +240,7 @@ export class Builder {
     this.idx.push(v[0], v[1], v[2], v[0], v[2], v[3]);
   }
   /** Tube along points [x,y,z,radius]. colour can be a function of t (0..1). */
-  tube(pts, sides, colour, { tile = -2, flex = 0, flexEnd = flex, ao = [1, 1], gloss = 0, cap = false, rnd = 0, wob = 0 } = {}) {
+  tube(pts, sides, colour, { tile = -2, flex = 0, flexEnd = flex, ao = [1, 1], gloss = 0, cap = false, rnd = 0, wob = 0, trans = 0 } = {}) {
     const start = this.count,
       n = pts.length;
     const V = THREE.Vector3;
@@ -248,7 +259,7 @@ export class Builder {
           m = s.clone().multiplyScalar(Math.cos(a)).addScaledVector(q, Math.sin(a));
         const r = pts[i][3] * (1 + wob * Math.sin(a * 5 + 0.7) * (1 - t) ** 3 + wob * 0.5 * Math.sin(a * 3 + 2) * (1 - t) ** 3);
         const w = P[i].clone().addScaledVector(m, r);
-        this.vert(w.toArray(), m.toArray(), c, ao[0] + (ao[1] - ao[0]) * t, { flex: flex + (flexEnd - flex) * t, gloss, rnd, card: [0, 0, 0, tile] });
+        this.vert(w.toArray(), m.toArray(), c, ao[0] + (ao[1] - ao[0]) * t, { flex: flex + (flexEnd - flex) * t, gloss, rnd, trans, card: [0, 0, 0, tile] });
       }
     }
     for (let i = 0; i < n - 1; i++)

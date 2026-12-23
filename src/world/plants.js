@@ -353,39 +353,142 @@ export function reeds(seed, cattail = false) {
   });
 }
 
+/** A leaf or petal with a crease down the middle. `at(t)` → [middle, half width, side, normal], `colour(t, s)`. */
+function creased(b, seg, at, colour, { fold = 0.2, lift = 0.35, flex = 0.6, trans = 0.7, ao = [0.6, 1], rnd = 0, gloss = 0.1 } = {}) {
+  const start = b.count;
+  for (let i = 0; i <= seg; i++) {
+    const t = i / seg,
+      [m, w, side, n] = at(t);
+    for (const s of [-1, 0, 1]) {
+      const p = add(add(m, side, s * w), n, s ? w * fold : 0);
+      b.vert(p, unit(add(n, side, -s * lift)), colour(t, s), ao[0] + (ao[1] - ao[0]) * t, { flex: flex * t, trans, rnd, gloss });
+    }
+  }
+  for (let i = 0; i < seg; i++)
+    for (const k of [0, 1]) {
+      const a = start + i * 3 + k;
+      b.idx.push(a, a + 1, a + 3, a + 1, a + 4, a + 3);
+    }
+}
+/** Half width of a heart-shaped leaf along its length: a thin stalk, a broad heart, a long tip. */
+const HEART = [[0, 0.03], [0.13, 0.03], [0.17, 0.62], [0.24, 0.92], [0.34, 1], [0.48, 0.95], [0.62, 0.8], [0.76, 0.56], [0.88, 0.3], [1, 0]];
+const along = (table, t) => {
+  let i = 1;
+  while (i < table.length - 1 && t > table[i][0]) i++;
+  const [a, b] = [table[i - 1], table[i]];
+  return lerp(a[1], b[1], clamp((t - a[0]) / (b[0] - a[0])));
+};
+/** Two varieties: one that looks at you and one that looks at its feet. */
 export function sunflower(seed) {
-  return [0, 1, 2].map((lod) => {
+  const shy = seed % 2 === 0;
+  const near = [0, 1, 2, 3].map((lod) => {
     const R = rng(seed * 57 + 4),
       b = new Builder(),
-      H = 2.25,
-      G1 = rgb("#4f8a35"),
-      G2 = rgb("#8cb848");
-    b.tube([[0, -0.1, 0, 0.05], [0.03, H * 0.5, 0, 0.042], [0.0, H * 0.94, 0.02, 0.036], [0, H, 0.09, 0.03]].slice(0, lod === 2 ? 3 : 4), [6, 4, 3][lod], (t) => mixc(G1, G2, t), { tile: -1, flexEnd: 0.5, ao: [0.4, 0.95] });
-    const n = [7, 5, 3][lod];
+      H = shy ? 2.02 : 2.25,
+      G1 = rgb("#558f38"),
+      G2 = rgb("#90bc4a"),
+      rib = rgb("#bcd474"),
+      bow = shy ? 0.1 : 0.03;
+    const stem = [[0, -0.1, 0, 0.05], [0.03 + bow * 0.4, H * 0.5, 0, 0.042], [bow, H * 0.88, -0.03, 0.034], [bow * 0.6, H * 0.985, 0.0, 0.031], [0, H + 0.02, 0.075, 0.036]];
+    b.tube(lod === 3 ? [stem[0], stem[1], stem[3]] : lod === 2 ? [stem[0], stem[1], stem[2], stem[4]] : stem, [8, 6, 4, 3][lod], (t) => mixc(G1, G2, t), { tile: -1, flexEnd: 0.5, ao: [0.55, 1], trans: 0.8 });
+    // Heart-shaped leaves
+    const n = [8, 7, 5, 3][lod];
     for (let i = 0; i < n; i++) {
-      const a = i * 2.4 + R(),
+      const a = i * 2.4 + R() + seed,
         y = lerp(0.35, H * 0.82, i / n),
-        l = lerp(0.62, 0.4, i / n);
-      b.blade([0, y, 0], [Math.cos(a) * l, y - 0.08, Math.sin(a) * l], l * 0.72, [0, 1, 0], (t) => mixc(G1, G2, 0.3 + t * 0.6), { mid: [Math.cos(a) * l * 0.55, y + 0.22, Math.sin(a) * l * 0.55], seg: lod === 2 ? 1 : 3, flex: 1.0, trans: 0.7, ao: [0.55, 0.95] });
+        l = lerp(0.62, 0.38, i / n),
+        d = [Math.cos(a), 0, Math.sin(a)],
+        side = [-d[2], 0, d[0]],
+        tone = R.range(-0.12, 0.12);
+      if (lod < 2)
+        creased(
+          b,
+          lod ? 5 : 9,
+          (k) => {
+            const t = lod ? [0, 0.15, 0.26, 0.5, 0.76, 1][Math.round(k * 5)] : HEART[Math.round(k * 9)][0],
+              h = lerp(0.2, 0.1, i / n); // up from the stem, over, and down at the tip
+            return [[d[0] * l * t, y + h * Math.sin(Math.PI * t ** 0.8) - t * t * 0.13, d[2] * l * t], l * 0.36 * along(HEART, t) + 0.001, side, unit([d[0] * (t - 0.4) * 0.7, 1, d[2] * (t - 0.4) * 0.7])];
+          },
+          (t, s) => (s ? mixc(G1, G2, clamp(0.35 + t * 0.45 + tone)) : mixc(rib, G2, t * 0.7)),
+          { fold: 0.26, lift: 0.5, flex: 1, trans: 0.7, ao: [0.5, 0.98], rnd: R() },
+        );
+      else b.blade([0, y, 0], [d[0] * l, y - 0.08, d[2] * l], l * 0.72, [0, 1, 0], (t) => mixc(G1, G2, 0.3 + t * 0.6), { mid: [d[0] * l * 0.55, y + 0.22, d[2] * l * 0.55], seg: lod === 3 ? 1 : 3, flex: 1.0, trans: 0.7, ao: [0.55, 0.95] });
     }
-    // Head faces +z, tilted down a little like a friendly face.
-    const c = [0, H + 0.03, 0.12],
-      nz = unit([0, 0.12, 1]),
-      R0 = 0.155,
-      petals = [20, 12, 8][lod];
-    for (const layer of lod ? [0] : [0, 1])
+    // The head: its own little coordinate system, x to the side, y up along the face, z out of it
+    const F = unit([0, shy ? -0.34 : 0.03, 1]),
+      U = unit([0, F[2], -F[1]]),
+      C = [0, H + 0.03, 0.12],
+      put = (x, y, z) => [C[0] + x, C[1] + U[1] * y + F[1] * z, C[2] + U[2] * y + F[2] * z],
+      turn = (x, y, z) => [x, U[1] * y + F[1] * z, U[2] * y + F[2] * z],
+      R0 = shy ? 0.145 : 0.16,
+      petals = [19, 14, 12, 8][lod],
+      root = rgb("#ee860f"),
+      gold = rgb("#ffb913"),
+      tip = rgb("#ffdc3a");
+    for (const layer of lod > 1 ? [0] : [0, 1])
       for (let i = 0; i < petals; i++) {
-        const a = ((i + layer * 0.5) / petals) * TAU,
-          u = [Math.cos(a), Math.sin(a)],
-          l = (layer ? 0.36 : 0.4) * R.range(0.92, 1.08);
-        const p0 = [u[0] * R0 * 0.3, c[1] + u[1] * R0 * 0.3, c[2] + 0.01 * layer - u[1] * 0.02],
-          p1 = [u[0] * l, c[1] + u[1] * l, c[2] + 0.05 * layer - u[1] * 0.05 + R.range(-0.02, 0.03)];
-        b.blade(p0, p1, (lod ? 0.19 : 0.125) * (lod === 2 ? 1.3 : 1), nz, (t) => mixc(rgb("#f29a12"), rgb("#ffd92e"), clamp(t * 1.5)), { seg: lod ? 1 : 2, flex: 0.6, trans: 0.9, ao: [0.75, 1], round: 0.6 });
+        const a = ((i + layer * 0.5 + R.range(-0.16, 0.16)) / petals) * TAU,
+          x = Math.cos(a),
+          y = Math.sin(a),
+          l = (layer ? 0.355 : 0.41) * R.range(0.9, 1.1) * (shy ? 0.92 : 1),
+          curl = R.range(-0.05, 0.035) + layer * 0.03,
+          warm = R.range(-0.1, 0.1);
+        const colour = (t) => (t < 0.35 ? mixc(root, gold, clamp(t / 0.35 + warm)) : mixc(gold, tip, clamp((t - 0.35) / 0.65 + warm)));
+        if (lod < 2) {
+          const r0 = R0 * 0.55,
+            w = (lod ? 0.066 : 0.052) * R.range(0.9, 1.1),
+            twist = R.range(-0.35, 0.35);
+          creased(
+            b,
+            lod ? 2 : 4,
+            (t) => {
+              const r = lerp(r0, l, t);
+              return [put(x * r, y * r, 0.012 * layer + 0.07 * t * (1 - t) + curl * t * t), w * Math.sin(Math.PI * (0.16 + 0.83 * t ** 0.85)) ** 0.75 + 0.001, turn(-y * Math.cos(twist * t), x * Math.cos(twist * t), Math.sin(twist * t)), turn(x * (0.35 - t * 0.7 - curl * 3), y * (0.35 - t * 0.7 - curl * 3), 1)];
+            },
+            colour,
+            { fold: 0.3, lift: 0.45, flex: 0.6, trans: 0.95, ao: [0.66, 1], rnd: R(), gloss: 0 },
+          );
+        } else b.blade(put(x * R0 * 0.3, y * R0 * 0.3, 0), put(x * l, y * l, R.range(-0.03, 0.02)), 0.19 * (lod === 3 ? 1.3 : 1), F, colour, { seg: 1, flex: 0.6, trans: 0.95, ao: [0.75, 1], round: 0.6, gloss: 0 });
       }
-    b.blob([0, c[1], c[2] + 0.045], [R0 * 1.08, R0 * 1.08, 0.05], (m) => mixc(rgb("#4a2c16"), rgb("#8f5a22"), clamp((Math.hypot(m[0], m[1]) - 0.4) * 2)), { seg: [12, 7, 5][lod], rings: [6, 4, 3][lod], flex: 0.5, ao: [0.85, 1] });
-    b.blob([0, c[1], c[2] - 0.06], [R0 * 1.02, R0 * 1.02, 0.05], G1, { seg: 7, rings: 3, flex: 0.5 });
-    return { geo: b.build(), until: [13, 36, 130][lod] };
+    // The middle: a dome. The shader draws the seeds on it (tile -5, the corner says where)
+    const seg = [22, 14, 9, 6][lod],
+      rings = [4, 3, 2, 1][lod],
+      start = b.count,
+      brown = rgb("#6b3c18");
+    b.vert(put(0, 0, 0.066), F, brown, 1, { flex: 0.5, card: [0, 0, 0, -5] });
+    for (let i = 1; i <= rings; i++)
+      for (let k = 0; k <= seg; k++) {
+        const r = i / rings,
+          a = (k / seg) * TAU,
+          x = Math.cos(a),
+          y = Math.sin(a);
+        b.vert(put(x * R0 * r * 1.04, y * R0 * r * 1.04, 0.066 * Math.sqrt(Math.max(0, 1 - r * r * 0.96))), unit(turn(x * r * 0.9, y * r * 0.9, 1 - r * 0.45)), brown, lerp(1, 0.85, r), { flex: 0.5, card: [x * r, y * r, 0, -5] });
+      }
+    for (let k = 0; k < seg; k++) b.idx.push(start, start + 1 + k, start + 2 + k);
+    for (let i = 0; i < rings - 1; i++)
+      for (let k = 0; k < seg; k++) {
+        const p = start + 1 + i * (seg + 1) + k,
+          q = p + seg + 1;
+        b.idx.push(p, q, p + 1, p + 1, q, q + 1);
+      }
+    // Behind it
+    b.blob(put(0, 0, -0.045), [R0 * 0.98, R0 * 0.98, 0.055], G1, { seg: [12, 8, 6, 5][lod], rings: [5, 4, 3, 3][lod], flex: 0.5 });
+    if (lod < 2)
+      for (let i = 0; i < 11; i++) {
+        const a = ((i + 0.3) / 11) * TAU,
+          x = Math.cos(a),
+          y = Math.sin(a);
+        b.blade(put(x * R0 * 0.72, y * R0 * 0.72, -0.05), put(x * 0.245, y * 0.245, -0.075 + R.range(-0.02, 0.02)), 0.085, turn(x * 0.2, y * 0.2, -1), (t) => mixc(G1, G2, t), { seg: 2, flex: 0.55, trans: 0.6, ao: [0.6, 0.95], round: 0.7 });
+      }
+    return { geo: b.build(), until: [6.5, 15, 36, 80][lod] };
   });
+  // From the hill and from the sky a field of them still has to shine: a golden cap on two crossed bunches of leaves
+  const b = new Builder(),
+    H = shy ? 2.02 : 2.25,
+    gold = rgb("#ffc21c");
+  b.blob([0, H + 0.02, 0.05], [0.44, 0.3, 0.36], (n) => (n[2] > 0.8 ? rgb("#6b3c18") : gold), { seg: 5, rings: 2, trans: 0.95, ao: [0.8, 1] });
+  for (const a of [0.4, 1.97]) b.blade([0, -0.1, 0], [0, H * 0.9, 0], 0.46, [Math.sin(a), 0.7, Math.cos(a)], (t) => mixc(rgb("#4a7f34"), rgb("#9cbc48"), t), { seg: 2, trans: 0.6, ao: [0.5, 1], round: 0.5 });
+  return [...near, { geo: b.build(), until: 1e4 }];
 }
 
 const FLOWERS = {
@@ -432,7 +535,7 @@ export function flower(name, seed) {
           up = out * f.cup;
         const p1 = [0, 1, 2].map((j) => e[j] + d[j] * out + N[j] * up);
         const m = [0, 1, 2].map((j) => e[j] + d[j] * out * 0.6 + N[j] * up * 0.3);
-        b.blade(e, p1, f.w * s * (lod ? 1.7 : 1), unit([N[0] - d[0] * f.cup * 0.5, N[1], N[2] - d[2] * f.cup * 0.5]), (q2) => mixc(rgb(f.c0), rgb(f.c1), clamp(q2 * 2.2)), { mid: m, seg: lod ? 1 : 2, flex: 0.7, trans: 0.7, ao: [0.85, 1], round: 0.6 });
+        b.blade(e, p1, f.w * s * (lod ? 1.7 : 1), unit([N[0] - d[0] * f.cup * 0.5, N[1], N[2] - d[2] * f.cup * 0.5]), (q2) => mixc(rgb(f.c0), rgb(f.c1), clamp(q2 * 2.2)), { mid: m, seg: lod ? 1 : 2, flex: 0.7, trans: 0.95, ao: [0.85, 1], round: 0.6 });
       }
       b.blob([0, 1, 2].map((j) => e[j] + N[j] * 0.008), [0.021 * s, 0.013 * s, 0.021 * s], rgb(f.mid), { seg: lod ? 4 : 6, rings: 3, flex: 0.7, ao: [0.9, 1] });
     }

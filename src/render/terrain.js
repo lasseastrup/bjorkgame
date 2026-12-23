@@ -106,16 +106,31 @@ export class Terrain {
           }
           // Snow
           float snm = smoothstep(0.25, 0.6, a.a + (detB.b - 0.5) * 0.35);
-          vec3 snow = mix(vec3(0.72, 0.82, 0.96), vec3(1.0), detB.b * 0.6 + 0.4 * nz);
-          col = mix(col, snow * (1.0 - 0.2 * winterAt(xz)), snm);
-          float sparkle = step(0.985, hash12(floor(xz * 14.0) + floor(cameraPosition.xz * 1.5))) * snm * (1.0 - far);
+          float drift = 0.0;
+          if (snm > 0.01) { // The wind lays snow in drifts: soft backs, blue hollows, fine ripples across
+            vec2 q = xz + vec2(3.0, -2.0) * texture2D(uNoise, xz * 0.012).r;
+            float w = dot(q, vec2(0.45, 0.89)), a1 = texture2D(uNoise, q * vec2(0.030, 0.062)).r * 9.0, r1 = w * 0.62 + a1, r2 = w * 4.6 + a1 * 1.7 + texture2D(uNoise, q * 0.17).a * 2.2;
+            float fine = (1.0 - far) * smoothstep(0.35, 0.7, nz2);
+            vec2 tip = vec2(0.45, 0.89) * (cos(r1) * 0.13 + cos(r2) * 0.05 * fine) * (1.0 - steep);
+            n = normalize(n + vec3(tip.x, 0.0, tip.y) * snm);
+            drift = dot(tip, normalize(uSunDir.xz + 1e-4)); // at noon light alone would not show it, so it is painted
+          }
+          vec3 snow = mix(vec3(0.40, 0.53, 0.76), vec3(0.70, 0.715, 0.735), smoothstep(0.0, 1.0, 0.62 + drift * 3.6 + (detB.b - 0.5) * 0.28 + (nz - 0.5) * 0.5));
+          col = mix(col, snow, snm);
+          float sparkle = 0.0;
+          if (snm > 0.01 && dist < 34.0) { // Crystals that catch the sun one at a time as one walks by
+            vec2 sc = xz * 7.0, id = floor(sc); float s1 = hash12(id), s2 = hash12(id + 31.7);
+            vec3 look = normalize(cameraPosition - wp); float px = max(fwidth(sc.x), fwidth(sc.y));
+            float turn = fract(s1 * 13.0 + s2 * 5.0 + dot(look.xz, vec2(5.1, 3.7)) + look.y * 2.0);
+            sparkle = smoothstep(0.05 + px * 0.9, 0.0, length(fract(sc) - 0.5 - (vec2(s1, s2) - 0.5) * 0.8)) * smoothstep(0.93, 1.0, turn) * min(1.0, 0.09 / max(px, 0.02)) * snm * smoothstep(34.0, 16.0, dist);
+          }
           gloss = max(wetSand * sm * 0.55, smoothstep(0.35, 0.8, b.b) * 0.5);
           n = normalize(n + vec3(det.r - 0.5, 0.0, dA2.r - 0.5) * 0.35 * (1.0 - snm) * (1.0 - far));
           float ao = mix(1.0, 0.72, lit * 0.5) * mix(1.0, 0.8, pm * 0.3);
           vec3 v = normalize(cameraPosition - wp);
           float sh = sunShadow(wp, n) * cloudShadow(xz);
           vec3 c = storyLight(col, n, v, wp, ao, sh, gloss, vec3(0.0), 0.12 + 0.35 * snm);
-          c += uSunCol * sparkle * 0.55 * sh;
+          c += uSunCol * sparkle * 2.6 * sh;
           float caus = smoothstep(0.05, -0.4, wp.y) * smoothstep(-6.0, -0.5, wp.y);
           if (caus > 0.0) { float q = texture2D(uNoise, xz * 0.16 + uTime * 0.03).g; float q2 = texture2D(uNoise, xz * 0.19 - uTime * 0.026).g; c += uSunCol * caus * pow(1.0 - abs(q - q2), 14.0) * 0.28 * sh; }
           gl_FragColor = vec4(applyFog(c, wp), 0.0);

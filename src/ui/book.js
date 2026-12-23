@@ -35,7 +35,7 @@ const SMALL = 7; // the first seven are the monsters one has to find
 const LAND = {
   hill: { say: "map_hill", at: [0, 38] },
   forest: { say: "for_title", who: "mos", at: [-122, 34] },
-  meadow: { say: "mea_title", who: "sol", at: [92, 118] },
+  meadow: { say: "mea_title", who: "sol", at: [98, 166] }, // below the sunflowers, not on them
   beach: { say: "bea_title", who: "boble", at: [178, 14] },
   bog: { say: "bog_title", who: "prut", at: [116, -88] },
   mountain: { say: "mou_title", who: "fnug", at: [-98, -84] },

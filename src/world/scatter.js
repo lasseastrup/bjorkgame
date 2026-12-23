@@ -218,7 +218,7 @@ export function scatter(ground, amount = 1) {
         const x = F.x - F.w / 2 + i * 1.25 + R.range(-0.18, 0.18),
           z = F.z - F.d / 2 + j * 1.15 + R.range(-0.18, 0.18);
         if (fieldLane(x, z) || ground.heightAt(x, z) < 3.2) continue;
-        put("sunflower", x, z, R.range(0.86, 1.16), { yaw: -2.4 + R.range(-0.45, 0.45), sink: 0.03, tint: R.range(0.35, 0.65) });
+        put((i * 7 + j * 5) % 3 ? "sunflower" : "sunflower2", x, z, R.range(0.86, 1.16), { yaw: -2.4 + R.range(-0.45, 0.45), sink: 0.03, tint: R.range(0.35, 0.65) });
       }
   }
 

@@ -94,7 +94,8 @@ export class World {
     add("fern", plants.fern(1), "small", { ...mid, shadow: false });
     add("reeds", plants.reeds(1), "tall", { ...mid, shadow: false });
     add("cattail", plants.reeds(2, true), "tall", { ...mid, shadow: false });
-    add("sunflower", plants.sunflower(1), "tall", { ...mid, shadowLod: 2 });
+    add("sunflower", plants.sunflower(1), "tall", { ...mid, shadowLod: 3 });
+    add("sunflower2", plants.sunflower(2), "tall", { ...mid, shadowLod: 3 });
     for (const f of plants.FLOWER_NAMES) add(f, plants.flower(f, 3), "small", { order: 5, shadow: false });
     add("fly", plants.mushroom("fly", 1), "hard", mid);
     add("brown", plants.mushroom("brown", 2), "hard", mid);
