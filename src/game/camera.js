@@ -362,6 +362,7 @@ export class CameraRig {
     const shoot = this.photo; // the child is taking pictures: closer, and a longer lens
     const h = shoot?.height ?? this.preset?.height ?? this.height;
     tmp.set(p.x + pl.vel.x * ahead, p.y + h, p.z + pl.vel.z * ahead);
+    if (shoot) (tmp.x += Math.cos(this.yaw) * shoot.side), (tmp.z -= Math.sin(this.yaw) * shoot.side);
     const stay = shoot ? null : this.preset?.at; // a seat in the front row: the picture belongs to a place, not to the child
     if (stay) {
       const f = this.preset.follow ?? 0.25;
@@ -390,20 +391,29 @@ export class CameraRig {
     this.pos.set(this.target.x + dx * D, this.target.y + dy * D + over, this.target.z + dz * D);
     if (sp.outside) {
       this.pos.y = Math.max(this.pos.y, this.game.world.ground.heightAt(this.pos.x, this.pos.z) + 0.45, sp.water(this.pos.x, this.pos.z) + 0.35);
-      // Up along a cliff there can be a rock that sticks out
       const rock = this.game.world.ground;
+      if (shoot) {
+        // The boots belong in the picture too: over the brow of a hill the lens is lifted
+        let up = this.pos.y;
+        for (let u = 0.25; u < 1; u += 0.1) up = Math.max(up, p.y + 0.1 + (rock.heightAt(lerp(this.target.x, this.pos.x, u), lerp(this.target.z, this.pos.z, u)) + 0.3 - p.y) / u);
+        this.pos.y = Math.min(up, this.pos.y + 3);
+      }
+      // Up along a cliff there can be a rock that sticks out
       for (let k = 0; k < 9 && rock.inRock?.(this.pos.x, this.pos.y, this.pos.z); k++) this.pos.lerp(this.target, 0.16);
     } else sp.room.clampCamera?.(this.pos);
     this.fovKick = damp(this.fovKick, pl.superNow * 11 + (pl.gliding ? 4 : 0), 4, dt || 1);
     this.fov = damp(this.fov ?? 48, (shoot?.fov ?? this.preset?.fov ?? 48) + this.fovKick, shoot || this.fov < 44 ? 6 : 60, dt || 1);
-    m4.lookAt(this.pos, this.target, UP);
+    const to = shoot ? tmp.set(this.target.x, p.y + shoot.aim, this.target.z) : this.target;
+    m4.lookAt(this.pos, to, UP);
     this.quat.setFromRotationMatrix(m4);
     this.focusPoint = this.target;
   }
   /** How long the arm can be in this direction before it runs into a hill or a house. */
   arm(yaw, from = this.target) {
     const sp = this.game.space,
-      L = this.dist;
+      L = this.dist,
+      // Taking pictures it looks from low down in the grass: there a rise in the ground lifts the lens (see follow)
+      air = this.photo ? -0.7 : 0.42;
     if (!sp.outside) return L;
     const cp = Math.cos(this.pitch),
       dx = Math.sin(yaw) * cp,
@@ -415,7 +425,7 @@ export class CameraRig {
         x = from.x + dx * t,
         y = from.y + dy * t,
         z = from.z + dz * t;
-      if (y < this.game.world.ground.heightAt(x, z) + 0.42) return Math.max(1.5, t - 0.45);
+      if (y < this.game.world.ground.heightAt(x, z) + air) return Math.max(1.5, t - 0.45);
       if (!sp.solids.wall(x, y, z, 0.26)) under = false;
       else if (!under || t > 1.3) return under ? 0.4 : Math.max(0.4, t - L / 10);
     }

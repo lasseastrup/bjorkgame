@@ -19,6 +19,7 @@ const THING = {
   snuser: ["en støvsuger", "støvsugere"],
   nisse: ["en nisse", "nisser"],
 };
+const FRIENDS = ["muffin", "mos", "sol", "boble", "prut", "fnug", "horn"];
 const NAME = { nulle: "Nulle", boelle: "Bølle", frumis: "Fru Mis", pip: "Pip", pop: "Pop" };
 const BIRD = [["en gråspurv", "gråspurve"], ["en solsort", "solsorte"], ["en musvit", "musvitter"], ["en bogfinke", "bogfinker"], ["en rødhals", "rødhalse"], ["en sanglærke", "sanglærker"], ["en nattergal", "nattergale"], ["en dompap", "dompapper"], ["en sandløber", "sandløbere"], ["en snespurv", "snespurve"], ["en svale", "svaler"]];
 const SIGHT = { lighthouse: "fyrtårnet", windmill: "møllen", snowman: "snemanden", christmas_tree: "juletræet", scarecrow: "fugleskræmslet", sandcastle: "sandslottet", toes: "Holgers tæer", swing: "gyngen", seesaw: "vippen", rowboat: "båden", icecream_cart: "isvognen", bell: "klokken", well: "brønden", farm: "bondegården" };
@@ -32,6 +33,7 @@ export function sentence(list) {
 }
 /** [{ name } | { one, many, n }], biggest first, and whether the child is there → the words. */
 export function words(seen, me, where, longest = 26) {
+  if (seen.filter((q) => q.friend).length > 4) return me ? "Mig og alle vennerne" : "Alle vennerne";
   const said = seen.map((q) => q.name ?? (q.n > 1 ? `${NUMBER[q.n] ?? "mange"} ${q.many}` : q.one));
   for (let n = Math.min(3, said.length); n > 0; n--) {
     const s = sentence([...(me ? ["mig"] : []), ...said.slice(0, n)]);
@@ -80,7 +82,7 @@ export function whoIsOnIt(g, aspect) {
     const key = b === g.muffin ? "muffin" : (b.model ?? ""),
       who = key === "graa" && b.actor.colour > 0.5 ? "Georg" : (NAME[key] ?? VOICES[key]?.name);
     if (THING[key]) add(key, s, { one: THING[key][0], many: THING[key][1] });
-    else if (who) add(key, s, { name: who });
+    else if (who) add(key, s, { name: who, friend: FRIENDS.includes(key) });
   }
   for (const b of out ? (g.story.place.birds?.shown ?? []) : []) {
     const s = size(b.pos, b.size * 0.5, b.size);

@@ -105,7 +105,9 @@ Nobody tells you about these. They are there for the child who stands still, tur
 - **The waterfall** in Himmelbjerget can be swum under, jumped from and walked behind. In there is a stone that somebody
   painted on a very long time ago: a hill with a house on it, and the one who lies underneath. There is room for more hands.
   The rainbow comes back together with the colours; the moon makes a pale one at night.
-- **The photographs know what is on them** ("Mig og syv gråspurve"), and the best ones hang on Mormor's wall.
+- **The photographs know what is on them** ("Mig og syv gråspurve"), and the best ones hang on Mormor's wall. Call the
+  friends and they all come. The photographer finds the free side, steps back until everybody from Muffin to the horns of
+  the dragon has room, and presses the button when they are highest in the air.
 - **Three old photographs** hang on the one wall of the shop you never see, because you look into the room through it. Walk
   up to it, and Mormor tells about them. The boy by the lighthouse always played alone, but his shadow has horns, and it waves.
   "And here is the hill. It doesn't do much." Only Muffin notices the eye. When you know the truth, Mormor sees it too, and

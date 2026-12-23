@@ -9,6 +9,9 @@ test("who is on the picture", () => {
   assert.equal(sentence(["mig"]), "Mig");
   assert.equal(sentence(["mig", "Mos", "Sol"]), "Mig, Mos og Sol");
   assert.equal(words([{ name: "Mos" }], true), "Mig og Mos");
+  const gang = ["Mos", "Sol", "Boble", "Prut", "Fnug"].map((name) => ({ name, friend: true }));
+  assert.equal(words(gang, true), "Mig og alle vennerne");
+  assert.equal(words(gang, false), "Alle vennerne");
   assert.equal(words([sparrows(1)], true), "Mig og en gråspurv");
   assert.equal(words([sparrows(7)], true), "Mig og syv gråspurve");
   assert.equal(words([sparrows(7)], false), "Syv gråspurve");

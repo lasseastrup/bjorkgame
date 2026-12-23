@@ -17,6 +17,7 @@ cleaner, twenty-four hidden nisser, and something about the hill that Mormor wou
 | ![The secret monster cellar](docs/pictures/cellar.jpg)<br>*The secret monster cellar. Everybody has a room.* | ![The map in the book](docs/pictures/map.jpg)<br>*The map is a photograph of the island as it looks right now.* |
 | ![The sunflower field](docs/pictures/meadow.jpg)<br>*Solmarken. Somebody in there is not a sunflower.* | ![The waterfall in Himmelbjerget](docs/pictures/waterfall.jpg)<br>*Himmelbjerget. There is room to walk behind the water.* |
 | ![An ice cream on the beach, and two gulls](docs/pictures/icecream.jpg)<br>*Stranden. Do not turn your back on them.* | ![Christmas on Holgers Høj](docs/pictures/christmas.jpg)<br>*Holgers Høj on the 24th of December.* |
+| ![Everybody comes when the photographer calls](docs/pictures/friends.jpg)<br>*The camera. Call your friends, and they all want to be in the picture.* | ![The dark forest, drawn with white chalk](docs/pictures/dark.jpg)<br>*Mørkeskoven. At night the paper is blue and the pencil is white.* |
 
 ## How to play
 
@@ -63,7 +64,8 @@ npm run build -- --base=/bjorkgame/           # what GitHub Pages serves
 ```
 
 `npm run test:play` needs a Chromium: `npx playwright install chromium`, or point `CHROMIUM` at one. It can play the lands
-in any order and reload in the middle: `npm run test:play -- --order beach,forest --reload 60`.
+in any order and reload in the middle: `npm run test:play -- --order beach,forest --reload 60`. With `--webkit` it plays in
+Safari's engine instead (how to start one is at the top of `tests/browser/webkit.mjs`).
 
 Pushes to `main` are tested, built and published by GitHub Actions (Settings → Pages → *GitHub Actions*).
 

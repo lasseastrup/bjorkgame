@@ -3,7 +3,7 @@
 // book (src/core/album.js), and the best ones hang on Mormor's wall (src/world/pinned.js).
 import { whoIsOnIt } from "./words.js";
 import { blob, icon } from "./icons.js";
-import { clamp, damp, dampAngle, wrapAngle } from "../core/math.js";
+import { clamp, damp, dampAngle, lerp, wrapAngle } from "../core/math.js";
 import { TILE } from "../render/fx.js";
 
 const POSES = [
@@ -16,6 +16,9 @@ const POSES = [
   { id: "gasp", mood: "surprised" },
   { id: "cower", mood: "scared" },
 ];
+const FLOAT = 0.65, // Boble hangs in the air over the others
+  LENS = 38,
+  CHEST = 0.7;
 const LIGHT = [
   { id: "colour", name: "Farver" },
   { id: "pencil", name: "Blyant" },
@@ -23,7 +26,11 @@ const LIGHT = [
   { id: "night", name: "Nat", hour: 22.7 },
 ];
 /** Where the friends stand, seen from the photographer: so far to the right of the hero, so far behind. */
-const STAND = { muffin: [0.95, -0.25], mos: [-1.1, 0.35], prut: [1.95, 0.35], sol: [-0.72, -0.85], boble: [1.65, -0.7], fnug: [-1.75, 2.5], horn: [2.4, 2.3] };
+const STAND = { muffin: [0.95, -0.25], mos: [-1.1, 0.35], prut: [1.85, -0.85], sol: [-0.72, -0.85], boble: [1.75, 0.65], fnug: [-1.75, 2.5], horn: [2.4, 2.3] };
+/** The two big ones stand closer together when the picture is upright. */
+const UPRIGHT = { fnug: [-1.2, 2.6], horn: [1.35, 3.1] };
+/** How much room everybody takes up: half the width, and the height. */
+const ROOM = { hero: [0.5, 1.4], muffin: [0.5, 1.1], mos: [0.65, 1.3], prut: [0.5, 1.2], sol: [0.6, 1.1], boble: [0.65, 2.1], fnug: [1.4, 3.3], horn: [1.15, 5] };
 const HELLO = { muffin: "muffin_chirp_2", mos: "mos_giggle_2", prut: "prut_3", sol: "sol_dash_1", boble: "boble_blub_1", fnug: "fnug_sniff", horn: "cat_meow_2" };
 const COLOUR = { muffin: "#ff8fc4", mos: "#8fc65a", sol: "#ffd23c", boble: "#a8ecf0", prut: "#ffb36b", fnug: "#eef6ff", horn: "#b88cf5" };
 
@@ -80,7 +87,8 @@ export class Photo {
     this.prop = g.prop({ update: (dt) => this.update(dt) });
     this.ui.open(n, { pause: false, onClose: () => this.close() });
     this.last();
-    if (!p.ride) this.next();
+    this.turn = null;
+    if (!p.ride) this.next(), this.seek(5);
     if (g.muffin.on && g.muffin.mode === "follow" && !p.ride) this.call(["muffin"], true);
   }
   close() {
@@ -143,8 +151,8 @@ export class Photo {
   copy(m) {
     const now = POSES[this.pose < 0 ? 0 : this.pose];
     m.a.stopGestures?.();
-    if (now.id === "cheer" || now.id === "wave") m.a.gesture?.(now.id, { hold: now.id === "cheer" });
-    m.a.feel?.(now.mood === "scared" || now.mood === "surprised" ? now.mood : "joy");
+    if (now.id === "cheer" || now.id === "wave") m.a.gesture?.(now.id, { hold: true });
+    m.a.feel?.(now.mood);
     m.a.hopStretch?.(0.7);
   }
   lamp() {
@@ -174,7 +182,41 @@ export class Photo {
       this.ui.sfx("ui_back");
       return this.ui.toast({ ic: "heart", text: "Ingen venner endnu", sub: "Find dem ude på øen!" });
     }
+    this.seek(9);
     this.call(who);
+  }
+  /** Which side to see them from: a photographer steps aside when there is a fir tree in front of the lens. */
+  seek(dist) {
+    const g = this.g,
+      P = g.player.pos,
+      sp = g.space;
+    if (!sp.outside) return;
+    const inTheWay = (yaw) => {
+      let n = 0;
+      for (let t = 2.4; t < dist + 1; t += 0.8) {
+        const x = P.x + Math.sin(yaw) * t,
+          z = P.z + Math.cos(yaw) * t,
+          y = g.world.ground.heightAt(x, z);
+        // Whatever stands between the group and the lens: houses, parasols, and trees with their branches
+        const eye = Math.max(y, P.y) + 1,
+          room = (dist > 6 ? 2.2 : 0.8) * (1 - t / (dist + 1));
+        let hit = false;
+        sp.solids.near(x, z, 5, (q) => {
+          if (q.y1 < eye || q.y0 > eye + 1) return;
+          hit ||= q.shape ? q.shape.inside(x, eye, z) : Math.hypot(q.x - x, q.z - z) < (q.r ?? Math.max(q.hx, q.hz)) + room + (q.y1 - q.y0 > 4 ? 2.6 : 1.3);
+        });
+        if (hit) n += 1;
+        n += clamp(y - P.y - 0.8, 0, 3) * 0.2;
+      }
+      return n;
+    };
+    const now = g.cam.yaw;
+    let least = inTheWay(now);
+    for (const o of [0.35, 0.7, 1.05, 1.4, 1.8, 2.2, 2.6, Math.PI])
+      for (const yaw of [now + o, now - o]) {
+        const n = inTheWay(yaw) + o * 0.12;
+        if (n < least - 0.2) (least = n), (this.turn = wrapAngle(yaw));
+      }
   }
   /** Everybody finds a place round the hero, the small ones in front. */
   call(who, quiet = false) {
@@ -197,13 +239,14 @@ export class Photo {
       P = g.player.pos,
       sp = g.space,
       gr = g.world.ground,
-      s = Math.sin(g.cam.yaw),
-      c = Math.cos(g.cam.yaw),
+      yaw = this.turn ?? g.cam.yaw,
+      s = Math.sin(yaw),
+      c = Math.cos(yaw),
       wide = g.cam.portrait ? 0.95 : 1.05;
-    this.from = g.cam.yaw;
+    this.from = yaw;
     const taken = [{ x: P.x, z: P.z, r: 0.4 }];
     for (const m of this.cast) {
-      const [side, back] = STAND[m.id],
+      const [side, back] = (g.cam.portrait && UPRIGHT[m.id]) || STAND[m.id],
         r = Math.min(1.1, m.a.radius ?? 0.4);
       let at = null;
       // Not in a wall, in the sea or down a cliff: closer, further out, or on the other side
@@ -212,7 +255,7 @@ export class Photo {
           b = back * q + f,
           o = { x: P.x + c * x - s * b, y: P.y, z: P.z - s * x - c * b };
         const y = sp.outside ? gr.heightAt(o.x, o.z) : P.y;
-        if (Math.abs(y - P.y) > 1.1 || (sp.outside && sp.water(o.x, o.z) > y + 0.12)) continue;
+        if (Math.abs(y - P.y) > (ROOM[m.id][0] > 1 ? 2.2 : 1.1) || (sp.outside && sp.water(o.x, o.z) > y + 0.12)) continue;
         const was = { x: o.x, z: o.z };
         o.y = y;
         sp.solids.push(o, r * 0.8, 0.6);
@@ -268,16 +311,18 @@ export class Photo {
       this.pinch = d;
       I.look.x = I.look.y = 0;
     } else this.pinch = 0;
+    if (this.turn !== null) {
+      cam.yaw = dampAngle(cam.yaw, this.turn, 4.5, dt);
+      if (I.drag.size || I.move.x || Math.abs(wrapAngle(cam.yaw - this.turn)) < 0.02) this.turn = null;
+    }
     cam.yaw -= I.move.x * dt * 1.5;
     cam.pitch = clamp(cam.pitch + I.move.y * dt * 0.9, -0.12, 1.15);
+    if (this.t < 0.5 && !p.ride) cam.pitch = damp(cam.pitch, 0.1, 6, dt);
     const here = this.cast.filter((m) => !m.away && m.a.shown),
       big = here.some((m) => m.id === "fnug" || m.id === "horn"),
-      many = here.length > 1,
-      want = (big ? 9 : many ? 6.2 : 4) * (cam.portrait ? 1.35 : 1),
-      // Where the buttons are, there is no room for feet: look lower, and the group moves up
-      low = cam.portrait ? 0 : 1;
-    if (this.t < 0.5 && !p.ride) cam.pitch = damp(cam.pitch, 0.1, 6, dt);
-    cam.photo = { dist: want, height: big ? 1.35 - 0.7 * low : many ? 0.75 - 0.5 * low : 0.66 - 0.3 * low, fov: 38 };
+      now = this.frame(here),
+      view = (cam.photo ??= { ...now, fov: LENS });
+    for (const k of ["dist", "side", "aim"]) view[k] = damp(view[k], now[k], 5, dt);
     cam.focusOn(Math.max(1, cam.distNow), big ? 0.25 : 0.6);
     // Everybody keeps looking at the lens
     if (!p.ride) p.yaw = dampAngle(p.yaw, cam.yaw, 9, dt);
@@ -286,16 +331,53 @@ export class Photo {
       if (m.t < 0 && (m.t += dt) >= 0) this.arrive(m);
       if (m.t < 0) continue;
       m.a.yaw = dampAngle(m.a.yaw, cam.yaw, 8, dt);
+      if (m.id === "horn") m.a.gentle = 3; // his head down with the others, or the horns stick out of the picture
       m.a.yawGoal = null;
       if (m.jump > 0 && !this.top) m.jump = Math.max(0, m.jump - dt);
-      m.b.pos.set(m.x, m.y + (m.id === "boble" ? 0.25 : 0) + (m.jump > 0 ? Math.sin((m.jump / 0.35) * Math.PI) * 0.45 : 0) + (this.up ?? 0) * (big && (m.id === "fnug" || m.id === "horn") ? 0.5 : 1), m.z);
+      m.b.pos.set(m.x, m.y + (m.id === "boble" ? FLOAT : 0) + (m.jump > 0 ? Math.sin((m.jump / 0.35) * Math.PI) * 0.45 : 0) + (this.up ?? 0) * (big && (m.id === "fnug" || m.id === "horn") ? 0.5 : 1), m.z);
     }
     if (this.up !== undefined && !p.ride) p.vel.set(0, 0, 0), (p.pos.y = this.floor + this.up);
     // Seen from quite another side? Then they change places
-    if (!I.drag.size && !I.move.x && !this.busy && this.cast.length && Math.abs(wrapAngle(cam.yaw - this.from)) > 0.85) this.line(this.cast.length === 1);
+    if (this.turn === null && !I.drag.size && !I.move.x && !this.busy && this.cast.length && Math.abs(wrapAngle(cam.yaw - this.from)) > 0.85) this.line(this.cast.length === 1);
     this.draw = damp(this.draw, LIGHT[this.light].id === "pencil" ? 1 : 0, 6, dt);
     g.engine.post.u.uDraw.value = this.draw > 0.995 ? 1 : this.draw < 0.005 ? 0 : this.draw;
     g.engine.post.u.uInk.value = 1 + 0.7 * this.draw; // a harder pencil: the picture will be seen small
+  }
+  /** How far back, how much to one side and how high to aim, so that everybody is inside the picture. */
+  frame(here) {
+    const g = this.g,
+      cam = g.cam,
+      P = g.player.pos,
+      s = Math.sin(cam.yaw),
+      c = Math.cos(cam.yaw),
+      up = cam.portrait,
+      cut = crop(innerWidth, innerHeight),
+      half = Math.tan((LENS * Math.PI) / 360) * (up ? 1.32 : 1), // an upright window opens the lens (see camera.js)
+      tall = Math.atan((half * cut.h) / innerHeight),
+      wide = (half * cut.w * 0.94) / innerHeight,
+      feet = up ? 0.8 : 0.5, // in a wide window the buttons are where the feet would be
+      far = Math.hypot(cam.pos.x - P.x, cam.pos.z - P.z),
+      rise = clamp((cam.pos.y - P.y - CHEST) / Math.max(1, far), -0.3, 1);
+    // For each: to the right, behind, half the width, feet, top
+    const all = [[0, 0, ROOM.hero[0], 0, ROOM.hero[1]]];
+    for (const m of here) {
+      const x = m.x - P.x,
+        z = m.z - P.z,
+        y = m.y - P.y;
+      all.push([x * c - z * s, -(x * s + z * c), ROOM[m.id][0], y, y + ROOM[m.id][1]]);
+    }
+    const side = (Math.min(...all.map((a) => a[0] - a[2])) + Math.max(...all.map((a) => a[0] + a[2]))) / 2;
+    let dist = here.length ? 4.6 : 4,
+      eye = 0,
+      lo = 0,
+      hi = 0;
+    for (; dist < 15; dist += 0.2) {
+      eye = CHEST + rise * dist;
+      lo = Math.max(...all.map((a) => Math.atan2(a[4] - eye, dist + a[1]))) - tall * 0.88;
+      hi = Math.min(...all.map((a) => Math.atan2(a[3] - eye, dist + a[1]))) + tall * feet;
+      if (lo <= hi && all.every((a) => Math.abs(a[0] - side) + a[2] <= (dist + a[1]) * wide)) break;
+    }
+    return { dist, side, height: CHEST, aim: eye + Math.tan(lerp(lo, hi, 0.4)) * dist };
   }
   *shoot() {
     const g = this.g,
@@ -309,7 +391,7 @@ export class Photo {
         this.floor = g.player.pos.y;
         g.audio.sfx(["jump_1", "jump_2"]);
         g.hero.gesture("cheer", { hold: true });
-        for (const m of this.cast) m.a.gesture?.("cheer", { hold: true });
+        for (const m of this.cast) if (m.id !== "horn") m.a.gesture?.("cheer", { hold: true }); // he would duck first
         let t = 0;
         yield (dt) => {
           t += dt;
@@ -338,6 +420,7 @@ export class Photo {
         this.up = undefined;
         g.audio.sfx("land_soft_1");
         g.hero.release("cheer");
+        for (const m of this.cast) m.a.release?.("cheer");
         g.hero.hopStretch(-0.8);
       }
       if (shot && n.isConnected) yield* this.show(shot);

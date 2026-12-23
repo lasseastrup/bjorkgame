@@ -5,10 +5,11 @@
 //
 //   --order   which lands to visit first     --until   stop when this has happened (default: epilogue)
 //   --reload  game seconds between reloads   --slow    everybody finishes what they are saying
-//   --save    a file with a saved game to begin from
+//   --save    a file with a saved game to begin from          --webkit  play in Safari's engine (see webkit.mjs)
 import { readFileSync } from "node:fs";
 import { createServer } from "vite";
 import { chromium } from "playwright";
+import { webkit } from "./webkit.mjs";
 
 const arg = (k, d) => {
   const i = process.argv.indexOf(`--${k}`);
@@ -23,8 +24,9 @@ const order = String(arg("order", "")).split(",").filter(Boolean),
 const server = await createServer({ server: { port: +arg("port", 5310), host: "127.0.0.1", hmr: false, watch: null }, logLevel: "error" });
 await server.listen();
 const url = `http://127.0.0.1:${server.config.server.port}/`;
-const browser = await chromium.launch({ executablePath: process.env.CHROMIUM || undefined, args: ["--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist"] });
-const page = await (await browser.newContext({ viewport: { width: 640, height: 360 } })).newPage();
+const driver = arg("webkit", null);
+const browser = driver ? null : await chromium.launch({ executablePath: process.env.CHROMIUM || undefined, args: ["--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist"] });
+const page = driver ? await webkit(driver) : await (await browser.newContext({ viewport: { width: 640, height: 360 } })).newPage();
 const errors = [];
 page.on("pageerror", (e) => errors.push(e.stack ?? String(e)));
 page.on("console", (m) => m.type() === "error" && !/favicon/.test(m.text()) && errors.push(m.text()));
@@ -86,6 +88,6 @@ try {
   const state = await page.evaluate((k) => localStorage.getItem(k), KEY).catch(() => null);
   if (state) console.error(`\nThe saved game:\n${state}`);
 } finally {
-  await browser.close();
+  await (browser ?? page).close();
   await server.close();
 }
