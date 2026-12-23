@@ -32,11 +32,11 @@ tg.add(ball((0, .3185, .212), (.012, .0040, .018)), "jaw")
 nose = m.part("nose", "#d57a80", 240, 34, gloss=.35, trans=.4)
 nose.add(ball((0, .3515, .2385), (.0125, .0078, .0075)), "nose").add(limb((0, .346, .240), (0, .337, .236), .0026, .0018), "nose", k=.004)
 ears = m.part("ears", G_, 700, 72, kind="coat", fur=.007, trans=.3, soft=.015)
-tri_ = lambda s: Shape(lambda p: (lambda q: smax3(q))(p * V(s, 1, 1)), (min(s * .03, s * .12), .39, .10), (max(s * .03, s * .12), .492, .17))
-def smax3(p):
+tri_ = lambda s: Shape(lambda p: ear(p * V(s, 1, 1)), (min(s * .03, s * .12), .39, .10), (max(s * .03, s * .12), .492, .17))
+def ear(p):  # a rounded triangle, slightly cupped
     x, y, z = p[..., 0] - .076, p[..., 1] - .408, p[..., 2] - .132 - .10 * (p[..., 1] - .408)
-    a = x * .86 + y * .46 - .0355; b = -x * .93 + y * .32 - .0325; c = -y - .015; d = -smin(-smin(-a, -b, .012) * -1, -c, .004) if False else np.maximum(np.maximum(a, b), c)
-    d = np.where(True, -smin(smin(-a, -b, .016), -c, .004), d); return np.maximum(d, np.abs(z - .55 * x * x * 20 * .1) - .0095) - .003
+    a = x * .86 + y * .46 - .0355; b = -x * .93 + y * .32 - .0325; c = -y - .015
+    return np.maximum(-smin(smin(-a, -b, .016), -c, .004), np.abs(z - 1.1 * x * x) - .0095) - .003
 ears.add(tri_(1), "earL").add(tri_(-1), "earR")
 for s in (1, -1): ears.cut(ball((s * .078, .424, .160), (.021, .036, .020)), .006).paint(ball((s * .078, .424, .152), (.022, .037, .016)), "#c98a86", .012, fur=0)
 br = m.part("brows", W, 200, 40, kind="coat", fur=.006)

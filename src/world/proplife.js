@@ -55,7 +55,7 @@ PROPS.shop = {
 
 // Dannebrog on its pole. raise 0..1: from a bundle at the foot to the top. opts.pennant: the long one.
 PROPS.flagpole = {
-  groups: ["flag"],
+  groups: (o) => [o.pennant ? "pennant" : "flag"],
   margin: 1.4,
   setup(p, o) {
     if (o.pennant) p.drapes = 1;
@@ -702,3 +702,29 @@ PROPS.advent_wreath = {
     p.candles = o.candles ?? 0;
   },
 };
+
+// --- Where the grass has to go -----------------------------------------------------------------
+// Circles [x, z, r] in the prop's own space, cleared of blades when it is put down out of doors.
+for (const [id, mow] of Object.entries({
+  nose_cave: [[0, 2.7, 1.3], [0, 1.5, 1.5], [0, 0.3, 1.4], [0, -0.8, 1.1]],
+  well: [[0, 0, 1.05]],
+  campfire: [[0, 0, 1.0]],
+  picnic: [[0, 0, 1.35]],
+  spring_basin: [[0, 0, 2.6]],
+  bog_stage: [[0, 0, 6.2]],
+  ruin: [[0, 0, 5.8]],
+  swing: [[0, 0, 0.9]],
+  seesaw: [[-1.5, 0, 0.6], [1.5, 0, 0.6]],
+  henhouse: [[0, 0.6, 0.9]],
+  sandcastle: [[0, 0, 1.0]],
+  christmas_tree: [[0, 0, 1.4]],
+  gate: [[0, 0, 2.2], [0, 1.6, 1.8], [0, -1.6, 1.8]],
+}))
+  (PROPS[id] ??= {}).mow = mow;
+
+// Things that lie flat follow the slope they are put down on (half their width).
+for (const [id, lay] of Object.entries({ picnic: 1, sled: 0.8, campfire: 0.8, sandcastle: 0.9, wheelbarrow: 0.6, treasure_chest: 0.4, crate: 0.3 })) (PROPS[id] ??= {}).lay = lay;
+
+// --- Out at sea --------------------------------------------------------------------------------
+// The world's biggest vacuum cleaner has a file of its own: src/world/storsuger.js.
+PROPS.storsuger = { late: () => import("./storsuger.js").then((m) => m.STORSUGER) };

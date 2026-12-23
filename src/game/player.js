@@ -270,6 +270,7 @@ export class Player {
           p.z = safe.z;
         }
       } else Object.assign(safe, { x: p.x, z: p.z, sp });
+      if (!(p.y > -8)) p.y = 3; // and never fall out of the world
     }
     let floor = sp.floor(p.x, p.z, feet);
     if (floor > feet + STEP + 0.02 && !this.swimming) {

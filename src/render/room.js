@@ -19,7 +19,7 @@ export function parseRoom(buffer) {
     head = JSON.parse(new TextDecoder().decode(raw.subarray(4, 4 + n))),
     base = 4 + n;
   const read = (key) => {
-    const [off, stride, rows, type] = head.sections[key],
+    const [off, stride, rows, type, steps = key !== "inst"] = head.sections[key],
       T = TYPES[type],
       out = new Uint8Array(stride * rows);
     for (let s = 0; s < stride; s++) {
@@ -28,7 +28,7 @@ export function parseRoom(buffer) {
     }
     const a = new T(out.buffer),
       w = a.length / Math.max(1, rows);
-    if (key !== "inst") for (let i = w; i < a.length; i++) a[i] += a[i - w];
+    if (steps) for (let i = w; i < a.length; i++) a[i] += a[i - w];
     return a;
   };
   const P = read("position"),
@@ -40,6 +40,31 @@ export function parseRoom(buffer) {
     L = read("light"),
     X = read("inst"),
     xs = X.length / Math.max(1, head.sections.inst[2]);
+  // Normals are stored as the difference to what the triangles suggest
+  if (head.sections.normal.length > 4) {
+    const E = new Float64Array(N.length);
+    for (const [v0, , f0, ...cnt] of head.parts)
+      for (let f = f0 * 3, end = f + cnt.reduce((a, b) => a + b, 0) * 3; f < end; f += 3) {
+        const a = (v0 + I[f]) * 3,
+          b = (v0 + I[f + 1]) * 3,
+          c = (v0 + I[f + 2]) * 3,
+          ux = P[b] - P[a],
+          uy = P[b + 1] - P[a + 1],
+          uz = P[b + 2] - P[a + 2],
+          vx = P[c] - P[a],
+          vy = P[c + 1] - P[a + 1],
+          vz = P[c + 2] - P[a + 2];
+        for (const k of [a, b, c]) {
+          E[k] += uy * vz - uz * vy;
+          E[k + 1] += uz * vx - ux * vz;
+          E[k + 2] += ux * vy - uy * vx;
+        }
+      }
+    for (let i = 0; i < E.length; i += 3) {
+      const l = Math.sqrt(E[i] * E[i] + E[i + 1] * E[i + 1] + E[i + 2] * E[i + 2]) || 1;
+      for (let k = i; k < i + 3; k++) N[k] += Math.floor((E[k] / l) * 31 + 0.5);
+    }
+  }
   const unit = head.scale / head.steps,
     SIX = 255 / 63,
     LIT = 255 / (head.levels ?? 63);
@@ -354,6 +379,7 @@ const FRAG = /* glsl */ `
   }`;
 
 const GLASS = /* glsl */ `
+  uniform vec2 uLens;
   void main(){
     #ifdef CUT
       if (uFade < 0.999 && ign(gl_FragCoord.xy) > uFade) discard;
@@ -362,7 +388,7 @@ const GLASS = /* glsl */ `
     vec3 alb = pow(vCol.rgb, vec3(2.2)), L = vFrom / (length(vFrom) + 1e-4); float tint = vMat.z;
     vec3 c = roomEnv(r, 0.06) * (fr * 1.3 + 0.02) + vIrr * pow(sat(dot(r, L)), 90.0) * 2.4 + uSunCol * sunShadow(vW, n) * pow(sat(dot(r, uSunDir)), 160.0) * 3.0;
     float a = tint * (0.35 + 0.65 * (1.0 - ndv)) + fr * 0.55; c += alb * (vIrr + uSunCol * 0.25 * sunShadow(vW, n)) * tint * (0.5 + 0.9 * pow(1.0 - ndv, 1.5));
-    gl_FragColor = vec4(applyFog(c, vW), sat(a));
+    float near = smoothstep(uLens.x, uLens.y, distance(cameraPosition, vW)); gl_FragColor = vec4(applyFog(c, vW), sat(a)) * near;
   }`;
 
 /** Uniforms shared by everything in one room. */
@@ -385,6 +411,7 @@ export function roomUniforms(origin, joints, art) {
     uX: { value: vec(3, THREE.Vector4) }, // lamps that were not baked: place (room space), reach
     uXCol: { value: vec(3, THREE.Vector3) },
     uFade: { value: 1 },
+    uLens: { value: new THREE.Vector2(0.4, 1.4) }, // glass and glow this close to the camera fade away
     uWake: { value: 1 },
     uTwinkle: { value: 1 },
   };

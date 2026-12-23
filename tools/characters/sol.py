@@ -82,13 +82,13 @@ for i in range(N):
     mane.add(flame(a, L, .022, .054 - .006 * low), f"ray{i}", k=.014, color="#f0811a")
 for i in range(N):
     a = (i + .5) / N * 2 * np.pi; low = .5 - .5 * np.cos(a); L = (.262 - .085 * low) * (1 + .10 * rnd.uniform(-1, 1)); half = Mix(**{f"ray{i}": .5, f"ray{(i + 1) % N}": .5})
-    mane.add(flame(a, L, -.050, .060 - .006 * low), half, k=.014, color="#e06414")
+    mane.add(flame(a, L, -.050, .060 - .006 * low), half, k=.014, color="#ea7d1c")
 for i in range(8):
     a = (i + .25) / 8 * 2 * np.pi; j = f"ray{round(a / 2 / np.pi * N) % N}"
-    mane.add(flame(a, .150, -.095, .056, root=.045, back=-.62, curl=.04), Mix(**{j: .55, "head": .45}), k=.016, color="#d95c14")
+    mane.add(flame(a, .150, -.095, .056, root=.045, back=-.62, curl=.04), Mix(**{j: .55, "head": .45}), k=.016, color="#e67a1c")
 rad = lambda p: np.hypot(p[..., 0], (p[..., 1] - C[1]) * np.where(p[..., 1] < C[1], 1.22, 1.0)) - .35 * np.clip(C[2] - .10 - p[..., 2], 0, .2)
 mane.paint(everywhere(lambda p: .292 - rad(p)), "#ffa41f", .08); mane.paint(everywhere(lambda p: .378 - rad(p)), "#ffd45a", .075)
-mane.paint(everywhere(lambda p: rad(p) - .200), "#c9500f", .09)
+mane.paint(everywhere(lambda p: rad(p) - .200), "#dc7618", .09)
 
 tuft = m.part("tuft", "#ee7d1c", 1000, 74, kind="stripes", fur=.011, trans=.75, soft=.02)
 c = np.array((0, .735, -.452)); tuft.add(ball(tuple(c), .050), "tail5", color="#d9661a")

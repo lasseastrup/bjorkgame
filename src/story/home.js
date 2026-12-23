@@ -5,7 +5,7 @@ import { Room } from "../world/rooms.js";
 import { PlainRoom, fillSpots } from "../world/standin.js";
 import { wander } from "../game/body.js";
 import { item, hold, toss } from "../game/items.js";
-import { use, reach, heard, walk, meet, want, beat, flat, yawTo, all, over, until, ease, lerp, TILE, v3, pick } from "./kit.js";
+import { use, reach, heard, walk, meet, want, beat, flat, yawTo, all, over, until, ease, lerp, damp, TILE, v3, pick } from "./kit.js";
 import { Pets } from "./pets.js";
 
 export class Home {
@@ -137,8 +137,22 @@ export class Home {
     let done = false;
     p.rail = { curve: c.slide, speed: 6.5, onDone: () => (done = true) };
     g.hero.gesture("sit", { hold: true });
-    g.tell("muf_8");
-    yield () => done;
+    if (g.hasFriend("muffin")) g.tell("muf_8");
+    // A camera crane in the middle of the cave comes down together with the child
+    const top = c.spot("slideTop"),
+      o = c.spot("centre");
+    g.cam.cut([o.x + 2.6, top.y + 0.7, o.z + 1.6], [top.x, top.y + 0.6, top.z], 46);
+    yield (dt) => {
+      const s = g.cam.shot;
+      if (s) {
+        s.pos.y = damp(s.pos.y, Math.max(1.5, p.pos.y + 0.9), 3, dt);
+        s.look.x = damp(s.look.x, p.pos.x, 5, dt);
+        s.look.y = damp(s.look.y, p.pos.y + 0.5, 6, dt);
+        s.look.z = damp(s.look.z, p.pos.z, 5, dt);
+      }
+      return done;
+    };
+    g.cam.release(0.9);
     loop.stop(0.2);
     g.hero.stopGestures();
     p.vel.y = 2.6;
@@ -427,12 +441,16 @@ export class Home {
     g.setGoal({ icon: "carrot", x: s.spot("food").x, z: s.spot("food").z, space: "shop" });
     g.tell("shop_2", { prio: 2 });
     g.goalLine = "shop_2";
-    g.ui.hint("move");
-    yield* until(() => p.speed > 0.8 || g.near, g.fast ? 0.1 : 20);
-    yield 0.5;
-    g.ui.hint(null);
     // The carrot
-    const later = g.sched.run(helpAct(g));
+    const later = g.sched.run(
+      (function* () {
+        g.ui.hint("move");
+        yield* until(() => p.speed > 0.8 || g.near, 30);
+        yield 0.5;
+        g.ui.hint(null);
+        yield* helpAct(g);
+      })(),
+    );
     yield* use(g, { pos: s.spot("food"), icon: "carrot", label: "Tag", r: 1.5 });
     later.cancel();
     g.ui.hint(null);
@@ -599,14 +617,22 @@ export class Home {
     const dim = c.dim;
     yield* g.scene(
       function* () {
-        const e = p.pos;
-        cam.cut([e.x + 1.8, e.y + 1.5, e.z + 2.6], [e.x, e.y + 0.6, e.z], 40);
-        g.hero.lookAt(() => ({ x: hide.x, y: 0.6, z: hide.z }));
-        yield beat(g, 1.2);
+        const e = p.pos.clone(),
+          o = c.spot("centre");
+        // The first look at it all: a small person in a very big cave
+        g.hero.lookAt(v3(o.x, 4, o.z - 8));
+        cam.cut([e.x + 1.2, 2.1, e.z + 1.9], [o.x + 0.6, 2.1, o.z - 7], 54);
+        g.sched.run(cam.move([e.x - 0.3, 1.5, e.z + 0.4], [o.x, 2.3, o.z - 8], { time: beat(g, 4.6), fov: 50 }));
+        yield beat(g, 0.5);
+        const walk = p.walkTo(o.x + 2.2, o.z + 4.4, { speed: 1.5 });
+        yield () => walk.done || g.fast;
+        g.hero.feel("surprised");
+        yield beat(g, 1.4);
         g.hero.gesture("think");
         g.audio.sfx("muffin_chirp_1", { pos: hide });
         yield beat(g, 0.9);
-        g.hero.yaw = p.yaw = yawTo(p.pos, hide);
+        g.hero.lookAt(null);
+        p.yaw = yawTo(p.pos, hide);
         cam.close(f, { yaw: 0.2, dist: 1.5, height: 0.0, fov: 32 });
         f.feel("sly");
         yield* g.say("cel_1", { mood: "surprised" });
@@ -692,7 +718,7 @@ export class Home {
         // The brush
         g.sched.run(g.say("cel_11", { mood: "love", gesture: "give" }));
         yield beat(g, 1.3);
-        cam.cut([p.pos.x + Math.sin(p.yaw) * 2.1 + 0.4, p.pos.y + 0.55, p.pos.z + Math.cos(p.yaw) * 2.1], [p.pos.x, p.pos.y + 0.85, p.pos.z], 36);
+        cam.close(g.hero, { yaw: 0.3, dist: 1.25, height: -0.12, fov: 36, down: -0.2 });
         g.brush.owned = true;
         g.brush.inHand = true;
         g.hero.feel("joy");

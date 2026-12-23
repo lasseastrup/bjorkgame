@@ -243,6 +243,10 @@ export class Sky {
     power *= dip;
     G.uSunCol.value.multiplyScalar(power);
     G.uSkyCol.value.multiplyScalar(0.9 + this.lightning * 2);
+    if (this.shade) {
+      G.uSkyCol.value.multiply(this.shade);
+      G.uGroundCol.value.multiply(this.bounce);
+    }
     G.uNight.value = night;
     G.uFog.value.x = this.fogDensity * (1 + night * 0.35);
     G.uCloudShade.value = 0.42 * (1 - night);

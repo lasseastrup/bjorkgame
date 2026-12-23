@@ -4,6 +4,7 @@ import * as THREE from "three";
 import { Actor, Quadruped } from "./actor.js";
 import { MOODS } from "./rig.js";
 import { Dangle } from "./people.js";
+import { G, GLSL_COMMON, GLSL_LIGHT, DEFINES } from "../render/globals.js";
 import { clamp, damp, lerp, smooth, Spring, TAU, ease } from "../core/math.js";
 
 const V = THREE.Vector3,
@@ -20,6 +21,7 @@ const v0 = new V(),
   q3 = new Q(),
   m0 = new THREE.Matrix4(),
   m1 = new THREE.Matrix4(),
+  mb = new THREE.Matrix4(),
   e0 = new THREE.Euler();
 const TWO = ["L", "R"];
 const NOBODY = new THREE.Object3D(); // stands in for a joint that a body does not have
@@ -51,6 +53,66 @@ const COAT_GLSL = /* glsl */ `
     return mix(c, vec3(0.115, 0.058, 0.026) * (0.55 + 0.9 * b), k * 0.94);
   }
 `;
+
+/** Real tears: they well up at the lower lid, run down the cheek and drop to the ground. */
+class Tears {
+  constructor(puppet) {
+    this.puppet = puppet;
+    this.list = [];
+    this.next = 0;
+    this.turn = 0;
+    if (!Tears.geo) {
+      const g = (Tears.geo = new THREE.SphereGeometry(1, 12, 10)),
+        a = g.attributes.position;
+      for (let i = 0; i < a.count; i++) {
+        const y = a.getY(i),
+          k = y > 0 ? (1 - y) ** 0.55 : 1;
+        if (y > 0) a.setXYZ(i, a.getX(i) * lerp(1, k, y), y * 1.75, a.getZ(i) * lerp(1, k, y));
+      }
+      Tears.mat = new THREE.ShaderMaterial({
+        uniforms: G,
+        defines: { ...DEFINES },
+        vertexShader: GLSL_COMMON + `varying vec3 vW, vN; void main(){ vec4 w = instanceMatrix * vec4(position, 1.0); vW = w.xyz; vN = normalize(mat3(instanceMatrix) * normal); gl_Position = projectionMatrix * viewMatrix * w; }`,
+        fragmentShader: GLSL_COMMON + GLSL_LIGHT + `varying vec3 vW, vN; void main(){
+          vec3 n = normalize(vN), v = normalize(cameraPosition - vW), r = normalize(vec3(viewMatrix[0][0], viewMatrix[1][0], viewMatrix[2][0])), u = normalize(vec3(viewMatrix[0][1], viewMatrix[1][1], viewMatrix[2][1]));
+          float f = pow(1.0 - sat(dot(n, v)), 1.6); vec2 h = vec2(dot(n, r), dot(n, u));
+          vec3 c = mix(vec3(0.30, 0.66, 0.95), vec3(0.88, 0.97, 1.0), f) * (uSkyCol * 0.7 + uSunCol * 0.3 + 0.15); c += vec3(0.55, 0.62, 0.6) * smoothstep(0.1, -0.9, h.y);
+          c = mix(c, vec3(1.35), smoothstep(0.30, 0.18, length(h - vec2(-0.32, 0.38)))); gl_FragColor = vec4(applyFog(c, vW), 1.0); }`,
+      });
+    }
+    const m = (this.mesh = new THREE.InstancedMesh(Tears.geo, Tears.mat, 12));
+    m.frustumCulled = false;
+    m.renderOrder = 33;
+    m.count = 0;
+    puppet.group.add(m);
+  }
+  step(dt, amount, floor) {
+    const eyes = this.puppet.eyes;
+    this.next -= dt * amount;
+    if (amount > 0.4 && this.next < 0 && this.list.length < 12 && eyes.length) (this.next = 0.2 + Math.random() * 0.12), this.list.push({ e: eyes[this.turn++ % eyes.length], t: 0, side: Math.random() - 0.5, p: new V(), v: null });
+    let n = 0;
+    for (const d of this.list) {
+      d.t += dt;
+      const M = d.e.material.uniforms.uM.value,
+        r = Math.hypot(M.elements[0], M.elements[1], M.elements[2]),
+        u = clamp((d.t - 0.22) / 0.34);
+      if (d.t < 0.56) {
+        const a = d.e.userData.aim[0] + d.side * 0.5;
+        d.p.set(Math.sin(a) * 0.8, lerp(-0.42, -1.15, u * u), Math.cos(a) * 0.85).setLength(lerp(1.04, 1.5, u)).applyMatrix4(M);
+      } else {
+        d.v ??= new V(d.p.x, d.p.y, d.p.z).sub(v0.setFromMatrixPosition(M)).setY(0).normalize().multiplyScalar(r * 5);
+        d.v.y -= 5.5 * dt;
+        d.p.addScaledVector(d.v, dt);
+      }
+      const k = r * 0.36 * smooth(0, 0.2, d.t);
+      m0.makeScale(k, k * (d.v ? 1.15 : lerp(0.75, 1, u)), k).setPosition(d.p);
+      this.mesh.setMatrixAt(n++, m0);
+    }
+    this.list = this.list.filter((d) => d.p.y > floor + 0.002 && d.t < 3);
+    this.mesh.count = n;
+    this.mesh.instanceMatrix.needsUpdate = true;
+  }
+}
 
 /** Ears and tails cry the way they are sad. */
 const glum = (m) => (m === "cry" ? "sad" : m);
@@ -86,6 +148,10 @@ const petLife = (Base) =>
         T.set(T.x + ext.x, T.y + ext.y, T.z + ext.z);
         for (const k in left) left[k] = T[k];
       };
+    }
+    /** Colour of the eyelids: [left, right] or one for both. */
+    lids(c) {
+      this.puppet.eyes.forEach((m, i) => m.material.uniforms.uLid.value.set(Array.isArray(c) ? c[i] : c));
     }
     /** One happy trick. `playing` is true until it is over. */
     play(name = this.tricks[Math.floor(Math.random() * this.tricks.length)]) {
@@ -141,8 +207,23 @@ const petLife = (Base) =>
       this.puppet.u.uDirty.value = e.dirty;
       if (this.furBase) this.puppet.u.uFurLen.value = this.furBase * (1 - 0.3 * e.dirty + 0.6 * this.fuzz); // mud lies flat, a good shake makes a ball of fluff
       if (e.pet > 0.02) this.puppet.f.happy = Math.max(this.puppet.f.happy, e.pet);
+      if (e.cry > 0.02) {
+        // Swimming eyes that are squeezed shut with every sob
+        const f = this.puppet.f,
+          sob = this.sob();
+        f.open = lerp(f.open, 0.86 - 0.7 * sob, e.cry);
+        f.sparkle = Math.max(f.sparkle, e.cry);
+        f.pupil = lerp(f.pupil, 1.25, e.cry);
+        f.tilt = lerp(f.tilt, 0.42, e.cry);
+      }
+      if (e.cry > 0.3 || this.tears?.list.length) (this.tears ||= new Tears(this.puppet)).step(dt, e.cry, this.pos.y);
+      else if (this.tears) this.tears.mesh.count = 0;
       this.tilt.set(0, 0, 0);
       if (this.trick) this.trick.t += dt;
+    }
+    /** Sobs come in waves: 0..1. */
+    sob() {
+      return Math.max(0, Math.sin(this.t * 8.4)) * smooth(-0.3, 0.2, Math.sin(this.t * 1.35));
     }
     /**
      * Movements of the whole animal that anybody may ask for: being petted, crying, and gesture(). Every body class
@@ -175,9 +256,7 @@ const petLife = (Base) =>
       }
       const c = e.cry;
       if (c > 0.004) {
-        // Head down, and the sobs come in waves
-        const wave = smooth(-0.3, 0.2, Math.sin(t * 1.35)),
-          sob = Math.max(0, Math.sin(t * 8.4)) * wave,
+        const sob = this.sob(),
           bent = clamp((this.gait?.meal?.neck ?? 0.5) * 1.7, 0.8, 1.7); // long necks hang lower
         b.position.y -= 0.05 * H * c;
         b.scale.y *= 1 + 0.04 * sob * c;
@@ -452,14 +531,15 @@ class Fourfoot extends petLife(Quadruped) {
     // In the air they stretch out going up and reach for the ground coming down
     const tk = Math.max(air, 1 - this.stand),
       rise = clamp(this.vy / 3, -1, 1) * air;
-    rel(b, m1);
+    rel(b, mb); // (solve() needs m0 and m1)
     for (const f of this.feet) {
       v5.copy(f.at).add(f.add);
       if (tk > 0.005) {
         const bd = b.userData.bind,
           q = this.opts.tuck;
-        if (q) v4.set(f.at.x, f.at.y - bd.y + q[0], f.at.z - bd.z + q[1]).applyMatrix4(m1);
-        else v4.set(f.at.x * 1.1, f.at.y - bd.y + (f.front ? 0.055 : 0.035), f.at.z - bd.z + (f.front ? 0.06 + 0.02 * rise : -0.05 - 0.03 * rise)).applyMatrix4(m1);
+        if (q) v4.set(f.at.x, f.at.y - bd.y + q[0], f.at.z - bd.z + q[1]).applyMatrix4(mb);
+        else v4.set(f.at.x * 1.1, f.at.y - bd.y + (f.front ? 0.055 : 0.035), f.at.z - bd.z + (f.front ? 0.06 + 0.02 * rise : -0.05 - 0.03 * rise)).applyMatrix4(mb);
+        if (this.paddle) v4.z += Math.sin(this.beatFeet + (f.sg > 0 ? 0 : Math.PI)) * this.paddle;
         v5.lerp(v4, tk);
         f.pitch = lerp(f.pitch, q ? 1.4 : f.front ? 0.5 : 1.0, tk);
       }
@@ -650,6 +730,7 @@ export class Nulle extends Fourfoot {
       ...opts,
     });
     this.wag = 0.25;
+    this.lids("#cda678");
     this.earUp = new Spring(0, 120, 10);
     this.next = 2;
     this.wash = 0;
@@ -776,6 +857,7 @@ export class Frumis extends Fourfoot {
       ...opts,
     });
     this.wag = 0.15;
+    this.lids("#a7a39d");
     this.purr = 0; // 0..1 being brushed: eyes shut, kneading, a small engine
     this.pur = 0;
     this.tricks = ["twirl"];
@@ -1000,7 +1082,7 @@ export class Marsvin extends Scurry {
     super(data, { name: opts.who ?? "pip", pattern: MARSVIN_PATTERN, furDense: 1.7, furClump: 2.3, furRoot: 0.62, groups: P.groups, ...opts });
     const col = (c) => ({ value: new THREE.Color(c) });
     Object.assign(this.puppet.u, { uCa: col(P.a), uCb: col(P.b), uCc: col(P.c), uPatch: { value: new THREE.Vector4(...P.patch) } });
-    this.puppet.eyes.forEach((m, i) => m.material.uniforms.uLid.value.set(P.lids[i]));
+    this.lids(P.lids);
     this.pop = opts.who === "pop";
     this.headHeight = 0.11;
     this.radius = 0.12;
@@ -1163,6 +1245,7 @@ export class Kaptajn extends Bird {
   constructor(data, opts = {}) {
     super(data, {
       name: "kaptajn",
+      tuck: [0.075, -0.1],
       pattern: KAPTAJN_PATTERN,
       furDense: 1.5,
       furClump: 2.6,
@@ -1481,7 +1564,7 @@ export class Hen extends Bird {
       col = (c) => ({ value: c ? new THREE.Vector4(...new THREE.Color(c).toArray(), 1) : new THREE.Vector4(0, 0, 0, 0) });
     Object.assign(this.puppet.u, { uCock: { value: cock ? 1 : 0 }, uCoat: col(H.coat), uCollar: col(H.collar), uFleck: { value: new THREE.Vector2(...H.fleck) } });
     this.cock = cock;
-    if (cock) this.puppet.eyes.forEach((e) => e.material.uniforms.uLid.value.set("#c9762a"));
+    if (cock) this.lids("#c9762a");
     this.scaleNow = cock ? 1.12 : 1;
     this.next = 2;
     this.crowT = 9;
@@ -1578,7 +1661,7 @@ export class Duck extends Bird {
       ...opts,
     });
     Object.assign(this.puppet.u, { uChick: { value: chick ? 1 : 0 }, uDrake: { value: drake ? 1 : 0 } });
-    if (!chick && !drake) this.puppet.eyes.forEach((e) => e.material.uniforms.uLid.value.set("#8a5f38"));
+    if (!chick && !drake) this.lids("#a9845a");
     this.chick = chick;
     this.scaleNow = chick ? 0.5 : 1;
     if (chick)
@@ -1622,6 +1705,8 @@ export class Duck extends Bird {
     this.flutter = f ? bell(f.t - 0.35, 0.8, 0.12, 0.2) : 0;
     this.bird(dt);
     this.stand = Math.min(this.stand, 1 - S);
+    this.paddle = 0.034 * S * (0.45 + 0.55 * smooth(0, 0.4, this.speed));
+    this.beatFeet = (this.beatFeet ?? 0) + dt * lerp(4.5, 13, smooth(0, 0.7, this.speed));
     b.position.y -= 0.068 * S;
     this.offset.y += (Math.sin(t * 1.9) * 0.008 + Math.sin(t * 3.1 + 1) * 0.004) * S * this.size;
     b.rotation.x += Math.sin(t * 1.7) * 0.035 * S;
@@ -1670,6 +1755,7 @@ export class Gull extends Bird {
   constructor(data, opts = {}) {
     super(data, {
       name: "gull",
+      tuck: [0.115, -0.13],
       pattern: GULL_PATTERN,
       furDense: 1.9,
       furClump: 2.6,
@@ -1677,7 +1763,7 @@ export class Gull extends Bird {
       headHeight: 0.34,
       radius: 0.15,
       turn: 7,
-      gait: { walk: 0.3, trot: 0.8, gallop: 9, step: [0.17, 0.4], duty: [0.62, 0.5, 0.45], lift: [0.03, 0.045], bounce: 0.004, rock: 0, stroke: 0.1, meal: { y: -0.03, pitch: 0.6, chest: 0.35, neck: 0.9, head: -0.3 } },
+      gait: { walk: 0.3, trot: 0.8, gallop: 9, step: [0.17, 0.4], duty: [0.62, 0.5, 0.45], lift: [0.03, 0.045], bounce: 0.004, rock: 0, stroke: 0.1, meal: { y: -0.04, pitch: 0.42, chest: 0.3, neck: 1.15, head: -0.25 } },
       pose: { sit: { y: -0.075, z: 0, pitch: -0.02, chest: 0, neck: 0, F: [0, 0, 0.015, 0] }, lie: { y: -0.082, z: 0, pitch: 0, chest: 0, neck: 0.1, F: [0, 0, 0.015, 0] } },
       air: { hz: 2.5, amp: 0.55, pitch: 0.1, span: 1.75, rest: 0.13, bob: 0.03, waddle: 0.09, level: true, sweep: 0.16, bobZ: 0.02 },
       ...opts,
@@ -1773,7 +1859,7 @@ export class Frog extends Fourfoot {
     this.croakT += dt;
     const c = this.croakT < 1.3 ? Math.max(0, Math.sin(this.croakT * TAU * 1.55 - 0.3)) : 0,
       s = Math.max(0, this.sac.step(dt, Math.max(c, this.puppet.talk)));
-    j.throat.scale.setScalar(1 + 0.05 * Math.sin(t * 9) + s * 1.05);
+    j.throat.scale.setScalar(1 + 0.05 * Math.sin(t * 9) + s * 0.85);
     j.throat.position.z += s * 0.012;
     j.head.rotation.x -= s * 0.1;
     b.scale.x *= 1 - s * 0.05;
@@ -1782,7 +1868,7 @@ export class Frog extends Fourfoot {
       // A somersault, because nobody said he could not
       const u = clamp((f.t - 0.2) / 0.75);
       b.position.y -= bell(f.t, 0.24, 0.14, 0.06) * 0.018;
-      if (u > 0 && u < 1) (this.offset.y = Math.sin(u * Math.PI) * 0.42), (b.rotation.x -= TAU * smooth(0.12, 0.9, u)), (this.stand = 1 - bell(u, 1, 0.12));
+      if (u > 0 && u < 1) (this.offset.y = Math.sin(u * Math.PI) * 0.34), (b.rotation.x -= TAU * smooth(0.12, 0.9, u)), (this.stand = 1 - bell(u, 1, 0.12));
       if (u >= 1 && !f.l) (f.l = true), this.land(1);
       if (f.t > 1.3) this.trick = null;
     }
@@ -1827,7 +1913,7 @@ export class Hedgehog extends Scurry {
     if (!this.trick) (this.rolled = 0), (this.spinX = 0);
     this.brows(0.02);
     if (c < 0.003) return;
-    const peek = this.curl > 0.5 ? 0.18 * smooth(0.8, 0.95, Math.sin(t * 0.9)) : 0,
+    const peek = this.trick ? 0 : 0.62 * smooth(0.72, 0.86, Math.sin(t * 0.9)) * smooth(0.9, 1, c), // is it over?
       k = c * (1 - peek);
     b.position.y -= 0.022 * k;
     b.scale.x *= 1 + 0.06 * k;
@@ -1838,6 +1924,8 @@ export class Hedgehog extends Scurry {
     h.position.y -= 0.002 * k;
     h.scale.setScalar(1 - 0.5 * k);
     h.rotation.x += 0.7 * k;
+    h.rotation.y += Math.sin(t * 2.6) * 0.3 * peek;
+    j.nose.position.y += Math.sin(t * 40) * 0.0016 * peek;
     for (const q of ["FL", "FR", "BL", "BR"]) (j[`leg${q}`].position.y += 0.026 * k), j[`leg${q}`].scale.setScalar(1 - 0.5 * k);
     this.puppet.u.uFurLen.value = this.puppet.data.fur * (0.95 + 0.25 * k + 0.05 * Math.sin(t * 20) * k);
   }
@@ -1869,6 +1957,7 @@ export class Squirrel extends Fourfoot {
       ...opts,
     });
     this.wag = 0.1;
+    this.lids("#d39a66");
     this.tricks = ["chase"];
     this.flickT = 9;
     for (const [n, tip, k] of [["tail2", [0, 0.08, -0.01], 230], ["tail3", [0, 0.07, 0.02], 170], ["tail4", [0, 0.05, -0.04], 140]]) this.jiggle(n, { tip, k, c: 8, max: 0.7 });
@@ -1891,23 +1980,20 @@ export class Squirrel extends Fourfoot {
     if (nut !== !!this.nut) (this.nut = nut), this.puppet.show(nut ? ["base", "nut"] : ["base"], this.opts);
     const nib = e * Math.max(0, Math.sin(t * 27)) * smooth(-0.5, 0, Math.sin(t * 2.6));
     if (this.sit > 0.01) {
-      for (const k of this.feet) if (k.front) (k.add.y += (0.022 * e + nib * 0.003) * this.sit), (k.add.x -= k.sg * 0.004 * e), (k.add.z += 0.004 * e);
-      j.nut.position.y += 0.026 * e + nib * 0.003;
-      j.nut.position.z -= 0.012 * e;
-      j.nut.rotation.y = t * 2.2;
+      // Both hands go where the face is: the nut under the nose, or fists in the eyes
+      j.neck.rotation.x += 0.2 * e * this.sit;
+      j.head.rotation.x += 0.12 * e * this.sit;
+      rel(j.head, m1);
+      const w = clamp(e + cry) * this.sit,
+        hb = j.head.userData.bind;
+      for (const k of this.feet)
+        if (k.front && w > 0.01) {
+          const r = Math.sin(t * 8.4 + (k.sg > 0 ? 0 : 0.8));
+          v0.set(k.sg * lerp(0.013, 0.024 + 0.004 * r, cry), lerp(0.137 + nib * 0.003, 0.172 + 0.005 * r, cry), lerp(0.133, 0.118, cry)).sub(hb).applyMatrix4(m1).sub(k.at);
+          k.add.lerp(v0, w);
+        }
     }
     j.jaw.position.y -= this.gape(dt, 0, 0) * 0.012 + nib * 0.0022;
-    if (cry > 0.01) {
-      // Both fists in the eyes
-      for (const k of this.feet)
-        if (k.front) {
-          const r = Math.sin(t * 8.4 + (k.sg > 0 ? 0 : 0.8));
-          k.add.y += (0.062 + 0.006 * r) * cry;
-          k.add.z += 0.018 * cry;
-          k.add.x += k.sg * (0.012 + 0.005 * r) * cry;
-        }
-      j.neck.rotation.x -= 0.12 * cry;
-    }
     if (f) {
       // Round and round after its own tail
       const u = clamp(f.t / 1.25);
@@ -1933,6 +2019,16 @@ export class Squirrel extends Fourfoot {
     for (const s of TWO) j[`ear${s}`].rotation.z -= sgn(s) * (({ sad: 0.6, scared: 0.7, asleep: 0.4, surprised: -0.1 }[glum(this.mood)] ?? 0) + 0.25 * bell(fract(t * 0.21 + (s === "L" ? 0 : 0.4)) * 4.7, 0.25, 0.06, 0.15));
     j.nose.position.y += Math.sin(t * 34) * 0.0009;
     this.brows(0.05);
+  }
+  dress() {
+    if (!this.nut) return;
+    // The nut turns between the paws
+    const n = this.j.nut;
+    v0.setFromMatrixPosition(rel(this.j.pawFL, m0)).add(v1.setFromMatrixPosition(rel(this.j.pawFR, m1))).multiplyScalar(0.5);
+    v0.y += 0.006;
+    v0.z += 0.004;
+    n.position.copy(v0.applyMatrix4(rel(n.parent, m0).invert()));
+    n.quaternion.setFromRotationMatrix(m0).multiply(q0.setFromAxisAngle(AXIS_Y, this.t * 2.2));
   }
 }
 
@@ -2023,7 +2119,7 @@ export class Crab extends petLife(Actor) {
       const g = sgn(s);
       this.snipT[s] += dt;
       const sn = Math.max(bell(this.snipT[s], 0.34, 0.12, 0.06), bell(this.snipT[s] - 0.3, 0.3, 0.12, 0.06), f ? 0.5 + 0.5 * Math.sin(f.t * 34 + (s === "L" ? 0 : Math.PI)) : 0, this.puppet.talk);
-      j[`arm${s}`].rotation.z += g * (0.62 * up + 0.12 * Math.sin(t * 3.4 + (s === "L" ? 0 : 2)) * (0.3 + up) - 0.2 * hd);
+      j[`arm${s}`].rotation.z += g * (0.62 * up + 0.12 * Math.sin(t * 3.4 + (s === "L" ? 0 : 2)) * (0.3 + up) - 0.95 * hd);
       j[`arm${s}`].rotation.y += g * (-0.25 * up - 0.45 * e + 0.12 * Math.sin(P + g) * go);
       j[`fore${s}`].rotation.x += -1.15 * up - 0.12;
       j[`fore${s}`].rotation.z += g * 0.18 * Math.sin(t * (4 + 4 * up) + (s === "L" ? 0 : 1.6)) * (0.25 + up);

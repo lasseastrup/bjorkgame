@@ -35,7 +35,7 @@ class Ear(Slide):  # weights by distance along the ear
         x = np.abs(v[:, 0]); y = v[:, 1]; a = np.clip((x - .085) / .035, 0, 1); b = np.clip((.268 - y) / .055, 0, 1); n = s.side
         return {"ear" + n: (1 - a) * (1 - b), "ear2" + n: a * (1 - b), "ear3" + n: b}
 def lop(s):  # a soft strap that comes up out of the head, folds over and hangs down past the cheek
-    C_ = tube([V(p[0] * s, p[1], p[2]) for p in P], [.004]); W_ = np.array([.017, .026, .035, .039, .038, .024]); Y = np.array([p[1] for p in P])
+    W_ = np.array([.017, .026, .035, .039, .038, .024]); Y = np.array([p[1] for p in P])
     pts = np.array(P) * V(s, 1, 1); fine = np.array([pts[i] + (pts[i + 1] - pts[i]) * t for i in range(5) for t in np.linspace(0, 1, 8)[:-1]] + [pts[5]]); wide = np.array([W_[i] + (W_[i + 1] - W_[i]) * t for i in range(5) for t in np.linspace(0, 1, 8)[:-1]] + [W_[5]])
     def f(p):
         d = np.full(p.shape[:-1], 9., np.float32)

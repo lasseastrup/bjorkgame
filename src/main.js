@@ -70,13 +70,19 @@ async function boot() {
     window.ready = true;
     return;
   }
-  let last = performance.now();
+  let last = performance.now(),
+    trouble = 0;
   const loop = (t) => {
     const ms = t - last;
     last = t;
-    game.frame(Math.max(0.001, ms / 1000));
-    engine.adapt(ms);
     requestAnimationFrame(loop);
+    try {
+      game.frame(Math.max(0.001, ms / 1000));
+    } catch (e) {
+      // Better one odd frame than a game that stands still
+      if (trouble++ < 20) console.error(e);
+    }
+    engine.adapt(ms);
   };
   requestAnimationFrame((t) => {
     last = t;

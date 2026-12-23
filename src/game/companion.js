@@ -28,12 +28,38 @@ export class Companion extends Body {
     this.place(p.pos.x + Math.sin(a) * 0.9, p.pos.z + Math.cos(a) * 0.9, p.yaw, null, this.game.space.id);
     this.up = 0;
   }
+  /** In a picture of the hero and somebody else: stand behind them, never in front of the lens. */
+  aside(lens, other, now = true) {
+    const g = this.game,
+      h = g.player.pos;
+    if (this.mode !== "follow" || !this.on || this.up > 0) return;
+    const ax = h.x - lens.x,
+      az = h.z - lens.z,
+      al = Math.hypot(ax, az) || 1,
+      bx = h.x - other.x,
+      bz = h.z - other.z,
+      bl = Math.hypot(bx, bz) || 1;
+    const q = { x: h.x + (ax / al) * 0.7 + (bx / bl) * 0.6, y: h.y, z: h.z + (az / al) * 0.7 + (bz / bl) * 0.6 };
+    g.space.solids.push(q, 0.25, 0.8);
+    if (Math.abs(g.space.floor(q.x, q.z, h.y + 0.8) - h.y) > 0.7 || g.space.water(q.x, q.z) > h.y + 0.1) return;
+    if (now) this.place(q.x, q.z, Math.atan2(other.x - q.x, other.z - q.z), null, g.space.id);
+    else this.go(q.x, q.z, { speed: 3, near: 0.2 });
+    this.staged = other;
+  }
   think(dt) {
     const g = this.game,
       p = g.player,
       a = this.actor;
     this.space = g.space.id;
     if (this.mode !== "follow") return;
+    if (this.staged) {
+      if (g.cutscene && g.cam.shot && this.dist(p.pos) < 2.4) {
+        if (!this.target) a.yaw = dampAngle(a.yaw, Math.atan2(this.staged.x - this.pos.x, this.staged.z - this.pos.z), 5, dt);
+        a.scaleNow = damp(a.scaleNow, this.size, 8, dt);
+        return;
+      }
+      this.staged = null;
+    }
     const d = this.dist(p.pos),
       dy = p.pos.y - this.pos.y;
     // No ground? Then up on the head.

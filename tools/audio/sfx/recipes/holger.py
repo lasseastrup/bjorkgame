@@ -158,11 +158,11 @@ def gasp(d, r, f0, f1, top, a, tremble=0.0):
     """Air going in, a rough voice hanging on to it, and things being sucked along."""
     amp = curve(d, (0, 0), (d * .12, .35), (d * .6, .75), (d * .90, 1), (d * .955, .5), (d, 0))
     f = glide(d, (0, f0), (d * .35, f0 * 1.12), (d * .8, f1), (d, f1 * 1.1)) * (1 + tremble * np.sin(2 * np.pi * 7.5 * T(d)))
-    path = [(0, INHALE[0]), (d * .8, INHALE[1]), (d, INHALE[1])]
-    v = voice(f, path, r, .92, amp, .345, 3400, .35, .029, .35, .74, .16, 37, wide=.65)
-    h = formants(noise(N(d), r, -1.6, 120, 14000), *mouth(d, path, 1.0, .65)) * amp
+    path = [(0, INHALE[0]), (d * .35, INHALE[0]), (d * .8, INHALE[1]), (d, INHALE[1])]
+    v = voice(f, path, r, 1, amp, .345, 3400, .35, .029, .35, .74, .16, 37, wide=.65)
+    h = formants(noise(N(d), r, -1.6, 120, 14000), *mouth(d, path, 1.1, .65)) * amp
     rush = svf(noise(N(d), r, -2, 60, 14000), curve(d, (0, 260), (d * .9, top), (d, top), shape='exp'), 1.1, 'bp') * amp ** 1.5
-    return a * (.5 * rms1(v) + rms1(h) + .35 * rms1(rush))
+    return a * (.5 * rms1(v) + rms1(h) + .12 * rms1(rush))
 
 
 @sound('sneeze_up', 'huge', 3)

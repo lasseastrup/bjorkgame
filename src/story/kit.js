@@ -80,6 +80,33 @@ export function meet(g, actor, d = null) {
   g.hero.lookAt(() => a);
   void d;
 }
+/**
+ * A first meeting: we see who it is, close up, while the child walks right up to them; then both.
+ *   speak   coroutine that runs meanwhile (the first line)     d   how near the child goes
+ */
+export function* approach(g, a, { d = 1.15, speak = null, close = {}, two = {} } = {}) {
+  const p = g.player,
+    q = a.pos,
+    w = yawTo(q, p.pos),
+    gap = d + (a.radius ?? 0.35),
+    x = q.x + Math.sin(w) * gap,
+    z = q.z + Math.cos(w) * gap;
+  a.facePoint?.(p.pos);
+  g.hero.lookAt(() => a);
+  g.cam.close(a, { yaw: 0.35, dist: 1.5, fov: 34, ...close });
+  const dry = g.space.water(x, z) < g.space.floor(x, z, p.pos.y + 0.6) + 0.2;
+  let there = !dry || flat(p.pos, q) < gap + 0.3;
+  if (!there) g.sched.run(walk(g, x, z, { speed: 3.4, near: 0.3, face: w + Math.PI })).onEnd(() => (there = true));
+  yield* all(speak ?? beat(g, 1.2), until(() => there, g.fast ? 0.5 : 3.2));
+  if (!there) {
+    g.player.auto = null;
+    if (Math.abs(g.space.floor(x, z, p.pos.y + 0.6) - p.pos.y) < 2.5) p.place(x, z, w + Math.PI);
+  }
+  p.yaw = yawTo(p.pos, q);
+  a.facePoint?.(p.pos);
+  g.muffin.beside();
+  g.cam.two(g.hero, a, { side: 1, dist: 1.1, onto: 0.55, ...two });
+}
 /** Everything waits while time is skipped in tests. */
 export const beat = (g, s) => (g.fast ? 0.01 : s);
 

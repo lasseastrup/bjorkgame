@@ -115,10 +115,10 @@ export function makeHalos(u, list, strength = 0.16) {
     g,
     { ...u, uStrength: { value: strength } },
     /* glsl */ `
-    attribute vec4 aA; attribute vec2 aB; uniform vec3 uGlows[32]; uniform float uTwinkle, uStrength; varying vec2 vQ; varying vec3 vC;
+    attribute vec4 aA; attribute vec2 aB; uniform vec3 uGlows[32]; uniform vec2 uLens; uniform float uTwinkle, uStrength; varying vec2 vQ; varying vec3 vC;
     void main(){
       int k = int(aB.x + 0.5); float tw = k >= 24 ? mix(1.0, 0.45 + 0.75 * smoothstep(-0.4, 0.8, sin(uTime * (0.8 + aB.y * 1.7) + aB.y * 40.0)), uTwinkle) : 1.0; vC = uGlows[k] * tw * uStrength;
-      vec4 c = viewMatrix * vec4(aA.xyz + uOrigin, 1.0); c.xyz *= 1.0 - min(0.4, aA.w * 0.5 / max(0.1, length(c.xyz))); c.xy += position.xy * aA.w * 2.0; vQ = position.xy * 2.0; gl_Position = projectionMatrix * c;
+      vec4 c = viewMatrix * vec4(aA.xyz + uOrigin, 1.0); vC *= smoothstep(uLens.x, uLens.y, length(c.xyz)); c.xyz *= 1.0 - min(0.4, aA.w * 0.5 / max(0.1, length(c.xyz))); c.xy += position.xy * aA.w * 2.0; vQ = position.xy * 2.0; gl_Position = projectionMatrix * c;
       if (max(vC.r, max(vC.g, vC.b)) < 0.002) gl_Position = vec4(0.0, 0.0, 9.0, 1.0);
     }`,
     /* glsl */ `varying vec2 vQ; varying vec3 vC; void main(){ float d = length(vQ); if (d > 1.0) discard; float k = 1.0 - d; gl_FragColor = vec4(vC * k * k * (0.35 + 0.65 * k * k * k), 0.0); }`,
@@ -129,10 +129,11 @@ export function makeHalos(u, list, strength = 0.16) {
 }
 
 /** Light and mist welling up from an opening in the floor. */
-export function makeWell(u, own, n = 16) {
+export function makeWell(u, own, n = 16, sparks = 30) {
   const g = quadGeo(),
-    k = new Float32Array(n * 4);
-  for (let i = 0; i < n; i++) k.set([(i * 0.618) % 1, (i * 0.755) % 1, (i * 0.57) % 1, i / n], i * 4);
+    k = new Float32Array((n + sparks) * 4);
+  for (let i = 0; i < n + sparks; i++) k.set([((i * 0.618) % 1) + (i < n ? 0 : 1), (i * 0.755) % 1, (i * 0.57) % 1, i < n ? i / n : (i * 0.4142) % 1], i * 4);
+  n += sparks;
   g.setAttribute("aK", new THREE.InstancedBufferAttribute(k, 4));
   g.instanceCount = n;
   return airMesh(
@@ -140,13 +141,20 @@ export function makeWell(u, own, n = 16) {
     { ...u, ...own }, // uWell: x, z, half width, strength
     /* glsl */ `
     attribute vec4 aK; uniform vec4 uWell; varying vec2 vQ; varying vec4 vC; varying float vS;
+    vec3 pal(float t){ t = fract(t) * 4.0; vec3 a = vec3(1.0, 0.55, 0.14), b = vec3(1.0, 0.27, 0.42), c = vec3(0.38, 0.26, 1.0), d = vec3(0.11, 0.66, 0.70); return t < 1.0 ? mix(a, b, t) : t < 2.0 ? mix(b, c, t - 1.0) : t < 3.0 ? mix(c, d, t - 2.0) : mix(d, a, t - 3.0); }
     void main(){
+      if (aK.x > 0.999) { // sparks that whirl up with the mist
+        float t = fract(aK.w + uTime * (0.10 + 0.10 * aK.y)), a = aK.x * 6.2831 + uTime * 0.7 + t * 2.0, r = uWell.z * (0.15 + 0.75 * aK.z) * (0.8 + 0.5 * t); vec3 p = vec3(uWell.x + cos(a) * r, -0.5 + t * (1.7 + 0.9 * aK.y), uWell.y + sin(a) * r);
+        vC = vec4(mix(pal(aK.y + uTime * 0.05), vec3(1.0, 0.85, 0.5), 0.4) * 5.0, uWell.w * 3.3 * smoothstep(0.0, 0.2, t) * smoothstep(1.0, 0.6, t) * (0.55 + 0.45 * sin(uTime * (5.0 + 6.0 * aK.z) + aK.y * 60.0))); vS = -1.0;
+        vec4 c = viewMatrix * vec4(p + uOrigin, 1.0); c.xy += position.xy * (0.035 + 0.05 * aK.z); vQ = position.xy * 2.0; gl_Position = projectionMatrix * c; if (uWell.w < 0.004) gl_Position = vec4(0.0, 0.0, 9.0, 1.0); return;
+      }
       float t = fract(aK.w + uTime * 0.11), a = aK.x * 6.2831 + uTime * 0.12; vec3 p = vec3(uWell.x + cos(a) * uWell.z * 0.55 * (0.5 + t), -0.35 + t * 1.6, uWell.y + sin(a) * uWell.z * 0.55 * (0.5 + t));
-      vec3 hue = 0.5 + 0.5 * cos(6.2831 * (aK.y * 0.6 + uTime * 0.05 + vec3(0.0, 0.33, 0.67))); vC = vec4(mix(hue, vec3(1.0, 0.72, 0.35), 0.35), uWell.w * smoothstep(0.0, 0.25, t) * smoothstep(1.0, 0.45, t)); vS = aK.z;
+      vC = vec4(mix(pal(aK.y * 0.5 + uTime * 0.05), vec3(1.0, 0.72, 0.35), 0.2), uWell.w * smoothstep(0.0, 0.25, t) * smoothstep(1.0, 0.45, t)); vS = aK.z;
       vec4 c = viewMatrix * vec4(p + uOrigin, 1.0); c.xy += position.xy * uWell.z * (0.7 + 1.9 * t); vQ = position.xy * 2.0; gl_Position = projectionMatrix * c; if (uWell.w < 0.004) gl_Position = vec4(0.0, 0.0, 9.0, 1.0);
     }`,
     /* glsl */ `varying vec2 vQ; varying vec4 vC; varying float vS;
-    void main(){ float d = length(vQ); if (d > 1.0) discard; float n = texture2D(uNoise, vQ * 0.16 + vec2(vS * 3.0, vS * 7.0 - uTime * 0.03)).r; gl_FragColor = vec4(vC.rgb * vC.a * (1.0 - d) * smoothstep(0.28, 0.72, n) * 0.55, 0.0); }`,
+    void main(){ float d = length(vQ); if (d > 1.0) discard; if (vS < 0.0) { float s = pow(1.0 - d, 3.0) + 0.5 * smoothstep(0.12, 0.0, abs(vQ.x)) * (1.0 - abs(vQ.y)) + 0.5 * smoothstep(0.12, 0.0, abs(vQ.y)) * (1.0 - abs(vQ.x)); gl_FragColor = vec4(vC.rgb * vC.a * s, 0.0); return; }
+      float n = texture2D(uNoise, vQ * 0.16 + vec2(vS * 3.0, vS * 7.0 - uTime * 0.03)).r; gl_FragColor = vec4(vC.rgb * vC.a * (1.0 - d) * smoothstep(0.28, 0.72, n) * 0.55, 0.0); }`,
     69,
   );
 }

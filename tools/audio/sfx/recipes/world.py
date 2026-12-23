@@ -257,7 +257,7 @@ def waterfall_loop(r):
     return np.column_stack([.6 * mid + .4 * o for o in out])
 
 
-@sound('fire_loop', 'foley', loop=True, offset=-3)
+@sound('fire_loop', 'foley', loop=True, offset=-3, kbps=96)
 def fire_loop(r):
     """Dry birch. A soft flutter, small cracks in little families, now and then a spark."""
     d = 8.0

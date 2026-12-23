@@ -8,7 +8,8 @@ from homes import *
 import kit
 seed(23)
 s = Set("room_cellar", ["glow", "heart", "moon", "hall", "open", "stage", "muffin", "prut", "sol", "horn", "mos", "boble", "fnug", "fnugwarm", "lamp", "tower"])
-GLOW = dict(hall=0, heart=1, magic=2, candle=3, muffin=4, prut=5, sol=6, horn=7, mos=8, boble=9, fnug=10, worm=11, crystal=12, shroom=13, fire=14, warm=15, lantern=16, lamp=23, fairy=24, tower=29)
+s.DARK, s.STEP = .12, .001
+GLOW = dict(hall=0, heart=1, magic=2, candle=3, muffin=4, prut=5, sol=6, horn=7, mos=8, boble=9, fnug=10, worm=11, crystal=12, shroom=13, fire=14, warm=15, lantern=16, lamp=23, fairy=24, tower=29, wheel=30)
 MOSAIC = (0., .5, 4.3); STAGE = (0., -6.45, 2.15, .34); BALC = 2.55; TOWER = (8.3, 6.3); LAMP = (-4.3, 4.2); TABLE = (-3.05, 6.05)
 HALO, XHALO = [], []
 def halo(x, y, z, g, size=.3, seed=0., to=None): (HALO if to is None else to).append([round(float(v), 3) for v in (x, y, z)] + [GLOW[g] if isinstance(g, str) else int(g), round(float(seed), 3), round(float(size), 2)])
@@ -23,7 +24,7 @@ def stream_distance(x, z):
 def ground(x, z):
     d = stream_distance(x, z); pd = np.hypot(x - POOL[0], z - POOL[1]); return -.34 * smooth(SW + .16, SW - .22, d) + .035 * np.exp(-((d - SW - .22) / .16) ** 2) - .30 * smooth(POOL[2] + .05, POOL[2] - .1, pd)
 s.meta["stream"] = [[round(float(p[0]), 2), round(float(p[2]), 2)] for p in STREAM[::3]] + [[round(float(STREAM[-1][0]), 2), round(float(STREAM[-1][2]), 2)]]; s.meta["pool"] = POOL
-def water(m, at=(0, 0, 0), yaw=0): return s.add(m, "water", at, yaw=yaw, ghost=True)
+def water(m, at=(0, 0, 0), yaw=0, bone=None): return s.add(m, "water", at, yaw=yaw, ghost=True, bone=bone)
 def ribbon(path, wide, par, y=None):
     """A band of water along a path; u runs along it, v across."""
     path = np.array(path, float); t = np.gradient(path, axis=0); n = np.stack([-t[:, 2], 0 * t[:, 0], t[:, 0]], 1); n /= np.linalg.norm(n, axis=1, keepdims=True) + 1e-9; L = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(path, axis=0), axis=1))]); w = np.broadcast_to(np.asarray(wide, float), (len(path),)); o = np.linspace(-1, 1, 5)
@@ -49,7 +50,7 @@ s.meta["lids"] = [round(float(np.radians(a)), 4) for a in order]
 # A ring of stones round the skylight, with small stars
 for k in range(14):
     a = 2 * pi * k / 14; z = float(cave(0, WINDOW[1])[2]) + .62; m = box(.70, .42, .5, .07, c=vary("#9a8a80", .08, .02), kind="rock").wobble(.02, 4).turn(0, 0, np.degrees(a) - 90); s.add(m, "hall", (WINDOW[0] + cos(a) * 1.72, WINDOW[1] + sin(a) * 1.72, z))
-    if k % 2: s.add(cutout(star(.095), .03, .008, c=GOLD, kind="metal"), "hall", (WINDOW[0] + cos(a) * 1.72, WINDOW[1] + sin(a) * 1.72, z + .27))
+    if k % 2: s.add(cutout(star(.095), .03, .008, c="#d9a83c", kind="paint", gloss=.2), "hall", (WINDOW[0] + cos(a) * 1.72, WINDOW[1] + sin(a) * 1.72, z + .27))
 
 # --- Floor -----------------------------------------------------------------------------------------------
 rim = np.stack([(lambda p: [p[0], p[2]])(cave(t, 0.) * 1.012) for t in np.arange(-180, 180, 4.)]); q = []
@@ -89,9 +90,10 @@ for k in range(9): # shells as footlights
     a = (k - 4) * .27; g = GLOW["lantern"] + min(6, k * 7 // 9); x, z = sx + sin(a) * (sr + .16), sz + cos(a) * (sr + .16); s.add(shellfish(.17, "#f2d2b8", 5).turn(-68, 0, 0).move(0, .02, .02), "hall", (x, .0, z), yaw=np.degrees(a) + 180); s.add(bulb(.035, g, 6, 4), "hall", (x - sin(a) * .06, .11, z - cos(a) * .06)); halo(x, .14, z, g, .28)
 s.lamp("stage", (sx, 2.55, sz + .4), 1.1, .16); s.lamp("stage", (sx - 1.6, 2.2, sz), .5, .1); s.lamp("stage", (sx + 1.6, 2.2, sz), .5, .1); s.lamp("stage", (sx, .25, sz + sr + .55), .22, .1)
 s.spot("stage", sx, sh, sz + .35); s.meta["stage"] = STAGE
-# seven paper lanterns above it, one for each monster
-ln = garland(wallpoint(-17.5, 5.0, .6) + [0, 0, 2.1], wallpoint(17.5, 5.0, .6) + [0, 0, 2.1], .75, 25); s.add(rope(ln, .011, sides=4, step=.5), "hall")
-for k in range(7): p = np.array([np.interp((k + .7) / 7.4 * 24, np.arange(25), ln[:, i]) for i in range(3)]); r = .19 + .03 * (k % 2); c = p - [0, r + .16, 0]; s.bone(f"lantern{k}", p); m = tube([p - c, [0, r * .8, 0]], .004, 3, "#5a4634", "rope", cap=False) + paperlamp(r, GLOW["lantern"] + k); s.add(m, "hall", c, bone=f"lantern{k}"); halo(*c, GLOW["lantern"] + k, .62)
+# seven paper lanterns on a line between two bent roots, one for each monster
+for sg in (-1, 1): s.add(root([(sx + sg * 2.62, -.2, sz + .15), (sx + sg * 2.80, 1.1, sz + .05), (sx + sg * 2.72, 2.2, sz), (sx + sg * 2.34, 2.98, sz + .05), (sx + sg * 2.05, 3.05, sz + .08)], [.20, .11, .09, .07, .04], 7, .4, moss=.5), "hall"); solid(sx + sg * 2.70, sz + .1, r=.16, y1=3)
+ln = garland((sx - 2.36, 2.94, sz + .05), (sx + 2.36, 2.94, sz + .05), .30, 25); s.add(rope(ln, .011, sides=4, step=.4), "hall")
+for k in range(7): p = np.array([np.interp((k + .5) / 7 * 24, np.arange(25), ln[:, i]) for i in range(3)]); r = .175 + .03 * (k % 2); c = p - [0, r + .10, 0]; s.bone(f"lantern{k}", p); m = tube([p - c, [0, r * .8, 0]], .004, 3, "#5a4634", "rope", cap=False) + paperlamp(r, GLOW["lantern"] + k); s.add(m, "hall", c, bone=f"lantern{k}"); halo(*c, GLOW["lantern"] + k, .55)
 
 # --- Slide, ladder ------------------------------------------------------------------------------------------
 tx, tz = TOWER; HR = 1.85; path = []
@@ -108,11 +110,14 @@ for k in range(7): # brackets grown out of the trunk
     i = int(6 + k * 6.2); p = path[min(i, len(path) - 8)]; c = np.array([tx, p[1] - .55, tz]); d = p - c; d[1] = 0; d /= np.linalg.norm(d); s.add(root([c + d * .40, c + d * 1.0 + [0, .10, 0], p + [0, -.16, 0]], [.16, .11, .09], 6, .4), "hall")
 s.add(turned([(0, 7.16), (1.0, 7.16), (1.06, 7.20), (1.06, 7.26), (1.0, 7.30), (0, 7.30)], 20, c="#b9834a", kind="planks", cap=False).size(1, 1, .9), "hall", (tx + 1.72, 0, tz - .95))
 a0 = path[0]; s.spot("slideTop", a0[0], a0[1] - .02, a0[2], 0); e = path[-1]; s.spot("slideEnd", e[0] - .60, 0, e[2] - .40, -140); s.meta["tower"] = [tx, tz]
-lx, lz = tx - 3.0, tz + .25; rung = [tube([(lx - .24, y, lz + .02 * sin(y * 2)), (lx + .24, y + .01, lz + .02 * sin(y * 2))], .021, 5, vary("#c99a5e", .1), "wood") for y in np.arange(.28, 11.2, .34)]
-s.add(join(rung), "hall"); [s.add(rope([(lx + x, 0, lz), (lx + x * .97, 4, lz + .03), (lx + x, 8, lz - .02), (lx + x, 11.4, lz)], .017, sides=4, step=.7), "hall") for x in (-.22, .22)]; s.spot("ladder", lx - .35, 0, lz - .45, -150); s.spot("arrive", lx - 1.1, 0, lz - 1.1, -145)
+# The ladder hangs in front of the slide: never between the camera and the first look at the cavern
+lx, lz = tx - 1.85, tz + 2.78; rung = [tube([(lx - .24, y, lz + .02 * sin(y * 2)), (lx + .24, y + .01, lz + .02 * sin(y * 2))], .021, 5, vary("#c99a5e", .1), "wood") for y in np.arange(.28, 8.8, .34)]
+s.add(join(rung), "hall"); [s.add(rope([(lx + x, 0, lz), (lx + x * .97, 3.5, lz + .03), (lx + x, 7, lz - .02), (lx + x, 9.1, lz)], .017, sides=4, step=.7), "hall") for x in (-.22, .22)]; s.spot("ladder", lx - .1, 0, lz + .50, -95); s.spot("arrive", lx - 1.3, 0, lz + .55, -140)
+s.add(join([turned([(.42, -.10), (.60, -.10), (.60, .30), (.42, .30)][::-1], 16, c="#a8743f", kind="wood"), turned([(.43, .10), (0, .10)][::-1], 14, c="#ffd98a", kind="glow", par=GLOW["tower"] / 255, cap=False).flag(TWO | GHOST | NOCAST)]).turn(14, 0, 0), "roof", (lx, 8.92, lz), bone="lid9"); halo(lx, 8.8, lz, "tower", .9); s.cone("tower", (lx, 8.7, lz), (0, -1, 0), 3.2, 24, .3)
+s.meta["landing"] = [tx + 1.72, tz - .95, 1.0, 7.30]
 s.cone("tower", (tx - .8, 11.2, tz - .4), (-.08, -1, .02), 7.0, 62, .3); s.lamp("tower", (tx - 2.4, 1.7, tz + 1.), .3, .1)
 for k in (4, 15, 26, 36): p = path[k]; d = np.array([p[0] - tx, 0, p[2] - tz]); d /= np.linalg.norm(d); q = p + d * .56 + [0, .12, 0]; s.put("jarlampT", q - [0, .02, 0], 0, 1., None, "hall") if "jarlampT" in s.protos else (s.proto("jarlampT", jarlamp(GLOW["tower"])), s.put("jarlampT", q - [0, .02, 0], 0, 1., None, "hall")); halo(q[0], q[1] + .08, q[2], "tower", .34); s.lamp("tower", q + [0, .1, 0], .12, .04)
-for x, z, k in ((tx - 1.9, tz - 1.35, "shroomG"), (tx + 1.1, tz - 2.3, "crystal"), (tx - 2.4, tz + 3.0, "crystal")): s.put(k, (x, 0, z), rnd(0, 360), 1.6, None, "hall"); halo(x, .35, z, "shroom" if k == "shroomG" else "crystal", .7)
+for x, z, k in ((tx - 1.9, tz - 1.35, "shroomG"), (tx + 1.1, tz - 2.3, "crystal"), (tx - .2, tz + 3.3, "crystal")): s.put(k, (x, 0, z), rnd(0, 360), 1.6, None, "hall"); halo(x, .35, z, "shroom" if k == "shroomG" else "crystal", .7)
 
 # --- Balcony with a niche behind which something warm is beating --------------------------------------------
 edge = [(x, -9.62 - .10 * abs(x) ** 1.7 + .12 * sin(x * 2.3)) for x in np.linspace(-3.45, 3.45, 17)]; poly = [(x, z) for x, z in edge] + [(q[0], q[2]) for q in (cave(t, BALC) * 1.01 for t in np.linspace(14.5, -14.5, 12))]
@@ -137,7 +142,7 @@ YAW = dict(muffin=59., prut=47., sol=29., horn=0., mos=-29., boble=-47., fnug=-5
 for id, make in dict(muffin=home_muffin, prut=home_prut, sol=home_sol, horn=lambda h: home_horn(h, BALC), mos=home_mos, boble=lambda h: home_boble(h, POOL, water, STREAM[0]), fnug=home_fnug).items(): make(Home(s, id, 11.0 if id == "horn" else 10.3, YAW[id], GLOW[id], halo))
 
 # --- Together: lamp and table by the slide, light on the ribs, shelves, bridge ------------------------------------
-x, z = LAMP; m = shaded(2.05, .47, "#e8b45c", GLOW["lamp"], "#8a5230", "#d2544e", .26); s.add(m, "hall", (x, 0, z)); halo(x, 1.78, z, "lamp", 1.5); s.lamp("lamp", (x, 1.72, z), 1.5, .16); s.lamp("lamp", (x + .3, 2.3, z), .35, .12); solid(x, z, r=.16, y1=2.); s.spot("lampHide", x - .42, 0, z - .40, 55)
+x, z = LAMP; m = standlamp(2.05, .47, "#e8b45c", GLOW["lamp"], "#8a5230", "#d2544e", .26); s.add(m, "hall", (x, 0, z)); halo(x, 1.78, z, "lamp", 1.5); s.lamp("lamp", (x, 1.72, z), 1.5, .16); s.lamp("lamp", (x + .3, 2.3, z), .35, .12); solid(x, z, r=.16, y1=2.); s.spot("lampHide", x - .42, 0, z - .40, 55)
 x, z = TABLE; s.add(turned(soft([(.34, 0), (.30, .04), (.07, .10), (.06, .40), (.18, .46)], 10), 14, c="#7a4a2c", gloss=.4) + turned([(.66, .46), (.70, .475), (.70, .505), (.67, .52), (0, .52)], 30, c="#c08a4a", kind="wood", gloss=.45, par=.3), "hall", (x, 0, z)); solid(x, z, r=.66, y1=.52); s.spot("table", x, .545, z, 0)
 s.add(rug_disc(1.65, .02, "#c9563f", "knitrug", 0, 40, 5, bands=[(.30, "#e0b04a"), (.50, "#3f7a8a"), (.70, "#e8dcc0"), (.86, "#c9563f")]), "hall", (x, .004, z), ghost=True); m = s.chunks["hall"]["own"][-1]; m.uv = np.stack([np.arctan2(m.v[:, 0] - x, m.v[:, 2] - z) * 4.6, np.hypot(m.v[:, 0] - x, m.v[:, 2] - z) / .085], 1).astype(np.float32)
 s.add(turned([(.15, 0), (.17, .012), (.19, .03), (.185, .034), (.14, .016), (0, .012)], 20, c="#f3ead8", gloss=.7, cap=False), "hall", (x, .52, z)); s.add(muffin("#e88aa8").size(2.4), "lastmuffin", (x, .535, z), yaw=20)
@@ -150,29 +155,38 @@ for a in (-79., -47.5, 47.5, 79.): # shelves
     for j, y in enumerate((.92, 1.42)): s.add(box(.95 - .12 * j, .045, .27, .012, (3, 1, 1), c="#a8743f", par=.3).wobble(.006, 4), "hall", w(0, y), yaw=yaw); s.put(f"books{j}", w(-.16 + .28 * j, y + .024), yaw, .98, None, "hall"); s.put("jar", w(.26 - .50 * j, y + .024), 0, 1.05, pick(["#ffd24a", "#7fd0e0", "#f3a0c0"]), "hall")
     solid(b[0], b[2], hx=.48, hz=.16, yaw=yaw, y0=.4, y1=1.8)
 R_ = 1.30; cy = 5.55; cz = .5; s.bone("wheel", (0, cy + 5.2, cz)); a = np.linspace(0, 2 * pi, 25)[:-1]; q = [tube([(cos(t) * R_, 0, sin(t) * R_) for t in a], .075, 6, "#7a4a2c", "wood", closed=True, cap=False, flat=(1.3, .8), up=(0, 1, 0))] + [beam((0, 0, 0), (cos(t) * R_, 0, sin(t) * R_), .07, .06, .01, 2, c="#8a5733") for t in np.arange(8) * pi / 4] + [turned(soft([(0, -.16), (.13, -.10), (.17, 0), (.13, .10), (0, .16)], 7), 12, c="#8a5733")] + [rope([(cos(t) * R_, .05, sin(t) * R_), (0, 1.9, 0)], .014, sides=4, step=.7) for t in np.arange(4) * pi / 2 + pi / 4] + [rope([(0, 1.9, 0), (0, 7., 0)], .018, sides=4, step=1.7)]; s.add(join(q), "hall", (0, cy, cz), bone="wheel")
-for k in range(8): t = k * pi / 4 + pi / 8; p = np.array([cos(t) * R_, cy - .52, cz + sin(t) * R_]); s.put("jarlamp", p, 0, 1.9, None, "hall", "wheel"); s.add(tube([p + [0, .29, 0], p + [0, .50, 0]], .008, 3, "#8a7350", "rope", cap=False), "hall", bone="wheel"); halo(*(p + [0, .14, 0]), "hall", .8, k * .29)
+s.proto("jarlampW", jarlamp(GLOW["wheel"]))
+for k in range(8): t = k * pi / 4 + pi / 8; p = np.array([cos(t) * R_, cy - .52, cz + sin(t) * R_]); s.put("jarlampW", p, 0, 1.9, None, "hall", "wheel"); s.add(tube([p + [0, .29, 0], p + [0, .50, 0]], .008, 3, "#8a7350", "rope", cap=False), "hall", bone="wheel"); halo(*(p + [0, .14, 0]), "wheel", .8, k * .29)
 s.lamp("hall", (0, cy - .55, cz), 3.4, .5); s.lamp("hall", (0, cy + 1.2, cz), .8, .4)
 bx, bz = 6.28, .18; BL, BH = 2.7, .30; n = 11; arch = lambda x: BH * (1 - (2 * x / BL) ** 2) + .05 # bridge
 for k in range(n): x = (k + .5 - n / 2) * BL / n; s.add(box(BL / n - .02, .05, 1.16, .012, (1, 1, 2), c=vary("#b0803f", .10, .02), kind="wood", par=.3).wobble(.008, 3).turn(90, 0, 0).turn(-90, 0, 0).turn(0, 0, np.degrees(np.arctan(-8 * BH * x / BL ** 2))), "hall", (bx + x, arch(x) - .03, bz))
 for sg in (-1, 1): xs = np.linspace(-BL / 2, BL / 2, 9); s.add(tube([(bx + x, arch(x) - .10, bz + sg * .50) for x in xs], .06, 5, "#7a5638", "bark"), "hall"); s.add(root([(bx + x * 1.02, arch(x) + .44, bz + sg * .56) for x in xs[::2]], .036, 5, .4, moss=.5), "hall"); [s.add(root([(bx + x, arch(x) - .08, bz + sg * .56), (bx + x * 1.02, arch(x) + .46, bz + sg * .56)], [.045, .04], 5, .3, moss=.4), "hall") for x in (-1.25, -.42, .42, 1.25)]; solid(bx, bz + sg * .60, hx=1.32, hz=.05, y0=.0, y1=.75)
 s.meta["bridge"] = [bx, bz, BL / 2, .55, BH]
-for a, r, k, sz in ((-47.5, 11.2, "crystal", 2.1), (-52., 11.7, "shroomG", 1.7), (47.5, 10.9, "crystal", 2.5), (42., 11.8, "shroomG", 2.0), (53., 11.5, "crystal", 1.4), (-79., 11.5, "shroomG", 1.8), (-84., 11.9, "crystal", 1.7), (79., 11.6, "crystal", 1.9), (74., 11.9, "shroomG", 1.6), (111., 11.8, "crystal", 1.9), (-111., 11.7, "crystal", 2.2), (-117., 12., "shroomG", 1.9), (-15., 11.6, "crystal", 1.5), (15.5, 11.5, "shroomG", 1.7)): p = polar(a, r); s.put(k, p, rnd(0, 360), sz, None, "hall"); halo(p[0], .22 * sz, p[2], "shroom" if k == "shroomG" else "crystal", .42 * sz)
+for a, r, k, sz in ((-47.5, 11.2, "crystal", 2.1), (-52., 11.7, "shroomG", 1.7), (46.5, 11.7, "crystal", 2.2), (42., 11.9, "shroomG", 2.0), (-79., 11.5, "shroomG", 1.8), (-84., 11.9, "crystal", 1.7), (79., 11.6, "crystal", 1.9), (74., 11.9, "shroomG", 1.6), (111., 11.8, "crystal", 1.9), (-111., 11.7, "crystal", 2.2), (-117., 12., "shroomG", 1.9), (-15., 11.6, "crystal", 1.5), (15.5, 11.5, "shroomG", 1.7)): p = polar(a, r); s.put(k, p, rnd(0, 360), sz, None, "hall"); halo(p[0], .22 * sz, p[2], "shroom" if k == "shroomG" else "crystal", .42 * sz)
 for a, sz in ((-47.5, 1.3), (47.5, 1.2), (79., 1.2), (-79., 1.3), (111., 1.6), (143., 1.5), (-143., 1.4)): # ferns between the toes
     for e in (-6., 6.5): p = polar(a + e, 11.9 + rnd(-.3, .3)); s.put("fern", p, rnd(0, 360), sz * rnd(.8, 1.2), None, "hall")
 for a, b in ((-111., -79.), (-79., -47.5), (-47.5, -16.), (16., 47.5), (47.5, 79.), (79., 111.)): # coloured bulbs from rib to rib
     m, at = fairy(garland(wallpoint(a, 4.35, 1.35), wallpoint(b, 4.35, 1.35), .75, 15), every=.55, r=.040, drop=.05); s.add(m, "hall", ghost=True); [halo(*q[:3], q[3], .30, q[4]) for q in at]
 for a, b, pal in ((-143., -111., ("#d2544e", "#e0b04a", "#e8dcc0", "#3f7a8a")), (111., 143., ("#8f6fd8", "#e0b04a", "#e8dcc0", "#d2544e"))): s.add(bunting(wallpoint(a, 3.9, .7), wallpoint(b, 3.9, .7), .8, 11, pal, .30), "hall", ghost=True)
+# Toys and cushions in front, low enough to look over
+s.add(train().size(1.7), "hall", (-6.15, .0, 6.9), yaw=-35); s.add(ball(.23, "#d2544e", "#f3ead8", 6), "hall", (-5.1, .0, 7.7)); [s.add(block(.20, c, i), "hall", (-6.9 + x, y, 6.15 + z), yaw=a) for x, y, z, c, i, a in ((0, 0, 0, "#3f7a8a", 3, 12), (.24, 0, .06, "#d2544e", 5, -8), (.12, .20, .02, "#e0b04a", 1, 25), (.45, 0, .34, "#6f9438", 8, 40))]
+for x, z, a, c, sz in ((1.55, 8.2, 25, "#8f6fd8", 1.25), (2.45, 8.75, -30, "#e0b04a", 1.15), (1.75, 9.15, 80, "#3f7a8a", 1.2)): s.put("cushion", (x, .01, z), a, sz, c, "hall")
+s.add(basket(.30, .30, .0, "#b98a50", 18), "hall", (2.95, 0, 9.65)); [s.add(cushion(.36, .12, .36, c, p_, seg=6).turn(20 * k - 20, 30 * k, 12), "hall", (2.90 + .07 * k, .27 + .06 * k, 9.63 - .05 * k)) for k, (c, p_) in enumerate((("#ef7f9e", DOTS), ("#4fa8c0", STRIPE), ("#f3ead8", FLOWERS)))]
+s.add(rug_disc(1.15, .018, "#6f58b8", "cloth", DOTS, 34, 5, bands=[(.62, "#e8dcc0"), (.74, "#3f7a8a"), (.92, "#e0b04a")]), "hall", (1.95, .004, 8.75), ghost=True)
+for a, r, k, sz in ((172., 12.2, "shroomG", 1.6), (-160., 12.3, "fern", 1.6), (160., 12.0, "fern", 1.8), (-128., 12.5, "fern", 1.7), (-176., 12.4, "crystal", 1.7), (152., 12.5, "shroomR", 2.1), (-150., 12.0, "shroomR", 2.4), (-124., 11.7, "shroomR", 1.9), (125., 12.6, "fern", 1.6)): p = polar(a, r); s.put(k, p, rnd(0, 360), sz, "#d64a3a" if k == "shroomR" else None, "hall"); k in ("shroomG", "crystal") and halo(p[0], .22 * sz, p[2], "shroom" if k == "shroomG" else "crystal", .42 * sz)
+sx, sz, sr, sh = STAGE
 s.spot("centre", 0, 0, .5, 0)
 for i, (id, a) in enumerate(HOME.items()): p = polar(a, .75); s.spot(f"sing_{id}", sx + p[0] * 1.75, sh, sz + p[2] * .9 + .35, 0) # a semicircle on the stage
 
 # --- December ------------------------------------------------------------------------------------------------------
-X = "xmas"; T_ = (3.65, -5.15); TS = 2.65; m, fl = yuletree(1.28, .44, 7); s.add(m.size(TS), X, (T_[0], 0, T_[1])); s.meta["tree"] = [T_[0], 1.6, T_[1]]
+X = "xmas"; T_ = (3.65, -5.15); TS = 2.65; m, fl = yuletree(1.28, .44, 7, 52); s.add(m.size(TS), X, (T_[0], 0, T_[1])); s.meta["tree"] = [T_[0], 1.6, T_[1]]
 for k, (x, y, z) in enumerate(fl): p = (T_[0] + x * TS, y * TS, T_[1] + z * TS); s.add(flame(.10, GLOW["candle"]).size(1.2, 1, 1.2), X, (p[0], p[1] - .06, p[2])); halo(*p, "candle", .42, k * .3, XHALO)
-for k in range(14): p = polar(rnd(-180, 180), rnd(.75, 1.15)); s.add(parcel(rnd(.24, .42), rnd(.16, .30), rnd(.2, .34), pick(["#c8322c", "#3f7a8a", "#e0b04a", "#6f9438", "#e8dcc0", "#8f6fd8"]), pick(["#efe6d2", "#c8322c", "#e0b04a"])), X, (T_[0] + p[0], 0, T_[1] + p[2]), yaw=rnd(0, 360)) if p[2] > -.7 else None
+for k in range(10): p = polar(k * 36 + rnd(-14, 14), rnd(.75, 1.15)); s.add(parcel(rnd(.24, .42), rnd(.16, .30), rnd(.2, .34), pick(["#c8322c", "#3f7a8a", "#e0b04a", "#6f9438", "#e8dcc0", "#8f6fd8"]), pick(["#efe6d2", "#c8322c", "#e0b04a"])), X, (T_[0] + p[0], 0, T_[1] + p[2]), yaw=rnd(0, 360)) if p[2] > -.7 else None
 g = [(x, BALC + .40 - .16 * abs(sin(i * pi / 3)), z + .06) for i, (x, _, z) in enumerate(rail)]; s.add(spruce(g, .085, 46), X); [s.add(bow(.17), X, (g[i][0], g[i][1] + .02, g[i][2] + .10)) for i in range(0, len(g), 3)]
-for i in range(7): p = ln[2 + i * 3] if i < 7 else ln[-3]; s.add(heartbag(.11), X, p - [0, .17, -.03])
+for i in range(8): p = ln[0] + (ln[-1] - ln[0]) * (i / 7.); p[1] = np.interp(i / 7 * 24, np.arange(25), ln[:, 1]); s.add(heartbag(.085), X, p - [0, .13, -.03])
 for sg in (-1, 1): t = np.linspace(0, 2 * pi, 15); s.add(spruce([(cos(x) * .36, sin(x) * .36, 0) for x in t], .075, 70) + bow(.24).move(0, -.36, .07), X, wallpoint(sg * 16., 3.3, 1.08), yaw=-sg * 16.)
-m, fl = wreath(.23); s.add(m.size(2.2), X, (0, 3.35, .5), bone="wheel"); [halo(x * 2.2, 3.35 + y * 2.2, .5 + z * 2.2, "candle", .40, 0, XHALO) or s.add(flame(.09, GLOW["candle"]).size(1.2, 1, 1.2), X, (x * 2.2, 3.35 + y * 2.2 - .05, .5 + z * 2.2), bone="wheel") for x, y, z in fl]; s.add(rope([(0, 4.4, .5), (0, 5.5, .5)], .014, "#c8322c", 4, .6), X, bone="wheel")
+m, fl = wreath(.23); x, z = TABLE; s.add(m.size(2.2), X, (x, 2.35, z)); s.add(rope([(x, 3.4, z), (x, 11.5, z)], .012, "#c8322c", 4, 2.), X) # over the table
+for a, b, c in fl: p = (x + a * 2.2, 2.35 + b * 2.2, z + c * 2.2); halo(*p, "candle", .40, 0, XHALO); s.add(flame(.09, GLOW["candle"]).size(1.2, 1, 1.2), X, (p[0], p[1] - .05, p[2]))
 for i in range(7): a = (i - 3) * .36; s.add(stocking(["#c8322c", "#e0b04a"][i % 2] if i % 2 == 0 else "#3f7a8a").size(1.35), X, (sx + sin(a) * (sr + .09), sh - .02, sz + cos(a) * (sr + .09)), yaw=np.degrees(a))
 for i, a in enumerate(order): p = wallpoint(a, 3.35, 1.0); s.add(strawstar(.16), X, p, yaw=np.degrees(np.arctan2(-p[0], -p[2])))
 s.add(spruce([(cos(t) * 1.36, cy + .06, cz + sin(t) * 1.36) for t in np.linspace(0, 2 * pi, 29)], .10, 40), X, bone="wheel"); [s.add(tube([(0, .30, 0), (0, 0, 0)], .008, 4, "#c8322c", "cloth", cap=False) + heartbag(.13).move(0, -.13, 0), X, (cos(t) * 1.3, cy - .35, cz + sin(t) * 1.3), yaw=np.degrees(-t) + 90, bone="wheel") for t in np.arange(8) * pi / 4]

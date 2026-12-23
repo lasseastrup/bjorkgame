@@ -93,13 +93,13 @@ def limit(x, ceiling=CEILING, look=0.0015):
 def trim(x, tail=-62.0):
     """Start right at the sound and end when it is gone.
 
-    However slowly a sound swells, its first audible moment (-38 dB) comes within 4 ms, so that nothing in the
+    However slowly a sound swells, its first audible moment (-36 dB) comes within 3 ms, so that nothing in the
     game feels late.
     """
     a = np.abs(x)
     p = a.max()
-    quiet, there = (np.nonzero(a > p * db(level))[0][0] for level in (-56, -38))
-    i = max(0, quiet - N(0.001), there - N(0.004))
+    quiet, there = (np.nonzero(a > p * db(level))[0][0] for level in (-56, -36))
+    i = max(0, quiet - N(0.001), there - N(0.003))
     k = np.nonzero(a > p * db(tail))[0][-1]
     y = x[i:min(len(x), k + N(0.02))]
     return fade(y, min(0.003, max(0.0008, (there - i) / SR)), min(0.03, len(y) / SR / 4))

@@ -153,7 +153,7 @@ const BODY_F = /* glsl */ `
     }
     else {
       vec3 amb = uSkyCol * 0.18 * alb * ao; // characters get a little more light than the world, so they always read
-      c = storyLight(alb, n, v, vW, ao, sh, gloss, trans, rim) + amb + alb * (uFill + kindShade(n)) * ao;
+      c = storyLight(alb, n, v, vW, ao, sh, gloss, trans, rim) + amb + alb * ((uFill + kindShade(n)) * ao + shadeFill(n, sh) * mix(ao, 1.0, 0.4));
       if (id == 4 || id == 1) { float t = dot(n, uSunDir); c += uSkin * uSunCol * vec3(0.55, 0.14, 0.07) * smoothstep(-0.25, 0.12, t) * smoothstep(0.5, 0.12, t) * 0.17 * (0.4 + 0.6 * sh); }
       if (id == 11) { // jelly: light gathers inside and at the rim
         float f = pow(1.0 - sat(dot(n, v)), 2.0); c = mix(c * 0.78, alb * (uSkyCol * 1.1 + uSunCol * 0.55 * sh), 0.45) + alb * (0.25 + f * 1.1) * (uSkyCol * 0.7 + uSunCol * 0.35);
@@ -198,7 +198,7 @@ const FUR_F = /* glsl */ `
     vec3 n = normalize(vN), v = normalize(cameraPosition - vW);
     float ao = mix(0.35, 1.0, vCol.a) * mix(0.62, 1.0, h);
     float sh = sunShadowV2(vW + n * 0.05) * cloudShadow(vW.xz);
-    vec3 c = storyLight(alb, n, v, vW, ao, sh, 0.0, vec3(0.45 * h), 0.75 * h) + alb * (uSkyCol * 0.18 + uFill + kindShade(n)) * ao;
+    vec3 c = storyLight(alb, n, v, vW, ao, sh, 0.0, vec3(0.45 * h), 0.75 * h) + alb * ((uSkyCol * 0.18 + uFill + kindShade(n)) * ao + shadeFill(n, sh) * mix(ao, 1.0, 0.5));
     float gl = dot(c, vec3(0.3, 0.6, 0.1)); c = mix(c, vec3(gl), uGrey);
     gl_FragColor = vec4(applyFog(c, vW), 1.0 - uDrawn);
   }`;
@@ -227,7 +227,7 @@ const EYE_F = /* glsl */ `
     ir = mix(ir, vec3(0.012, 0.008, 0.016), smoothstep(pr + px * 1.5, pr - px * 1.5, length(pp)));
     c = mix(c, ir, smoothstep(ri + px, ri - px, ang));
     float sh = sunShadow(vW + n * 0.03, n) * cloudShadow(vW.xz);
-    vec3 lit = uSunCol * smoothstep(-0.3, 0.7, dot(n, uSunDir)) * sh * 0.75 + mix(uGroundCol, uSkyCol, n.y * 0.5 + 0.5) * 0.95 + kindShade(n) + pointLights(vW, n) + uFill + 0.05;
+    vec3 lit = uSunCol * smoothstep(-0.3, 0.7, dot(n, uSunDir)) * sh * 0.75 + mix(uGroundCol, uSkyCol, n.y * 0.5 + 0.5) * 0.95 + kindShade(n) + shadeFill(n, sh) + pointLights(vW, n) + uFill + 0.05;
     // The lids shade the ball beneath them.
     float edge = uEye.z * 1.16 - 0.16; float curve = edge + uEye.w * l.x - 0.10 * l.x * l.x; float low = -1.02 + uGaze.w * 1.0 + 0.12 * l.x * l.x;
     low = mix(low, curve + 0.02, smoothstep(0.22, 0.0, uEye.z)); // shut: the lower lid comes up to meet the upper

@@ -1,6 +1,6 @@
 // Himmelbjerget: a cold lamb, a warm fire, and the biggest, shyest somebody in the whole world.
 import { Quest, freeSpot } from "./quest.js";
-import { arrive, use, reach, want, beat, flat, yawTo, until, reward, pick, v3, TILE, meet, lerp, damp, over } from "./kit.js";
+import { approach, arrive, use, reach, want, beat, flat, yawTo, until, reward, pick, v3, TILE, meet, lerp, damp, over } from "./kit.js";
 import { wander } from "../game/body.js";
 import { PLACES } from "../world/map.js";
 
@@ -56,9 +56,8 @@ export class Mountain extends Quest {
       this.busy = true;
       yield* g.scene(
         function* () {
-          p.yaw = yawTo(p.pos, l.pos);
-          g.cam.two(g.hero, l.actor, { side: -1, dist: 1.3, onto: 0.75 });
           g.fx.burst(l.pos, 10, { y: 0.5, tile: TILE.flake, color: "#ffffff", size: 0.12, speed: 1 });
+          yield* approach(g, l.actor, { two: { side: -1 } });
           yield* g.say("mou_1");
         }.call(this),
       );

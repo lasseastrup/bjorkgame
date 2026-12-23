@@ -9,9 +9,17 @@
 //
 // Because they advance with the fixed simulation step they pause with the game, can be
 // skipped, and run at any speed in tests.
+
+// Anything that can be yielded can also be a whole task: a generator, seconds, a condition.
+const steps = (x) =>
+  typeof x?.next === "function"
+    ? x
+    : (function* () {
+        yield x;
+      })();
 export class Task {
   constructor(gen, name = "") {
-    this.stack = [gen];
+    this.stack = [steps(gen)];
     this.wait = null;
     this.done = false;
     this.name = name;
@@ -24,6 +32,15 @@ export class Task {
     return this;
   }
   step(dt) {
+    try {
+      this.advance(dt);
+    } catch (e) {
+      this.error = e;
+      this.unwind();
+      throw e;
+    }
+  }
+  advance(dt) {
     let budget = 200; // guards against accidental endless zero-time loops
     while (!this.done && budget-- > 0) {
       const w = this.wait;
@@ -46,14 +63,7 @@ export class Task {
           dt = 0;
         }
       }
-      let r;
-      try {
-        r = this.stack.at(-1).next(this.value);
-      } catch (e) {
-        this.error = e;
-        this.finish();
-        throw e;
-      }
+      const r = this.stack.at(-1).next(this.value);
       this.value = undefined;
       if (r.done) {
         this.stack.pop();
@@ -77,8 +87,11 @@ export class Task {
   }
   /** Stop and run every `finally` block, innermost first. */
   cancel() {
-    if (this.done) return;
+    if (!this.done) this.unwind();
+  }
+  unwind() {
     if (this.wait instanceof Task) this.wait.cancel();
+    this.wait = null;
     while (this.stack.length) this.stack.pop().return?.();
     this.finish();
   }
@@ -143,6 +156,8 @@ export function* until(fn, timeout = Infinity) {
 export class Scheduler {
   constructor() {
     this.tasks = [];
+    this.strict = false; // tests want to hear about every error at once
+    this.onError = (e) => console.error(e);
   }
   run(gen, name) {
     const t = gen instanceof Task ? gen : new Task(gen, name);
@@ -150,7 +165,16 @@ export class Scheduler {
     return t;
   }
   step(dt) {
-    for (const t of [...this.tasks]) if (!t.done) t.step(dt);
+    for (const t of [...this.tasks]) {
+      if (t.done) continue;
+      if (this.strict) t.step(dt);
+      else
+        try {
+          t.step(dt);
+        } catch (e) {
+          this.onError(e, t); // one broken scene must not stop the world
+        }
+    }
     this.tasks = this.tasks.filter((t) => !t.done);
   }
   cancelAll() {

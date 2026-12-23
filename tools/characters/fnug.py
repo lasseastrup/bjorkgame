@@ -1,5 +1,9 @@
 """Fnug: three metres of long white fluff, and somewhere in there a very small and very shy face."""
 from sculpt import *
+import sculpt
+_simplify = sculpt.fast_simplification.simplify
+def simplify(v, f, **o): u = float(np.ptp(v, 0).max()); v, f = _simplify(v / u, f, **o); return v * u, f
+sculpt.fast_simplification.simplify = simplify   # its thresholds are absolute, so big shapes are shrunk first
 m = Model("fnug")
 m.joint("body", None, (0, .55, 0)).joint("torso", "body", (0, .95, 0)).joint("head", "torso", (0, 1.62, .05))
 m.joint("face", "head", (0, 1.72, .90)).joint("brow", "head", (0, 2.02, 1.02)).joint("tuft", "head", (0, 2.70, -.02)).joint("tuft2", "tuft", (.0, 2.96, -.06))
@@ -32,7 +36,7 @@ class Fluff(Slide):
 FL = Fluff()
 
 # --- The fluff: a snow hill of overlapping drifts ---
-fluff = m.part("fluff", "#cbd5e3", 6000, 132, trans=.5, fur=.26, soft=.05)
+fluff = m.part("fluff", "#cbd5e3", 6600, 132, trans=.5, fur=.26, soft=.05)
 hill = [(ball((0, 1.02, -.04), (1.16, .92, 1.08)), 0), (ball((0, 1.72, .00), (.98, .90, .93)), .5), (ball((0, 2.40, -.04), (.56, .40, .54)), .45)]
 base = Part(m, "x", "#ffffff", 1, 1, "plain", 0, 0, 0, "x", .1, 1)
 for q, k in hill: fluff.add(q, FL, k=k); base.add(q, "head", k=k)
@@ -89,7 +93,7 @@ for x, z in ((.33, 1.035), (.515, 1.10), (.695, .995)): feet.both(near(ball((x, 
 feet.cut(plane((0, 1, 0), .004), .02); feet.paint(everywhere(lambda p: p[..., 1] - .055), "#4f7cad", .07)
 
 # --- A tuft that froze into icicles one winter ---
-ice = m.part("ice", "#8ccbe8", 760, 92, kind="jelly", gloss=.8, trans=.9, soft=.06)
+ice = m.part("ice", "#8ccbe8", 1000, 92, kind="jelly", gloss=.8, trans=.9, soft=.06)
 for x, z, h, bx, bz, r in ((0, 0, .66, .03, -.16, .118), (.17, .05, .46, .20, .03, .094), (-.17, .02, .52, -.20, -.06, .098), (.07, -.17, .46, .14, -.26, .088), (-.08, .15, .36, -.10, .16, .080), (.26, -.08, .30, .28, -.10, .070), (-.25, -.10, .31, -.30, -.15, .070)):
     ice.add(near(tube([(x, 2.62, z - .03), (x + bx * .22, 2.72 + h * .40, z - .03 + bz * .20), (x + bx * .62, 2.72 + h * .75, z - .03 + bz * .60), (x + bx, 2.72 + h, z - .03 + bz)], [r, r * .86, r * .50, .012]), .06), Slide(("tuft", 2.78), ("tuft2", 3.02)), k=.05)
 ice.paint(everywhere(lambda p: 2.98 - p[..., 1]), "#5fa6d2", .3)

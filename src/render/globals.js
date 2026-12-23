@@ -45,6 +45,9 @@ export const G = {
   uResolution: { value: v2(1, 1) },
   uCamRight: { value: v3(1, 0, 0) },
   uWet: { value: 0 },
+  uPortrait: { value: col(0) }, // a soft lamp beside the camera that only falls on faces
+  uPortraitDir: { value: v3(0, 0, 1) },
+  uPeek: { value: v4(0, 0, 0, 0) }, // what the camera is looking at, and how much air it needs: leaves give way
   uNight: { value: 0 },
 };
 
@@ -79,7 +82,7 @@ float gustAt(vec2 xz){
 `;
 
 export const GLSL_LIGHT = /* glsl */ `
-uniform vec3 uSunDir, uSunCol, uSkyCol, uGroundCol, uFogCol, uFogSunCol; uniform vec4 uFog;
+uniform vec3 uSunDir, uSunCol, uSkyCol, uGroundCol, uFogCol, uFogSunCol, uPortrait, uPortraitDir; uniform vec4 uFog;
 uniform highp sampler2DShadow uShadowN; uniform highp sampler2DShadow uShadowF;
 uniform mat4 uShadowMatN, uShadowMatF; uniform vec4 uShadowInfo; uniform float uCloudShade;
 uniform vec4 uPointPos[${POINT_LIGHTS}]; uniform vec3 uPointCol[${POINT_LIGHTS}];
@@ -159,8 +162,10 @@ vec3 pointLights(vec3 wp, vec3 n){
 // Blue daylight makes warm colours muddy in the shade, so characters get a more neutral shade.
 vec3 kindShade(vec3 n){
   vec3 a = mix(uGroundCol, uSkyCol, n.y * 0.5 + 0.5);
-  return (vec3(dot(a, vec3(0.30, 0.46, 0.24))) * vec3(1.42, 1.22, 1.08) - a) * (0.72 - 0.45 * uNight);
+  return (vec3(dot(a, vec3(0.30, 0.46, 0.24))) * vec3(1.42, 1.22, 1.08) - a) * (0.72 - 0.45 * uNight) + uPortrait * pow(sat(dot(n, uPortraitDir) * 0.62 + 0.38), 1.7);
 }
+// Out of the sun a face still catches light from the bright ground and sky around it.
+vec3 shadeFill(vec3 n, float sh){ return uSunCol * (1.0 - sh) * (1.0 - uNight) * (0.13 + 0.09 * n.y); }
 // The one light model. ao: baked occlusion, gloss: 0 matte .. 1 wet, trans: light through leaves and ears.
 vec3 storyLight(vec3 albedo, vec3 n, vec3 v, vec3 wp, float ao, float shadow, float gloss, vec3 trans, float rim){
   float ndl = dot(n, uSunDir), ndv = sat(dot(n, v));

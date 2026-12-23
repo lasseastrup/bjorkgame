@@ -167,7 +167,7 @@ def chest(w=.86, d=.48, h=.40, c=BLUE):
     q += [box(w + .05, .05, d + .05, .012, (3, 1, 1), c="#dcb04a", kind="paint", par=.7, base=True), box(w + .04, .035, .05, .008, (3, 1, 1), c="#dcb04a", kind="paint", par=.7, at=(0, h, d / 2), base=True)] + [cutout(star(r), .012, .003, c="#e9c866", kind="paint", par=.4).move(x, y, d / 2 + .02) for x, y, r in ((-.28, .25, .065), (0, .22, .085), (.28, .25, .065))]
     u = np.linspace(0, pi, 9); lid = sheet([[(x, .16 * sin(a) * 1., -cos(a) * d / 2) for a in u] for x in (-w / 2 - .02, 0, w / 2 + .02)], c=c, kind="paint", par=.9, gloss=.3, two=True); return join(q), lid
 
-def armchair():
+def armchair(tris=3400):
     """Grandmother's chair. The seat is .42 high; she sits at z = .06."""
     G, D = "#2f6a5e", "#285a51"
     def f(p):
@@ -175,7 +175,7 @@ def armchair():
         for s in (-1, 1): p.add(S.limb((s * .355, .50, -.26), (s * .355, .54, .27), .085, .085), "a", .035); p.add(b((s * .355, .30, .02), [.065, .20, .30], .05), "a", .03); p.add(S.ball((s * .355, .54, .30), [.092, .092, .05]), "a", .02); p.add(S.limb((s * .31, .66, -.22), (s * .285, 1.0, -.27), .06, .07), "a", .05)
         p.add(S.limb((-.17, 1.08, -.36), (.17, 1.08, -.36), .095, .095), "a", .05); 
         for x, y in ((-.14, .66), (.14, .66), (0, .80), (-.14, .94), (.14, .94)): p.cut(S.ball((x, y, -.175 - (y - .4) * .16), .022), .03)
-    m = carved(f, 3400, 84, kind="velvet", c=G); q = [m] + [turned(soft([(.022, 0), (.03, .03), (.024, .07), (.04, .13)], 7), 9, c=WALNUT, gloss=.5).move(sx * .32, 0, z) for sx in (-1, 1) for z in (.27, -.27)] + [orb(.012, 7, 4, "#dcb04a", "metal", at=(x, y, -.178 - (y - .4) * .16)) for x, y in ((-.14, .66), (.14, .66), (0, .80), (-.14, .94), (.14, .94))]
+    m = carved(f, tris, 84, kind="velvet", c=G); q = [m] + [turned(soft([(.022, 0), (.03, .03), (.024, .07), (.04, .13)], 7), 9, c=WALNUT, gloss=.5).move(sx * .32, 0, z) for sx in (-1, 1) for z in (.27, -.27)] + [orb(.012, 7, 4, "#dcb04a", "metal", at=(x, y, -.178 - (y - .4) * .16)) for x, y in ((-.14, .66), (.14, .66), (0, .80), (-.14, .94), (.14, .94))]
     # crocheted blanket over the back, and a doily on each arm
     P = [[(-.05 + u * .46 + .012 * sin(v * 5), y + .012 * sin(u * 8 + v), z) for u in np.linspace(-.5, .5, 9)] for v, (y, z) in enumerate([(.70, -.155), (.85, -.185), (1.0, -.215), (1.12, -.245), (1.195, -.32), (1.19, -.40), (1.10, -.465), (.92, -.44), (.74, -.42)])]; q.append(cloth(P, "#ffffff", PATCH)); q.append(cushion(.36, .13, .36, "#c0483a", kind="knit", seg=8, piping="#e9d9b0").turn(72, 0, 14).move(.13, .60, -.12))
     return join(q)
@@ -256,14 +256,14 @@ def flags(path, size=.055, every=.10, c="#c8322c"):
         p = np.array([np.interp(t, L, P[:, i]) for i in range(3)]); d = np.array([np.interp(t + .02, L, P[:, i]) for i in range(3)]) - p; d[1] = 0; d /= np.linalg.norm(d) + 1e-6; n = np.array([-d[2], 0, d[0]]); w, h = size, size * .75
         for x0, x1, y0, y1, col, o in ((0, w, 0, h, c, 0), (w * .30, w * .46, 0, h, "#efe6d2", .0008), (0, w, h * .40, h * .60, "#efe6d2", .0008)): q += [sheet([[p + d * x0 + n * z + [0, -y1, 0], p + d * x1 + n * z + [0, -y1, 0]], [p + d * x0 + n * z + [0, -y0, 0], p + d * x1 + n * z + [0, -y0, 0]]], c=col, kind="paper", two=o == 0).flag(NOCAST) for z in ((o, -o) if o else (0,))][:1]
     return join(q)
-def yuletree(h=1.25, r=.44, layers=7):
+def yuletree(h=1.25, r=.44, layers=7, needles=78):
     """A small fir with candles, woven hearts, flags and a straw star. Returns mesh and the flames."""
     q = [tube([(0, .02, 0), (.005, h * .5, 0), (0, h * .96, 0)], [.028, .008], 6, "#5a4130", "bark")]; fl = []; k = 0
     for i in range(layers):
         t = i / (layers - 1); y = h * (.17 + .72 * t); R = r * (1 - t) ** .85 + .07; n = max(4, int(round(10 * (1 - t) + 4)))
         for j in range(n):
             a = 2 * pi * j / n + i * 1.1 + rnd(-.12, .12); e = R * rnd(.88, 1.1); d = np.array([sin(a), 0, cos(a)]); g = lambda u, dy=0.: tuple(d * u * e + np.array([0, y - .16 * e * u * u * 2.2 + .05 * u ** 3 + dy, 0]))
-            q.append(spruce([g(.06), g(.5), g(1.)], .030, 78, vary("#2f6a3c", .12, .02), .12, .062)); k += 1
+            q.append(spruce([g(.06), g(.5), g(1.)], .030, needles, vary("#2f6a3c", .12, .02), .12, .062)); k += 1
             tip = g(.96)
             if d[2] > -.35:
                 if k % 5 == 0: q.append(candle(.055, .007).move(tip[0], tip[1] + .012, tip[2])); fl.append((tip[0], tip[1] + .085, tip[2]))

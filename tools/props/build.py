@@ -344,10 +344,10 @@ def leaves(P, D, N, size, shape="ivy", fold=.18, droop=.15, seeds=None, rib=True
 def straws(P, D, N, L, W, lift=.06, tips=4, k=None):
     """Bundles of straw lying on a surface: P roots, D downhill, N outwards, L lengths, W widths; tips stand off by `lift`."""
     P, D, N = (np.asarray(x, float) for x in (P, D, N)); n = len(P); L, W = (np.broadcast_to(np.asarray(x, float), (n,)) for x in (L, W)); X = np.cross(D, N); X /= np.maximum(np.linalg.norm(X, axis=1, keepdims=True), 1e-9); v, uv, nn, kk = [], [], [], []
-    us = np.linspace(-.5, .5, tips); lift = np.broadcast_to(np.asarray(lift, float), (n,)); f = []
+    us = np.linspace(-.5, .5, tips); lift = np.broadcast_to(np.asarray(lift, float), (n,)); f = []; turn = (rng.random(n) < .5) * (tips % 2)   # which tips are the long ones
     for x in us: v.append(P + X * (x * W)[:, None]); uv.append(np.c_[x * W, np.zeros(n)]); nn.append(N); kk.append(np.full(n, .60))
     for i, x in enumerate(us):
-        far = L * (rng.uniform(.86, 1.08, n) if i % 2 else rng.uniform(.68, .84, n)); up = lift * rng.uniform(.7, 1.25, n); v.append(P + X * (x * W * 1.05)[:, None] + D * far[:, None] + N * up[:, None]); uv.append(np.c_[x * W, far]); nn.append(N * .92 + D * .30); kk.append(np.full(n, 1.10))
+        far = L * np.where((i + turn) % 2 == 1, rng.uniform(.86, 1.08, n), rng.uniform(.68, .84, n)); up = lift * rng.uniform(.7, 1.25, n); v.append(P + X * (x * W * 1.05)[:, None] + D * far[:, None] + N * up[:, None]); uv.append(np.c_[x * W, far]); nn.append(N * .92 + D * .30); kk.append(np.full(n, 1.10))
     q = len(us); v, uv, nn, kk = np.stack(v, 1).reshape(-1, 3), np.stack(uv, 1), np.stack(nn, 1).reshape(-1, 3), np.stack(kk, 1).ravel()
     for i in range(q - 1): f += [[i, i + 1, q + i], [i + 1, q + i + 1, q + i]]
     F = (np.array(f)[None] + np.arange(n)[:, None, None] * q * 2).reshape(-1, 3); uv = (uv + rng.uniform(0, 9, (n, 1, 2)) * [1, .6]).reshape(-1, 2); tone = np.repeat(rng.uniform(.90, 1.09, n), q * 2) * (1 if k is None else np.repeat(k, q * 2))
@@ -409,10 +409,10 @@ class Build:
         k = 1 + rng.uniform(-vary, vary) if vary else 1.
         if flex is not None: mesh.flex(flex)
         s.parts.append(dict(m=mesh, kind=kind, color=color, joint=joint, gloss=gloss, trans=trans, accent=accent, group=group, k=k, ao=ao, shade=shade, src=caller())); return s
-    def clay(s, color, tris=1200, res=72, kind="plain", soft=.05, joint=None, **o):
-        """A soft part made with the shapes of sculpt.py (S.ball, S.limb, S.box ...): p = m.clay(...); p.add(shape, k=.1)."""
+    def clay(s, color, tris=1200, res=72, kind="plain", soft=.05, joint=None, agg=3, **o):
+        """A soft part made with the shapes of sculpt.py (S.ball, S.limb, S.box ...): p = m.clay(...); p.add(shape, k=.1). agg: 3 careful .. 9 really down to `tris`."""
         if not hasattr(s, "sm"): s.sm = S.Model(s.name)
-        M, t, d = s.stack[-1]; p = Clay(s.sm, "clay", color, tris, res, kind, 0, 0, 0, "base", soft, 1); p.home = joint or d.get("joint", "root")
+        M, t, d = s.stack[-1]; p = Clay(s.sm, "clay", color, tris, res, kind, 0, 0, 0, "base", soft, 1); p.home = joint or d.get("joint", "root"); p.agg = agg
         s.parts.append(dict(clay=p, at=(M, t), kind=kind, joint=None, color=None, k=1., **{**dict(gloss=0., trans=0., accent=0., group=d.get("group", "base"), ao=d.get("ao", 1.), shade=d.get("shade", True)), **o})); return p
     def warp(s, fn):
         """Make the whole thing crooked: fn(points) -> points. Joints and spots go along."""
@@ -462,7 +462,7 @@ class Build:
             print("  " + ", ".join(f"{a}/{b} {n}" for (a, b), n in sorted(c.items(), key=lambda x: -x[1])))
             if os.environ["PARTS"] == "2":
                 c = {}
-                for o in out: k = o["p"].get("src", "clay"); c[k] = c.get(k, 0) + len(o["f"])
+                for o in out: k = o["p"]["kind"] + " " + o["p"].get("src", "clay"); c[k] = c.get(k, 0) + len(o["f"])
                 print("\n".join(f"  {n:6d} {k}" for k, n in sorted(c.items(), key=lambda x: -x[1])[:45]))
         if not quiet: print(f"{s.name}: {n} verts, {len(I) // 3} tris ({', '.join(f'{k} {v[1] // 3}' for k, v in groups.items())}), {len(s.joints)} joints, {len(blob) / 1024:.0f} KB, size {np.round(hi - lo, 2)}, from {np.round(lo, 2)}")
         return s

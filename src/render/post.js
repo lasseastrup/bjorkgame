@@ -5,6 +5,7 @@
 // that spot of the island says it has been painted.
 import * as THREE from "three";
 import { G, GLSL_COMMON } from "./globals.js";
+import { makeHatch, HATCH_GLSL } from "./hatch.js";
 
 const tri = new THREE.BufferGeometry();
 tri.setAttribute("position", new THREE.Float32BufferAttribute([-1, -1, 0, 3, -1, 0, -1, 3, 0], 3));
@@ -115,7 +116,8 @@ export class Post {
       uFade: { value: 0 },
       uFadeCol: { value: new THREE.Color("#f4efe2") },
       uIris: { value: new THREE.Vector4(0.5, 0.5, 2, 0) }, // centre, radius, on
-      uSketchTime: { value: 0 },
+      tHatch: { value: makeHatch() },
+      uPencil: { value: new THREE.Vector2(800, 7) },
       uAspect: { value: 1 },
       uDof: { value: new THREE.Vector4(0, 0, 0, 0) }, // focus distance, range, amount
       uSkyMask: { value: 0 },
@@ -124,9 +126,10 @@ export class Post {
     };
     this.composite = pass(
       GLSL_COMMON +
+        HATCH_GLSL +
         /* glsl */ `
       uniform sampler2D tCol, tDepth, tBloom, tShaft, tPaint; uniform mat4 uInv; uniform vec3 uCam, uShaftCol, uFadeCol; uniform vec2 uPx;
-      uniform float uExposure, uBloom, uVignette, uSat, uAllColour, uDraw, uFade, uSketchTime, uAspect, uSkyMask, uWarm, uFlash;
+      uniform float uExposure, uBloom, uVignette, uSat, uAllColour, uDraw, uFade, uAspect, uSkyMask, uWarm, uFlash;
       uniform vec4 uIris, uDof;
       varying vec2 vUv;
       float lum(vec3 c){ return dot(c, vec3(0.30, 0.59, 0.11)); }
@@ -141,16 +144,6 @@ export class Post {
       }
       vec3 worldAt(vec2 uv, float z){ vec4 p = uInv * vec4(vec3(uv, z) * 2.0 - 1.0, 1.0); return p.xyz / p.w; }
       float lineDepth(vec2 uv){ float z = texture2D(tDepth, uv).r; vec3 w = worldAt(uv, z); return length(w - uCam); }
-      // Pencil strokes that stick to the world, at a density that stays constant on screen.
-      float strokes(vec3 wp, float dist, float ang, float seed){
-        float f = 26.0 / max(dist, 1.0); float lv = log2(f), l0 = floor(lv), k = lv - l0;
-        vec2 q = vec2(wp.x + wp.y * 0.35, wp.z - wp.y * 0.8);
-        float ca = cos(ang), sa = sin(ang); q = mat2(ca, -sa, sa, ca) * q;
-        float s0, s1;
-        { vec2 p = q * exp2(l0) * vec2(1.0, 0.12) + seed; float w = texture2D(uNoise, p * vec2(0.05, 0.2)).r; s0 = abs(fract(p.x * 1.6 + w * 0.8) - 0.5) * 2.0; }
-        { vec2 p = q * exp2(l0 + 1.0) * vec2(1.0, 0.12) + seed; float w = texture2D(uNoise, p * vec2(0.05, 0.2)).r; s1 = abs(fract(p.x * 1.6 + w * 0.8) - 0.5) * 2.0; }
-        return mix(s0, s1, k);
-      }
       vec3 sketch(vec2 uv, vec3 ldr, vec3 wp, float dist, float sky, vec3 bigCol){
         vec2 fc = gl_FragCoord.xy;
         float grain = texture2D(uNoise, fc / 256.0 * 0.9).a * 0.6 + texture2D(uNoise, fc / 256.0 * 2.3).b * 0.4;
@@ -166,11 +159,16 @@ export class Post {
         float gx = lum(texture2D(tCol, uv + vec2(w.x, 0.0)).rgb) - lum(texture2D(tCol, uv - vec2(w.x, 0.0)).rgb);
         float gy = lum(texture2D(tCol, uv + vec2(0.0, w.y)).rgb) - lum(texture2D(tCol, uv - vec2(0.0, w.y)).rgb);
         float le = smoothstep(0.10, 0.55, (abs(gx) + abs(gy)) / (0.18 + Lb)) * (1.0 - sky) * mix(0.35, 0.8, far);
-        float h1 = strokes(wp, dist, 0.72, 0.0), h2 = strokes(wp, dist, -0.55, 3.7);
+        // Hatching: one direction for shade, a second one across it where it is really dark
+        vec3 V = (wp - uCam) / dist; vec2 v2 = normalize(V.xz + 1e-5), q = vec2(wp.x + wp.y * 0.35, wp.z - wp.y * 0.8);
+        float ground = 1.0 - smoothstep(0.12, 0.5, abs(wp.y - max(texture2D(uHeightTex, worldUV(wp.xz)).r, 0.0)));
+        float f = uPencil.x / (dist * uPencil.y), a1 = 0.72, a2 = 0.12;
+        float s1 = tones(hatch(q, a1, f * squeeze(v2, V.y, a1, ground), 0.0), 1.0 - smoothstep(0.16, 0.80, tn));
+        float s2 = tones(hatch(q, a2, f * squeeze(v2, V.y, a2, ground), 0.41), 1.0 - smoothstep(0.02, 0.36, tn));
         float shade = 0.0;
-        shade += (1.0 - smoothstep(0.30, 0.72, tn)) * smoothstep(0.35, 0.85, h1 * 0.8 + grain * 0.45) * 0.42;
-        shade += (1.0 - smoothstep(0.08, 0.36, tn)) * smoothstep(0.35, 0.8, h2 * 0.8 + grain * 0.4) * 0.45;
-        shade += (1.0 - tn) * 0.20;
+        shade += smoothstep(0.10, 0.80, s1 * (0.62 + 0.75 * grain)) * 0.60;
+        shade += smoothstep(0.10, 0.80, s2 * (0.62 + 0.75 * grain)) * 0.42 * (1.0 - shade * 0.5);
+        shade += (1.0 - tn) * 0.17;
         shade *= mix(0.55, 1.0, far) * (1.0 - sky);
         shade += sky * (1.0 - smoothstep(0.25, 0.95, tn)) * 0.22;
         float ink = max(max(edge * 0.82, le * 0.55), shade);
@@ -413,6 +411,7 @@ export class Post {
     u.tShaft.value = this.shaftT.texture;
     u.uInv.value.copy(camera.projectionMatrixInverse).premultiply(camera.matrixWorld);
     u.uCam.value.copy(camera.position);
+    u.uPencil.value.set(this.h * camera.projectionMatrix.elements[5] * 0.5, Math.max(4.6, (this.h / 720) * 6.4));
     u.uExposure.value = this.exposure;
     if (this.ldr) {
       this.blit(this.composite, this.ldr);

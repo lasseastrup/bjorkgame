@@ -30,7 +30,7 @@ export class Crumbs {
             float i = aA.w, ph = uTime * 3.2 - i * 0.55; float pulse = pow(0.5 + 0.5 * cos(ph), 6.0);
             float age = smoothstep(0.0, 1.0, fract(aA.w) * 1.0); vS = pulse;
             float s = (0.32 + 0.2 * pulse); vec3 p = aA.xyz + vec3(0.0, 0.16 + 0.05 * sin(uTime * 2.0 + i) + 0.12 * pulse, 0.0);
-            p += (rt * position.x + up * position.y) * s * 2.0; vQ = position.xy * 2.0; vA = 1.0;
+            p += (rt * position.x + up * position.y) * s * 2.0; vQ = position.xy * 2.0; vA = smoothstep(2.4, 4.6, distance(aA.xyz, cameraPosition));
             gl_Position = projectionMatrix * viewMatrix * vec4(p, 1.0);
           }`,
         fragmentShader:
@@ -43,7 +43,7 @@ export class Crumbs {
             float glow = exp(-d * d * 7.0) * (0.55 + 0.9 * vS) * smoothstep(1.0, 0.6, d);
             vec3 crumb = mix(vec3(0.62, 0.30, 0.10), vec3(1.0, 0.72, 0.30), clamp(0.5 + vQ.y * 2.0, 0.0, 1.0));
             vec3 c = crumb * 1.5 * body + vec3(1.0, 0.72, 0.28) * glow * (1.0 - body) * 1.4;
-            float a = max(body, glow * 0.65) * uOn; if (a < 0.004) discard; gl_FragColor = vec4(c * uOn, a);
+            float o = uOn * vA, a = max(body, glow * 0.65) * o; if (a < 0.004) discard; gl_FragColor = vec4(c * o, a);
           }`,
         ...FX_BLEND,
       }),

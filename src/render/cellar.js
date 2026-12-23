@@ -25,7 +25,7 @@ export const HEAD = /* glsl */ `
   // How much dust still lies here, and the glittering edge of the wave that takes it away.
   float dustAt(vec3 p, out vec3 ring){
     ring = vec3(0.0); float own = 0.0, du = 0.0, w = (Nr(p.xz * 0.16 + p.y * 0.05) - 0.5) * 1.6;
-    for (int i = 0; i < 7; i++) { vec4 h = uHome[i]; float d = distance(p.xz, h.xy) + w + p.y * 0.12, o = smoothstep(5.4, 3.9, d - w), e = d - h.z; du = max(du, o * smoothstep(-0.9, 0.0, e)); own = max(own, o); ring += uHomeCol[i] * h.w * exp(-e * e * 7.0); }
+    for (int i = 0; i < 7; i++) { vec4 h = uHome[i]; float d = distance(p.xz, h.xy) + w + p.y * 0.12, o = smoothstep(5.4, 3.9, d - w), e = d - h.z; du = max(du, o * smoothstep(-0.9, 0.0, e)); own = max(own, o); ring += uHomeCol[i] * h.w * (exp(-e * e * 26.0) + 0.45 * exp(-abs(e) * 2.2) * step(e, 0.0)) * smoothstep(7.0, 4.6, d); }
     return max(du, (1.0 - own) * uDull);
   }
   // Courses of stones in rings: distance to the joint, a random number, the middle of the stone.
@@ -43,14 +43,14 @@ export const DUST = /* glsl */ `
   { float g = dot(alb, vec3(0.35, 0.5, 0.15)), up = smoothstep(0.25, 0.9, n.y); alb = mix(alb, mix(vec3(g) * 0.75, vec3(0.185, 0.17, 0.165), 0.30 + 0.40 * up), dust * 0.85); gloss *= 1.0 - 0.85 * dust; emit *= 1.0 - dust; trans *= 1.0 - dust; }
 `;
 export const SPARKLE = /* glsl */ `
-  c += ringC * (0.22 + 2.6 * step(0.955, texture2D(uNoise, vP.xz * 1.7 + vP.yy * 1.3).b));
+  { float s = texture2D(uNoise, vP.xz * 1.1 + vP.yy * 0.9).b; c += ringC * (0.10 + 0.25 * dot(alb, vec3(0.6)) + 3.2 * smoothstep(0.93, 0.99, s)); }
 `;
 export const ROCK = /* glsl */ `
   if (id == 66 || id == 65) { // rock of the hill: soft layers, damp hollows, and light in its veins
     float a = triR(vP * 0.11, n), b = triR(vP * 0.31 + 0.2, n), f = tri(vP * 0.95, n), y = vP.y * 1.5 + a * 5.0 + b * 1.2, s = abs(fract(y) - 0.5) * 2.0;
     alb *= 0.62 + 0.55 * b + 0.22 * f; alb *= mix(vec3(0.90, 0.92, 1.10), vec3(1.12, 1.0, 0.88), smoothstep(0.3, 0.7, a)); alb *= 0.90 + 0.16 * smoothstep(0.1, 0.5, s); h = a * 0.10 + b * 0.055 + f * 0.012 - 0.018 * smoothstep(0.18, 0.0, s); bump = 1.0; gloss = max(gloss, 0.30 * smoothstep(0.62, 0.35, b));
     float dh = distance(vP, uHeart.xyz), v1 = abs(triR(vP * 0.135 + 0.31, n) - 0.5), v2 = abs(triR(vP * 0.34 + 0.13, n) - 0.5), vein = smoothstep(0.020, 0.002, v1) + 0.55 * smoothstep(0.014, 0.002, v2) * smoothstep(0.16, 0.05, v1), run = exp(-pow((dh - uBeat.z) * 0.55, 2.0));
-    emit += mix(vec3(1.0, 0.18, 0.06), vec3(1.0, 0.50, 0.16), smoothstep(0.4, 1.4, vein)) * vein * exp(-dh * 0.34) * (uBeat.x * 0.6 + uBeat.y * run) * 2.2;
+    emit += mix(vec3(1.0, 0.18, 0.06), vec3(1.0, 0.50, 0.16), smoothstep(0.4, 1.4, vein)) * vein * exp(-dh * 0.36 - max(vP.y - 1.8, 0.0) * 0.45) * (uBeat.x * 0.35 + uBeat.y * run) * 1.7;
     float sp = texture2D(uNoise, vP.xy * 1.9 + vP.zz * 1.3).b; emit += vec3(0.55, 0.75, 1.0) * smoothstep(0.985, 1.0, sp) * irr * 6.0; // specks of crystal
   }
 `;
@@ -65,7 +65,7 @@ export const FLOOR = /* glsl */ `
       alb = mix(alb, vec3(0.055, 0.045, 0.05), grout); emit *= 1.0 - grout; h = smoothstep(0.0, 0.02, t.x) * 0.006 + t.y * 0.004; bump = 1.0 - far; gloss = 0.62 * (0.4 + 0.6 * on) * (1.0 - grout);
       if (r > 4.30) { float rim = smoothstep(4.30, 4.32, r); alb = mix(alb, vec3(0.50, 0.33, 0.12), rim); emit *= 1.0 - rim; gloss = 0.7; }
     } else {
-      vec2 w = vec2(Nr(vP.xz * 0.21), Nr(vP.zx * 0.21 + 0.4)) - 0.5; float r2 = r + w.x * 0.34, a2 = a + w.y * 0.9 / r; vec4 t = tiles(r2, a2, 0.74, 1.02, 7.0); float f = Na(vP.xz * 0.9), k = smoothstep(9.3, 8.4, r + w.x * 3.0 + 1.4 * step(0.72, t.y) * smoothstep(7.0, 9.0, r)) * step(-0.05, vP.y), e = smoothstep(0.034 + f * 0.022, 0.008, t.x);
+      vec2 w = vec2(Nr(vP.xz * 0.21), Nr(vP.zx * 0.21 + 0.4)) - 0.5; float r2 = r + w.x * 0.34, a2 = a + w.y * 0.9 / r; vec4 t = tiles(r2, a2, 0.74, 1.02, 7.0); float f = Na(vP.xz * 0.9), k = smoothstep(11.6, 10.6, r + w.x * 4.0 + 1.6 * step(0.70, t.y) * smoothstep(8.0, 10.5, r)) * step(-0.05, vP.y), e = smoothstep(0.034 + f * 0.022, 0.008, t.x);
       vec3 slab = alb * (0.80 + 0.46 * t.y) * mix(vec3(0.90, 0.95, 1.16), vec3(1.14, 1.0, 0.88), fract(t.y * 7.0)) * (0.86 + 0.28 * smoothstep(0.0, 0.16, t.x)); alb = mix(alb, mix(slab, mix(vec3(0.060, 0.052, 0.055), vec3(0.075, 0.12, 0.030), smoothstep(0.35, 0.55, Nr(vP.xz * 0.5))), e), k);
       h = mix(h, smoothstep(0.0, 0.075, t.x) * 0.022 + t.y * 0.01 + f * 0.007, k); gloss = max(gloss, k * (1.0 - e) * 0.34 * smoothstep(0.62, 0.42, Nr(vP.xz * 0.3)));
     }
@@ -108,7 +108,7 @@ export const FLY = /* glsl */ `
 `;
 /** Old linen. */
 export const LINEN = /* glsl */ `
-  { float f = Na(q * 2.6), g = Nr(q * 0.35); alb *= 0.80 + 0.16 * f + 0.22 * (g - 0.4); alb *= mix(vec3(1.0), vec3(0.86, 0.82, 0.80), smoothstep(0.45, 0.7, Nr(vP.xz * 0.23 + vP.y * 0.1))); gloss = 0.0; trans = 0.35; h = f; bump = 0.002; if (vFly > 0.72 && ign(gl_FragCoord.xy) > (1.0 - vFly) / 0.28) discard; }
+  { float f = Na(q * 2.6), g = Nr(q * 0.35), w = Nr(vec2(q.x * 0.10, q.y * 0.62)) + 0.55 * Nr(vec2(q.x * 0.17 + 0.3, q.y * 1.35)); alb *= 1.12 + 0.14 * f + 0.22 * (g - 0.4); alb *= mix(vec3(1.0), vec3(0.88, 0.85, 0.86), smoothstep(0.45, 0.7, Nr(vP.xz * 0.23 + vP.y * 0.1))) * (0.80 + 0.28 * smoothstep(0.55, 1.0, w)); gloss = 0.0; trans = 0.45; fuzz = 0.7; h = w * 0.055 + f * 0.0015; bump = 1.0; if (vFly > 0.72 && ign(gl_FragCoord.xy) > (1.0 - vFly) / 0.28) discard; }
 `;
 
 // --- In the air ---------------------------------------------------------------------------------
@@ -189,7 +189,7 @@ export const makeWake = (u, own, n = 130) =>
     /* glsl */ `
     attribute vec4 aK; uniform vec4 uWakeAt; uniform vec3 uWakeCol; varying vec2 vQ; varying vec4 vC;
     void main(){
-      bool old = aK.w < 0.34; float a = aK.x * 6.2831, t = (uWakeAt.z - (old ? 0.02 + 0.16 * aK.y : 0.22 + 0.42 * aK.y)) / (old ? 0.42 : 0.36); vec3 p = vec3(uWakeAt.x, 0.3, uWakeAt.y);
+      bool old = aK.w < 0.34; float a = aK.x * 6.2831, t = (uWakeAt.z - (old ? 0.02 + 0.16 * aK.y : 0.22 + 0.42 * aK.y)) / (old ? 0.42 : 0.36); vec3 p = vec3(uWakeAt.x, uWakeAt.w - 0.7, uWakeAt.y);
       float r = old ? 0.6 + 1.5 * aK.z + t * 0.9 : 0.5 + 1.9 * aK.z; p += vec3(cos(a) * r, old ? 0.4 + 1.6 * aK.z + t * 0.9 : aK.y * 1.4 + t * (1.4 + 2.2 * aK.z), sin(a) * r); if (!old) p.xz += 0.25 * vec2(sin(t * 7.0 + aK.x * 40.0), cos(t * 6.0 + aK.z * 40.0));
       float k = smoothstep(0.0, 0.18, t) * smoothstep(1.0, 0.45, t); vC = old ? vec4(vec3(0.42, 0.38, 0.34), 0.20 * k) : vec4(mix(uWakeCol, vec3(1.0, 0.9, 0.6), aK.z * 0.6) * 2.2, k * (0.6 + 0.4 * sin(uTime * 14.0 + aK.x * 90.0))); vec4 c = viewMatrix * vec4(p + uOrigin, 1.0); c.xy += position.xy * (old ? 0.9 + 1.3 * t : 0.10 + 0.08 * aK.z); vQ = position.xy * 2.0; gl_Position = projectionMatrix * c; if (uWakeAt.w < 0.5 || k < 0.004) ${HIDE}
     }`,
@@ -207,7 +207,7 @@ export const makeFall = (u, own, n = 120) =>
     attribute vec4 aK; uniform vec4 uShake; varying vec2 vQ; varying vec4 vC;
     void main(){
       bool grit = aK.w > 0.45; float t = uShake.z - aK.y * 1.3, r = 7.5 * sqrt(aK.z), a = aK.x * 6.2831, h = 7.4 - 0.02 * r * r; float y = grit ? h - 4.4 * t * t : h - 0.9 * t - 0.35 * t * t; vec3 p = vec3(uShake.x + cos(a) * r, max(y, 0.03), uShake.y + sin(a) * r) + uOrigin;
-      float k = grit ? step(0.0, t) * smoothstep(2.6, 2.0, t) : smoothstep(0.0, 0.3, t) * smoothstep(3.4, 1.2, t); vC = vec4(grit ? vec3(0.20, 0.15, 0.12) : vec3(0.46, 0.40, 0.34), k * (grit ? 1.0 : 0.13) * uShake.w); vec4 c = viewMatrix * vec4(p, 1.0); c.xy += position.xy * (grit ? 0.035 + 0.06 * aK.y : 0.7 + t * 1.1); vQ = position.xy * 2.0; gl_Position = projectionMatrix * c; if (k * uShake.w < 0.004 || t < 0.0) ${HIDE}
+      float k = grit ? step(0.0, t) * smoothstep(2.6, 2.0, t) : smoothstep(0.0, 0.3, t) * smoothstep(3.4, 1.2, t); vC = vec4(grit ? vec3(0.20, 0.15, 0.12) : vec3(0.46, 0.40, 0.34), k * (grit ? 1.0 : 0.19) * uShake.w); vec4 c = viewMatrix * vec4(p, 1.0); c.xy += position.xy * (grit ? 0.04 + 0.08 * aK.y : 0.7 + t * 1.2); vQ = position.xy * 2.0; gl_Position = projectionMatrix * c; if (k * uShake.w < 0.004 || t < 0.0) ${HIDE}
     }`,
     /* glsl */ `varying vec2 vQ; varying vec4 vC; void main(){ float d = length(vQ); if (d > 1.0) discard; gl_FragColor = vec4(vC.rgb, vC.a * (vC.a > 0.3 ? 1.0 : (1.0 - d) * (0.35 + 0.9 * texture2D(uNoise, vQ * 0.17 + vC.b).r))); }`,
     70,
@@ -219,19 +219,19 @@ export function makeNight(u, at, r) {
   const m = new THREE.Mesh(
     new THREE.PlaneGeometry(r * 3.4, r * 3.4),
     new THREE.ShaderMaterial({
-      uniforms: u,
+      uniforms: { ...u, uSkyAt: { value: new THREE.Vector3(at[0], at[1], r) } },
       defines: { ...DEFINES },
       vertexShader: GLSL_COMMON + `varying vec3 vW; void main(){ vec4 w = modelMatrix * vec4(position, 1.0); vW = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }`,
       fragmentShader:
         GLSL_COMMON +
         GLSL_LIGHT +
-        /* glsl */ `uniform vec3 uOrigin; varying vec3 vW;
+        /* glsl */ `uniform vec3 uOrigin, uSkyAt; varying vec3 vW;
       float star(vec2 p, float n, float s){ vec2 q = p * n, f = fract(q) - 0.5; float r = hash12(floor(q) + s); vec2 o = (vec2(r, fract(r * 17.0)) - 0.5) * 0.7; float d = length(f - o); return step(0.62, r) * smoothstep(0.10 * r, 0.0, d) * (0.6 + 0.4 * sin(uTime * (0.6 + r * 1.8) + r * 90.0)); }
       void main(){
         vec3 d = normalize(vW - cameraPosition); vec2 p = d.xy / -d.z; p.y -= 0.12; float m = texture2D(uNoise, vec2(p.x * 0.5 + p.y * 0.35, p.y * 0.8 - p.x * 0.2)).r, band = exp(-pow((p.y - p.x * 0.55 - 0.06) * 5.5, 2.0));
         vec3 c = mix(vec3(0.030, 0.035, 0.13), vec3(0.10, 0.06, 0.24), smoothstep(-0.2, 0.3, p.y + p.x * 0.3)); c += vec3(0.32, 0.22, 0.55) * band * smoothstep(0.35, 0.8, m); c += vec3(0.05, 0.16, 0.24) * smoothstep(0.55, 0.85, texture2D(uNoise, p * 0.7 + 0.3).r);
         c += vec3(1.0, 0.97, 0.88) * (star(p, 26.0, 1.0) * 1.3 + star(p + 0.37, 46.0, 5.0) * 0.8 + star(p + 0.11, 80.0, 9.0) * 0.5 * (0.4 + band));
-        vec2 q = p - vec2(0.045, 0.055); float l = length(q), disc = smoothstep(0.052, 0.049, l), cr = disc * smoothstep(0.036, 0.050, length(q - vec2(0.021, 0.013))), f = 0.85 + 0.3 * texture2D(uNoise, q * 5.0).r; c = mix(c, vec3(0.09, 0.09, 0.22), disc * 0.8); c += vec3(1.0, 0.93, 0.74) * (cr * 2.3 * f + 0.26 * exp(-l * 13.0));
+        vec2 q = ((vW - uOrigin).xy - uSkyAt.xy) / uSkyAt.z - vec2(0.40, 0.36); float l = length(q), disc = smoothstep(0.305, 0.290, l), cr = disc * smoothstep(0.235, 0.265, length(q - vec2(0.115, 0.075))), f = 0.85 + 0.3 * texture2D(uNoise, q * 0.8).r; c = mix(c, vec3(0.09, 0.09, 0.22), disc * 0.8); c += vec3(1.0, 0.93, 0.74) * (cr * 1.7 * f + 0.20 * exp(-l * 3.0));
         gl_FragColor = vec4(c, 1.0);
       }`,
     }),

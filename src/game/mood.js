@@ -1,11 +1,12 @@
 // The art direction of every place: which hour it is there, how the air is, what is playing.
 // Walking from one region to another slowly turns the light.
+import { Color } from "three";
 import { damp, smooth } from "../core/math.js";
 import { REGIONS } from "../world/map.js";
 
 export const LIGHT = {
   hill: { hour: 9.6 },
-  forest: { hour: 11.2 },
+  forest: { hour: 11.2, shade: [2.6, 1.62, 0.78], bounce: [1.6, 1.6, 1.1] }, // green light under the leaves
   meadow: { hour: 17.6 },
   beach: { hour: 14.6 },
   bog: { hour: 18.9 },
@@ -56,6 +57,17 @@ export class Mood {
       sky.setHour(want);
       this.snapLight = false;
     } else sky.moveTo(want, dt, this.rate);
+    sky.shade ??= new Color();
+    sky.bounce ??= new Color();
+    for (const [into, key] of [[sky.shade, "shade"], [sky.bounce, "bounce"]]) {
+      into.setRGB(1, 1, 1);
+      if (out)
+        for (const r in LIGHT) {
+          const c = LIGHT[r][key],
+            w = this.w[r] ?? 0;
+          if (c && w > 0) into.setRGB(into.r + (c[0] - 1) * w, into.g + (c[1] - 1) * w, into.b + (c[2] - 1) * w);
+        }
+    }
     // Music
     this.t -= dt;
     if (this.t > 0) return;

@@ -52,7 +52,7 @@ def flowerbox(m, w, colours=("#c8362e", "#d9493a", "#e06a86"), box="#4b88b4", pl
         for _ in range(9):
             a, u = R(0, TAU), R(.25, 1); d = np.array([cos(a) * u, 1.05 - .75 * u, sin(a) * u * .8 + .25]); P.append([x + R(-.04, .04), .17, .10 + R(-.04, .04)] + d * R(.02, .10)); D.append(d); N.append([d[0] * .3, 1, d[2] * .3 + .4])
         for _ in range(4): a = R(0, TAU); p = np.array([x + cos(a) * R(0, .10), .17 + R(.13, .25), .12 + sin(a) * R(0, .10)]); FP.append(p); FN.append([cos(a) * .6, .7, sin(a) * .5 + .7])
-    m.add(leaves(P, D, N, rng.uniform(.10, .17, len(P)), "round"), "leaf", lambda p, n: mixc(GREENS[0], GREENS[2], smooth(.15, .34, p[:, 1])), trans=.35, flex=.02, shade=False)
+    m.add(leaves(P, D, N, rng.uniform(.10, .17, len(P)), "round", rib=False), "leaf", lambda p, n: mixc(GREENS[0], GREENS[2], smooth(.15, .34, p[:, 1])), trans=.35, flex=.02, shade=False)
     m.add(flowers(FP, FN, rng.uniform(.035, .055, len(FP)), colours), "leaf", trans=.4, flex=.03, shade=False)
     TP = np.array([[R(-.46, .46) * w, .16, .21] for _ in range(int(w * 9))]); m.add(leaves(TP, np.c_[rng.uniform(-.3, .3, len(TP)), np.full(len(TP), -1.), np.full(len(TP), .35)], np.tile([0, .3, 1.], (len(TP), 1)), rng.uniform(.10, .20, len(TP)), "ivy"), "leaf", GREENS[1], trans=.35, flex=.02, shade=False)
 def barrel(m, r=.30, h=.86, water=True, color="#8a5f38", hoops="#4c4a50", lid=False):
@@ -133,11 +133,11 @@ def hollyhock(m, h=1.9, colours=("#d8577c", "#e88aa6", "#b8274a"), n=11):
     for i in range(n): t = lerp(.36, .97, i / (n - 1)); a = i * 2.4 + R(-.5, .5); c = q[int(t * 39)]; d = np.array([cos(a) * .85, .25, abs(sin(a)) * .9 + .35]); p.append(c + d * lerp(.05, .015, t)); N.append(d); sz.append(lerp(.088, .026, ((t - .36) / .61) ** 1.3))
     m.add(flowers(p, N, sz, (pick(colours),), petals=5, cup=.5, deep=.35), "leaf", trans=.45, flex=bend, shade=False); L, D, NN, S_ = [], [], [], []
     for i in range(13): t = R(.02, .60) ** 1.2; a = i * 2.4; c = q[int(t * 39)]; d = np.array([cos(a), .30 - .5 * t, sin(a)]); L.append(c); D.append(d); NN.append([d[0] * .2, 1, d[2] * .2 + .2]); S_.append(lerp(.27, .11, t))
-    m.add(leaves(L, D, NN, S_, "round", droop=.35), "leaf", lambda v, n: mixc("#436f2f", "#77993f", smooth(0, h * .6, v[:, 1])), trans=.35, flex=bend, shade=False)
+    m.add(leaves(L, D, NN, S_, "round", droop=.35, rib=False), "leaf", lambda v, n: mixc("#436f2f", "#77993f", smooth(0, h * .6, v[:, 1])), trans=.35, flex=bend, shade=False)
 def ivy(m, P, N, size=(.09, .16), color=("#2f5a2c", "#5c8a38"), down=(0, -1, 0)):
     """Leaves on a surface: points and outward normals."""
     P, N = np.asarray(P, float), np.asarray(N, float); k = len(P); D = np.tile(np.array(down, float), (k, 1)) + rng.normal(0, .55, (k, 3)) + N * .25
-    L = leaves(P + N * rng.uniform(.01, .07, (k, 1)), D, N + rng.normal(0, .25, (k, 3)), rng.uniform(*size, k), "ivy"); L.c = mixc(color[0], color[1], L.seed); m.add(L, "leaf", trans=.3, flex=.012, shade=False, group="near")
+    L = leaves(P + N * rng.uniform(.01, .07, (k, 1)), D, N + rng.normal(0, .25, (k, 3)), rng.uniform(*size, k), "ivy", rib=False); L.c = mixc(color[0], color[1], L.seed); m.add(L, "leaf", trans=.3, flex=.012, shade=False, group="near")
 def paw(s=1.):
     """Outlines of a paw print, about s wide."""
     pad = np.array([(0, -.30), (.17, -.33), (.27, -.24), (.24, -.08), (.12, .06), (0, .10), (-.12, .06), (-.24, -.08), (-.27, -.24), (-.17, -.33)]); toes = [(ngon(8, .085, 0, 1.35) + c) for c in ((-.33, .03), (-.125, .24), (.125, .24), (.33, .03))]; return [curve(pad, 14, True) * s] + [t * s for t in toes]
@@ -211,12 +211,14 @@ def thatch(m, H, x0, x1, z0, z1, cell=.17, thick=.40, row=.29, step=.195, straw=
             for i in np.flatnonzero(np.diff(w)): s = fine[i] + R(-.03, .03); pts.append((c + R(-.05, .05), s, 0) if ax == 0 else (s, c + R(-.05, .05), 1))
     C = np.array(pts); x, z = C[:, 0], C[:, 1]; a, b = grad(x, z); keep = (np.where(np.abs(b) >= np.abs(a) * .98, 0, 1) == C[:, 2]) & (x > x0 + .04) & (x < x1 - .04) & (z > z0 + .06) & (z < z1 - .06)
     if skip is not None: keep &= ~skip(x, z)
+    keep &= np.hypot(a, b) > .38   # nothing lies across a ridge
     x, z, a, b = x[keep], z[keep], a[keep], b[keep]; n = nor(x, z); d = np.stack([-a, -(a * a + b * b), -b], -1); d /= np.linalg.norm(d, axis=1, keepdims=True); q = len(x)
-    m.add(straws(np.stack([x, H(x, z) + .004, z], -1), d, n, rng.uniform(*straw, q), rng.uniform(*width, q), lift=rng.uniform(*lift, q)), "thatch", X, trans=.12, group=near, shade=False, ao=.8)
-    p, o = [], []; k0 = thick / .4
+    m.add(straws(np.stack([x, H(x, z) + .004, z], -1), d, n, rng.uniform(*straw, q), rng.uniform(*width, q), lift=rng.uniform(*lift, q), tips=3), "thatch", X, trans=.12, group=near, shade=False, ao=.8)
+    p, o, fall = [], [], []; k0 = thick / .4
     for t, (i, j) in enumerate(rim if edge else ()):
-        for _ in range(fringe): p.append(P[i, j] + [R(-.5, .5) * cell * abs(out[t][2]), -R(.02, .26) * k0, R(-.5, .5) * cell * abs(out[t][0])] - out[t] * .03); o.append(out[t])
-    if p: p, o = np.array(p), np.array(o); D = o * .45 + [0, -1, 0]; m.add(straws(p, D / np.linalg.norm(D, axis=1, keepdims=True), o, rng.uniform(.16, .28, len(p)) * k0, rng.uniform(.18, .27, len(p)), lift=.03), "thatch", mixc(cols[0], cols[1], .45), group=near, shade=False)
+        for _ in range(fringe):   # follows the slope of the edge
+            q = P[i, j] + [R(-.5, .5) * cell * abs(out[t][2]), 0, R(-.5, .5) * cell * abs(out[t][0])] - out[t] * .03; g, l = grad(np.array(q[0]), np.array(q[2])); slope = np.array([1, float(g), 0]) * abs(out[t][2]) + np.array([0, float(l), 1]) * abs(out[t][0]); q[1] = float(H(np.array(q[0]), np.array(q[2]))) - R(.05, .26) * k0; down = np.array([0, -1., 0]) - slope / np.linalg.norm(slope) * np.sign(slope[1]) * min(1., abs(slope[1]) / np.linalg.norm(slope)) * .75; p.append(q); o.append(out[t]); fall.append(down)
+    if p: p, o = np.array(p), np.array(o); D = o * .45 + np.array(fall); m.add(straws(p, D / np.linalg.norm(D, axis=1, keepdims=True), o, rng.uniform(.16, .28, len(p)) * k0, rng.uniform(.18, .27, len(p)), lift=.03, tips=3), "thatch", mixc(cols[0], cols[1], .45), group=near, shade=False)
     return H, nor
 def ridgelogs(m, pts, n, H, L=.60, w=.075, color="#6d5a45", up=.13, over=.30, roll=.13):
     """Kragetraeer: crossed oak pegs riding on the straw of the ridge (along x), and the straw roll under them."""
@@ -248,9 +250,6 @@ def birdcage(m, r=.15, h=.30, bird="#e8b92e", kind="plain", wire="#c9a24a"):
     for i in range(10): a = i / 10 * TAU; m.add(tube([(sin(a) * r, .03, cos(a) * r), (sin(a) * r, h * .62, cos(a) * r), (sin(a) * r * .72, h * .88, cos(a) * r * .72), (0, h, 0)], .0045, 3, smooth=6, caps=False), kind, wire, shade=False)
     m.add(lathe([(r - .004, h * .60), (r + .006, h * .61), (r - .004, h * .62)], 14), kind, wire); m.add(tube([(cos(a) * .025, h + .025 + sin(a) * .025, 0) for a in np.linspace(0, TAU, 8)], .005, 4, caps=False), kind, wire); m.add(tube([(-r, h * .32, 0), (r, h * .32, 0)], .006, 4), kind, "#8a5f38")
     p = m.clay(bird, 150, 36, kind); p.add(S.ball((0, h * .32 + .045, 0), (.030, .036, .038)), k=.01).add(S.ball((0, h * .32 + .088, .012), .024), k=.012).add(S.limb((0, h * .32 + .04, -.03), (0, h * .32 + .0, -.085), .014, .006), k=.01); m.add(lathe([(.009, 0), (0, .022)], 6).rot(90, 0, 0).move(0, h * .32 + .086, .032), kind, "#e07a2a")
-def fishbowl(m, r=.12, kind="plain"):
-    m.add(lathe([(.05, 0), (r * .86, r * .35), (r, r * .9), (r * .9, r * 1.4), (r * .66, r * 1.66)], 14, r=.02), "glass", "#cfeaf2", group="glass", trans=.10); m.add(lathe([(0, .008), (.05, .008), (r * .82, r * .35), (r * .96, r * .9), (r * .93, r * 1.2), (0, r * 1.2)], 14), "glass", "#5fb6d6", group="glass", trans=.30)
-    p = m.clay("#f0742a", 130, 34, kind); p.add(S.ball((0, r * .75, 0), (.040, .026, .018)), k=.01).add(S.limb((-.035, r * .75, 0), (-.068, r * .82, 0), .008, .014), k=.01).add(S.limb((-.035, r * .75, 0), (-.066, r * .64, 0), .008, .012), k=.01); m.add(ball(.006, 5, 4).move(.026, r * .79, .016), kind, "#2a2630")
 def pet_rabbit(m, color="#d9d0c4", kind="plain", tris=360):
     B, G = S.ball, S.limb; p = m.clay(color, tris, 56, kind); p.add(B((0, .085, -.02), (.075, .085, .10)), k=.02).add(B((0, .175, .055), (.055, .052, .055)), k=.03).add(B((0, .06, -.115), .032), k=.01)
     for s in (-1, 1): p.add(G((s * .022, .21, .045), (s * .034, .32, .015), .016, .013), k=.01).add(B((s * .045, .02, .055), (.022, .018, .04)), k=.01)
@@ -282,16 +281,6 @@ def woodpile(m, w=1.6, h=.9, d=.45, r=.075):
             q = r * R(.8, 1.12); half = R() < .45; a = np.linspace(0, pi if half else TAU, 6 if half else 8, endpoint=half); P = np.c_[np.cos(a) * q * 1.05, np.sin(a) * q - (q * .45 if half else 0)]; L = d * R(.88, 1.05); s = prism(P, L, 0, back=False).rot(0, 0, R(0, 360)).move(x, y, d / 2 + R(-.03, .03)); f = np.abs(s.n[:, 2]) > .7
             s.c = np.where(f[:, None], mixc("#b98d58", "#d0a870", R()), mixc("#5f4a36", "#7a624a", R())); m.add(s, "wood"); x += r * 2.02
         y += r * 1.74; k += 1
-def kennel(m, name=True, color="#4b88b4"):
-    """A small dog's house, .8 wide, .95 deep, door towards +z."""
-    m.add(boards(.76, .62, .03, 5).move(0, .33, -.44), "paint", color, vary=.05)
-    for s in (-1, 1): m.add(boards(.9, .60, .03, 6).rot(0, 90, 0).move(s * .38, .32, 0), "paint", color, vary=.05)
-    a = np.linspace(0, pi, 9); hole = np.r_[[(.17, .04)], np.c_[np.cos(a) * .17, .32 + np.sin(a) * .17], [(-.17, .04)]]; m.add(prism([(-.38, .03), (.38, .03), (.38, .63), (0, .98), (-.38, .63)], .035, .006, [hole]).move(0, 0, .45), "paint", color); m.add(prism([(-.38, .6), (.38, .6), (0, .95)], .03, .006).move(0, 0, -.44), "paint", color)
-    m.add(block(.72, .6, .02).move(0, .33, .30), "inner", "#1c1612")
-    for s in (-1, 1): m.add(boards(1.12, .56, .03, 4, upright=False).rot(-90, 0, 0).rot(0, 0, s * -42.5).move(s * .215, .84, .02), "wood", "#8a6242", vary=.08)
-    m.add(block(1.14, .05, .08).rot(0, 90, 0).move(0, 1.045, .02), "wood", "#6d4c32")
-    for q in paw(.17): m.add(prism(q, .012, .003).move(0, .70, .474), "paint", "#efe6d2")
-
 # --- Painted pictures instead of words ---------------------------------------------------------------
 ICONS = ("beech", "sun", "shell", "mushroom", "mountain", "moon", "paw")
 def icon(m, which, s=.2, t=.012, z=0., **o):

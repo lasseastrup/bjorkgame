@@ -1,14 +1,15 @@
 // Bøgeskoven: a squirrel without nuts, a bush that giggles, and the worst hider in the world.
 import { Quest, freeSpot, Rustler, pickup } from "./quest.js";
 import { item, toss } from "../game/items.js";
-import { arrive, use, reach, want, meet, beat, flat, yawTo, until, count, reward, over, pick, v3, TILE, ease, all, walk } from "./kit.js";
+import { arrive, approach, use, reach, want, meet, beat, flat, yawTo, until, count, reward, over, pick, v3, TILE, ease, all, walk } from "./kit.js";
 import { wander } from "../game/body.js";
+import { PLACES } from "../world/map.js";
 
 const GLADE = { x: -126, z: 26 };
 
 export class Forest extends Quest {
   constructor(story) {
-    super(story, "mos", "forest", { x: -106, z: 33 });
+    super(story, "mos", "forest", PLACES.squirrel);
   }
   async load() {
     const g = this.game;
@@ -20,12 +21,9 @@ export class Forest extends Quest {
   }
   setup() {
     const g = this.game,
-      p = (this.home = freeSpot(g, this.start.x, this.start.z, 0.9));
-    this.stump = item("stump", 1);
-    this.stump.position.set(p.x, p.y - 0.05, p.z);
-    g.world.scene.add(this.stump);
+      p = (this.home = { ...this.start, y: g.world.ground.heightAt(this.start.x, this.start.z) });
     const s = this.squirrel;
-    s.place(p.x, p.z, 1.6, p.y + 0.42, "island");
+    s.place(p.x, p.z, 0.4, p.y + 0.52, "island");
     s.held = true;
     if (g.did("for_helped")) {
       s.held = false;
@@ -53,11 +51,8 @@ export class Forest extends Quest {
       this.busy = true;
       yield* g.scene(
         function* () {
-          p.yaw = yawTo(p.pos, s.pos);
-          s.actor.facePoint(p.pos);
-          g.cam.two(g.hero, s.actor, { side: 1, dist: 1.2, onto: 0.75 });
           g.audio.sfx("squirrel", { pos: s.pos });
-          yield* g.say("for_1", { mood: "sad" });
+          yield* approach(g, s.actor, { speak: g.say("for_1", { mood: "sad" }), close: { dist: 1.25 }, two: { height: 0.15 } });
           yield* g.say("for_2");
         }.call(this),
       );

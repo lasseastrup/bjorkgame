@@ -59,6 +59,15 @@ export class Solids {
     });
     return best;
   }
+  /** Is this point inside something big: a house, a tower? (r: how far to stay away) */
+  wall(x, y, z, r = 0.5) {
+    let hit = false;
+    this.near(x, z, r, (s) => {
+      if (hit || y > s.y1 + 0.3 || y < s.y0 - 0.3 || s.y1 - s.y0 < 1.6 || (s.r ?? Math.min(s.hx, s.hz)) < (s.r ? 1.2 : 0.4)) return;
+      hit = inside(s, x, z, r);
+    });
+    return hit;
+  }
   /** Push a body (radius r, feet y, height h) out of everything. Returns true if it touched. */
   push(p, r, h = 1.1) {
     let hit = null;

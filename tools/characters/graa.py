@@ -6,7 +6,7 @@ m = Model("graa")
 m.joint("hips", None, (0, .90, 0)).joint("spine", "hips", (0, 1.02, 0)).joint("chest", "spine", (0, 1.18, 0)).joint("neck", "chest", (0, 1.40, 0)).joint("head", "neck", (0, 1.50, 0))
 m.pair("armL", "chest", (.135, 1.335, 0)).pair("foreL", "armL", (.336, 1.154, .005)).pair("handL", "foreL", (.529, .980, .015))
 m.pair("legL", "hips", (.062, .840, 0)).pair("shinL", "legL", (.066, .460, .004)).pair("footL", "shinL", (.068, .085, -.012))
-m.joint("hat", "head", (0, 1.855, -.01)).joint("nose", "head", (0, 1.715, .135)).joint("stache", "head", (0, 1.628, .165))
+m.joint("hat", "head", (0, 1.855, -.01)).joint("nose", "head", (0, 1.715, .135)).joint("stache", "head", (0, 1.628, .165)).pair("stacheL", "stache", (.032, 1.624, .184))
 m.joint("tail", "hips", (0, .95, -.10)).pair("flapL", "hips", (.10, .95, .08)).joint("scarf", "chest", (.045, 1.385, .125)).joint("scarf2", "scarf", (.050, 1.24, .172))
 m.joint("case", "chest", (.529, .980, .015)).joint("book", "chest", (.20, 1.2, .30)).joint("pencil", "chest", (-.20, 1.2, .30)).joint("hanky", "handR", (-.56, .945, .02))
 SQ = .86
@@ -37,7 +37,7 @@ for x0, y0, x1, y1, z0, z1 in ((.070, 1.905, -.070, 1.880, .075, .110), (.070, 1
 hair.add(tube([(.095, 1.905, .06), (.130, 1.865, .070), (.146, 1.80, .050)], [.022, .026, .016]), "head", k=.018)
 hair.add(tube([(.010, 1.915, -.085), (.022, 1.955, -.105), (.052, 1.985, -.100), (.082, 1.985, -.085)], [.026, .020, .013, .004]), "head", k=.02).add(tube([(-.020, 1.910, -.085), (-.030, 1.945, -.115), (-.020, 1.970, -.140)], [.024, .016, .004]), "head", k=.02)
 st = m.part("stache", "#ffffff", 460, 70, kind="hair", gloss=.5, soft=.02)
-for s in (1, -1): st.add(tube([(0, 1.634, .184), (s * .036, 1.622, .190), (s * .074, 1.622, .176), (s * .106, 1.640, .156), (s * .118, 1.668, .148), (s * .104, 1.684, .152)], [.0125, .0155, .0125, .0085, .0055, .0028]), "stache", k=.008)
+for s in (1, -1): st.add(tube([(0, 1.634, .184), (s * .036, 1.622, .190), (s * .074, 1.622, .176), (s * .106, 1.640, .156), (s * .118, 1.668, .148), (s * .104, 1.684, .152)], [.0125, .0155, .0125, .0085, .0055, .0028]), Slide(("stache", s * .018), ("stacheL" if s > 0 else "stacheR", s * .066), axis=0), k=.008)
 
 # --- Bowler hat ----------------------------------------------------------------------------------------
 HZ = -.010
@@ -144,6 +144,6 @@ grow = lambda t: Shape(lambda p: t.f((p - HD - HC) / HS + HC) * HS, (t.lo - HC) 
 for q in m.parts:
     if q.name in ("head", "nose", "ears", "hair", "stache", "hat", "hatband"):
         q.ops = [(o[0], grow(o[1]), *o[2:]) for o in q.ops]; q.paints = [(grow(o[0]), *o[1:]) for o in q.paints]
-m.joints = [(n, p, [float(x) for x in ((np.array(c) - HC) * HS + HC + HD)] if n in ("hat", "nose", "stache") else c) for n, p, c in m.joints]
+m.joints = [(n, p, [float(x) for x in ((np.array(c) - HC) * HS + HC + HD)] if n in ("hat", "nose", "stache", "stacheL", "stacheR") else c) for n, p, c in m.joints]
 m.meta["head"] = [1.52, HS, float(HD[1])]
 if __name__ == "__main__": m.build("public/models/graa.mdl")

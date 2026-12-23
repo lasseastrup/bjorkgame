@@ -6,6 +6,7 @@ export class Bot {
   constructor(dev) {
     this.dev = dev;
     this.g = dev.game;
+    this.g.sched.strict = true;
     this.log = [];
     this.path = null;
     this.t = 0;

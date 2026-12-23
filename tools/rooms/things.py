@@ -101,14 +101,15 @@ def geranium(c="#d8473f", n=16, r=.11, h=.16):
     for k in range(4): a = k * 1.6 + rnd(0, 1); e = rnd(.2, .75) * r; p = np.array([sin(a) * e, h * rnd(1.15, 1.5), cos(a) * e]); q.append(tube([(0, h * .4, 0), p * [.6, .75, .6], p], .003, 4, "#5f8f3f")); q += [orb(.016, 5, 3, vary(c, .16, .02), "leaf", at=tuple(p + np.array([rnd(-.026, .026), rnd(-.01, .022), rnd(-.026, .026)]))) for _ in range(7)]
     return join(q)
 def degrees_(e): return 30 * e
-def fern(n=14, l=.32, c="#4f8f3c", rise=.9, pairs=7):
+def fern(n=14, l=.32, c="#4f8f3c", rise=.9, pairs=7, up=False):
+    """up: seen (and lit) from above; otherwise made for hanging baskets."""
     q = []
     for k in range(n):
         a = k * 137.5 + rnd(-12, 12); L = l * rnd(.75, 1.1); t = np.linspace(0, 1, pairs + 1); e = rnd(.55, 1.) * rise; z = t * L * cos(e * .7); y = np.sin(t * pi * .62) * L * e * .75; P = []; m = []
         for i in range(1, pairs + 1):
             w = L * .30 * (1 - t[i] ** 1.6) + .008
             for s in (-1, 1): b = np.array([0, y[i], z[i]]); m.append(np.array([b + [0, 0, -L * .045], b + [s * w, -w * .22, w * .35], b + [0, 0, L * .055]]) if s > 0 else np.array([b + [0, 0, L * .055], b + [s * w, -w * .22, w * .35], b + [0, 0, -L * .045]]))
-        v = np.concatenate(m); f = Mesh(v, np.arange(len(v)).reshape(-1, 3), v[:, [2, 0]], c=vary(c, .14, .02), kind="leaf", flags=TWO | NOCAST); f.dim(np.clip(.55 + v[:, 2] / L * .7, 0, 1.25)); st = tube(np.stack([0 * t, y, z], 1), [.004, .0015], 3, shade(c, .8), "leaf", cap=False).flag(NOCAST); q.append((f.crease(50) + st).turn(0, a, 0))
+        v = np.concatenate(m); f = Mesh(v, np.arange(len(v)).reshape(-1, 3), v[:, [2, 0]], c=vary(c, .14, .02), kind="leaf", flags=TWO | NOCAST); f = f.flip() if up else f; f.dim(np.clip(.55 + f.v[:, 2] / L * .7, 0, 1.25)); st = tube(np.stack([0 * t, y, z], 1), [.004, .0015], 3, shade(c, .8), "leaf", cap=False).flag(NOCAST); q.append((f.crease(50) + st).turn(0, a, 0))
     return join(q)
 def bush(n=26, r=.14, h=.2, c="#4f8a3a", l=.09, w=.045, up=.5, seg=2, flower=None, kind="leaf"):
     """A round plant of plain leaves."""

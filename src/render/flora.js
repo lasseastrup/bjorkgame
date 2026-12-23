@@ -15,7 +15,7 @@ const VERT = /* glsl */ `
   attribute vec4 color; attribute vec4 aCard; attribute vec4 aMisc;
   attribute vec4 aI0; attribute vec4 aI1; // xyz scale | cos, sin, seed, tint
   varying vec3 vCol; varying vec4 vUvK; varying vec3 vW; varying vec3 vN; varying vec4 vM; varying vec3 vP;
-  uniform float uPop;
+  uniform float uPop; uniform vec4 uPeek;
   void main(){
     vec3 base = aI0.xyz; float sc = aI0.w, seed = aI1.z;
     mat3 R = mat3(aI1.x, 0.0, -aI1.y, 0.0, 1.0, 0.0, aI1.y, 0.0, aI1.x);
@@ -53,6 +53,10 @@ const VERT = /* glsl */ `
       float s = aCard.z * sc * (0.86 + 0.14 * smoothstep(0.2, 0.8, alive)) * (1.0 + pop * uPop);
       #ifndef DEPTH_ONLY
         s *= smoothstep(0.5, 2.6, distance(p, cameraPosition)); // never a leaf in the lens
+        { // ... nor in front of the one we are looking at
+          vec3 a = uPeek.xyz - cameraPosition, d = p - cameraPosition; float t = dot(d, a) / max(dot(a, a), 0.01), off = length(d - a * t);
+          s *= 1.0 - (1.0 - smoothstep(uPeek.w * 0.75, uPeek.w * 1.5, off)) * step(0.0, t) * smoothstep(1.02, 0.82, t);
+        }
       #endif
       vec3 rt = vec3(viewMatrix[0][0], viewMatrix[1][0], viewMatrix[2][0]), u = vec3(viewMatrix[0][1], viewMatrix[1][1], viewMatrix[2][1]);
       p += (rt * q.x + u * q.y) * s;

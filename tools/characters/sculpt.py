@@ -144,7 +144,7 @@ def noise(p, f=1.0, seed=0.0):
 # --- Materials: `kind` tells the shader what a surface is. ------------------------------------
 KIND = dict(plain=0, face=1, outfit=2, hair=3, skin=4, knit=5, metal=6, glass=7, glow=8, galaxy=9, stripes=10, jelly=11, cloth=12, moss=13, stone=14, accent=15)
 # Buildings and props (src/render/prop.js). `lamp` and `glow` shine, `window` and `lamp` wake up at night, `flag`, `leaf` and `dannebrog` move.
-KIND.update(wood=16, planks=17, plaster=18, thatch=19, tile=20, brick=21, paint=22, rope=23, straw=24, window=25, flag=26, leaf=27, lamp=28, fire=29, water=30, snow=31, ice=32, wicker=33, dannebrog=34, mossy=35, paper=36, bark=37, sand=38, shroom=39, cobble=40, swirl=41, inner=42, earth=43, beam=44, stripes=45)
+KIND.update(wood=16, planks=17, plaster=18, thatch=19, tile=20, brick=21, paint=22, rope=23, straw=24, window=25, flag=26, leaf=27, lamp=28, fire=29, water=30, snow=31, ice=32, wicker=33, dannebrog=34, mossy=35, paper=36, bark=37, sand=38, shroom=39, cobble=40, swirl=41, inner=42, earth=43, beam=44, stripes=45, wind=46, halo=47)
 
 class Part:
     def __init__(s, model, name, color, tris, res, kind, gloss, trans, fur, group, soft, ao):
@@ -196,7 +196,7 @@ class Model:
         if vol.min() > 0: raise ValueError(f"{s.name}/{q.name}: empty")
         v, f, _, _ = marching_cubes(vol, 0.0, spacing=(h, h, h)); v = v.astype(np.float32) + lo
         f = f[:, ::-1]
-        if len(f) > q.tris: v, f = fast_simplification.simplify(v, f.astype(np.int32), target_count=int(q.tris), agg=3)
+        if len(f) > q.tris: v, f = fast_simplification.simplify(v, f.astype(np.int32), target_count=int(q.tris), agg=getattr(q, "agg", 3))
         v = np.asarray(v, np.float32); f = np.asarray(f, np.int64)
         e = h * 0.35
         def grad(p):

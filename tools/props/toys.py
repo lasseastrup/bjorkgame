@@ -133,7 +133,7 @@ def treasure_chest():
     for s in (-1, 1): m.add(boards(D - .09, H - .04, .045, 3, upright=False).rot(0, s * 90, 0).move(s * (W / 2 - .022), H / 2 + .02, 0), "wood", W_, vary=.06)
     m.add(block(W + .03, .05, D + .03, .012).move(0, .025, 0), "wood", "#7a5030"); m.add(block(W - .1, .02, D - .1, 0).move(0, .16, 0), "inner", "#2a1a10")
     iron = "#5a5660"
-    for x in (-.33, .33): m.add(block(.075, H, .012, 0).move(x, H / 2, D / 2 + .004), "metal", iron); m.add(block(.075, H, .012, 0).move(x, H / 2, -D / 2 - .004), "metal", iron); [m.add(ball((.012, .012, .008), 6, 3, bottom=pi / 2).rot(90, 0, 0).move(x, y, D / 2 + .010), "metal", GOLD) for y in (.08, .22, .36)]
+    for x in (-.33, .33): m.add(block(.075, H, .012, 0).move(x, H / 2, D / 2 + .004), "metal", iron); m.add(block(.075, H, .012, 0).move(x, H / 2, -D / 2 - .004), "metal", iron); [m.add(ball((.012, .008, .012), 6, 3, bottom=pi / 2).rot(90, 0, 0).move(x, y, D / 2 + .010), "metal", GOLD) for y in (.08, .22, .36)]
     for sx in (-1, 1):
         for sz in (-1, 1): m.add(block(.055, H, .055, .008).move(sx * (W / 2 - .015), H / 2, sz * (D / 2 - .015)), "metal", iron)
         m.add(tube([(sx * (W / 2 + .01), .26, -.09), (sx * (W / 2 + .045), .22, -.07), (sx * (W / 2 + .045), .22, .07), (sx * (W / 2 + .01), .26, .09)], .013, 6, smooth=9), "metal", iron)

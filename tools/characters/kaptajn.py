@@ -15,7 +15,6 @@ coat.add(ball((0, .362, .020), (.080, .072, .074)), "head", k=.02).both(ball((.0
 coat.both(limb((.036, .125, .002), (.040, .082, -.002), .034, .021), "legL", k=.02)
 for s in (1, -1): coat.cut(ball((s * .043, .371, .0745), .0275), .006)
 wing = m.part("wing", R_, 1500, 116, kind="plume", gloss=.22, trans=.25, soft=.016)
-scal = lambda p: np.clip(np.cos((p[..., 2] + p[..., 1] * .4) * 190), 0, 1)
 lay = lambda s: (lambda sh: sh if s > 0 else sh.mirrored())
 for s, n in ((1, "L"), (-1, "R")):
     mk = lay(s)

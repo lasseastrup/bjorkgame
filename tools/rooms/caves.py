@@ -71,14 +71,14 @@ def crystals(n=7, h=.6, r=.09, c=("#a78bea", "#8f7be0", "#c79af0"), spread=36):
     return join(q)
 def shroom(h=.22, r=.11, c="#d9584a", dots=True, seg=12, stem="#e9dcc2", lean=8, g=None, fine=True):
     """g: glow group (then the cap shines)."""
-    s = turned(soft([(r * .34, 0), (r * .22, h * .35), (r * .20, h * .75), (r * .26, h * .92)], 6 if fine else 3), 8 if fine else 5, c=stem, kind="shroom", cap=False); cap = turned(soft([(r * .18, h * .84), (r * .72, h * .80), (r, h * .86), (r * .96, h * 1.0), (r * .66, h * 1.22), (r * .28, h * 1.36), (0, h * 1.40)], 10 if fine else 6), seg, c=c, kind="shroom", cap=False, gloss=.35); cap.paint(smooth(.2, -.4, cap.n[:, 1]), "#efe0c4")
+    s = turned(soft([(r * .34, 0), (r * .22, h * .35), (r * .20, h * .75), (r * .26, h * .92)], 6 if fine else 3), 8 if fine else 5, c=stem, kind="shroom", cap=False); cap = turned(soft([(r * .18, h * .84), (r * .72, h * .80), (r, h * .86), (r * .96, h * 1.0), (r * .66, h * 1.22), (r * .28, h * 1.36), (0, h * 1.40)], 10 if fine else 5), seg, c=c, kind="shroom", cap=False, gloss=.35); cap.paint(smooth(.2, -.4, cap.n[:, 1]), "#efe0c4")
     if g is not None: cap.kind("glow", 0, g / 255); cap.dim(.55 + .45 * smooth(-.6, .5, -cap.n[:, 1]))
     q = [s, cap]
     if dots and g is None: q += [orb((r * .13, r * .05, r * .13), 6, 3, "#f3e8d2", "shroom", bottom=90).aim((sin(a) * e, 1 - e * .55, cos(a) * e)).move(sin(a) * r * e * .92, h * (1.40 - e * e * .46), cos(a) * r * e * .92) for a, e in [(k * 2.4, .25 + .6 * ((k + .5) / 8) ** .7) for k in range(8)]]
     return join(q).turn(rnd(-lean, lean), 0, rnd(-lean, lean))
 def shroomlet(n=5, r=.05, h=.12, c="#7fe0c8", g=None):
     q = []
-    for k in range(n): a = k * 2.4; e = (.4 + .9 * k / n) * r * 1.5; q.append(shroom(h * rnd(.5, 1.1), r * rnd(.5, 1.05), vary(c, .08, .02), False, seg=8, g=g, lean=14, fine=False).move(sin(a) * e, 0, cos(a) * e))
+    for k in range(n): a = k * 2.4; e = (.4 + .9 * k / n) * r * 1.5; q.append(shroom(h * rnd(.5, 1.1), r * rnd(.5, 1.05), vary(c, .08, .02), False, seg=7, g=g, lean=14, fine=False).move(sin(a) * e, 0, cos(a) * e))
     return join(q)
 def jarlamp(g=0, h=.17, r=.062, c="#d9ecec", cord=.0):
     """A jam jar with something shining in it."""
@@ -106,7 +106,7 @@ def icicles(n=9, w=2., l=.35, c="#d8ecf6"):
 def quilt(w, d, h=.12, c="#ffffff", pattern=PATCH, hang=.18, seg=(11, 9), lump=.03, sd=None):
     """A thick blanket lying on something, edges hanging down a little."""
     sd = rnd(0, 40) if sd is None else sd; n = seg; u, v = np.meshgrid(np.linspace(-1, 1, n[0]), np.linspace(1, -1, n[1])); e = np.maximum(np.abs(u), np.abs(v)); q = np.stack([u, 0 * u, v], -1).reshape(-1, 3); y = h * (1 - e ** 6 * .0) + lump * noise(q, 1.7, sd).reshape(u.shape) - hang * smooth(.80, 1., e) - .05 * e ** 2; k = 1 - .05 * smooth(.8, 1, e); rx = 1 - .10 * (np.abs(v) ** 4); rz = 1 - .10 * (np.abs(u) ** 4); m = sheet(np.stack([u * w / 2 * k * rx, y, v * d / 2 * k * rz], -1), c=c, kind="cloth", par=pattern, two=True); return m
-def dustsheet(prof, k, sx=1., sz=1., square=0., folds=9, amp=.09, seg=34, rows=13, c="#c9c1b2"):
+def dustsheet(prof, k, sx=1., sz=1., square=0., folds=9, amp=.09, seg=34, rows=13, c="#ded8cc"):
     """Something hidden under a sheet. prof: (radius, height) from the top down; k: number of the sheet."""
     P = soft(prof, rows) if len(prof) > 3 else np.array(prof, np.float32); L = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(P, axis=0), axis=1))]); t = (L / L[-1])[:, None]; a = np.linspace(0, 2 * pi, seg + 1)[None]; sd = rnd(0, 9); p = 2 + square * 5; q = (np.abs(np.cos(a)) ** p + np.abs(np.sin(a)) ** p) ** (-1 / p); f = amp * smooth(.25, 1., t) * (np.sin(folds * a + sd + 1.3 * np.sin(a * 2 + sd)) + .45 * np.sin((folds * 2 + 1) * a + sd * 3)); r = P[:, :1] * q * (1 + f * .9) + f * .12
     y = P[:, 1:2] + 0 * a + .05 * smooth(.85, 1, t) * np.sin(a * 5 + sd) * (P[-1, 1] > .05); G = np.stack([np.sin(a) * r * sx, y, np.cos(a) * r * sz], -1); T = np.repeat(t[::-1], seg + 1, 1).ravel()

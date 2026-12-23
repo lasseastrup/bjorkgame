@@ -293,7 +293,15 @@ export function scatter(ground, amount = 1) {
       put("log0", x, z, R.range(0.8, 1.2));
     }
   });
-  return { items: out, colliders };
+  // The squirrel's stump, with a little room around it. Done last, so that nothing else moves.
+  const Q = P.squirrel,
+    room = (x, z, r) => Math.hypot(x - Q.x, z - Q.z) < r;
+  for (const k in out) out[k] = out[k].filter((i) => !room(i[0], i[2], /^(beech|oak|birch|log|stump|stone|mossy|bush)/.test(k) ? Q.r : 1.1));
+  const free = colliders.filter((c) => !room(c.x, c.z, Q.r));
+  put("stump0", Q.x, Q.z, 1, { yaw: 0.6, tint: 0.5 });
+  const top = ground.heightAt(Q.x, Q.z);
+  free.push({ x: Q.x, z: Q.z, r: 0.46, y0: top - 1, y1: top + 0.52 });
+  return { items: out, colliders: free };
 }
 
 /** Lanes through the sunflowers: two loops and a middle, wide enough to run in. */

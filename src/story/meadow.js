@@ -1,6 +1,6 @@
 // Solmarken: hens on the run, and the fastest lion cub in the world.
 import { Quest, freeSpot } from "./quest.js";
-import { arrive, reach, want, beat, flat, yawTo, until, count, reward, pick, v3, TILE, clamp, damp, wrapAngle, meet } from "./kit.js";
+import { approach, arrive, reach, want, beat, flat, yawTo, until, count, reward, pick, v3, TILE, clamp, damp, wrapAngle, meet } from "./kit.js";
 import { wander } from "../game/body.js";
 import { PLACES } from "../world/map.js";
 
@@ -186,12 +186,15 @@ export class Meadow extends Quest {
     b.brain = null;
     yield* g.scene(
       function* () {
-        meet(g, a);
-        g.cam.close(a, { yaw: 0.3, dist: 1.6 });
-        for (let i = 0; i < 3 && !g.fast; i++) {
-          b.hop(5);
-          yield 0.42;
-        }
+        yield* approach(g, a, {
+          d: 1.5,
+          speak: (function* () {
+            for (let i = 0; i < 3 && !g.fast; i++) {
+              b.hop(5);
+              yield 0.42;
+            }
+          })(),
+        });
         yield* g.say("sol_1", { mood: "joy", gesture: "cheer" });
         yield* g.say("sol_2");
       }.call(this),

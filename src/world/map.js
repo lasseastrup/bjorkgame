@@ -28,6 +28,7 @@ export const PLACES = {
   noseCave: { x: 38, z: 4 },
   forestGlade: { x: -126, z: 26, r: 17 },
   swing: { x: -101, z: 52 },
+  squirrel: { x: -102.5, z: 27.2, r: 5 },
   cliff: { x: -188, z: 26 },
   lake: { x: -38, z: 100, rx: 27, rz: 20, y: 3 },
   field: { x: 100, z: 120, w: 60, d: 42 },

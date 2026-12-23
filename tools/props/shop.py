@@ -11,7 +11,7 @@ def H(x, z):
     ridge = RIDGE - .16 * np.cos(x * .5) + .05 * np.sin(x * 1.7 + 1); main = ridge - 1.06 * (np.sqrt(z * z + .10) - .20); hip = 4.62 + 1.75 * (HX - .06 - np.abs(x)) + .04 * z
     dorm = 5.02 - 1.30 * (np.sqrt((x - DX) ** 2 + .12) - .22) - .05 * np.maximum(z, 0) - 40. * np.maximum(0, .4 - z); h = smax(-smax(-main, -hip, .34), dorm, .55)
     ex, ez = np.clip((np.abs(x) - (HX - .42)) / .42, 0, 1), np.clip((np.abs(z) - (HZ - .42)) / .42, 0, 1); h = h - .20 * ex ** 2.4 - .16 * ez ** 2.4 * (np.abs(x - DX) > 1.35); p = np.stack([x, h * 0, z], -1).astype(np.float32); return h + .050 * noise(p, .8, 2) + .028 * noise(p, 2.1, 5)
-thatch(m, H, -HX, HX, -HZ, HZ, cell=.26, thick=.44)
+thatch(m, H, -HX, HX, -HZ, HZ, cell=.29, thick=.44, step=.215)
 ridgelogs(m, [(x, float(H(np.array(x), np.array(0.))) + .03, 0) for x in np.linspace(-4.1, 4.1, 7)], 12, H)
 top = lambda x, z, d=.36: H(*np.broadcast_arrays(np.asarray(x, float), np.asarray(z, float))) - d
 near = dict(group="near", shade=False)
@@ -99,7 +99,7 @@ with m.at(0, .1, Z - .15):
     m.add(grid(lambda u, v: np.stack([(u - .5) * 1.9, 0 * u + 2.2, -v * 1.7], -1), 1, 1), "inner", "#5a4430"); m.add(prism(ngon(20, .55, 0, .7), .02, .005).rot(-90, 0, 0).move(0, .05, -.85), "inner", "#b84a40")
     for y in (.55, 1.0, 1.45):
         m.add(block(1.5, .035, .22).move(.1, y, -1.56), "inner", "#6b4a2e")
-        for x in np.arange(-.55, .8, .15): h = R(.12, .30); m.add(block(R(.08, .13), h, .12, .01).move(x, y + .02 + h / 2, -1.56), "inner", pick(("#c8553a", "#d9a53a", "#5a9a8a", "#7a6aa8", "#d8c8a4", "#4a86b0")))
+        for x in np.arange(-.55, .8, .15): h = R(.12, .30); m.add(block(R(.08, .13), h, .12, 0).move(x, y + .02 + h / 2, -1.56), "inner", pick(("#c8553a", "#d9a53a", "#5a9a8a", "#7a6aa8", "#d8c8a4", "#4a86b0")))
 m.spot("door", 0, .14, Z + .1)
 m.add(block(1.62, .17, .74, .05, wob=.01).move(0, .055, Z + .42), "stone", "#9a9288"); m.add(block(1.1, .035, .52, .008).move(0, .155, Z + .46), "straw", "#a8824a")
 

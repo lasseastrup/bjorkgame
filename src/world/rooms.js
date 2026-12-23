@@ -419,6 +419,7 @@ export class ShopRoom extends Room {
     return "wood";
   }
   light(dt, hour, night) {
+    this.hourNow = hour;
     let i = 0;
     while (i < DAY.length - 2 && DAY[i + 1][0] <= hour) i++;
     const a = DAY[i],
@@ -484,6 +485,8 @@ export class ShopRoom extends Room {
     glow[1].copy(FIRE).multiplyScalar(1.1 + 1.7 * f);
     glow[3].copy(FLAME).multiplyScalar((1.6 + 1.2 * f) * (0.4 + 0.6 * l));
     for (let n = 0; n < 5; n++) glow[24 + n].copy(FAIRY[n]).multiplyScalar(3.2 * gl);
+    glow[12].set(1.1, 0.85, 1.9);
+    glow[13].set(0.35, 1.7, 1.35);
     // Lamps for people
     const L = this.lamps;
     L.counter.power = 1.1 * l;
@@ -506,7 +509,10 @@ export class ShopRoom extends Room {
     p.u.uVignette.value = 0.34;
   }
   hue(t) {
-    return HUE.set(0.55 + 0.45 * Math.cos(6.2832 * t), 0.5 + 0.4 * Math.cos(6.2832 * (t + 0.33)), 0.62 + 0.38 * Math.cos(6.2832 * (t + 0.67)));
+    // The colours of the monsters' world, one after the other
+    const q = (((t % 1) + 1) % 1) * SECRET.length,
+      i = Math.floor(q);
+    return HUE.copy(SECRET[i]).lerp(SECRET[(i + 1) % SECRET.length], smooth(0, 1, q - i));
   }
   update(dt, time, focus) {
     this.time = time;
@@ -574,6 +580,7 @@ export class ShopRoom extends Room {
   }
 }
 const HUE = new V3(),
+  SECRET = ["#ffc26a", "#ff8fb4", "#a68cff", "#5fd6da"].map((c) => C(c)),
   WINDOW = new V3(-1.1, 1.65, -5.2),
   DOORWAY = new V3(1.12, 1.3, -4.4),
   FLOOR = new V3(-0.6, 0.2, -0.6),
@@ -599,7 +606,7 @@ const COLD = C("#4fc9c0"),
   MOON = C("#a9bcff"),
   JAR = C("#ffb868"),
   DUSK = C("#8d8fe0"),
-  LAMPS = ["#ffa9b8", "#ffb468", "#ffce62", "#a99cff", "#ffd884", "#7fe6de", "#cfe6ff"].map((c) => C(c)), // the light of each home
+  LAMPS = ["#ffc4b6", "#ffb468", "#ffce62", "#a99cff", "#ffd884", "#7fe6de", "#cfe6ff"].map((c) => C(c)), // the light of each home
   LANTERNS = ["#ff9cc0", "#ffab58", "#ffdc5a", "#a98cff", "#a6e070", "#66e0dc", "#bfe4ff"].map((c) => C(c));
 export class CellarRoom extends Room {
   static files = ["room_cellar"];
@@ -615,7 +622,7 @@ export class CellarRoom extends Room {
     this.res = Object.fromEntries(HOMES.map((h) => [h, 0]));
     this.res.muffin = 1; // the first one has always lived here
     this.want = { heart: 0.35, open: 0, party: 0, muffin: true, christmas: 0 };
-    this.now = { cosy: 0.2, heart: 0.35, open: 0, party: 0, tree: 0 };
+    this.now = { cosy: 0.2, heart: 0.35, open: 0, party: 0, tree: 0, ride: 0 };
     this.on = new Float32Array(7);
     this.seen = new Float32Array(7).fill(-1);
     this.beatT = 0;
@@ -626,6 +633,7 @@ export class CellarRoom extends Room {
     u.uGateZ.value[1].set(-99, 1, 1, 0);
     u.uWin.value.set(0, 5.35, 0, -14.4);
     u.uWinIn.value.set(1.5, 1.5, 1, 0);
+    u.uLens.value.set(1.4, 4.2);
     this.uSky = { uOpen: { value: 0 } };
     this.uFlies = { uFlies: { value: new THREE.Vector4() } };
     const S = meta.snow;
@@ -665,10 +673,11 @@ export class CellarRoom extends Room {
     L.add("stage", 0, 2.6, -5.6, 4.6, "#ffd2a0", 1);
     L.add("lamp", -4.1, 1.9, 4.7, 5, "#ffc67a", 1);
     L.add("wheel", 0, 4.6, 1.2, 7.5, "#ffcf96", 0.8);
+    L.add("ride", 9, 3, 5, 3.6, "#ffd9a0", 1.6);
     lamp(0, 0.4, 2.3, 0.9, 5);
     lamp(1, 0.9, 2.2, 0.6, 5);
     lamp(2, 0.2, 2.9, 0.6, 6);
-    lamp(3, 1.2, 2.0, 1.0, 5);
+    lamp(3, 1.7, 3.3, 2.2, 7);
     lamp(4, 0.4, 2.2, 0.9, 5);
     lamp(5, -0.6, 1.6, 0.9, 5);
     lamp(6, 0.6, 2.4, 1.0, 5.5);
@@ -680,7 +689,7 @@ export class CellarRoom extends Room {
     if (t) this.uCave.uMosaic.value = t;
   }
   look(name) {
-    const own = (this.uCave ??= CAVE.cellarUniforms(blank(), this.meta.homes.fnug.sheets.at(-1)[0] + 1)),
+    const own = (this.uCave ??= CAVE.cellarUniforms(blank())),
       base = { head: CAVE.HEAD, after: CAVE.SPARKLE, own, shadow: false };
     if (name === "floor") return { ...base, key: "floor", detail: CAVE.FLOOR + CAVE.DUST };
     if (name === "heart") return { ...base, key: "heart", detail: CAVE.HEART, after: "" };
@@ -756,14 +765,14 @@ export class CellarRoom extends Room {
     const mk = lerp(1.6, 1.2, c) * k.moon;
     G.uSunCol.value.setRGB(MOON.x * mk, MOON.y * mk, MOON.z * mk);
     const w = this.warm.copy(COLD).multiplyScalar(lerp(0.34, 0.2, c)).addScaledVector(VIOLET, lerp(0.42, 0.4, c)).addScaledVector(JAR, 0.14 * c);
-    this.lit("glow", w, k.glow * lerp(2.5, 2.9, c), CROWN, 0.5);
+    this.lit("glow", w, k.glow * lerp(5.2, 3.0, smooth(0.15, 0.9, c)), CROWN, 0.5);
     this.lit("heart", HEARTLIGHT, k.heart * H * (0.55 + 0.75 * beat), HEART_AT, 1);
     this.lit("moon", MOON, k.moon * lerp(0.7, 0.5, c), MOON_AT, 1);
     this.lit("hall", JAR, k.hall * (0.05 + 2.6 * c) * flick, CROWN, 0.6);
     this.lit("open", DUSK, k.open * open * 1.2, CROWN, 0.8);
     this.lit("stage", LANTERNS[1], k.stage * (0.1 * c + 0.7 * full + party * (0.5 + 0.3 * Math.sin(t * 4))), STAGE_AT, 1);
-    this.lit("lamp", JAR, 1.1 * flick, LAMP_AT, 1);
-    this.lit("tower", JAR, lerp(0.8, 1, c), TOWER_AT, 0.8);
+    this.lit("lamp", JAR, 2.6 * flick, LAMP_AT, 1);
+    this.lit("tower", JAR, lerp(1.7, 2.0, c), TOWER_AT, 0.8);
     for (let i = 0; i < 7; i++) this.home(i);
     this.lit("fnugwarm", LAMP, 1.7 * this.on[6] * k.homes * flick, this.homes[6].centre, 0.9);
     this.ambient(this.local.x, this.local.z, 0.9, 0.7);
@@ -802,6 +811,8 @@ export class CellarRoom extends Room {
     g[15].copy(LAMP).multiplyScalar(2.6 * this.on[6] * flick);
     g[23].copy(JAR).multiplyScalar(1.5 * flick);
     g[29].copy(JAR).multiplyScalar(2.6 * flick);
+    g[31].copy(FAIRY[2]).multiplyScalar(2.6 * this.on[3]);
+    g[30].copy(g[0]).multiplyScalar(clamp(1 - 2 * open));
     for (let i = 0; i < 5; i++) g[24 + i].copy(FAIRY[i]).multiplyScalar(2.6 * smooth(0.24, 0.6, c) * (1 + party * Math.sin(t * 6 + i)));
     const L = this.lamps;
     L.moon.power = 0.9;
@@ -829,14 +840,14 @@ export class CellarRoom extends Room {
       own = this.uCave,
       wob = t > 0.25 && t < 0.5 ? 0.55 + 0.45 * Math.sin(this.time * 37 + i) * Math.sin(this.time * 23) : 1,
       on = (this.on[i] = smooth(0.24, 0.56, t) * wob);
-    this.lit(h.id, LAMPS[i], 1.9 * on * this.k.homes, h.centre, 0.9);
+    this.lit(h.id, LAMPS[i], POWER[i] * on * this.k.homes, h.centre, 0.9);
     const w = own.uHome.value[i];
     w.z = smooth(0.16, 0.8, t) * 7.5;
     w.w = smooth(0.16, 0.3, t) * (1 - smooth(0.6, 0.8, t));
     own.uSeg.value[i] = smooth(0.45, 0.95, t);
     own.uFlash.value[i] = t > 0.5 && t < 1 ? (t - 0.5) * 2 : 0;
     if (t > 0 && t < 1) {
-      this.uWakeU.uWakeAt.value.set(w.x, w.y, t, 1);
+      this.uWakeU.uWakeAt.value.set(w.x, w.y, t, i === 3 ? 3.55 : 1); // the last number: 1 + height of the floor
       this.uWakeU.uWakeCol.value.copy(HOME_COL[i]);
       this.waking = true;
     }
@@ -861,6 +872,10 @@ export class CellarRoom extends Room {
     this.waking = false;
     this.snow.visible = this.on[6] > 0.02;
     this.uSnow.uSnowK.value.y = this.on[6];
+    // Sheets that have all flown away need not be drawn
+    let old = false;
+    for (const h of HOMES) if (this.res[h] < 0.75) old = true;
+    this.show("sheets", old);
     // What stands between the lens and the hero melts, but only while the camera is following
     cam.getWorldDirection(DIR);
     TO.copy(this.focus).sub(cam.position);
@@ -884,6 +899,17 @@ export class CellarRoom extends Room {
       j.wheel.position.y = j.wheel.userData.rest.y + 7 * ease.inOut(clamp(o * 1.6));
       j.wheel.scale.setScalar(o > 0.9 ? 0.0001 : 1);
     }
+    // Down the slide a warm light keeps the child company
+    const T = this.meta.tower,
+      ride = (this.now.ride = damp(this.now.ride, l.y > 0.3 && Math.hypot(l.x - T[0], l.z - T[1]) < 4.2 ? 1 : 0, 5, dt)),
+      R = this.lamps.ride,
+      x = 2.6 - l.x,
+      z = 2.1 - l.z,
+      far = 1.1 / (Math.hypot(x, z) + 0.01);
+    R.pos.set(l.x + x * far, l.y + 1.25, l.z + z * far);
+    R.power = 1.1 * ride;
+    this.u.uX.value[1].set(R.pos.x, R.pos.y, R.pos.z, 3.4);
+    this.u.uXCol.value[1].copy(R.col).multiplyScalar(1.5 * ride);
     this.idle(time);
     this.lamps.update(dt, l.x, l.y + 0.8, l.z);
     this.joints.dirty = true;
@@ -901,7 +927,7 @@ export class CellarRoom extends Room {
     if (on[1] > 0) j.prut_gramophone.quaternion.setFromAxisAngle(h[1].z, 0.02 * Math.sin(t * 9) * on[1]);
     j.horn_moon.quaternion.setFromAxisAngle(UP, 0.12 * Math.sin(t * 0.6));
     if (on[5] > 0) {
-      j.boble_clam.quaternion.setFromAxisAngle(AXIS.set(Math.cos(h[5].yaw ?? 0), 0, 0).copy(this.clamAxis ??= h[5].x.clone().multiplyScalar(Math.cos(0.663)).addScaledVector(h[5].z, -Math.sin(0.663))), 0.09 * Math.sin(t * 0.8));
+      j.boble_clam.quaternion.setFromAxisAngle(AXIS.copy(h[5].x).multiplyScalar(Math.cos(0.663)).addScaledVector(h[5].z, -Math.sin(0.663)), 0.09 * Math.sin(t * 0.8));
       j.boble_duck.position.y = j.boble_duck.userData.rest.y + 0.018 * Math.sin(t * 1.7);
       j.boble_duck.quaternion.setFromAxisAngle(UP, 0.5 * Math.sin(t * 0.23));
       j.boble_duck2.position.y = j.boble_duck2.userData.rest.y + 0.014 * Math.sin(t * 2.0 + 1);
@@ -947,6 +973,7 @@ export class CellarRoom extends Room {
       if (best < 0.7 && y < top) h = Math.max(h, y);
     }
     if (top > 2.4 && inside(M.balcony, x, z)) h = Math.max(h, 2.56);
+    if (top > 7 && Math.hypot(x - M.landing[0], z - M.landing[1]) < M.landing[2]) h = M.landing[3]; // where the slide begins
     return h + this.origin.y;
   }
   streamDistance(x, z) {
@@ -957,7 +984,7 @@ export class CellarRoom extends Room {
         b = P[i + 1],
         ux = b[0] - a[0],
         uz = b[1] - a[1],
-        q = clamp(((x - a[0]) * ux + (z - a[1]) * uz) / (ux * ux + uz * uz));
+        q = clamp(((x - a[0]) * ux + (z - a[1]) * uz) / (ux * ux + uz * uz || 1));
       best = Math.min(best, Math.hypot(x - a[0] - ux * q, z - a[1] - uz * q));
     }
     return best;
@@ -992,7 +1019,8 @@ function makeBlind(y, z, r) {
   m.customDepthMaterial = new THREE.ShaderMaterial({ side: THREE.DoubleSide, vertexShader: "void main(){ gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }", fragmentShader: "void main(){ gl_FragColor = vec4(1.0); }" });
   return m;
 }
-const AXIS = new V3(),
+const POWER = [2.0, 2.2, 2.1, 2.2, 2.6, 2.1, 1.6], // how strong the lamps of each home are
+  AXIS = new V3(),
   DIR = new V3(),
   TO = new V3(),
   UP = new V3(0, 1, 0),

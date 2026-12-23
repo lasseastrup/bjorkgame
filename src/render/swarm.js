@@ -334,7 +334,7 @@ const FISH_VERT = /* glsl */ `
     else {
       float a = aPart.w * 6.283 + s * 50.0, e = 0.5 + 0.5 * fract(aPart.w * 7.3 + s * 9.0); vec3 v = vec3(cos(a) * 0.75 * e, 1.6 + 1.7 * e, sin(a) * 0.75 * e) * (down ? 1.1 : 0.75);
       vec3 q = vec3(v.x * age, v.y * age - 4.9 * age * age, v.z * age); float up_ = step(-0.02, q.y) * on; vec3 rt = vec3(viewMatrix[0][0], viewMatrix[1][0], viewMatrix[2][0]);
-      p += vec3(cos(a), 0.0, sin(a)) * sz * 0.2 + q + (rt * position.x + vec3(0.0, 1.0, 0.0) * position.y) * 0.030 * (0.6 + e) * up_; vK.z = up_;
+      p += vec3(cos(a), 0.0, sin(a)) * sz * 0.2 + q + (rt * position.x + vec3(0.0, 1.0, 0.0) * position.y) * 0.023 * (0.6 + e) * up_; vK.z = up_;
     }
     if (vK.z < 0.01) p = vec3(0.0, -900.0, 0.0);
     vUnder = 0.0; vW = p; vN = n; vQ = k < 3.5 ? position.xz : position.xy; vS = s; vL = lightThin(p, n, 0.6); gl_Position = projectionMatrix * viewMatrix * vec4(p, 1.0); gl_Position.z -= 0.0004 * gl_Position.w;
@@ -361,8 +361,9 @@ const FISH_FRAG = /* glsl */ `
     if (vK.x > 2.5) { // ring or drop
       bool ring = vK.x < 3.5 || (vK.x > 4.5 && vK.x < 5.5); float broken = texture2D(uNoise, vW.xz * 0.55 + uTime * 0.03).a, a;
       if (ring) a = (smoothstep(0.55, 0.0, abs(vK.y - 0.3)) + 0.45 * smoothstep(0.35, 0.0, abs(vK.y + 0.6))) * vK.z * smoothstep(0.30, 0.62, broken + 0.35 * vK.z) * 0.8;
-      else { float d = length(vec2(vQ.x * (1.0 + 0.55 * max(vQ.y, 0.0)), vQ.y)); if (d > 1.0) discard; a = vK.z * 0.92; } // a tear
-      gl_FragColor = vec4(applyFog(vec3(0.86, 0.94, 0.95) * vL * (ring ? 0.85 : 0.8 + 0.5 * smoothstep(0.7, 0.0, length(vQ + vec2(0.3, -0.2)))), vW), a); return;
+      else { float d = length(vec2(vQ.x * (1.0 + 0.55 * max(vQ.y, 0.0)), vQ.y)); if (d > 1.0) discard; a = vK.z * mix(0.62, 0.95, smoothstep(0.45, 0.85, d)); } // a tear with a bright rim
+      vec3 wet = ring ? vec3(0.73, 0.80, 0.81) : mix(vec3(0.34, 0.70, 0.72), vec3(0.86, 0.95, 0.96), smoothstep(0.35, 0.9, length(vQ))) + 0.9 * smoothstep(0.42, 0.15, length(vQ + vec2(0.32, -0.25)));
+      gl_FragColor = vec4(applyFog(wet * vL, vW), a); return;
     }
     float fin = vK.x, y = vK.z, z = vQ.y, kind = vK.w; vec3 c, back, belly, fins; float n = texture2D(uNoise, vec2(z * 0.9 + vS * 7.0, y * 0.9 + vQ.x)).a;
     if (kind < 0.5) { back = vec3(0.90, 0.22, 0.020); belly = vec3(0.95, 0.52, 0.12); fins = vec3(0.95, 0.42, 0.10); } // gold

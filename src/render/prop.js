@@ -151,7 +151,8 @@ export const SURFACE_GLSL = /* glsl */ `
     vec2 e = vec2(W, H) * 0.5 - abs(f); float m = min(e.x, e.y) + (n - 0.5) * 0.006, px = max(fwidth(uv.y), fwidth(uv.x));
     float mort = (1.0 - smoothstep(0.004, 0.0085 + px, m)) * min(1.0, 0.02 / px);
     vec3 t = vec3(0.70 + 0.55 * own) * (0.82 + 0.36 * n) * mix(vec3(1.08, 0.94, 0.88), vec3(0.95, 1.0, 1.06), fract(own * 5.3));
-    alb = mix(alb * t, vec3(0.60, 0.53, 0.44) * (0.8 + 0.4 * n), mort * 0.85);
+    float hi = max(alb.r, max(alb.g, alb.b)), hue = (hi - min(alb.r, min(alb.g, alb.b))) / max(hi, 1e-3); // sooty walls have sooty joints
+    alb = mix(alb * t, mix(alb * 1.45 + 0.03, vec3(0.60, 0.53, 0.44), smoothstep(0.35, 0.6, hue)) * (0.8 + 0.4 * n), mort * 0.85);
     return vec4(vec3(1.0), (1.0 - mort) * 0.006 + n * 0.002);
   }
   vec4 strawAt(vec2 uv, float seed){
@@ -180,7 +181,7 @@ export const SURFACE_GLSL = /* glsl */ `
 `;
 
 const FRAG = /* glsl */ `
-  uniform sampler2D uWorldCol; uniform vec3 uAccent, uGlow; uniform vec2 uLit, uResolution; uniform vec4 uLamps[${LAMPS}]; uniform float uFill, uHint, uSnow;
+  uniform sampler2D uWorldCol; uniform vec3 uAccent, uGlow; uniform vec2 uLit, uResolution; uniform vec4 uLamps[${LAMPS}]; uniform float uFill, uHint, uPale, uSnow;
   varying vec3 vBind, vBindN, vW, vN; varying vec4 vCol, vMat, vUv;
   #ifdef INST
     varying vec4 vInst;
@@ -190,7 +191,7 @@ const FRAG = /* glsl */ `
     int id = int(vMat.w * 255.0 + 0.5);
     vec3 n = normalize(vN), v = normalize(cameraPosition - vW);
     if (!gl_FrontFacing && (id == 26 || id == 34 || id == 36 || id == 12)) n = -n;
-    vec3 alb = pow(vCol.rgb, vec3(2.2)); float ao = vCol.a, gloss = vMat.y, rim = 0.30; vec3 trans = vec3(vMat.z), emit = vec3(0.0);
+    vec3 alb = pow(vCol.rgb, vec3(2.2)); float ao = vCol.a, gloss = vMat.y, rim = 0.30, shine = 0.0; vec3 trans = vec3(vMat.z), emit = vec3(0.0);
     vec2 uv = vUv.xy; float seed = vUv.z, aux = vUv.w;
     #ifndef HAS_UV
       vec3 an = abs(vBindN); uv = an.y > max(an.x, an.z) ? vBind.xz : an.x > an.z ? vBind.yz : vBind.yx; aux = 0.0;
@@ -229,7 +230,7 @@ const FRAG = /* glsl */ `
     }
     else if (id == 43) { // a piece of ground: what is painted green is the meadow of this very place, the rest is earth and rock
       float gr = smoothstep(0.0, 0.08, alb.g - alb.r * 1.04), a = Na(uv * 1.7), b = Nr(uv * 0.30); vec4 st = stoneAt(uv, vBind, seed);
-      vec3 mw = texture2D(uWorldCol, worldUV(vW.xz)).rgb; if (mw.g > 0.02) alb = mix(alb, grassAlbedo(mw) * (0.82 + 0.5 * Nr(uv * 0.11 + 0.3)), gr);
+      vec3 mw = texture2D(uWorldCol, worldUV(vW.xz)).rgb; if (mw.g > 0.02) alb = mix(alb, grassAlbedo(mw) * (0.70 + 0.5 * Nr(uv * 0.11 + 0.3)), gr);
       s = vec4(mix(st.rgb, vec3(0.62 + 0.40 * a + 0.30 * b), gr), mix(st.a * 0.8, a * 0.0025, gr)); rim += gr * 0.2; trans += gr * vec3(0.10, 0.14, 0.03);
     }
     else if (id == 13) { float a = Na(uv * 0.95), b = Nr(uv * 0.45); alb *= (0.55 + 0.55 * a + 0.40 * b) * mix(vec3(0.85, 0.95, 1.0), vec3(1.35, 1.15, 0.75), smoothstep(0.42, 0.75, b)); s.a = a * 0.016; rim = 0.75; }
@@ -247,6 +248,15 @@ const FRAG = /* glsl */ `
     else if (id == 31) { float a = Nr(uv * 0.4 + seed), sp = step(0.93, texture2D(uNoise, uv * 1.4 + floor(cameraPosition.xz) * 0.13).b); s.rgb = mix(vec3(0.86, 0.93, 1.04), vec3(1.04, 1.02, 1.0), a); emit += uSunCol * sp * 0.35 * smoothstep(12.0, 2.0, distance(vW, cameraPosition)) * ao; s.a = a * 0.02; rim = 0.6; }
     else if (id == 38) { float a = Na(uv * 2.4), b = Nr(uv * 0.6); s = vec4(vec3(0.82 + 0.24 * a + 0.14 * b), a * 0.004); }
     else if (id == 39) { float a = Nr(uv * vec2(0.6, 0.25) + seed), f = Na(uv * vec2(0.25, 1.6)); s = vec4(vec3(0.86 + 0.20 * a + 0.10 * f) * mix(vec3(1.05, 0.97, 0.95), vec3(0.97, 1.02, 1.05), a), 0.0); rim = 0.6; }
+    else if (id == 41) { // Storsugeren's bag. uv: once round, bottom to top. uGlow: how full, how restless
+      float t = uTime * (0.016 + 0.034 * uGlow.g); vec2 p = vec2(uv.x, uv.y * 0.9);
+      vec2 q = vec2(Nr(p * vec2(1.0, 0.8) + vec2(t, -t * 1.7)), Nr(p * vec2(1.0, 0.8) + vec2(0.37 - t * 0.8, 0.51 + t)));
+      vec2 r = vec2(Nr(p * vec2(1.0, 0.9) + 0.35 * q + vec2(t * 1.3, -t)), Nr(p * vec2(1.0, 0.9) + 0.35 * q + vec2(0.71, 0.19 - t * 1.6)));
+      float h = Nr(p * vec2(1.0, 0.7) + 0.55 * (r - 0.5) + vec2(-t, t * 0.6)), hue = h * 2.1 + q.x * 1.5 + uv.y * 0.35 + t * 3.0;
+      vec3 all = pow(0.5 + 0.5 * cos(6.2831 * (hue + vec3(0.0, 0.34, 0.67))), vec3(2.1)) * 0.95 + 0.012; float vein = smoothstep(0.055, 0.0, abs(fract(h * 4.0 + r.x * 1.6) - 0.5));
+      all = mix(all, vec3(1.0, 0.94, 0.80), vein * 0.75); float k = smoothstep(-0.02, 0.07, uGlow.r * 1.12 - uv.y + (q.y - 0.5) * 0.22);
+      float seam = smoothstep(0.035, 0.0, abs(fract(uv.x * 10.0 + 0.5) - 0.5)); alb = mix(vec3(0.20, 0.20, 0.23) * (0.85 + 0.3 * r.y), all, k) * (1.0 - 0.45 * seam); trans = alb * 0.7; emit = alb * k * (0.10 + 0.45 * uNight); rim = 0.8;
+    }
     #ifdef PATTERN
       alb = pattern(alb, vBind, vBindN, id, uv, seed);
     #endif
@@ -295,27 +305,38 @@ const FRAG = /* glsl */ `
       if (id == 32) c += (env * 0.35 + uSkyCol * 0.25) * pow(1.0 - ndv, 2.0) + alb * uSkyCol * 0.25;
       if (id == 28) {
         int k = int(aux * 15.0 + 0.5); vec4 L = uLamps[min(k, ${LAMPS - 1})]; float a = L.w < 0.0 ? lit : L.w; float core = 0.55 + 0.75 * pow(ndv, 1.5);
-        c = mix(c, L.rgb * core * (0.35 + alb), sat(a)) + L.rgb * alb * max(0.0, a - 1.0);
+        c = mix(c, L.rgb * core * (0.35 + alb), sat(a)) + L.rgb * alb * max(0.0, a - 1.0); shine = sat(a);
       }
       if (id == 8) c = mix(c, alb * uGlow, sat(max(uGlow.r, max(uGlow.g, uGlow.b))));
     }
-    c += id == 27 ? emit : emit * (0.3 + 0.7 * sh);
+    c += id == 27 || id == 41 ? emit : emit * (0.3 + 0.7 * sh);
+    if (id == 41) c += skyIn(reflect(-v, n)) * (0.05 + 0.7 * pow(1.0 - ndv, 3.0));
+    if (uPale > 0.001 && id != 28 && id != 41) c = mix(c, pow(max(c, vec3(0.0)), vec3(0.62)) * 1.05, uPale);
     if (uHint > 0.001) c += vec3(1.0, 0.72, 0.28) * uHint * (0.10 + 0.9 * pow(1.0 - ndv, 2.0)) * (0.65 + 0.35 * sin(uTime * 4.0));
     #ifdef INSIDE
       gl_FragColor = vec4(c, 1.0);
     #else
-      gl_FragColor = vec4(applyFog(c, vW), 1.0);
+      vec3 seen = applyFog(c, vW); if (id == 28) seen = mix(seen, c, 0.6 * shine); // lamps are seen through mist
+      gl_FragColor = vec4(seen, 1.0);
     #endif
   }`;
 
 // Clear glass: only what it reflects. Drawn last, leaves the drawing's alpha and depth alone.
 const GLASS_F = /* glsl */ `
-  uniform vec3 uAccent, uGlow; uniform vec2 uLit; varying vec3 vBind, vBindN, vW, vN; varying vec4 vCol, vMat, vUv;
+  uniform vec3 uAccent, uGlow; uniform vec2 uLit; uniform vec4 uLamps[${LAMPS}]; varying vec3 vBind, vBindN, vW, vN; varying vec4 vCol, vMat, vUv;
   void main(){
     vec3 n = normalize(vN), v = normalize(cameraPosition - vW); if (dot(n, v) < 0.0) n = -n;
     if (int(vMat.w * 255.0 + 0.5) == 44) { // a beam of light in the evening air: x -1..1 across, y 0..1 away from the lamp
       float on = uGlow.r, w = pow(sat(1.0 - abs(vUv.x)), 1.6) * pow(1.0 - vUv.y, 1.4) * smoothstep(0.0, 0.04, vUv.y); w *= 0.75 + 0.5 * texture2D(uNoise, vW.xz * 0.02 + vec2(uTime * 0.01, vW.y * 0.03)).r;
       gl_FragColor = vec4(vec3(2.2, 1.75, 1.0), w * on * vMat.z); return;
+    }
+    if (int(vMat.w * 255.0 + 0.5) == 47) { // the glow round lamp aux*15, stronger the more air there is in between: x and y -1..1
+      vec4 L = uLamps[min(int(vUv.w * 15.0 + 0.5), ${LAMPS - 1})]; float far = smoothstep(90.0, 300.0, length(vW - cameraPosition)), w = pow(sat(1.0 - length(vUv.xy)), 2.2);
+      gl_FragColor = vec4(L.rgb * 1.25 + vec3(0.2, 0.1, 0.0), w * min(1.0, 0.03 + 0.30 * uNight + 0.9 * far) * sat(L.w < 0.0 ? max(uLit.x * uNight, uLit.y) : L.w)); return;
+    }
+    if (int(vMat.w * 255.0 + 0.5) == 46) { // air on its way in: x 0..1 round, y 0..1 outwards, strength uGlow.b
+      float a = Na(vec2(vUv.x * 5.0 + vUv.z, vUv.y * 0.22 + uTime * 0.9)), b = Na(vec2(vUv.x * 9.0 - vUv.z, vUv.y * 0.30 + uTime * 1.35)), k = smoothstep(0.56, 0.74, a) + 0.7 * smoothstep(0.60, 0.76, b);
+      gl_FragColor = vec4(uSkyCol * 0.5 + uSunCol * 0.35, sat(k) * uGlow.b * 0.55 * smoothstep(0.0, 0.10, vUv.y) * pow(1.0 - vUv.y, 0.8)); return;
     }
     float ndv = sat(dot(n, v)), fr = 0.05 + 0.85 * pow(1.0 - ndv, 3.0); vec3 r = reflect(-v, n); vec3 tint = pow(vCol.rgb, vec3(2.2)) * mix(vec3(1.0), uAccent, vUv.w);
     float sh = sunShadow(vW + n * 0.02, n); float g = vUv.x * 0.7 + vUv.y * 1.2 + dot(v, vec3(0.3, 0.2, -0.3)) + vUv.z; float gl = smoothstep(0.16, 0.13, abs(fract(g * 0.8) - 0.5)) * 0.10;
@@ -351,6 +372,7 @@ export function propMaterials(data, { inside = false, instanced = false, accent 
     uLit: { value: new THREE.Vector2(lit === null ? 1 : 0, lit ?? 0) },
     uLamps: { value: Array.from({ length: LAMPS }, () => new THREE.Vector4(2.4, 1.5, 0.62, -1)) },
     uFill: { value: fill },
+    uPale: { value: 0 }, // 1 = greys lifted so that something dark still reads as a pencil drawing
     uHint: { value: 0 },
     ...uniforms,
   };
@@ -366,5 +388,7 @@ export function propMaterials(data, { inside = false, instanced = false, accent 
   const main = new THREE.ShaderMaterial({ uniforms: u, defines, vertexShader: vert, fragmentShader: GLSL_COMMON + GLSL_LIGHT + SURFACE_GLSL + FRAG.replace("// PATTERN", pattern), side, ...blend });
   const depth = new THREE.ShaderMaterial({ uniforms: u, defines: { ...defines, DEPTH_ONLY: 1 }, vertexShader: vert, fragmentShader: `void main(){ gl_FragColor = vec4(1.0); }`, side });
   const glass = () => new THREE.ShaderMaterial({ uniforms: u, defines, vertexShader: vert, fragmentShader: GLSL_COMMON + GLSL_LIGHT + SURFACE_GLSL + GLASS_F, side, ...GLASS_BLEND });
-  return { u, main, depth, glass };
+  /** The same surface, but never turned into pencil. */
+  const bright = () => new THREE.ShaderMaterial({ uniforms: u, defines, vertexShader: vert, fragmentShader: main.fragmentShader, side, blending: THREE.NoBlending });
+  return { u, main, depth, glass, bright };
 }

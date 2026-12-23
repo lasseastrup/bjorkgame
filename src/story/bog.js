@@ -1,6 +1,6 @@
 // Mosen: a frog with hiccups, and a gentleman who plays an unusual instrument.
 import { Quest, freeSpot } from "./quest.js";
-import { arrive, reach, want, beat, flat, yawTo, until, reward, pick, v3, TILE, meet, lerp, clamp, all } from "./kit.js";
+import { approach, arrive, reach, want, beat, flat, yawTo, until, reward, pick, v3, TILE, meet, lerp, clamp, all } from "./kit.js";
 import { wander } from "../game/body.js";
 import { PLACES } from "../world/map.js";
 
@@ -103,8 +103,8 @@ export class Bog extends Quest {
         function* () {
           p.yaw = yawTo(p.pos, f.pos);
           g.cam.cut([f.pos.x + Math.sin(yawTo(f.pos, p.pos) + 0.5) * 2.1, f.pos.y + 0.6, f.pos.z + Math.cos(yawTo(f.pos, p.pos) + 0.5) * 2.1], [f.pos.x, f.pos.y + 0.25, f.pos.z], 38);
-          yield beat(g, 1.2);
-          yield* g.say("bog_1");
+          yield beat(g, 1.6);
+          yield* approach(g, f.actor, { d: 1.7, speak: g.say("bog_1"), two: { side: 1, dist: 1.15 } });
           yield* g.say("bog_2");
         }.call(this),
       );

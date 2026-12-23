@@ -54,6 +54,9 @@ export class Lessons {
       yield* until(() => !d.target, g.fast ? 0.05 : 7);
       d.hover = 1.1;
       d.actor.facePoint(p.pos);
+      // Nose to nose with a berry bush
+      g.cam.cut([p.pos.x + Math.cos(a) * 2.5 + Math.sin(a) * 0.9, p.pos.y + 0.75, p.pos.z - Math.sin(a) * 2.5 + Math.cos(a) * 0.9].map((v, i) => (i === 1 ? v : i ? v - Math.sin(a) * 0.9 : v + Math.cos(a) * 0.9)), [p.pos.x + Math.sin(a) * 0.95, p.pos.y + 1.45, p.pos.z + Math.cos(a) * 0.95], 48);
+      g.cam.film(3.5, 0.6);
       yield* g.say("dro_2", { actor: d.actor });
       g.audio.sfx("drone_scan", { pos: d.pos });
       yield beat(g, 1.1);
@@ -63,6 +66,8 @@ export class Lessons {
       d.go(p.pos.x + Math.cos(a) * 26, p.pos.z - Math.sin(a) * 26, { speed: 4, near: 1, snap: false });
       yield beat(g, 1.8);
       g.muffin.actor.feel("joy");
+      g.cam.cut([p.pos.x + Math.sin(a) * 2.9 - Math.cos(a) * 0.9, p.pos.y + 0.7, p.pos.z + Math.cos(a) * 2.9 + Math.sin(a) * 0.9], [p.pos.x, p.pos.y + 0.6, p.pos.z], 40);
+      g.cam.film(3, 0.8);
       yield* g.say("hill_6");
       yield* g.say("hill_7");
       g.mark("bush_told");

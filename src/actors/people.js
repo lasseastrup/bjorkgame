@@ -3,7 +3,7 @@ import * as THREE from "three";
 import { Actor, Humanoid } from "./actor.js";
 import { MOODS } from "./rig.js";
 import { G, GLSL_COMMON, GLSL_LIGHT, DEFINES } from "../render/globals.js";
-import { clamp, damp, lerp, smooth, Spring, TAU } from "../core/math.js";
+import { clamp, damp, lerp, smooth, Spring, TAU, wrapAngle } from "../core/math.js";
 
 const V = THREE.Vector3,
   Q = THREE.Quaternion;
@@ -13,6 +13,7 @@ const v0 = new V(),
   v3 = new V(),
   v4 = new V(),
   v5 = new V(),
+  v6 = new V(),
   q0 = new Q(),
   q1 = new Q(),
   q2 = new Q(),
@@ -127,6 +128,52 @@ class Person extends Humanoid {
     this.radius = opts.radius ?? 0.3;
     this.armBusy = { L: 0, R: 0 };
     this.sitNow = 0;
+    this.sunk = 0; // how much lower the head is while sitting
+    this.seat = null; // null: finds out by itself; true / false: sits on a seat at pos.y, or never
+    this.seated = false;
+    this.seatT = 0;
+    this.seatAt = new V(1e9, 0, 0);
+    this.seatYaw = 0;
+    this.deep = false;
+  }
+  /** Where the eyes are (cameras, hearts and other people's looks use it), also while sitting. */
+  get headHeight() {
+    return this.tall - this.sunk;
+  }
+  set headHeight(v) {
+    this.tall = v;
+  }
+  /**
+   * Whoever has been put on a seat, indoors, sits down: that is a floor which ends in front of the toes.
+   * Walking away gets them up again.
+   */
+  settle(dt) {
+    const b = this.body,
+      s = b?.spaceObj,
+      was = this.seated;
+    if (this.seat !== null) this.seated = this.seat;
+    else if (!s?.floor || b.space === "island" || b.held || b.target || this.speed > 0.4) this.seated = false;
+    else if ((this.seatT -= dt) < 0 || this.seatAt.distanceToSquared(this.pos) > 0.0025) {
+      this.seatT = 0.5;
+      this.seatAt.copy(this.pos);
+      const yaw = was ? this.seatYaw : this.yaw,
+        at = (d) => this.pos.y - s.floor(this.pos.x + Math.sin(yaw) * d, this.pos.z + Math.cos(yaw) * d, this.pos.y + 0.05),
+        edge = [0.16, 0.24, 0.32, 0.42, 0.56].find((d) => at(d) > 0.28) ?? 9;
+      this.seated = Math.abs(at(0)) < 0.1 && edge < 1 && at(edge) < 0.8;
+      this.deep = edge > 0.3; // the seat is longer than her legs: they stick straight out
+    }
+    if (this.seated) {
+      if (!was) this.seatYaw = this.yaw;
+      if (!this.active.some((a) => a.name === "sit" && a.hold && !a.out)) this.gesture("sit", { hold: true });
+    } else if (was) this.release("sit");
+  }
+  /** On a chair only the head and shoulders turn. */
+  face(yaw) {
+    return super.face(this.seated ? this.seatYaw + clamp(wrapAngle(yaw - this.seatYaw), -0.3, 0.3) : yaw);
+  }
+  update(dt) {
+    this.settle(dt);
+    super.update(dt);
   }
   dress(dt) {
     for (const s of TWO) {
@@ -134,11 +181,19 @@ class Person extends Humanoid {
       this.j[`arm${s}`].rotation.z -= (s === "L" ? 1 : -1) * (this.opts.armFix ?? 0) * b;
     }
     this.sitNow = sitting(this);
+    this.sunk = (0.24 * this.sitNow * this.size) / this.scaleNow;
     const m = this.mood;
     this.weepNow = damp(this.weepNow ?? 0, m === "cry" ? 1 : m === "moved" || (m === "sad" && this.tears) ? 0.42 : 0, m === "cry" ? 2.5 : 4, dt);
     if (this.puppet.u.uTears) this.puppet.u.uTears.value = this.weepNow;
     this.act(dt);
     this.touch();
+  }
+  /** Whoever sits (with hold) stays seated while waving, nodding or gasping, until release("sit"). */
+  gesture(name, o) {
+    const sit = this.active.find((a) => a.name === "sit" && a.hold && !a.out);
+    super.gesture(name, o);
+    if (sit && name !== "sit") sit.out = false;
+    return this;
   }
   /** How much of a mood is showing right now, eased 0..1. */
   mix(mood, rate = 7) {
@@ -406,12 +461,18 @@ export class Mormor extends Person {
     j.hem.scale.x = lerp(1 + 0.03 * a, 0.9, sit);
     j.hem.rotation.x -= 1.12 * sit;
     j.hem.position.y -= 0.03 * sit;
-    if (this.chair) {
+    if (this.chair && !(this.seated && this.deep)) {
       j.shinL.rotation.x += 1.12 * sit;
       j.shinR.rotation.x += 1.12 * sit;
       j.shinL.rotation.x += Math.sin(t * 1.9) * 0.12 * sit;
       j.shinR.rotation.x -= Math.sin(t * 1.9 + 0.6) * 0.12 * sit;
-    }
+    } else if (sit > 0.01)
+      for (const s of TWO) {
+        // Slippers keep time like the hands of a clock
+        const k = s === "L" ? 1 : -1;
+        j[`foot${s}`].rotation.z += (Math.sin(t * 2.6) * 0.2 - k * 0.16) * sit;
+        j[`foot${s}`].rotation.x += Math.sin(t * 1.3 + k) * 0.07 * sit;
+      }
     // Knitting
     this.knit = damp(this.knit, this.knitting * still, 6, dt);
     const show = this.knit > 0.03;
@@ -584,7 +645,7 @@ const GRAA_PATTERN = PEOPLE_GLSL + /* glsl */ `
     // His own colours come back from the heart outwards.
     if (uColour < 0.999) {
       float d = length((p - vec3(0.03, 1.24, 0.12)) * vec3(1.0, 0.92, 1.0)) + (texture2D(uNoise, p.xy * 1.7 + p.z).r - 0.5) * 0.34;
-      float f = uColour * 1.75 - 0.10, m = smoothstep(f, f + 0.10, d); alb = mix(alb, vec3(grey(alb)), m);
+      float f = uColour * 1.75 - 0.10, m = smoothstep(f, f + 0.10, d); alb = mix(alb, vec3(grey(alb)) * (id == 3 ? 0.42 : 1.0), m);
       alb += vec3(1.0, 0.72, 0.35) * smoothstep(0.10, 0.0, abs(d - f - 0.02)) * smoothstep(0.02, 0.12, uColour) * 0.35;
     }
     return alb;
@@ -615,7 +676,9 @@ export class Graa extends Person {
     this.tint = this.colour;
     this.holding = "case"; // "case", "notes" or null
     this.writing = 0; // 0..1 scribbles in the notebook (needs holding = "notes")
-    this.chair = true;
+    this.chair = false; // gesture "sit": false = down in the grass with his knees up, true = on a seat 0.6 m high
+    this.floorSit = 0;
+    this.own = { L: 0, R: 0 }; // arms busy with a gesture other than sitting
     this.hatOn = true;
     this.pen = 0;
     this.hatY = new Spring(0, 95, 6);
@@ -679,6 +742,16 @@ export class Graa extends Person {
     j.head.position.z += 0.02 * sly;
     j.chest.scale.x *= 1 + 0.035 * stiff + 0.03 * proud * Math.max(0, Math.sin(t * 1.9));
     j.neck.position.y += 0.012 * stiff - 0.016 * (kind + soft_ * 0.5) * still - 0.03 * scared;
+    // The moustache says what he will not: waxed and proud, bristling with fright, or hanging like wet string
+    const wax = 0.1 * proud + 0.05 * stiff - 1.25 * Math.max(sad, cry) - 0.5 * moved * (1 - cry) + 0.55 * scared + 0.16 * kind * (1 - soft_) + (this.puppet.f.mouth ?? 0) * 0.12;
+    this.wax ||= new Spring(0, 260, 11);
+    this.wax.step(dt, wax + Math.sin(t * 2.1) * 0.02);
+    for (const s of TWO) {
+      const g = s === "L" ? 1 : -1,
+        k = j[`stache${s}`];
+      k.rotation.z += g * (this.wax.x + (s === "L" ? 0.25 * sly : -0.1 * sly) * (0.6 + 0.4 * Math.sin(t * 2.3)));
+      k.rotation.y -= g * 0.12 * Math.max(0, -this.wax.x);
+    }
     // A heron's head: darts forward, then waits for the body
     const hp = (this.phase * 2) % TAU,
       dart = go * (1 - this.run * 0.6) * (hp < 2 ? smooth(0, 2, hp) : 1 - (hp - 2) / (TAU - 2));
@@ -700,7 +773,8 @@ export class Graa extends Person {
       for (const s of TWO) if (!(s === "L" && this.holding === "case")) reach(this, s, onHead((s === "L" ? 1 : -1) * 0.158, 1.585, 0.125), scared * still, { pole: [s === "L" ? 1 : -1, -0.9, 0.1], twist: s === "L" ? 0.5 : -0.5 });
     }
     // Arms: one stays behind his back while he is being important
-    const free = 1 - Math.max(this.armBusy.L, this.armBusy.R),
+    for (const s of TWO) this.own[s] = damp(this.own[s], this.active.some((a) => a.name !== "sit" && !a.out && a.g.keys.some((k) => k[1][`arm${s}`])) ? 1 : 0, 11, dt);
+    const free = 1 - lerp(Math.max(this.armBusy.L, this.armBusy.R), Math.max(this.own.L, this.own.R), this.floorSit),
       behind = stiff * free * (1 - this.pen) * (1 - this.run) * (this.fid ? 1 - bell(this.fid.t, this.fid.len ?? 2, 0.3) : 1) * (this.sitNow > 0.1 ? 0 : 1);
     reach(this, "R", [-0.02, 0.965, -0.2], behind * 0.96, { pole: [-1, -0.2, -0.5], twist: 0.4 });
     if (this.holding === "case") {
@@ -732,6 +806,7 @@ export class Graa extends Person {
     j.flapR.rotation.y -= 0.35 * sit;
     j.tail.rotation.x += Math.max(0, L, R) * 0.75 * (1 - sit) + 0.35 * this.run * go;
     if (this.chair) (j.shinL.rotation.x += 1.12 * sit), (j.shinR.rotation.x += 1.12 * sit);
+    this.sitOnGrass(dt, sit);
     // Hat
     const y = Math.max(0, this.hatY.step(dt, 0));
     if (this.hatY.x < 0) (this.hatY.x = 0), (this.hatY.v = Math.abs(this.hatY.v) * 0.32);
@@ -744,6 +819,38 @@ export class Graa extends Person {
       upright(j, j.case.quaternion);
       j.case.quaternion.multiply(q0.setFromAxisAngle(v0.set(1, 0, 0), Math.sin(this.phase) * 0.1 * go));
     }
+  }
+  /** All that leg has to go somewhere: hips on the ground, knees up, arms across them. */
+  sitOnGrass(dt, sit) {
+    const j = this.j,
+      f = (this.floorSit = damp(this.floorSit, sit > 0.05 && !this.chair ? 1 : 0, sit > 0.05 ? 5 : 3.6, dt));
+    this.sunk = lerp(this.sunk, 0.775, f);
+    if (f < 0.004) return;
+    const up = -this.lift, // the gesture has already let the whole body down a little
+      sink = Math.sin(Math.min(1, f) * Math.PI) * 0.1;
+    j.hips.position.y -= (0.775 - up) * f;
+    j.hips.rotation.x -= 0.16 * f;
+    j.spine.rotation.x += 0.2 * f + sink;
+    j.chest.rotation.x += 0.16 * f;
+    j.neck.rotation.x -= 0.1 * f;
+    const breath = Math.sin(this.t * 1.5) * 0.006;
+    for (const s of TWO) {
+      const g = s === "L" ? 1 : -1;
+      plant(this, s, 0.46 + 0.05 * g, up, -0.12 + 0.06 * Math.sin(this.t * 1.3) * (g > 0 ? 1 : 0), f);
+      j[`leg${s}`].rotation.z += g * 0.13 * f;
+      if (this.holding === "case" && s === "L") continue;
+      // A forearm over each knee, the hand hanging
+      rel(j[`shin${s}`], m0);
+      rel(j.chest, m1).invert();
+      v6.setFromMatrixPosition(m0);
+      v6.y += 0.065 + breath;
+      v6.z += 0.09;
+      v6.x -= g * 0.02;
+      v6.applyMatrix4(m1).add(j.chest.userData.bind);
+      reach(this, s, v6, f * (1 - (s === "R" ? this.cryNow : 0)) * (1 - this.own[s]), { pole: [g, 0.4, -0.6], bend: [0.7, 0, 0] });
+    }
+    for (const s of TWO) (j[`flap${s}`].rotation.x += lerp(0, -0.75, f)), (j[`flap${s}`].position.y -= 0.01 * f);
+    j.tail.rotation.x += 1.25 * f;
   }
   /** Long steps with the knees lifted like a wading heron; the standing foot never slides. */
   stride(dt, w) {
@@ -975,11 +1082,10 @@ export class Snuser extends Actor {
     this.dizzy = 0; // 0..1 spins with a swirling lens
     this.snow = 0; // 0..1 drops down and becomes a snowman
     this.happy = 0; // 0..1 painted, carries flowers
-    this.hover = 0.34; // metres of air under the brush
+    this.hover = 0.34; // metres of air under the brush (a game body that hovers takes over)
     this.headHeight = 0.5 + this.hover;
     this.radius = 0.38;
     this.wag = 0.35;
-    this.target = null; // THREE.Vector3 it stretches towards when alarmed (or use lookAt)
     this.n = { alarm: 0, scan: 0, dizzy: 0, snow: 0, happy: 0, hover: this.hover };
     this.pops = [0, 0, 0, 0].map(() => new Spring(0, 210, 11));
     this.spin = 0;
@@ -1028,7 +1134,8 @@ export class Snuser extends Actor {
     D("earR", { tip: [-0.12, 0.2, -0.02], k: 260, c: 9, max: 0.3 });
     D("bucket", { tip: [0, 0.12, 0], k: 240, c: 8, max: 0.35 });
   }
-  setTint(c, dots) {
+  /** The colour it is painted in, and of its dots. */
+  tint(c, dots) {
     this.puppet.u.uTintCol.value.set(c);
     if (dots) this.puppet.u.uTintDot.value.set(dots);
     return this;
@@ -1047,7 +1154,8 @@ export class Snuser extends Actor {
       u = this.puppet.u,
       M = this.mood;
     this.rest();
-    for (const k in n) n[k] = damp(n[k], this[k], k === "hover" ? 3 : k === "alarm" ? 6 : k === "snow" ? 9 : 5, dt);
+    const lifted = this.body && (this.body.hover ?? 0) > 0;
+    for (const k in n) n[k] = damp(n[k], k === "hover" && lifted ? 0 : this[k], k === "hover" ? 3 : k === "alarm" ? 6 : k === "snow" ? 9 : 5, dt);
     const S = n.snow,
       fly = 1 - smooth(0.05, 0.5, S),
       al = n.alarm * fly,
@@ -1089,7 +1197,7 @@ export class Snuser extends Actor {
       b.rotation.x += Math.cos(t * 4.3) * 0.32 * dz * fly;
       h.rotation.z += Math.sin(t * 5.7) * 0.4 * dz;
       h.rotation.x += Math.cos(t * 4.9) * 0.25 * dz;
-    } else if (this.whirl) (this.whirl = 0), (b.rotation.y += 0);
+    } else this.whirl = 0;
     // Ears: rotors on stalks that perk, swivel and droop
     const sad = M === "sad" || M === "scared" ? 1 : 0;
     this.droop = damp(this.droop ?? 0, sad, 5, dt);
@@ -1097,7 +1205,7 @@ export class Snuser extends Actor {
       const g = s === "L" ? 1 : -1,
         e = j[`ear${s}`];
       e.rotation.x += 0.28 * al - 0.055 * sp * fly + Math.sin(t * 2.3 + g) * 0.05 * fly;
-      e.rotation.z += -g * (0.16 * al - 0.35 * this.droop - 0.06 * Math.sin(t * 1.9)) + g * 0;
+      e.rotation.z += -g * (0.16 * al - 0.35 * this.droop - 0.06 * Math.sin(t * 1.9));
       e.rotation.y += g * 0.3 * Math.sin(t * 1.5 + g * 0.8) * sc;
       if (dz > 0.01) (e.rotation.z += Math.sin(t * 9 + g) * 0.4 * dz), (e.rotation.x += Math.cos(t * 8 + g * 2) * 0.35 * dz);
       if (S > 0.01) (e.rotation.z -= g * 1.0 * smooth(0.3, 0.9, S)), (e.rotation.x += 0.1 * S); // twig arms of the snowman
@@ -1118,7 +1226,7 @@ export class Snuser extends Actor {
     j.hose2.rotation.x += Math.sin(t * 1.4 - 0.7) * 0.1 + sn * 0.05 - 0.42 * al - 0.35 * hp * (1 - al);
     j.hose3.rotation.x += Math.sin(t * 1.4 - 1.4) * 0.12 + sn * 0.06 - 0.25 * al - 0.3 * hp * (1 - al);
     j.hose3.rotation.z += Math.sin(t * 1.17) * 0.16 * (1 - al);
-    j.nozzle.rotation.x += sn * 0.16 + 0.95 * al * 0 - 0.1 * al;
+    j.nozzle.rotation.x += sn * 0.16 - 0.1 * al;
     j.nozzle.scale.setScalar(1 + sn * 0.035);
     if (dz > 0.01) (j.hose2.rotation.z += Math.sin(t * 7) * 0.7 * dz), (j.hose1.rotation.y += Math.cos(t * 6) * 0.6 * dz);
     // Tail: a power cord with opinions
@@ -1150,7 +1258,6 @@ export class Snuser extends Actor {
   }
   lids(dt, al, hp, S, dz, sc) {
     const m = this.lensMat.uniforms,
-      M = { ...(MOODS[this.mood] ?? {}) },
       L = (this.lidsNow ||= { up: 1, lo: -1, tilt: 0, joy: 0, ap: 0.3 });
     let up = 0.86,
       lo = -1.05,
@@ -1195,7 +1302,6 @@ export class Snuser extends Actor {
     v.rotation.x += clamp((0.86 - L.up) * 0.42, -0.25, 0.5) - bl * 0.05;
     v.position.y += clamp((L.up - 0.86) * 0.05, -0.02, 0.02);
     v.rotation.z += L.tilt > 0.1 ? 0.1 * Math.sin(this.t * 1.2) : 0;
-    M.open;
   }
   snowman(dt, S) {
     const j = this.j,
@@ -1278,11 +1384,11 @@ const NISSE_PATTERN = PEOPLE_GLSL + /* glsl */ `
 const NISSE_WOOL = ["#8d8b90", "#74808a", "#8c8172", "#7d8a78", "#8a7884"];
 
 export class Nisse extends Person {
-  /** opts.kind: "beard" or "braids"; opts.wool, opts.hair, opts.skin: colours; opts.seed: 0.. for a repeatable random look. */
-  constructor(data, opts = {}) {
-    const seed = opts.seed ?? Math.floor(Math.random() * 1e6),
+  /** opts.kind: "beard" or "braids" (or groups: ["beard"]); opts.wool, opts.hair, opts.skin: colours; opts.seed or opts.tint: 0.. for a repeatable random look. */
+  constructor(data, { groups = [], ...opts } = {}) {
+    const seed = opts.seed ?? opts.tint ?? Math.floor(Math.random() * 1e6),
       r = (k) => ((Math.imul(seed + 11, 2654435761 + k * 40503) >>> 0) % 1000) / 1000;
-    const kind = opts.kind ?? (r(1) < 0.55 ? "beard" : "braids"),
+    const kind = opts.kind ?? groups.find((k) => k === "beard" || k === "braids") ?? (r(1) < 0.55 ? "beard" : "braids"),
       tone = Math.floor(r(4) * 3.6),
       skin = opts.skin ?? ["#f0b68c", "#e6a678", "#bb8660", "#84593f"][tone],
       hair = opts.hair ?? (kind === "beard" ? ["#ffffff", "#ffffff", "#e9d9b8", "#b9b4ae"] : tone > 1 ? ["#3a2a22", "#2b2422", "#5a3520", "#3a2a22"] : ["#c9733a", "#8a5a30", "#e6c675", "#b4552a"])[Math.floor(r(3) * 4)];
@@ -1294,7 +1400,7 @@ export class Nisse extends Person {
       colours: { accent: opts.wool ?? NISSE_WOOL[Math.floor(r(2) * 5)], hair, skin },
       face: { y: 0.612, scale: 0.2, eyeGap: 0.35, eyeW: 0.14, eyeH: 0.2, mouthY: -0.53, mouthW: kind === "beard" ? 0.15 : 0.2, iris: ["#4a7fa8", "#5a8a4a", "#6a4326"][Math.floor(r(5) * 3)], browCol: kind === "beard" ? "#b9b4ae" : new THREE.Color(hair).multiplyScalar(0.75), blush: "#ff5a48", blushAmount: tone > 1 ? 0.55 : 0.95, front: 0.05, brow: 0.04, browL: 0.11, line: 0.024, lashes: kind === "beard" ? 0 : 0.7 },
       gait: { walk: 1.5, run: 4.2, step: [0.3, 0.75], bounce: [0.02, 0.07], arms: 0.5 },
-      headHeight: 0.25,
+      headHeight: 0.625,
       armFix: 0.45,
       radius: 0.13,
       touch: { chin: [-0.05, 0.455, 0.2], elbow: [-0.05, 0.33, 0.18], mouth: [-0.05, 0.5, 0.26], belly: [0.09, 0.27, 0.17], cheek: [0.17, 0.52, 0.14] },
@@ -1302,6 +1408,7 @@ export class Nisse extends Person {
     });
     Object.assign(this.puppet.u, { uTears: { value: 0 }, uFreckle: { value: kind === "braids" ? 0.7 : 0 } });
     this.scaleNow = 0.4;
+    this.curls = kind === "braids" ? 1 : 0; // her fringe needs room under the hat
     this.hide = 0; // 0..1 crouches until only the hat is left
     this.peek = 0; // 0..1 lifts the hat a little and looks out (while hidden)
     this.autoPeek = true; // peeks by itself now and then
@@ -1361,7 +1468,6 @@ export class Nisse extends Person {
     const m = this.mood,
       perk = m === "sad" || m === "scared" || m === "sleepy" || m === "asleep" ? -0.55 : m === "happy" || m === "joy" || m === "surprised" ? 0.25 : 0;
     this.ear = damp(this.ear ?? 0, perk, 7, dt);
-    this.fold = 0;
     for (const s of TWO) {
       const g = s === "L" ? 1 : -1,
         tw = Math.sin(t * 13 + g) * 0.14 * smooth(0.9, 1, Math.sin(t * 0.9 + g * 1.3));
@@ -1433,8 +1539,8 @@ export class Nisse extends Person {
       const fall = smooth(0, 0.16, f.t) * smooth(1.45, 1.2, f.t) * o,
         e = bell(f.t - 0.55, 1.1, 0.32) * o;
       j.hat1.position.y -= 0.098 * fall;
-      j.hat1.position.z += 0.03 * fall;
-      j.hat1.scale.set(1 + 0.24 * fall, 1 + 0.05 * fall, 1 + 0.17 * fall);
+      j.hat1.position.z += (0.03 + 0.012 * this.curls) * fall;
+      j.hat1.scale.set(1 + (0.24 + 0.06 * this.curls) * fall, 1 + 0.05 * fall, 1 + (0.17 + 0.12 * this.curls) * fall);
       for (const s of TWO) (j[`ear${s}`].rotation.z -= (s === "L" ? 1 : -1) * 0.75 * fall), j[`ear${s}`].scale.setScalar(1 - 0.55 * fall);
       j.hat1.rotation.x += 0.2 * fall;
       j.head.rotation.x += 0.12 * fall;

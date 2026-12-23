@@ -250,7 +250,7 @@ export class Actor {
     let hy = 0,
       hp = 0;
     if (this.lookPoint) {
-      const h = this.headHeight ?? 0.8;
+      const h = (this.headHeight ?? 0.8) * this.scaleNow;
       const dx = this.lookPoint.x - this.pos.x,
         dz = this.lookPoint.z - this.pos.z,
         dy = this.lookPoint.y - (this.pos.y + h);

@@ -379,13 +379,13 @@ class Mos extends Monster {
     j.skirt.scale.set(1 + 0.1 * h + ha * 0.02, 1 + 0.1 * h, 1 + 0.08 * h - ha * 0.02);
     j.spine.scale.setScalar(1 + breath * 0.012 + hb * 0.03 + b * 0.05);
     j.spine.rotation.set(0.02 * breath + nod * 0.05 + h * 0.34, w.twist * -0.1, w.side * 0.05 + sway * 0.03);
-    j.chest.rotation.set(nod * 0.06 + h * 0.5, w.twist * -0.08 + this.headLook.x * 0.2 * (1 - hk), w.side * 0.07 + sway * 0.02);
+    j.chest.rotation.set(nod * 0.06 + h * (0.5 - 0.35 * s.peek), w.twist * -0.08 + this.headLook.x * 0.2 * (1 - hk), w.side * 0.07 + sway * 0.02);
     j.chest.position.y += Math.abs(ha) * 0.022 + breath * 0.004;
     j.head.position.y += hb * 0.008 - h * 0.05;
-    j.head.rotation.set(-lean * 0.6 + this.headLook.y * 0.8 * (1 - hk) + nod * 0.3 + breath * 0.015 + h * 0.62 - hop * 0.05, this.headLook.x * 0.75 * (1 - hk) - w.twist * 0.05, w.side * 0.08 - sway * 0.05 + Math.sin(t * 0.47) * 0.03 * still * (1 - hk));
+    j.head.rotation.set(-lean * 0.6 + this.headLook.y * 0.8 * (1 - hk) + nod * 0.3 + breath * 0.015 + h * (0.62 - 1.15 * s.peek) - hop * 0.05, this.headLook.x * 0.75 * (1 - hk * (1 - s.peek)) - w.twist * 0.05, w.side * 0.08 - sway * 0.05 + Math.sin(t * 0.47) * 0.03 * still * (1 - hk));
     j.head.scale.setScalar(1 - 0.06 * h);
     // The face is pulled in under the moss like the head of a tortoise
-    const q = clamp(hk * (1 - s.peek * 0.9));
+    const q = smooth(0.4, 1, hk) * (1 - s.peek * 0.9);
     j.face.position.z -= q * 0.13;
     j.face.scale.setScalar(lerp(1, 0.62, q));
     // Whatever grows on him keeps growing upwards
@@ -1057,7 +1057,7 @@ class Fnug extends Monster {
     j.torso.scale.set((1 - sq * 0.55 + breath * 0.004) * lerp(1, 1.20, h), (1 + sq) * lerp(1, 0.60, h), (1 - sq * 0.55 + breath * 0.008) * lerp(1, 1.16, h));
     j.torso.rotation.set(breath * 0.008 + shy * 0.05, w.twist * -0.08 + this.headLook.x * 0.35, w.side * 0.04 + sway * 0.02 + h * 0.04);
     // He keeps his head down and looks up from under the fringe
-    j.head.rotation.set(0.05 - lean * 0.6 + this.headLook.y * 0.6 + shy * 0.24 + breath * 0.012 - b * 0.05 + hk * 0.16, this.headLook.x * 0.6 - w.twist * 0.05 + Math.sin(t * 0.37) * 0.05 * still * (1 - cover) * (1 - hk), w.side * 0.06 - sway * 0.02 + s.peek * 0.09);
+    j.head.rotation.set(0.05 - lean * 0.6 + this.headLook.y * 0.6 + shy * (0.24 - 0.40 * clamp(s.peek)) + breath * 0.012 - b * 0.05 + hk * 0.16, this.headLook.x * 0.6 - w.twist * 0.05 + Math.sin(t * 0.37) * 0.05 * still * (1 - cover) * (1 - hk), w.side * 0.06 - sway * 0.02 + s.peek * 0.09);
     j.head.position.y += -shy * 0.09 - h * 0.12 + b * 0.05;
     j.head.scale.setScalar(1 - shy * 0.02);
     j.face.position.z -= hk * 0.62;
@@ -1112,7 +1112,7 @@ class Fnug extends Monster {
       if (c > 0.001) {
         // Palms on the eyes; to peek, one hand slides down a little and two fingers open
         const p = S === "L" ? peek : 0;
-        vB.set(sg * (0.158 - 0.040 * p), 1.515 - 0.105 * p, 1.335 + 0.02 * p).sub(head).applyMatrix4(j.head.matrix);
+        vB.set(sg * (0.158 - 0.020 * p), 1.515 - 0.165 * p, 1.335 + 0.03 * p).sub(head).applyMatrix4(j.head.matrix);
         at.lerp(vB, c);
         qB.setFromEuler(eA.set(-0.10, 0, sg * (0.05 + 0.05 * p)));
         qA.slerp(qB.premultiply(j.head.quaternion), c);
@@ -1144,7 +1144,7 @@ class Fnug extends Monster {
     puppet.eyes.forEach((m, i) => {
       const k = m.material.uniforms,
         open = i === 0 ? peek : 0;
-      k.uEye.value.z *= lerp(1, open * (1 - puppet.blink), smooth(0.25, 0.8, cover)) * (1 - hide);
+      k.uEye.value.z *= lerp(1, open * 1.2 * (1 - puppet.blink), smooth(0.25, 0.8, cover)) * (1 - hide);
       m.visible = hide < 0.98;
     });
     if (cover > 0.3) puppet.u.uMouth.value.y *= 0.8;
@@ -1587,6 +1587,275 @@ Horn.prototype.moves = {
   purr: { len: 3.6, keys: [[0, {}], [0.7, { neck: [0.10, 0, 0], head: [0.06, 0, 0.10], lids: [1, 0, 0] }], [2.8, { neck: [0.12, 0, 0], head: [0.06, 0, 0.14], lids: [1, 0, 0] }], [3.6, {}]] },
 };
 
+const HILLFACE = /* glsl */ `
+  // Seen from three sides and blended, so nothing is stretched where the face turns
+  vec4 tri(vec3 p, vec3 w, float s, float o){ return texture2D(uNoise, p.zy * s + o) * w.x + texture2D(uNoise, p.xz * s + o) * w.y + texture2D(uNoise, p.xy * s + o) * w.z; }
+  vec3 pattern(vec3 alb, vec3 p, vec3 n, int id){
+    if (id == 13) { // everything green; the hedges are in bloom
+      vec2 q = mix(p.xy, p.zy, smoothstep(0.35, 0.75, abs(n.x))); q = mix(q, p.xz, smoothstep(0.55, 0.85, abs(n.y)));
+      float b = texture2D(uNoise, q * 0.061).r, f = texture2D(uNoise, q * 0.23).r, k = texture2D(uNoise, q * 0.115).g, m = texture2D(uNoise, q * 0.037 + 0.2).r;
+      alb *= (0.60 + 0.80 * b) * (0.80 + 0.40 * f);
+      return mix(alb, mix(vec3(0.85, 0.80, 0.78), vec3(0.85, 0.42, 0.52), step(0.5, m)), smoothstep(0.075, 0.055, k) * smoothstep(0.48, 0.54, abs(m - 0.5) + 0.42) * step(11.0, p.y) * step(p.x, 27.0) * 0.9);
+    }
+    if (id != 0 && id != 14) return alb;
+    vec3 t = pow(abs(n), vec3(5.0)); t /= t.x + t.y + t.z;
+    float a = tri(p, t, 0.017, 0.3).r, b = tri(p, t, 0.061, 0.0).r, f = tri(p, t, 0.23, 0.0).r, w = tri(p, t, 0.9, 0.0).a;
+    float green = 0.0, day = smoothstep(0.05, 0.10, dot(alb, vec3(0.3333))); // nothing grows in dark places
+    if (id == 0) {
+      // Layers of soil: clear in his neck and under the lawn, only a hint in his face
+      float inside = max(smoothstep(-17.0, -24.0, p.y), smoothstep(8.0, 14.5, p.y - 0.22 * max(0.0, p.z - 14.0) * 3.0));
+      float y = p.y * 0.55 + (a - 0.5) * 5.0 + (f - 0.5) * 0.7, k = floor(y), r = fract(y), h = fract(sin(k * 12.9898) * 43758.5453);
+      vec3 lay = alb * mix(vec3(0.62, 0.55, 0.50), vec3(1.30, 1.16, 1.00), h) * (0.86 + 0.3 * smoothstep(0.0, 0.35, r)); lay *= 1.0 - 0.35 * smoothstep(0.10, 0.0, r);
+      alb = mix(alb * (0.80 + 0.42 * a), lay, inside * 0.85);
+      alb *= 0.82 + 0.36 * b; alb *= 0.90 + 0.20 * w;
+      // Little stones that sit in the earth, and fine cracks; not on his nose, which is red at the tip
+      float snout = smoothstep(25.0, 30.0, p.z) * smoothstep(-3.0, 0.0, p.y);
+      vec3 one = step(t.yzx, t) * step(t.zxy, t); // round things come from one side only
+      float g = tri(p, one, 0.05, 0.17).g, m = tri(p, t, 0.023, 0.6).r, here = smoothstep(0.47, 0.55, m) * day * (1.0 - 0.85 * snout) * smoothstep(0.55, 0.75, max(t.x, max(t.y, t.z))), peb = smoothstep(0.17, 0.13, g) * here;
+      alb = mix(alb, mix(vec3(0.115, 0.095, 0.075), vec3(0.24, 0.22, 0.19), step(0.5, f)) * (0.7 + 0.6 * b), peb * 0.8); alb *= 1.0 - 0.45 * smoothstep(0.14, 0.17, g) * smoothstep(0.23, 0.17, g) * here;
+      float cr = abs(tri(p, t, 0.036, 0.8).r - 0.5); alb *= 1.0 - 0.30 * smoothstep(0.012, 0.0, cr) * (0.4 + 0.6 * inside) * (1.0 - snout);
+      alb *= mix(vec3(1.0), vec3(1.10, 0.84, 0.76), smoothstep(9.0, 2.0, length(p - vec3(0.0, 6.5, 40.0))));
+      alb *= 1.0 - snout * (0.28 * smoothstep(0.24, 0.08, g) * smoothstep(0.40, 0.60, m) + 0.13 * smoothstep(0.30, 0.10, tri(p, one, 0.21, 0.7).g) + 0.45 * (0.5 - tri(p, t, 0.095, 0.4).r));
+      // Two deep, dark nostrils
+      vec3 na = vec3(abs(p.x) - 2.75, p.y - 0.7, p.z - 38.6), nd = vec3(0.55, 3.9, -4.6); float nt = clamp(dot(na, nd) / dot(nd, nd), 0.0, 1.0);
+      alb = mix(alb, vec3(0.007, 0.003, 0.002), smoothstep(0.50, 0.12, length(na - nd * nt) - mix(1.95, 1.30, nt)));
+      green = smoothstep(0.52, 0.86, n.y + (b - 0.5) * 0.9) * smoothstep(-14.0, -8.0, p.y);
+      green *= 1.0 - smoothstep(20.0, 23.0, p.z) * smoothstep(-3.5, -5.5, p.y); // not on his lips
+    } else {
+      alb *= (0.62 + 0.76 * b) * (0.84 + 0.32 * f); alb = mix(alb, vec3(0.42, 0.40, 0.30), smoothstep(0.60, 0.72, f) * 0.35); // lichen
+      green = smoothstep(0.30, 0.75, n.y + (b - 0.5) * 1.1);
+    }
+    // Moss likes everything that looks up
+    return mix(alb, mix(vec3(0.055, 0.115, 0.020), vec3(0.170, 0.270, 0.045), f) * (0.75 + 0.5 * w), green * day * 0.92);
+  }`;
+
+const PIVOT = -30,
+  EAST = new THREE.Matrix4().makeRotationY(Math.PI / 2);
+const RAD = Math.PI / 180;
+/**
+ * Holger, who has slept under the shop for three hundred years. He never moves by himself: the
+ * matrix from matrixFor() carries him and the hill on his head.
+ */
+class Holger extends Monster {
+  constructor(data, opts = {}) {
+    super(data, {
+      furDense: 0.052,
+      furClump: 0.85,
+      furRoot: 0.42,
+      pattern: HILLFACE,
+      ...opts,
+      shells: Math.min(opts.shells ?? 14, 14),
+      name: "holger",
+      headHeight: 8,
+      radius: 27.5,
+    });
+    this.puppet.furReach = 14;
+    this.puppet.nextBlink = 1e9; // a mountain blinks in its own time
+    this.wishes({ awake: 0.9, sneeze: 2.6 });
+    this.habits = ["twitch", "sniff", "chew", "wonder"];
+    this.restless = [5, 13];
+    this.hill = new THREE.Matrix4();
+    this.given = [0, 0, 0];
+    this.extra = { rise: 0, nod: 0, tilt: 0 };
+    this.sway = 1; // 0 = no breathing or sneezing in the matrix
+    this.head = new Spring(0, 70, 9); // his own nodding, on top of the game's
+    this.hush = new Spring(0, 90, 8); // what hangs from him swings after
+    this.side = new Spring(0, 40, 6);
+    this.boo = 0; // > 0 while an atchoo runs
+    this.wink = { t: -1, next: 3 };
+    this.root.matrixAutoUpdate = false;
+    const swing = (n, tip, k, c, max) => this.jiggle(n, { tip, k, c, max });
+    swing("beard2", [0, -5, -1], 40, 5, 0.2);
+    swing("stache2L", [5, -8, -4], 34, 4, 0.4);
+    swing("stache2R", [-5, -8, -4], 34, 4, 0.4);
+    swing("sideL", [1, -7, 0], 30, 4, 0.25);
+    swing("sideR", [-1, -7, 0], 30, 4, 0.25);
+    swing("tree", [2.5, 6, 0.5], 60, 4, 0.4);
+    this.matrixFor(0, 0, 0);
+  }
+  /** Where his face is above the island (his position stays in the middle of the island). */
+  get headHeight() {
+    return 8 + (this.given?.[0] ?? 0);
+  }
+  set headHeight(v) {}
+  /**
+   * The one matrix for him and for the hill on his head: up by `rise` metres, `nod` forwards and
+   * `tilt` sideways (radians), turned about his neck. His breath and his sneeze are in it as well.
+   */
+  matrixFor(rise = 0, nod = 0, tilt = 0) {
+    this.given = [rise, nod, tilt];
+    const e = this.extra,
+      k = this.sway * smooth(0, 10, rise); // as long as he lies still, nothing moves
+    this.hill
+      .makeTranslation(0, rise + e.rise * k + PIVOT, 0)
+      .multiply(mA.makeRotationZ(-(nod + e.nod * k)))
+      .multiply(mA.makeRotationX(tilt + e.tilt * k))
+      .multiply(mA.makeTranslation(0, -PIVOT, 0));
+    this.root.matrix.multiplyMatrices(this.hill, EAST);
+    if (this.t > 0) {
+      // The game asks after he has been posed: follow at once, not a frame later
+      this.root.updateMatrixWorld(true);
+      this.puppet.update(0);
+      this.after(0);
+    }
+    return this.hill;
+  }
+  /**
+   * The sneeze itself. After a build-up (`sneeze` above 0.5) the blow comes at once, otherwise he
+   * draws a quick breath first (0.24 s): `then` is called at the moment of the blow.
+   */
+  atchoo(then) {
+    if (this.boo > 0) return this;
+    this.boo = this.s.sneeze > 0.5 ? 0.2 : 1e-6;
+    this.blow = then ?? null;
+    return this;
+  }
+  act(dt) {
+    const { j, t, s } = this,
+      P = this.pose,
+      f = this.puppet.f,
+      wake = clamp(s.awake),
+      out = 1 - wake,
+      talk = this.puppet.talkSmooth.x;
+    // --- Breath: slow and deep, deeper when he sleeps ---
+    const rate = lerp(0.62, 1.05, wake),
+      br = Math.sin((this.air0 = (this.air0 ?? 0) + dt * rate)),
+      blowing = Math.max(0, -Math.cos(this.air0)) * lerp(1, 0.4, wake),
+      drawing = Math.max(0, Math.cos(this.air0));
+    // --- The sneeze: ah ... aah ... AAH ... TCHOO ---
+    const sn = clamp(s.sneeze) * (1 - smooth(0.2, 0.3, this.boo)),
+      hitch = sn * (0.72 + 0.28 * Math.sin(t * 2.6 + Math.sin(t * 1.3))) + 0.02 * sn * sn * Math.sin(t * 43);
+    let nod = -0.11 * hitch,
+      jaw = 0.05 * out * (0.4 + drawing) + 0.24 * hitch,
+      squeeze = 0.9 * smooth(0.25, 0.9, sn),
+      puff = 0,
+      wrinkle = hitch;
+    if (this.boo > 0) {
+      const b = (this.boo += dt);
+      if (b < 0.24) (nod = -0.16), (jaw = 0.44), (wrinkle = 1.2);
+      else {
+        if (!this.blown) {
+          this.blown = true;
+          this.head.kick(4.2);
+          this.hush.kick(-13);
+          this.side.kick((Math.random() - 0.5) * 1.2);
+          for (const q of this.jiggles) q.kick?.(1);
+          this.blow?.();
+        }
+        puff = Math.exp(-(b - 0.24) * 4.5);
+        nod = 0.10 * puff;
+        jaw = lerp(0.30, 0.02, smooth(0.24, 0.75, b));
+        wrinkle = 0.8 * puff;
+      }
+      squeeze = 1 - smooth(0.7, 1.5, b);
+      if (b > 0.5 && this.sneeze) this.sneeze = 0;
+      if (b > 0.7 && !this.eased) (this.eased = true), this.feel("happy");
+      if (b > 3) (this.boo = 0), (this.blown = this.eased = false);
+    }
+    this.head.step(dt, nod);
+    this.hush.step(dt, 0);
+    this.side.step(dt, 0);
+    const H = P.hill ?? [0, 0, 0];
+    // He throws himself forward, but his chin stays out of the earth
+    this.extra.nod = Math.min(this.head.x, Math.max(0, 0.31 - this.given[1])) + br * 0.0035 + H[0] + Math.sin(t * 0.23) * 0.006 * wake;
+    this.extra.tilt = this.side.x * 0.1 + H[1] + Math.sin(t * 0.17) * 0.008 * wake;
+    this.extra.rise = br * 0.22 + H[2] - puff * 1.4;
+    // --- Blinking: down like a garden gate, slowly up again ---
+    const w = this.wink;
+    if (w.t >= 0) {
+      w.t += dt;
+      if (w.t > 0.85) w.t = -1;
+    } else if ((w.next -= dt) < 0) {
+      w.t = 0;
+      w.next = Math.random() < 0.2 ? 0.5 : 3.5 + Math.random() * 5;
+    }
+    const wink = w.t < 0 ? 0 : smooth(0, 0.26, w.t) * (1 - smooth(0.34, 0.85, w.t));
+    const lazy = P.lids?.[0] ?? 0,
+      open = clamp(f.open, 0, 1.3) * wake * (1 - wink) * (1 - squeeze) * (1 - lazy),
+      joy = clamp(f.happy) * wake,
+      smile = f.smile + (P.lips?.[0] ?? 0);
+    const up = lerp(lerp(-13, 33, open), 10, joy),
+      low = lerp(lerp(-13.5, -41, clamp(open * 1.6)) + 13 * Math.max(0, smile) * open + 5 * squeeze, 5, joy);
+    this.lidUp = up;
+    this.lidLow = Math.min(low, up - 0.4);
+    // --- Face ---
+    const bY = f.browY * 9 + talk * 0.5 - out * 0.5 - 0.9 * squeeze + 0.5 * (hitch - squeeze * hitch) + puff * 0.6,
+      cheek = Math.max(0, smile) * 1.15 + joy * 0.5 + squeeze * 0.9;
+    j.nose.rotation.x = -0.07 * wrinkle + 0.05 * puff + talk * -0.012 + (P.nose?.[0] ?? 0);
+    j.nose.rotation.z = P.nose?.[2] ?? 0;
+    j.nose.scale.setScalar(1 + 0.05 * wrinkle + br * 0.008);
+    for (const [S, sg] of [["L", 1], ["R", -1]]) {
+      const B = P["brows" + S] ?? [0, 0, 0],
+        q = j["brow" + S];
+      q.position.y += bY + B[0];
+      q.position.z += 0.25 * bY;
+      q.rotation.z += sg * (f.browT * 0.55 - 0.05 * hitch) + B[2] * sg;
+      j["lid" + S].rotation.set((34 - this.lidUp) * RAD, 0, -sg * f.tilt * 0.25);
+      j["low" + S].rotation.set((-40 - this.lidLow) * RAD, 0, 0);
+      const c = j["cheek" + S];
+      c.position.y += cheek;
+      c.position.x += sg * cheek * 0.35;
+      c.scale.setScalar(1 + 0.05 * cheek);
+      const l = j["lip" + S],
+        wide = (f.wide - 1) * 2.2;
+      l.position.y += smile * 1.55 + (P.lips?.[1] ?? 0) * sg;
+      l.position.x += sg * (Math.max(0, smile) * 0.9 + wide);
+      l.position.z -= Math.max(0, smile) * 0.5;
+      j["nos" + S].scale.setScalar(1 + 0.10 * drawing + 0.30 * wrinkle + 0.4 * puff);
+      const m = j["stache" + S];
+      m.rotation.set(-0.05 * blowing * (1 + 0.8 * out) + this.hush.x * 0.10 - 0.05 * wrinkle, sg * (0.03 * blowing + talk * 0.05), sg * (0.10 * Math.max(0, smile) + 0.10 * joy + talk * 0.05 + 0.10 * wrinkle + 0.02 * Math.sin(t * 0.8 + sg)));
+      const e = j["ear" + S];
+      e.rotation.set(0, sg * (P["ear" + S]?.[1] ?? 0) - sg * 0.12 * wrinkle + sg * this.hush.x * 0.04, sg * 0.05 * f.browY * 6);
+    }
+    // --- Mouth ---
+    const mouth = Math.max(talk * 0.17, f.mouth * 0.17, jaw, P.mouth?.[0] ?? 0);
+    this.jaw = damp(this.jaw ?? 0, mouth, this.boo > 0.24 ? 30 : 15, dt);
+    j.jaw.rotation.x = this.jaw;
+    j.jaw.position.x += P.jaw?.[1] ?? 0;
+    j.beard.rotation.x = -0.35 * this.jaw + this.hush.x * 0.03 - 0.02 * br + Math.sin(t * 0.7) * 0.012;
+    j.beard.rotation.z = Math.sin(t * 0.53) * 0.02;
+    // --- Small neighbours ---
+    j.tree.rotation.z += Math.sin(t * 0.9) * 0.02;
+    const duck = clamp(sn * 0.8 + puff * 1.5 + (this.boo > 0 && this.boo < 1.6 ? 0.8 : 0));
+    j.stork.rotation.set(0.35 * duck, Math.sin(t * 0.21) * 1.6, 0);
+    j.stork.position.y -= 0.7 * duck;
+    j.bill.rotation.set(Math.pow(Math.max(0, Math.sin(t * 0.37)), 12) * 0.9 * Math.abs(Math.sin(t * 9)) + 0.5 * duck, Math.sin(t * 0.7) * 0.5, 0);
+  }
+  after() {
+    // The stone lids are real; the painted ones hide just behind their edges
+    for (const m of this.puppet.eyes) {
+      const k = m.material.uniforms;
+      k.uJoy.value = 0;
+      k.uEye.value.z = (Math.sin((this.lidUp ?? 33) * RAD) + 0.21) / 1.16;
+      k.uEye.value.w = 0;
+      k.uGaze.value.w = Math.sin((this.lidLow ?? -40) * RAD) + 0.95;
+      k.uGaze.value.x *= 0.62;
+      k.uGaze.value.y *= 0.62;
+    }
+  }
+}
+Holger.prototype.moves = {
+  // He has no hands, but he has ears, eyebrows and a whole hill
+  wave: { len: 2.6, keys: [[0, {}], ...beat(6, 0.35, 0.3, (o) => [{ earL: [0, o ? 0.55 : -0.25, 0], earR: [0, o ? 0.55 : -0.25, 0], browsL: [o ? 1.4 : 0.4, 0, 0], browsR: [o ? 1.4 : 0.4, 0, 0], hill: [0.02, o ? 0.02 : -0.02, 0], lips: [0.4, 0, 0] }]), [2.6, {}]] },
+  cheer: { len: 3.0, keys: [[0, {}], [0.35, { hill: [0.05, 0, -1.2], lids: [0.4, 0, 0] }], ...beat(4, 0.85, 0.42, (o) => [{ hill: [o ? 0.03 : -0.05, o ? 0.03 : -0.03, o ? -0.4 : 1.5], browsL: [1.5, 0, 0], browsR: [1.5, 0, 0], mouth: [o ? 0.14 : 0.26, 0, 0], lips: [0.5, 0, 0], earL: [0, o ? 0.4 : -0.3, 0], earR: [0, o ? 0.4 : -0.3, 0] }]), [3.0, {}]] },
+  hug: { len: 4.2, loop: [1.2, 3.2], keys: [[0, {}], [1.2, { hill: [0.075, 0.035, -0.6], lids: [1, 0, 0], lips: [0.6, 0, 0], browsL: [0.5, 0, 0.1], browsR: [0.5, 0, 0.1] }], [2.2, { hill: [0.08, -0.03, -0.8], lids: [1, 0, 0], lips: [0.6, 0, 0], browsL: [0.5, 0, 0.1], browsR: [0.5, 0, 0.1] }], [3.2, { hill: [0.075, 0.035, -0.6], lids: [1, 0, 0], lips: [0.6, 0, 0], browsL: [0.5, 0, 0.1], browsR: [0.5, 0, 0.1] }], [4.2, {}]] },
+  point: { len: 2.6, keys: [[0, {}], [0.5, { hill: [0.05, 0, 0], browsL: [1.6, 0, 0], browsR: [1.6, 0, 0], nose: [-0.05, 0, 0] }], [0.9, { hill: [0.02, 0, 0], browsL: [0.8, 0, 0], browsR: [0.8, 0, 0], nose: [-0.09, 0, 0] }], [1.3, { hill: [0.05, 0, 0], browsL: [1.6, 0, 0], browsR: [1.6, 0, 0], nose: [-0.05, 0, 0] }], [2.6, {}]] },
+  laugh: { len: 3.2, loop: [0.4, 2.5], keys: [[0, {}], ...beat(9, 0.4, 0.26, (o) => [{ hill: [o ? -0.035 : -0.015, 0, o ? 0.7 : -0.3], mouth: [o ? 0.30 : 0.17, 0, 0], lids: [0.75, 0, 0], lips: [0.6, 0, 0], browsL: [o ? 1.0 : 0.5, 0, 0], browsR: [o ? 1.0 : 0.5, 0, 0], nose: [o ? -0.04 : 0, 0, 0] }]), [3.2, {}]] },
+  think: { len: 3.6, loop: [0.8, 2.8], keys: [[0, {}], [0.8, { hill: [-0.02, 0.05, 0], browsL: [2.0, 0, 0.12], browsR: [-0.7, 0, -0.10], lips: [-0.2, 0.7, 0], jaw: [0, 1.1, 0] }], [1.8, { hill: [-0.025, 0.055, 0], browsL: [2.2, 0, 0.14], browsR: [-0.8, 0, -0.10], lips: [-0.2, 0.8, 0], jaw: [0, -0.6, 0] }], [2.8, { hill: [-0.02, 0.05, 0], browsL: [2.0, 0, 0.12], browsR: [-0.7, 0, -0.10], lips: [-0.2, 0.7, 0], jaw: [0, 1.1, 0] }], [3.6, {}]] },
+  yawn: { len: 5.4, keys: [[0, {}], [1.4, { hill: [-0.05, 0, 0.6], mouth: [0.22, 0, 0], lids: [0.6, 0, 0], browsL: [1.2, 0, 0.1], browsR: [1.2, 0, 0.1] }], [2.4, { hill: [-0.09, 0.01, 1.2], mouth: [0.46, 0, 0], lids: [1, 0, 0], browsL: [1.8, 0, 0.14], browsR: [1.8, 0, 0.14], nose: [-0.05, 0, 0] }], [3.4, { hill: [-0.09, -0.01, 1.2], mouth: [0.48, 0, 0], lids: [1, 0, 0], browsL: [1.8, 0, 0.14], browsR: [1.8, 0, 0.14], nose: [-0.05, 0, 0] }], [4.2, { hill: [0.03, 0, -0.4], mouth: [0.06, 0, 0], lids: [0.7, 0, 0] }], [5.4, {}]] },
+  gasp: { len: 2.0, keys: [[0, {}], [0.25, { hill: [-0.05, 0, 0.6], mouth: [0.20, 0, 0], browsL: [2.2, 0, 0], browsR: [2.2, 0, 0], earL: [0, -0.5, 0], earR: [0, -0.5, 0] }], [1.2, { hill: [-0.04, 0, 0.3], mouth: [0.16, 0, 0], browsL: [1.8, 0, 0], browsR: [1.8, 0, 0] }], [2.0, {}]] },
+  bow: { len: 3.4, keys: [[0, {}], [1.2, { hill: [0.13, 0, -0.5], lids: [0.8, 0, 0], lips: [0.4, 0, 0] }], [2.1, { hill: [0.13, 0, -0.5], lids: [0.8, 0, 0], lips: [0.4, 0, 0] }], [3.4, {}]] },
+  shrug: { len: 2.2, keys: [[0, {}], [0.4, { hill: [0, 0.05, 0.5], browsL: [2.0, 0, 0], browsR: [2.0, 0, 0], earL: [0, 0.5, 0], earR: [0, 0.5, 0], lips: [-0.5, 0, 0] }], [1.3, { hill: [0, 0.05, 0.5], browsL: [2.0, 0, 0], browsR: [2.0, 0, 0], earL: [0, 0.5, 0], earR: [0, 0.5, 0], lips: [-0.5, 0, 0] }], [2.2, {}]] },
+  nod: { len: 2.4, keys: [[0, {}], [0.5, { hill: [0.06, 0, 0] }], [0.95, { hill: [-0.015, 0, 0] }], [1.4, { hill: [0.05, 0, 0] }], [2.4, {}]] },
+  no: { len: 2.6, keys: [[0, {}], [0.5, { hill: [0, 0.045, 0], browsL: [-0.5, 0, 0] }], [1.1, { hill: [0, -0.045, 0], browsR: [-0.5, 0, 0] }], [1.7, { hill: [0, 0.03, 0] }], [2.6, {}]] },
+  talk1: { len: 2.8, keys: [[0, {}], [0.7, { hill: [0.02, 0.02, 0], browsL: [0.9, 0, 0], browsR: [0.9, 0, 0] }], [1.6, { hill: [-0.012, -0.012, 0] }], [2.8, {}]] },
+  talk2: { len: 3.0, keys: [[0, {}], [0.8, { hill: [0.012, -0.025, 0], browsR: [1.3, 0, 0.06] }], [1.8, { hill: [0.025, 0.01, 0], browsL: [0.6, 0, 0] }], [3.0, {}]] },
+  twitch: { len: 1.4, keys: [[0, {}], [0.15, { earL: [0, 0.6, 0] }], [0.35, { earL: [0, -0.3, 0] }], [0.55, { earL: [0, 0.4, 0] }], [1.4, {}]] },
+  sniff: { len: 1.8, keys: [[0, {}], ...beat(5, 0.2, 0.17, (o) => [{ nose: [o ? -0.045 : 0.01, 0, o ? 0.03 : -0.03], browsL: [o ? 0.4 : 0, 0, 0], browsR: [o ? 0.4 : 0, 0, 0] }]), [1.8, {}]] },
+  chew: { len: 3.0, keys: [[0, {}], ...beat(5, 0.4, 0.42, (o) => [{ mouth: [o ? 0.07 : 0.0, 0, 0], jaw: [0, o ? 0.9 : -0.9, 0], lips: [0.2, 0, 0] }]), [3.0, {}]] },
+  wonder: { len: 3.6, keys: [[0, {}], [0.9, { hill: [-0.012, 0.03, 0], browsL: [1.5, 0, 0.06], browsR: [0.6, 0, 0] }], [2.4, { hill: [-0.012, -0.02, 0], browsL: [0.6, 0, 0], browsR: [1.5, 0, 0.06] }], [3.6, {}]] },
+};
+
 export const MONSTERS = {
   mos: { file: "mos", make: (d, o) => new Mos(d, o), fur: true },
   moshill: { file: "moshill", make: (d, o) => new MosHill(d, o), fur: true },
@@ -1595,4 +1864,5 @@ export const MONSTERS = {
   prut: { file: "prut", make: (d, o) => new Prut(d, o), fur: true },
   fnug: { file: "fnug", make: (d, o) => new Fnug(d, o), fur: true },
   horn: { file: "horn", make: (d, o) => new Horn(d, o), fur: true },
+  holger: { file: "holger", make: (d, o) => new Holger(d, o), fur: true },
 };

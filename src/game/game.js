@@ -158,6 +158,7 @@ export class Game {
     for (const q of this.props) if (q.near === undefined || q.near(this.cam.target)) q.update(dt, this.time, this.cam.target);
     this.fx.update(dt);
     this.cam.update(dt, this.input);
+    cam.updateMatrixWorld(); // so that a new shot shows the right pieces of ground at once
     this.crumbs.update(dt);
     this.colour(dt);
     this.focus.copy(this.cam.shot && this.cam.mix > 0.5 ? this.cam.shot.look : p.pos);
@@ -169,11 +170,29 @@ export class Game {
       this.space.room.update(dt, this.time, this.focus);
       this.world.ground.step(dt);
     } else this.world.update(dt, this.time, this.focus);
+    this.portrait(dt);
     this.footShadows();
     this.loops();
     this.audio.update(real, cam);
     this.ui.update?.(real, this);
     this.engine.render(real);
+  }
+  /** A soft lamp beside the camera, as on a film set: faces can always be read, however dark it is. */
+  portrait(dt) {
+    const e = this.engine.camera.matrixWorld.elements,
+      lum = (c) => c.r * 0.3 + c.g * 0.5 + c.b * 0.2;
+    G.uPortraitDir.value.set(e[8] * 0.62 + e[4] * 0.55 - e[0] * 0.6, e[9] * 0.62 + e[5] * 0.55 - e[1] * 0.6, e[10] * 0.62 + e[6] * 0.55 - e[2] * 0.6).normalize();
+    const have = (lum(G.uSkyCol.value) + lum(G.uGroundCol.value)) * 0.5 + lum(G.uSunCol.value) * (this.space.outside ? 0.35 : 0.1),
+      scene = this.cam.shot ? this.cam.mix : 0,
+      k = clamp((lerp(0.36, 0.72, scene) - have * this.engine.post.exposure) * 1.15, 0, 0.75);
+    this.lamp = damp(this.lamp ?? k, k, 5, dt);
+    G.uPortrait.value.setRGB(this.lamp, this.lamp * 0.88, this.lamp * 0.76);
+    // Leaves make way for whoever the camera is looking at
+    const cam = this.cam,
+      p = this.player.pos,
+      see = cam.shot && cam.mix > 0.5 ? cam.shot.look : null;
+    if (see) G.uPeek.value.set(see.x, see.y, see.z, this.engine.camera.position.distanceTo(see) < 16 ? 0.9 : 0);
+    else G.uPeek.value.set(p.x, p.y + 0.75, p.z, 1.25);
   }
   /** The circle of colour that follows the child. */
   colour(dt) {
@@ -183,7 +202,9 @@ export class Game {
     this.circle = this.circleSnap ? want : damp(this.circle, want, 2.2, dt);
     this.circleSnap = false;
     this.circleBonus = damp(this.circleBonus, 0, 2.5, dt);
-    G.uPlayer.value.set(p.pos.x, p.pos.y + 0.4, p.pos.z, this.circle + this.circleBonus);
+    const s = this.spot; // the story may let another place glow for a moment
+    if (s) G.uPlayer.value.set(s.x, s.y, s.z, s.r);
+    else G.uPlayer.value.set(p.pos.x, p.pos.y + 0.4, p.pos.z, this.circle + this.circleBonus);
     // The sky remembers how much of the island is painted.
     const own = this.world.ground.owned,
       sky = this.engine.post.u.uSkyMask;

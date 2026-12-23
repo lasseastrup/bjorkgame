@@ -263,6 +263,8 @@ def baker():
 
 class Set:
     LEVELS = 47  # steps of light
+    DARK = .0  # weaker light than this (square root of its share of the strongest) is left out
+    STEP = .0004  # metres
     FIXED = 6  # the first groups have a slot of their own in every vertex; the rest share two slots
     def __init__(s, name, groups):
         """groups: names of the light groups; at most six, plus up to ten that only matter close by."""
@@ -365,12 +367,18 @@ class Set:
                     r.append(last)
                 o[:, c] = r
             return o
-        # Local groups: the two strongest per vertex
+        def pairs(e, eps=.012):
+            """Local groups: the two strongest per vertex, but the same two as long as nobody can see the difference."""
+            q = e * e; w = np.arange(len(q)); top = np.argsort(-q, 1)[:, :2]; tot = q.sum(1); rest = (tot - q[w, top[:, 0]] - q[w, top[:, 1]]).tolist(); tot = tot.tolist(); A, B = np.zeros(len(q), np.int64), np.zeros(len(q), np.int64); a, b = 0, 1
+            for i, (r, (x, y)) in enumerate(zip(q.tolist(), top.tolist())):
+                if tot[i] - r[a] - r[b] - rest[i] > eps: a, b = (y, x) if x == b or y == a else (x, y)
+                A[i], B[i] = a, b
+            return A, B
         def enc(r):
-            q = np.sqrt(np.clip(r[:, :ng] / gain, 0, 1)); o = np.zeros((len(r), 10), np.uint8); o[:, :fx] = calm(q[:, :fx] * s.LEVELS)
+            q = np.sqrt(np.clip(r[:, :ng] / gain, 0, 1)); q[q < s.DARK] = 0; o = np.zeros((len(r), 10), np.uint8); o[:, :fx] = calm(q[:, :fx] * s.LEVELS)
             if ng > fx:
-                e = q[:, fx:]; top = np.argsort(-e, 1)[:, :2]; top.sort(1); v = [calm(e[np.arange(len(e)), top[:, k]][:, None] * s.LEVELS)[:, 0] for k in (0, 1)]; o[:, 6], o[:, 7] = v; o[:, 9] = np.where(v[0] > 0, top[:, 0], 0) * 16 + np.where(v[1] > 0, top[:, 1], 0)
-            o[:, 8:9] = calm(np.clip(r[:, ng + 3:ng + 4], 0, 1) * s.LEVELS, 1.2); return o
+                e = q[:, fx:]; a, b = pairs(e); w = np.arange(len(e)); o[:, 6:8] = calm(np.stack([e[w, a], e[w, b]], 1) * s.LEVELS); o[:, 9] = a * 16 + b
+            o[:, 8:9] = calm(np.clip(r[:, ng + 3:ng + 4], 0, 1) * s.LEVELS, 1.7); return o
         def bounce(r):
             c = r[:, ng:ng + 3]; l = np.maximum(c @ [.3, .59, .11], 1e-5); return np.clip(c / l[:, None], .4, 1.8) ** (tint / 2.2)
         parts, protos, light, inst, chunks = [], {}, [], [], []; at = 0; k = 0
@@ -384,18 +392,26 @@ class Set:
             for p, M, t, tc, b in ch["inst"]: b3 = bounce(s.lit[k]).mean(0); inst.append([protos[p], *M.ravel(), *t, *tc, b, *b3]); light.append(enc(s.lit[k])); k += 1
             chunks.append(dict(name=name, own=own, inst=[first, len(inst) - first]))
         layer = lambda fl: np.where(fl & SHEET, 5, np.where(fl & GLASS, 4, np.where(fl & TWO, np.where(fl & NOCAST, 3, 2), np.where(fl & NOCAST, 0, 1))))
-        P, N, C, UV, MT, I, table = [], [], [], [], [], [], []; vo = io = 0
+        P, N, C, UV, MT, I, table, ends = [], [], [], [], [], [], [], [0]; vo = io = 0
         for m in parts:
-            keep = (m.fl & SKIP) == 0; f, la = m.f[keep], layer(m.fl[keep]); o = np.argsort(la, kind="stable"); f = f[o]; cnt = np.bincount(la, minlength=6); table.append([vo, len(m.v), io, *[int(x) for x in cnt]]); vo += len(m.v); io += len(f)
+            keep = (m.fl & SKIP) == 0; f, la = m.f[keep], layer(m.fl[keep]); o = np.argsort(la, kind="stable"); f = f[o]; cnt = np.bincount(la, minlength=6); table.append([vo, len(m.v), io, *[int(x) for x in cnt]]); vo += len(m.v); io += len(f); ends.append(vo)
             P.append(m.v); N.append(m.n); C.append(np.concatenate([m.c, m.t[:, None]], 1)); UV.append(m.uv); MT.append(np.stack([m.k, np.clip(m.g * 255, 0, 255), np.clip(m.p * 255, 0, 255), m.b], 1)); I.append(f)
         P, N, C, UV, MT, I = map(np.concatenate, (P, N, C, UV, MT, I)); lo = P.min(0); sc = float((P.max(0) - lo).max()); u8 = lambda a: np.clip(np.round(a), 0, 255).astype(np.uint8)
-        top = max(2000, int(np.ceil(sc / .0004))); top = min(top, 65535)
-        secs = dict(position=np.round((P - lo) / sc * top).astype("<u2"), normal=np.round(N * 31).astype(np.int8), color=u8(C * 63), uv=np.clip(np.round(UV * 1024) * 2, -32766, 32766).astype("<i2"), mat=u8(MT), index=I.astype("<u4"), light=np.concatenate(light), inst=np.array(inst, "<f4").reshape(len(inst), 20))
+        top = max(2000, int(np.ceil(sc / s.STEP))); top = min(top, 65535)
+        whole = np.round((P - lo) / sc * top).astype(np.int64)
+        def unexpected():
+            """Normals: only where they differ from what the triangles suggest (seams). The game does the same sum."""
+            out = np.zeros((len(P), 3)); at = 0
+            for (v0, vn, f0, *cnt) in table: f = I[f0:f0 + sum(cnt)] + v0; a, b, c = whole[f[:, 0]], whole[f[:, 1]], whole[f[:, 2]]; n = np.cross(b - a, c - a).astype(np.float64); [np.add.at(out, f[:, k], n) for k in range(3)]
+            l = np.sqrt((out * out).sum(1)); d = np.round(N * 31) - np.floor(out / np.where(l > 0, l, 1)[:, None] * 31 + .5); d[np.abs(d).max(1) <= 2] = 0; return d.astype(np.int8)
+        paint = np.concatenate([calm(np.clip(C[a:b] * 63, 0, 63), 1.1) for a, b in zip(ends[:-1], ends[1:])])
+        secs = dict(position=whole.astype("<u2"), normal=unexpected(), color=paint, uv=np.clip(np.round(UV * 1024) * 2, -32766, 32766).astype("<i2"), mat=u8(MT), index=I.astype("<u4"), light=np.concatenate(light), inst=np.array(inst, "<f4").reshape(len(inst), 20))
         names = sorted(_bones, key=_bones.get); body = b""; head = dict(name=s.name, count=len(P), index=len(I) * 3, lo=[round(float(x), 5) for x in lo], scale=sc, steps=top, levels=s.LEVELS, parts=table, chunks=chunks, bones=[[n, *(s.bones[n][:1]), [round(x, 4) for x in s.bones[n][1]]] for n in names], groups=s.groups, gain=[round(float(x), 5) for x in gain], meta=s.meta if only is None else {}, sections={})
         for key, a in secs.items():
-            if key == "inst": raw = a.view(np.uint8).reshape(len(a), -1) if len(a) else np.zeros((0, 1), np.uint8)
+            steps = key in ("position", "uv", "index") # these are stored as differences from row to row
+            if not steps: raw = np.ascontiguousarray(a).view(np.uint8).reshape(len(a), -1) if len(a) else np.zeros((0, 1), np.uint8)
             else: d = np.diff(a.astype(np.int64), axis=0, prepend=0); bits = 8 * a.dtype.itemsize; raw = (d & ((1 << bits) - 1)).astype({8: "u1", 16: "<u2", 32: "<u4"}[bits]).view(np.uint8).reshape(len(a), -1)
-            b = raw.T.tobytes(); head["sections"][key] = [len(body), raw.shape[1], len(a), str(a.dtype).lstrip("<")]; body += b
+            b = raw.T.tobytes(); head["sections"][key] = [len(body), raw.shape[1], len(a), str(a.dtype).lstrip("<"), int(steps)]; body += b
             if os.environ.get("SIZES"): print(f"    {key}: {len(b) / 1024:.0f} -> {len(zlib.compress(b, 9)) / 1024:.0f} KB")
         hj = json.dumps(head, separators=(",", ":")).encode(); blob = zlib.compress(struct.pack("<I", len(hj)) + hj + body, 9); open(path, "wb").write(blob)
         mine = [m for n, ms in s.ex if want(n) for m in ms]; tr = sum(m.tris for m in mine); print(f"{os.path.basename(path)}: {tr} tris drawn, {len(I)} stored, {sum(len(m.v) for m in mine)} verts, {len(inst)} copies, {len(names)} joints, {len(blob) / 1024:.0f} KB"); return s

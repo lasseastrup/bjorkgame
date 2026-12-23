@@ -43,14 +43,15 @@ export class CameraRig {
   snap() {
     const p = this.game.player.pos;
     this.target.set(p.x, p.y + this.height, p.z);
+    if (this.game.space.outside && !this.game.player.ride) this.yaw = this.roomy(this.yaw);
     this.follow(0);
     this.mix = this.shot ? 1 : 0;
     this.write(0);
   }
   /** Look over the hero's shoulder in the direction of travel. */
   behind(yaw = this.game.player.yaw, pitch = 0.3) {
-    this.yaw = wrapAngle(yaw + Math.PI);
     this.pitch = pitch;
+    this.yaw = this.roomy(wrapAngle(yaw + Math.PI));
     this.manual = 0;
   }
   shake(amount) {
@@ -59,6 +60,8 @@ export class CameraRig {
   // --- Director's tools -----------------------------------------------------------------
   /** Cut to (or, with seconds, glide into) a picture. */
   cut(pos, look, fov = 40, seconds = 0) {
+    this.dof = 0;
+    this.drift = 0;
     const s = { pos: new V(...arr(pos)), look: new V(...arr(look)), fov, roll: 0 };
     if (this.shot && seconds > 0) {
       const a = { pos: this.shot.pos.clone(), look: this.shot.look.clone(), fov: this.shot.fov };
@@ -123,21 +126,96 @@ export class CameraRig {
     const mx = lerp(pa.x, pb.x, onto),
       mz = lerp(pa.z, pb.z, onto),
       my = lerp(pa.y, pb.y, onto);
-    const yaw = Math.atan2(dx, dz) + side * (Math.PI / 2 + (open - 0.5) * 1.1);
-    const D = (gap * 0.62 + size * 1.9 + 0.6) * dist * (this.portrait ? 1.55 : 1) * (34 / fov);
-    const pos = [mx + Math.sin(yaw) * D, my + 0.12 * D + height, mz + Math.cos(yaw) * D];
-    this.clear(pos);
-    return this.cut(pos, [mx, my - size * 0.12, mz], fov, seconds);
+    const D = (gap * 0.62 + size * 1.9 + 0.6) * dist * (this.portrait ? 1.55 : 1) * (34 / fov),
+      mid = { x: mx, y: my, z: mz };
+    // Try the wanted side first, then turn a little, then the other side
+    const pos = this.best(
+      [0, 0.35, -0.35, 0.7, -0.7].flatMap((t) => [[side, t, 0], [-side, t, 1.2]]).map(([s, t, cost]) => {
+        const yaw = Math.atan2(dx, dz) + s * (Math.PI / 2 + (open - 0.5) * 1.1 + t);
+        return [[mx + Math.sin(yaw) * D, my + 0.12 * D + height, mz + Math.cos(yaw) * D], cost + Math.abs(t)];
+      }),
+      [pa.clone(), pb.clone(), mid],
+      [a, b],
+    );
+    this.cut(pos, [mx, my - size * 0.12, mz], fov, seconds);
+    const g = this.game,
+      m = g.muffin;
+    if ((a === g.hero || b === g.hero) && a !== m?.actor && b !== m?.actor) m?.aside({ x: pos[0], z: pos[2] }, (a === g.hero ? b : a).pos, seconds === 0);
+    return this.film(D, 0.6);
   }
   /** A close look at somebody's face. */
   close(a, { yaw = 0.45, dist = 1, height = 0.05, fov = 30, seconds = 0, down = 0.06 } = {}) {
     const p = eye(a, tmp),
       h = a.headHeight ?? 0.8,
       D = (1.1 + h * 2.1) * dist * (this.portrait ? 1.5 : 1),
-      w = (a.yaw ?? 0) + yaw;
-    const pos = [p.x + Math.sin(w) * D, p.y + height * D, p.z + Math.cos(w) * D];
-    this.clear(pos);
-    return this.cut(pos, [p.x, p.y - h * down, p.z], fov, seconds);
+      s = yaw < 0 ? -1 : 1;
+    const pos = this.best(
+      [yaw, -yaw, yaw + s * 0.4, -yaw - s * 0.4, yaw + s * 0.8, -yaw - s * 0.8, yaw + s * 1.2, -yaw - s * 1.2].map((y, i) => {
+        const w = (a.yaw ?? 0) + y;
+        return [[p.x + Math.sin(w) * D, p.y + height * D, p.z + Math.cos(w) * D], i * 0.22];
+      }),
+      [p.clone()],
+      [a],
+    );
+    this.cut(pos, [p.x, p.y - h * down, p.z], fov, seconds);
+    return this.film(D, 0.9);
+  }
+  /** What a camera crew would do: sharp on the face, soft behind it, and very slowly closer. */
+  film(distance, blur) {
+    this.focusOn(distance, blur);
+    this.drift = 1;
+    return this;
+  }
+  /** The first of several places from which the faces can really be seen. */
+  best(places, faces, who) {
+    let win = null,
+      low = 1e9;
+    for (const [pos, cost] of places) {
+      this.clear(pos);
+      const c = cost + faces.reduce((n, f) => n + this.clutter(pos, f, who), 0) / faces.length;
+      if (c < low - 1e-6) (low = c), (win = pos);
+      if (c < 0.05) break;
+    }
+    return win;
+  }
+  /** How much stands between the lens and a face: people, furniture, trees, hills. 0 = nothing. */
+  clutter(pos, at, who) {
+    const g = this.game,
+      sp = g.space,
+      dx = at.x - pos[0],
+      dy = at.y - pos[1],
+      dz = at.z - pos[2],
+      l2 = dx * dx + dz * dz || 1;
+    let c = 0;
+    for (const a of [g.hero, ...[...g.bodies].filter((b) => b.space === sp.id && b.on !== false && !b.hidden).map((b) => b.actor)]) {
+      if (!a?.shown || who.includes(a)) continue;
+      const h = (a.headHeight ?? 0.8) * (a.scaleNow ?? 1),
+        r = Math.max(0.2, (a.radius ?? 0.35) * 0.9),
+        px = a.pos.x - pos[0],
+        pz = a.pos.z - pos[2],
+        near = Math.hypot(px, pz),
+        q = (px * dx + pz * dz) / l2;
+      if (near < r + 0.3) c += 6; // the lens would be inside somebody
+      else if (q > 0.02 && q < 0.95) {
+        const off = Math.hypot(px - dx * q, pz - dz * q),
+          y = pos[1] + dy * q;
+        if (off < r && y > a.pos.y - 0.1 && y < a.pos.y + h + 0.25) c += 5;
+        else if (near < 1.05 && off < r + near * 0.5) c += 2.4;
+      }
+    }
+    const q = (this._probe ||= { x: 0, y: 0, z: 0 });
+    let hits = 0;
+    for (let i = 0; i < 10; i++) {
+      const t = i / 11,
+        x = (q.x = pos[0] + dx * t),
+        z = (q.z = pos[2] + dz * t),
+        y = pos[1] + dy * t;
+      q.y = y - 0.1;
+      sp.solids.push(q, 0.1, 0.2);
+      if (Math.hypot(q.x - x, q.z - z) > 0.002) hits++;
+      if (sp.outside && sp.floor(x, z, y) > y - 0.08) hits++;
+    }
+    return c + (hits ? 3 + Math.min(hits, 4) : 0);
   }
   clear(pos) {
     const s = this.game.space,
@@ -151,6 +229,7 @@ export class CameraRig {
   }
   release(seconds = 1.2) {
     this.glide = null;
+    if (this.shot && this.game.space.outside && !this.game.player.ride) this.yaw = this.roomy(this.yaw);
     this.mixGoal = 0;
     this.mixRate = seconds > 0 ? 1 / seconds : 1e9;
     if (seconds <= 0) {
@@ -184,6 +263,10 @@ export class CameraRig {
         s = this.mixRate * dt;
       this.mix = Math.abs(d) <= s ? this.mixGoal : this.mix + Math.sign(d) * s;
       if (this.mix === 0 && this.mixGoal === 0) this.shot = null;
+    }
+    if (this.drift > 0 && this.shot && !this.glide) {
+      this.drift = Math.max(0, this.drift - dt * 0.09);
+      this.shot.pos.lerp(this.shot.look, dt * 0.011 * this.drift);
     }
     this.write(dt);
   }
@@ -248,18 +331,8 @@ export class CameraRig {
       dx = Math.sin(this.yaw) * cp,
       dy = Math.sin(this.pitch),
       dz = Math.cos(this.yaw) * cp;
-    // Shorten the arm when the ground is in the way.
-    let D = this.dist;
-    if (sp.outside)
-      for (let i = 1; i <= 9; i++) {
-        const t = (i / 9) * this.dist,
-          y = this.target.y + dy * t,
-          g = this.game.world.ground.heightAt(this.target.x + dx * t, this.target.z + dz * t) + 0.42;
-        if (y < g) {
-          D = Math.min(D, Math.max(1.5, t - 0.4));
-          break;
-        }
-      }
+    // Shorten the arm when the ground or a house is in the way.
+    let D = this.arm(this.yaw);
     this.distNow = dt === 0 ? D : damp(this.distNow, D, D < this.distNow ? 16 : 3, dt);
     D = this.distNow;
     this.pos.set(this.target.x + dx * D, this.target.y + dy * D, this.target.z + dz * D);
@@ -271,6 +344,38 @@ export class CameraRig {
     m4.lookAt(this.pos, this.target, UP);
     this.quat.setFromRotationMatrix(m4);
     this.focusPoint = this.target;
+  }
+  /** How long the arm can be in this direction before it runs into a hill or a house. */
+  arm(yaw, from = this.target) {
+    const sp = this.game.space,
+      L = this.dist;
+    if (!sp.outside) return L;
+    const cp = Math.cos(this.pitch),
+      dx = Math.sin(yaw) * cp,
+      dy = Math.sin(this.pitch),
+      dz = Math.cos(yaw) * cp;
+    for (let i = 1; i <= 10; i++) {
+      const t = (i / 10) * L,
+        x = from.x + dx * t,
+        y = from.y + dy * t,
+        z = from.z + dz * t;
+      if (y < this.game.world.ground.heightAt(x, z) + 0.42 || sp.solids.wall(x, y, z)) return Math.max(1.5, t - 0.45);
+    }
+    return L;
+  }
+  /** The direction closest to the wanted one with room for the camera. */
+  roomy(yaw) {
+    const p = this.game.player.pos,
+      from = { x: p.x, y: p.y + this.height, z: p.z },
+      need = this.dist * 0.92;
+    let best = yaw,
+      most = 0;
+    for (const o of [0, 0.4, -0.4, 0.8, -0.8, 1.15, -1.15, 1.5, -1.5, 2, -2, 2.6, -2.6]) {
+      const L = this.arm(yaw + o, from);
+      if (L >= need) return wrapAngle(yaw + o);
+      if (L > most + 0.3) (most = L), (best = yaw + o);
+    }
+    return wrapAngle(best);
   }
   write(dt) {
     const c = this.cam;

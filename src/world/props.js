@@ -18,16 +18,19 @@
 import * as THREE from "three";
 import { loadModel } from "../actors/rig.js";
 import { propMaterials, LAMPS } from "../render/prop.js";
-import { G, HILL_R } from "../render/globals.js";
-import { clamp } from "../core/math.js";
+import { G, HILL_R, WORLD_SIZE } from "../render/globals.js";
+import { clamp, smooth } from "../core/math.js";
 import { PROPS } from "./proplife.js";
+import { rawHeight } from "./map.js";
 
 export { PROPS };
 export { PROP_SHARED } from "../render/prop.js";
 
 const HIDDEN_GROUPS = new Set(["base", "near", "far", "glass"]);
 const v1 = new THREE.Vector3(),
-  m1 = new THREE.Matrix4();
+  m1 = new THREE.Matrix4(),
+  q1 = new THREE.Quaternion(),
+  UP = new THREE.Vector3(0, 1, 0);
 
 /** Size of the model in its own space, worked out once. */
 function measure(data) {
@@ -38,6 +41,29 @@ function measure(data) {
   for (let i = 0; i < p.length; i += 4) box.expandByPoint(v1.set(data.lo[0] + p[i] * k, data.lo[1] + p[i + 1] * k, data.lo[2] + p[i + 2] * k));
   const sphere = box.getBoundingSphere(new THREE.Sphere());
   return (data.bounds = { box, centre: sphere.center, radius: sphere.radius });
+}
+
+/** No grass through a blanket or a cave floor: circles [x, z, r] in the prop's own space (def.mow). */
+function mow(matrix, scale, circles) {
+  const tex = G.uSplatB.value,
+    { data, width: n } = tex?.image ?? {};
+  if (!data) return;
+  const cell = WORLD_SIZE / n;
+  for (const [x, z, r] of circles) {
+    v1.set(x, 0, z).applyMatrix4(matrix);
+    const R = r * scale + cell * 0.5,
+      cx = (v1.x / WORLD_SIZE + 0.5) * n - 0.5,
+      cz = (v1.z / WORLD_SIZE + 0.5) * n - 0.5,
+      w = Math.ceil(R / cell);
+    for (let j = Math.max(0, Math.round(cz) - w); j <= Math.min(n - 1, Math.round(cz) + w); j++)
+      for (let i = Math.max(0, Math.round(cx) - w); i <= Math.min(n - 1, Math.round(cx) + w); i++) {
+        const keep = smooth(R * 0.8, R + cell * 0.5, Math.hypot(i - cx, j - cz) * cell),
+          k = (j * n + i) * 4;
+        data[k] *= keep; // density
+        data[k + 3] *= keep; // tall ones
+      }
+  }
+  tex.needsUpdate = true;
 }
 
 /** What a single prop and a set of copies have in common: joints, meshes, light and visibility. */
@@ -81,7 +107,7 @@ class Base {
   build(geometry) {
     const { data, opts, def } = this,
       far = opts.farShadow ?? def.farShadow ?? this.size > 1.6,
-      want = new Set(["base", "near", "far", "glass", ...(opts.groups ?? def.groups ?? [])]);
+      want = new Set(["base", "near", "far", "glass", ...(opts.groups ?? (typeof def.groups === "function" ? def.groups(opts) : def.groups) ?? [])]);
     this.meshes = {};
     for (const name of Object.keys(data.groups)) {
       if (!want.has(name)) continue;
@@ -135,6 +161,10 @@ class Base {
   /** Put it into the scene (or any other parent). */
   add(parent) {
     (parent ?? this.engine.scene).add(this.group);
+    if (this.def.mow && !this.mown && !this.opts.inside && this.opts.mow !== false) {
+      this.mown = true; // once, where it first stands
+      mow(this.root.matrixWorld, this.root.scale.x, this.def.mow);
+    }
     this.far();
     return this;
   }
@@ -284,6 +314,12 @@ export class Prop extends Base {
     this.root.position.set(x, y, z);
     this.root.rotation.set(0, yaw, 0);
     this.root.scale.setScalar(scale);
+    // Flat things lie down on the slope (def.lay: how far to feel for it, in metres)
+    const lay = (this.opts.inside ? 0 : (this.opts.lay ?? this.def.lay ?? 0)) * scale;
+    if (lay && Math.abs(y - rawHeight(x, z)) < 0.6) {
+      v1.set(rawHeight(x - lay, z) - rawHeight(x + lay, z), 2 * lay, rawHeight(x, z - lay) - rawHeight(x, z + lay)).normalize();
+      if (v1.y > 0.8) this.root.quaternion.premultiply(q1.setFromUnitVectors(UP, v1));
+    }
     const c = Math.cos(yaw),
       k = Math.sin(yaw);
     this.solids = (this.def.solids?.(this) ?? this.meta.solids ?? []).map((s) => turned(s, x, y, z, c, k, scale, yaw));
@@ -489,9 +525,10 @@ const url = (file, base) => `${base ?? import.meta.env?.BASE_URL ?? "/"}models/$
  * uniforms (see render/prop.js), and whatever the entry in PROPS understands.
  */
 export async function prop(name, engine, opts = {}, base) {
-  const def = PROPS[name] ?? {},
-    data = await loadModel(url(def.file ?? name, base));
-  return new (def.make ?? Prop)(data, engine, { name, ...opts }, def);
+  const def = PROPS[name] ?? {};
+  if (def.late) Object.assign(def, await def.late()); // big ones bring a file of their own
+  const [data, ...parts] = await Promise.all([def.file ?? name, ...(def.parts ?? [])].map((f) => loadModel(url(f, base))));
+  return new (def.make ?? Prop)(data, engine, { name, parts, ...opts }, def);
 }
 /** The same for many copies in one draw call. items: [{x, y, z, yaw, scale, tint, lit}] or arrays in that order. */
 export async function props(name, engine, items, opts = {}, base) {

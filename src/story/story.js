@@ -18,7 +18,7 @@ import { Nisser } from "./nisser.js";
 import { ROUTES } from "./routes.js";
 import { makeHat } from "../content/hats.js";
 import { REGIONS } from "../world/map.js";
-import { Task, until, beat, flat, want } from "./kit.js";
+import { Task, all, over, until, beat, flat, want, clamp, ease, v3, TILE } from "./kit.js";
 
 const FIVE = ["forest", "beach", "meadow", "bog", "mountain"];
 export const MONSTER = { forest: "mos", beach: "boble", meadow: "sol", bog: "prut", mountain: "fnug", dark: "horn" };
@@ -155,10 +155,41 @@ export class Story {
       ),
     );
   }
+  /** Let go of everything a scene may have been holding. */
+  tidyUp() {
+    const g = this.game,
+      p = g.player;
+    g.hush();
+    p.locked = 0;
+    p.rail = p.ride = null;
+    p.noControl = 0;
+    g.cutscene = 0;
+    g.rush = 1;
+    g.spot = g.button = g.rideAct = null;
+    g.circleOff = false;
+    g.mood.tune = null;
+    want(g, null);
+    g.setGoal(null);
+    g.ui.scene?.(false, {});
+    g.engine.post.u.uFade.value = 0;
+    g.engine.post.u.uIris.value.w = 0;
+    g.hero.stopGestures();
+    g.hero.shown = true;
+    g.muffin.mode = "follow";
+    this.locked = false;
+    g.cam.release(0.6);
+  }
   /** Close the front page and go on from where the story was. */
   begin() {
     const g = this.game;
     g.ui.show(true);
+    g.sched.onError = (e, t) => {
+      console.error(e);
+      if (t !== this.main || (this.mends = (this.mends ?? 0) + 1) > 6) return;
+      // Pick up the tale from the last thing that was saved
+      this.tidyUp();
+      this.main = g.sched.run(this.tell(), "story");
+    };
     this.main = g.sched.run(this.tell(), "story");
   }
   *tell() {
@@ -196,8 +227,7 @@ export class Story {
     this.island();
     g.sched.run(christmas(this));
     if (!g.did("free_told")) {
-      yield* g.say("hill_8");
-      yield* g.say("hill_9");
+      yield* this.panorama();
       g.mark("free_told");
     }
     // Five friends, in any order the child likes
@@ -215,6 +245,47 @@ export class Story {
     if (!g.did("horn_home_flown")) yield* (this.dark = new Dark(this)).run();
     if (!g.did("sneeze") || !g.did("epilogue")) yield* (this.finale = new Finale(this)).run();
     yield* (this.after = new After(this)).run();
+  }
+  /** Up from the two small friends, and round to see how big the drawing is. Five places glow for a moment. */
+  *panorama() {
+    const g = this.game,
+      p = g.player.pos.clone(),
+      y = p.y,
+      list = ["forest", "mountain", "bog", "beach", "meadow"].map((id) => ({ id, x: REGIONS[id].x, z: REGIONS[id].z, r: REGIONS[id].r }));
+    const from = (r) => {
+      const l = Math.hypot(r.x, r.z);
+      return [(-r.x / l) * 13, y + 27, (-r.z / l) * 13 - 2];
+    };
+    const at = (r) => [r.x, r.id === "mountain" ? 26 : 5, r.z];
+    yield* g.scene(
+      function* () {
+        g.muffin.beside();
+        g.hero.gesture("wave");
+        g.sched.run(g.cam.fly([[[p.x + 2.4, y + 1.5, p.z + 5], [p.x, y + 0.7, p.z]], [[p.x + 5, y + 7, p.z + 13], [p.x, y + 2, p.z]], [from(list[0]), at(list[0])]], { time: beat(g, 7), fov: 48 }));
+        yield* all(g.say("hill_8", { far: true }), beat(g, 7));
+        let last = -1;
+        g.sched.run(g.say("hill_9", { far: true }));
+        g.sched.run(g.cam.fly(list.map((r) => [from(r), at(r)]), { time: beat(g, 11), fov: 48, easing: (t) => clamp((t * 5 - 0.5) / 4) }));
+        yield* over(beat(g, 11), (t) => {
+          const f = t * list.length,
+            i = Math.min(list.length - 1, Math.floor(f)),
+            r = list[i];
+          g.spot = { x: r.x, y: 0, z: r.z, r: r.r * 1.4 * Math.sin(clamp(f - i) * Math.PI) ** 0.5 };
+          if (i !== last) {
+            last = i;
+            g.audio.sfx(`stardust_${1 + i}`);
+            g.fx.burst(v3(r.x, g.world.ground.heightAt(r.x, r.z), r.z), 40, { y: 12, spread: 24, speed: 9, size: 3.2, tile: [TILE.star, TILE.spark], life: 1.8, g: -1 });
+          }
+        });
+        g.spot = null;
+        g.cam.two(g.hero, g.muffin.actor, { side: 1, dist: 1.15 });
+        g.hero.gesture("cheer");
+        g.muffin.cheer();
+        yield beat(g, 1.5);
+      }.call(this),
+    );
+    g.spot = null;
+    g.cam.behind();
   }
   /** Things that live on the island all the time. */
   island() {
@@ -306,7 +377,16 @@ export class Story {
         g.setGoal(null);
         return;
       }
-      q.task.step(dt * g.rush);
+      if (g.sched.strict) q.task.step(dt * g.rush);
+      else
+        try {
+          q.task.step(dt * g.rush);
+        } catch (e) {
+          console.error(e);
+          q.task = null; // begin the chapter again from what is already done
+          q.busy = false;
+          this.tidyUp();
+        }
       q.goalNow = g.goal;
       q.want = g.want;
       q.line = g.goalLine;
