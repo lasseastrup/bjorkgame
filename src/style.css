@@ -103,11 +103,13 @@ h1, h2, .logo, .card, kbd, .go, .play { font-family: Grandstander, "Trebuchet MS
 @media (max-aspect-ratio: 1/1) {
   .hud:not([hidden]):not(.away) ~ .speech { max-width: 94vw; left: 50vw; bottom: auto; top: calc(var(--safe-t) + var(--u) * 10.6); }
   .goal { top: calc(var(--safe-t) + var(--u) * 5.4); }
+  .hud .friends span { margin-right: calc(var(--u) * -1.2); }
 }
 .skip { position: absolute; top: calc(7.5vh + var(--u) * 0.8); right: var(--safe-r); display: flex; align-items: center; gap: 0.5em; font-weight: 700; color: #fff; background: rgba(44, 33, 27, 0.55); border-radius: 2em; padding: calc(var(--u) * 0.6) calc(var(--u) * 1.3); font-size: calc(var(--u) * 1.25); }
 .skip .ic { width: calc(var(--u) * 2.1); height: calc(var(--u) * 2.1); }
 .choices { position: absolute; left: 0; right: 0; bottom: 16vh; display: flex; justify-content: center; gap: calc(var(--u) * 1.6); }
 .choices button { position: relative; z-index: 0; width: calc(var(--u) * 13.5); padding: calc(var(--u) * 1.3) calc(var(--u) * 1) calc(var(--u) * 1.5); font-weight: 700; font-size: calc(var(--u) * 1.75); animation: pop 0.45s cubic-bezier(0.3, 1.5, 0.5, 1) both; transition: transform 0.15s; }
+#ui:has(.choices:not([hidden])) :is(.pad, .toasts) { visibility: hidden; } /* one question at a time */
 .choices button:nth-child(2) { animation-delay: 0.08s; }
 .choices button:nth-child(3) { animation-delay: 0.16s; }
 .choices button:hover, .choices button:focus { transform: scale(1.06) rotate(-1.5deg); }
@@ -123,9 +125,12 @@ h1, h2, .logo, .card, kbd, .go, .play { font-family: Grandstander, "Trebuchet MS
 .card.in path { clip-path: inset(0 0 0 0); }
 .card.in h2 { transform: rotate(-2deg); }
 .toasts { position: absolute; top: calc(var(--safe-t) + var(--u) * 6.4); right: var(--safe-r); display: grid; gap: calc(var(--u) * 0.8); justify-items: end; }
+/* Upright: not over the goal or the words, but beside the child's boots */
+@media (max-aspect-ratio: 1/1) { .toasts { top: auto; bottom: calc(var(--safe-b) + var(--u) * 22); right: auto; left: var(--safe-l); justify-items: start; --from: -120%; } }
+@media (min-aspect-ratio: 1001/1000) and (max-aspect-ratio: 3/2) { .goal { left: calc(50% + var(--u) * 2.9); } } /* a tablet: between the friends and the buttons */
 .toast { position: relative; z-index: 0; display: flex; align-items: center; gap: calc(var(--u) * 1); padding: calc(var(--u) * 0.9) calc(var(--u) * 2) calc(var(--u) * 0.9) calc(var(--u) * 1.2); animation: slidein 0.5s cubic-bezier(0.3, 1.4, 0.5, 1); transition: transform 0.5s, opacity 0.5s; }
-@keyframes slidein { from { transform: translateX(120%); } }
-.toast.out { transform: translateX(120%); opacity: 0; }
+@keyframes slidein { from { transform: translateX(var(--from, 120%)); } }
+.toast.out { transform: translateX(var(--from, 120%)); opacity: 0; }
 .toast .ic, .toast img { width: calc(var(--u) * 4.2); height: calc(var(--u) * 4.2); object-fit: contain; }
 .toast b { display: block; font: 800 calc(var(--u) * 1.8)/1.1 Grandstander; }
 .toast span { font-size: calc(var(--u) * 1.4); }
@@ -164,7 +169,7 @@ input[type="range"] { appearance: none; width: 100%; height: calc(var(--u) * 1.3
 input[type="range"]::-webkit-slider-thumb { appearance: none; width: calc(var(--u) * 2.6); height: calc(var(--u) * 2.6); border-radius: 50%; background: #fff; border: 3.5px solid var(--ink); }
 input[type="range"]::-moz-range-thumb { width: calc(var(--u) * 2); height: calc(var(--u) * 2); border-radius: 50%; background: #fff; border: 3.5px solid var(--ink); }
 .rest { --u: min(var(--U), 2.25vh, 1.5vw); width: calc(var(--u) * 52); }
-.rest .slider { grid-template-columns: calc(var(--u) * 3) calc(var(--u) * 6.8) 1fr; }
+.rest .slider { grid-template-columns: calc(var(--u) * 3) calc(var(--u) * 7.6) 1fr; }
 .rest .main { display: grid; grid-template-columns: 1fr 1.12fr; gap: calc(var(--u) * 1.8) calc(var(--u) * 2.6); align-items: center; }
 .rest .main > div { display: grid; gap: calc(var(--u) * 1.5); }
 .rest .go { padding-block: calc(var(--u) * 1.5); }

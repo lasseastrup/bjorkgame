@@ -64,26 +64,56 @@ export const icon = (name, cls = "") => `<svg class="ic ${cls}" viewBox="0 0 64 
 export function blob(seed = 1, { w = 100, h = 100, r = 0.5, wob = 0.03, fill = "#fffdf6", stroke = "#4a3426", sw = 2.6 } = {}) {
   let a = seed * 9301 + 49297;
   const rnd = () => ((a = (a * 9301 + 49297) % 233280) / 233280 - 0.5) * 2;
-  const n = 18,
-    pts = [];
+  const pts = [],
+    m = sw * 1.5;
+  if (r < 0.2) {
+    // A sheet of paper, cut out by hand: soft corners and sides that are not quite straight
+    const q = r * Math.min(w, h) * 1.25,
+      bow = wob * Math.min(w, h) * 0.55;
+    for (let c = 0; c < 4; c++) {
+      const right = c === 0 || c === 1,
+        down = c === 1 || c === 2,
+        X = right ? w - m - q : m + q,
+        Y = down ? h - m - q : m + q,
+        k = q * (1 + rnd() * 0.16);
+      for (let i = 0; i < 4; i++) {
+        const t = ((c - 1) * Math.PI) / 2 + (i / 3) * (Math.PI / 2);
+        pts.push([X + (right ? q - k : k - q) + Math.cos(t) * k, Y + (down ? q - k : k - q) + Math.sin(t) * k]);
+      }
+      // On the way to the next corner
+      const side = c % 2 ? [-1, 0] : [0, 1],
+        flip = c < 2 ? 1 : -1,
+        len = (c % 2 ? w : h) - 2 * (m + q);
+      const from = [c % 2 ? (flip > 0 ? w - m - q : m + q) : right ? w - m : m, c % 2 ? (down ? h - m : m) : flip > 0 ? m + q : h - m - q];
+      for (const t of [0.3, 0.68]) pts.push([from[0] + side[0] * flip * len * t + (c % 2 ? 0 : rnd() * bow), from[1] + side[1] * flip * len * t + (c % 2 ? rnd() * bow : 0)]);
+    }
+  } else
+    for (let i = 0; i < 18; i++) {
+      const t = (i / 18) * Math.PI * 2,
+        e = 2 / Math.max(0.12, r * 2),
+        c = Math.cos(t),
+        s = Math.sin(t);
+      const x = Math.sign(c) * Math.abs(c) ** (2 / e),
+        y = Math.sign(s) * Math.abs(s) ** (2 / e),
+        k = 1 + rnd() * wob;
+      pts.push([w / 2 + x * (w / 2 - m) * k, h / 2 + y * (h / 2 - m) * k]);
+    }
+  // A soft line through all of them; a long side never pulls a short corner out of shape
+  const n = pts.length,
+    way = (i) => {
+      const p = pts[(i + n - 1) % n],
+        q = pts[(i + 1) % n],
+        l = Math.hypot(q[0] - p[0], q[1] - p[1]) || 1;
+      return [(q[0] - p[0]) / l, (q[1] - p[1]) / l];
+    };
+  let d = `M${pts[0][0].toFixed(1)} ${pts[0][1].toFixed(1)}`;
   for (let i = 0; i < n; i++) {
-    const t = (i / n) * Math.PI * 2,
-      e = 2 / Math.max(0.12, r * 2),
-      c = Math.cos(t),
-      s = Math.sin(t);
-    const x = Math.sign(c) * Math.abs(c) ** (2 / e),
-      y = Math.sign(s) * Math.abs(s) ** (2 / e),
-      k = 1 + rnd() * wob;
-    pts.push([w / 2 + x * (w / 2 - sw * 1.5) * k, h / 2 + y * (h / 2 - sw * 1.5) * k]);
-  }
-  let d = "";
-  for (let i = 0; i < n; i++) {
-    const p0 = pts[(i + n - 1) % n],
-      p1 = pts[i],
-      p2 = pts[(i + 1) % n],
-      p3 = pts[(i + 2) % n];
-    if (!i) d = `M${p1[0].toFixed(1)} ${p1[1].toFixed(1)}`;
-    d += `C${(p1[0] + (p2[0] - p0[0]) / 6).toFixed(1)} ${(p1[1] + (p2[1] - p0[1]) / 6).toFixed(1)} ${(p2[0] - (p3[0] - p1[0]) / 6).toFixed(1)} ${(p2[1] - (p3[1] - p1[1]) / 6).toFixed(1)} ${p2[0].toFixed(1)} ${p2[1].toFixed(1)}`;
+    const p = pts[i],
+      q = pts[(i + 1) % n],
+      l = Math.hypot(q[0] - p[0], q[1] - p[1]) / 3,
+      a = way(i),
+      b = way((i + 1) % n);
+    d += `C${(p[0] + a[0] * l).toFixed(1)} ${(p[1] + a[1] * l).toFixed(1)} ${(q[0] - b[0] * l).toFixed(1)} ${(q[1] - b[1] * l).toFixed(1)} ${q[0].toFixed(1)} ${q[1].toFixed(1)}`;
   }
   return `<svg class="blob" viewBox="0 0 ${w} ${h}" preserveAspectRatio="none" aria-hidden="true"><path d="${d}Z" fill="${fill}" stroke="${stroke}" stroke-width="${sw}" vector-effect="non-scaling-stroke"/></svg>`;
 }

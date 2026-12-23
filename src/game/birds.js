@@ -21,7 +21,7 @@ export const KINDS = [
   { name: "Dompap", size: 0.3 },
   { name: "Sandløber", size: 0.27, runs: true },
   { name: "Snespurv", size: 0.28 },
-  { name: "Svale", size: 0.34 },
+  { name: "Svale", size: 0.52 },
 ];
 // Where they live. A place is [x, z] (on the ground, or on top of whatever stands there) or a row
 // [x, z, x, z] where they sit side by side: a fence, the ridge of a roof.
@@ -236,7 +236,7 @@ export class Birds {
       const k = b.i,
         t = this.t * 0.8 + k * 1.7,
         side = (k % 2 ? 1 : -1) * (2.3 + (k >> 1) * 1.25) + Math.sin(t * 0.9) * 0.8,
-        up = 0.5 + Math.sin(t * 1.3 + k) * 0.9 - (k >> 1) * 0.3,
+        up = (k % 2 ? 0.1 : 1.7) + Math.sin(t * 1.3 + k) * 0.8 + (k % 2 ? -0.35 : 0.25) * (k >> 1), // half of them over the wings
         ahead = 3.6 - (k >> 1) * 2.1 + Math.sin(t * 0.6 + 2 * k) * 1.1;
       const was = b.yaw;
       if (b.out) {
@@ -357,7 +357,7 @@ export class Birds {
     const w = b.way,
       was = (this.was ||= new Vector3()).copy(b.pos);
     w.t += dt;
-    if (w.t < 0) return this.sit(b, dt);
+    if (w.t < 0) return b.home && this.sit(b, dt); // not yet
     const k = clamp(w.t / w.time),
       s = k < 0.5 ? lerp(k, 2 * k * k, 0.35) : lerp(k, 1 - 2 * (1 - k) ** 2, 0.55),
       arc = Math.sin(Math.PI * Math.min(1, s * 1.02)) ** 0.8;
