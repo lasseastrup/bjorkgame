@@ -39,7 +39,7 @@ export class Engine {
     const guess = guessTier(r);
     this.software = guess.software;
     this.gpu = guess.name;
-    const wanted = new URLSearchParams(location.search).get("q");
+    const wanted = new URLSearchParams(location.search).get("q") ?? this.canvas.dataset.quality;
     this.tier = TIERS[wanted] ? wanted : guess.tier;
     this.locked = !!TIERS[wanted];
     DEFINES.SHADOW_TAPS = TIERS[this.tier].taps;
@@ -134,6 +134,7 @@ export class Engine {
     G.uShadowF.value = this.far.shadow.map?.depthTexture ?? null;
   }
   render(dt) {
+    if (this.mute) return; // tests can let the game run without drawing it
     this.resize();
     this.updateShadows();
     this.renderer.info.reset();
@@ -142,6 +143,23 @@ export class Engine {
     this.post.render(this.scene, this.camera, dt);
     if (first) this.updateShadows();
     this.frame++;
+    if (this.wantShot) {
+      const f = this.wantShot;
+      this.wantShot = null;
+      this.canvas.toBlob((b) => b && f(b), "image/jpeg", 0.92);
+    }
+  }
+  setQuality(name) {
+    this.locked = !!TIERS[name];
+    if (TIERS[name]) this.tier = name;
+    else this.tier = guessTier(this.renderer).tier;
+    this.scaleNow = 1;
+    this.applyTier();
+    this.onTier?.(this.tier);
+  }
+  /** Take a picture of exactly what is on the canvas. */
+  snapshot(done) {
+    this.wantShot = done;
   }
   /** Lower or raise resolution (then the tier) from measured frame times. */
   adapt(ms) {

@@ -1,0 +1,306 @@
+// A camera with manners: it follows, looks where you are going, keeps out of the ground, and
+// hands over to the director for cutscenes.
+import * as THREE from "three";
+import { clamp, damp, dampAngle, lerp, smooth, wrapAngle, noise2, ease } from "../core/math.js";
+
+const V = THREE.Vector3;
+const tmp = new V(),
+  tmp2 = new V(),
+  m4 = new THREE.Matrix4(),
+  UP = new V(0, 1, 0);
+
+export class CameraRig {
+  constructor(game, camera) {
+    this.game = game;
+    this.cam = camera;
+    this.yaw = 0; // the camera stands at +yaw behind the hero
+    this.pitch = 0.3;
+    this.dist = 6.2;
+    this.target = new V();
+    this.manual = 0;
+    this.trauma = 0;
+    this.fov = 48;
+    this.fovKick = 0;
+    this.t = 0;
+    this.pos = new V();
+    this.quat = new THREE.Quaternion();
+    this.shot = null; // director's picture { pos, look, fov, roll }
+    this.mix = 0; // 0 follow, 1 shot
+    this.mixRate = 0;
+    this.lookYaw = 0;
+    this.distNow = 6;
+    this.lookBias = null; // a point of interest pulls the view a little
+    this.dof = 0;
+    this.dofNow = 0;
+    this.dofAt = 6;
+    this.height = 0.95;
+    this.preset = null; // rooms: { yaw, pitch, dist, fov, height }
+    this.handheld = 1;
+  }
+  get portrait() {
+    return this.cam.aspect < 0.85;
+  }
+  snap() {
+    const p = this.game.player.pos;
+    this.target.set(p.x, p.y + this.height, p.z);
+    this.follow(0);
+    this.mix = this.shot ? 1 : 0;
+    this.write(0);
+  }
+  /** Look over the hero's shoulder in the direction of travel. */
+  behind(yaw = this.game.player.yaw, pitch = 0.3) {
+    this.yaw = wrapAngle(yaw + Math.PI);
+    this.pitch = pitch;
+    this.manual = 0;
+  }
+  shake(amount) {
+    this.trauma = Math.min(1, this.trauma + amount);
+  }
+  // --- Director's tools -----------------------------------------------------------------
+  /** Cut to (or, with seconds, glide into) a picture. */
+  cut(pos, look, fov = 40, seconds = 0) {
+    const s = { pos: new V(...arr(pos)), look: new V(...arr(look)), fov, roll: 0 };
+    if (this.shot && seconds > 0) {
+      const a = { pos: this.shot.pos.clone(), look: this.shot.look.clone(), fov: this.shot.fov };
+      this.glide = { a, b: s, t: 0, T: seconds };
+      this.shot = { ...s, pos: a.pos.clone(), look: a.look.clone(), fov: a.fov };
+    } else {
+      this.glide = null;
+      this.shot = s;
+    }
+    this.mixGoal = 1;
+    if (seconds === 0) this.mix = 1;
+    else this.mixRate = 1 / seconds;
+    return this;
+  }
+  /** Coroutine: move from the present picture (or `from`) to another. */
+  *move(pos, look, { fov = this.shot?.fov ?? 40, time = 3, from = null, easing = ease.sine } = {}) {
+    if (from) this.cut(from[0], from[1], from[2] ?? fov);
+    else if (!this.shot) this.hold();
+    const a = { pos: this.shot.pos.clone(), look: this.shot.look.clone(), fov: this.shot.fov },
+      b = { pos: new V(...arr(pos)), look: new V(...arr(look)), fov };
+    let t = 0;
+    this.glide = null;
+    yield (dt) => {
+      t = Math.min(1, t + dt / time);
+      const k = easing(t);
+      if (!this.shot) return true;
+      this.shot.pos.lerpVectors(a.pos, b.pos, k);
+      this.shot.look.lerpVectors(a.look, b.look, k);
+      this.shot.fov = lerp(a.fov, b.fov, k);
+      return t >= 1;
+    };
+  }
+  /** Freeze the present view as a shot, so that a move can start from it. */
+  hold() {
+    const f = new V(0, 0, -1).applyQuaternion(this.cam.quaternion);
+    this.cut(this.cam.position, this.cam.position.clone().addScaledVector(f, 6), this.cam.fov);
+    this.shot.look.copy(this.cam.position).addScaledVector(f, 6);
+    return this;
+  }
+  /** Fly along a smooth line of [pos, look] pairs. */
+  *fly(keys, { time = 8, fov = 45, easing = ease.sine } = {}) {
+    const P = new THREE.CatmullRomCurve3(keys.map((k) => new V(...arr(k[0]))), false, "centripetal"),
+      L = new THREE.CatmullRomCurve3(keys.map((k) => new V(...arr(k[1]))), false, "centripetal");
+    this.cut(keys[0][0], keys[0][1], fov);
+    let t = 0;
+    yield (dt) => {
+      t = Math.min(1, t + dt / time);
+      if (!this.shot) return true;
+      P.getPoint(easing(t), this.shot.pos);
+      L.getPoint(easing(t), this.shot.look);
+      return t >= 1;
+    };
+  }
+  /** Frame two people talking (or one person listening). Angles are chosen for clear faces. */
+  two(a, b, { side = 1, dist = 1, height = 0, fov = 34, seconds = 0, onto = 0.5, open = 0.62 } = {}) {
+    const pa = eye(a, tmp),
+      pb = eye(b, tmp2);
+    const dx = pb.x - pa.x,
+      dz = pb.z - pa.z,
+      gap = Math.hypot(dx, dz) || 1;
+    const size = Math.max(a.headHeight ?? 0.8, b.headHeight ?? 0.8);
+    const mx = lerp(pa.x, pb.x, onto),
+      mz = lerp(pa.z, pb.z, onto),
+      my = lerp(pa.y, pb.y, onto);
+    const yaw = Math.atan2(dx, dz) + side * (Math.PI / 2 + (open - 0.5) * 1.1);
+    const D = (gap * 0.62 + size * 1.9 + 0.6) * dist * (this.portrait ? 1.55 : 1) * (34 / fov);
+    const pos = [mx + Math.sin(yaw) * D, my + 0.12 * D + height, mz + Math.cos(yaw) * D];
+    this.clear(pos);
+    return this.cut(pos, [mx, my - size * 0.12, mz], fov, seconds);
+  }
+  /** A close look at somebody's face. */
+  close(a, { yaw = 0.45, dist = 1, height = 0.05, fov = 30, seconds = 0, down = 0.06 } = {}) {
+    const p = eye(a, tmp),
+      h = a.headHeight ?? 0.8,
+      D = (1.1 + h * 2.1) * dist * (this.portrait ? 1.5 : 1),
+      w = (a.yaw ?? 0) + yaw;
+    const pos = [p.x + Math.sin(w) * D, p.y + height * D, p.z + Math.cos(w) * D];
+    this.clear(pos);
+    return this.cut(pos, [p.x, p.y - h * down, p.z], fov, seconds);
+  }
+  clear(pos) {
+    const s = this.game.space;
+    pos[1] = Math.max(pos[1], s.floor(pos[0], pos[2], pos[1]) + 0.35, s.water(pos[0], pos[2]) + 0.3);
+  }
+  release(seconds = 1.2) {
+    this.glide = null;
+    this.mixGoal = 0;
+    this.mixRate = seconds > 0 ? 1 / seconds : 1e9;
+    if (seconds <= 0) {
+      this.mix = 0;
+      this.shot = null;
+    }
+    this.dof = 0;
+    return this;
+  }
+  focusOn(distance, amount = 1) {
+    this.dofAt = distance;
+    this.dof = amount;
+  }
+  // --- Every frame ----------------------------------------------------------------------
+  update(dt, input) {
+    this.t += dt;
+    const live = !this.shot || this.mixGoal === 0;
+    if (live && !this.game.player.ride) this.steer(dt, input);
+    this.follow(dt);
+    if (this.glide) {
+      const g = this.glide;
+      g.t = Math.min(1, g.t + dt / g.T);
+      const k = ease.sine(g.t);
+      this.shot.pos.lerpVectors(g.a.pos, g.b.pos, k);
+      this.shot.look.lerpVectors(g.a.look, g.b.look, k);
+      this.shot.fov = lerp(g.a.fov, g.b.fov, k);
+      if (g.t >= 1) this.glide = null;
+    }
+    if (this.mixGoal !== undefined) {
+      const d = this.mixGoal - this.mix,
+        s = this.mixRate * dt;
+      this.mix = Math.abs(d) <= s ? this.mixGoal : this.mix + Math.sign(d) * s;
+      if (this.mix === 0 && this.mixGoal === 0) this.shot = null;
+    }
+    this.write(dt);
+  }
+  steer(dt, input) {
+    const pl = this.game.player,
+      l = input.look;
+    if (Math.abs(l.x) + Math.abs(l.y) > 1e-4) {
+      this.yaw += l.x;
+      this.pitch = clamp(this.pitch - l.y, -0.12, 1.15);
+      this.manual = 2.2;
+    }
+    this.manual = Math.max(0, this.manual - dt);
+    if (this.preset) {
+      const p = this.preset;
+      if (this.manual <= 0) {
+        this.yaw = dampAngle(this.yaw, p.yaw, 1.6, dt);
+        this.pitch = damp(this.pitch, p.pitch, 1.6, dt);
+      } else {
+        this.yaw = p.yaw + clamp(wrapAngle(this.yaw - p.yaw), -1.1, 1.1);
+        this.pitch = clamp(this.pitch, 0.1, 0.9);
+      }
+      return;
+    }
+    if (this.manual <= 0) {
+      const s = pl.speed;
+      if (s > 0.6) {
+        // Drift round behind the direction of travel; running at the camera leaves it alone.
+        const diff = wrapAngle(Math.atan2(pl.vel.x, pl.vel.z) + Math.PI - this.yaw);
+        const k = Math.sin(clamp(diff, -Math.PI, Math.PI)) * (Math.abs(diff) > 2.5 ? 0.4 : 1);
+        this.yaw += k * dt * lerp(0.5, 1.75, smooth(1, 6, s)) * (1 + pl.superNow * 0.6);
+        // A lower view when climbing, a higher one when going down.
+        const slope = clamp(pl.vel.y / Math.max(3, s), -0.5, 0.5);
+        this.pitch = damp(this.pitch, clamp((pl.gliding ? 0.42 : 0.27) - slope * 0.35, 0.05, 0.75), 0.9, dt);
+      }
+      if (this.lookBias) {
+        const b = this.lookBias,
+          d = Math.hypot(b.x - pl.pos.x, b.z - pl.pos.z);
+        if (d > 1.5 && d < (b.reach ?? 40)) this.yaw = dampAngle(this.yaw, Math.atan2(b.x - pl.pos.x, b.z - pl.pos.z) + Math.PI, (b.pull ?? 0.5) * (s < 0.6 ? 1.4 : 0.6), dt);
+      }
+    }
+    this.yaw = wrapAngle(this.yaw);
+  }
+  follow(dt) {
+    const pl = this.game.player,
+      p = pl.pos,
+      sp = this.game.space,
+      z = this.game.input.zoom ?? 0;
+    const ahead = pl.ride ? 0 : 0.16;
+    const h = this.preset?.height ?? this.height;
+    tmp.set(p.x + pl.vel.x * ahead, p.y + h, p.z + pl.vel.z * ahead);
+    if (dt === 0) this.target.copy(tmp);
+    else {
+      this.target.x = damp(this.target.x, tmp.x, 9, dt);
+      this.target.z = damp(this.target.z, tmp.z, 9, dt);
+      this.target.y = damp(this.target.y, tmp.y, pl.grounded || pl.swimming ? 9 : tmp.y < this.target.y - 1.6 ? 11 : 3.2, dt);
+      if (this.target.distanceTo(tmp) > 14) this.target.copy(tmp);
+    }
+    if (pl.ride?.camera) return pl.ride.camera(this, dt);
+    const base = (this.preset?.dist ?? (this.portrait ? 6.6 : 5.3)) * (1 + z * 0.55) + pl.superNow * 1.3 + (pl.gliding ? 1.2 : 0);
+    this.dist = damp(this.dist, base, 3, dt || 1);
+    const cp = Math.cos(this.pitch),
+      dx = Math.sin(this.yaw) * cp,
+      dy = Math.sin(this.pitch),
+      dz = Math.cos(this.yaw) * cp;
+    // Shorten the arm when the ground is in the way.
+    let D = this.dist;
+    if (sp.outside)
+      for (let i = 1; i <= 9; i++) {
+        const t = (i / 9) * this.dist,
+          y = this.target.y + dy * t,
+          g = this.game.world.ground.heightAt(this.target.x + dx * t, this.target.z + dz * t) + 0.42;
+        if (y < g) {
+          D = Math.min(D, Math.max(1.5, t - 0.4));
+          break;
+        }
+      }
+    this.distNow = dt === 0 ? D : damp(this.distNow, D, D < this.distNow ? 16 : 3, dt);
+    D = this.distNow;
+    this.pos.set(this.target.x + dx * D, this.target.y + dy * D, this.target.z + dz * D);
+    if (sp.outside) {
+      this.pos.y = Math.max(this.pos.y, this.game.world.ground.heightAt(this.pos.x, this.pos.z) + 0.45, sp.water(this.pos.x, this.pos.z) + 0.35);
+    } else sp.room.clampCamera?.(this.pos);
+    this.fovKick = damp(this.fovKick, pl.superNow * 11 + (pl.gliding ? 4 : 0), 4, dt || 1);
+    this.fov = (this.preset?.fov ?? 48) + this.fovKick;
+    m4.lookAt(this.pos, this.target, UP);
+    this.quat.setFromRotationMatrix(m4);
+    this.focusPoint = this.target;
+  }
+  write(dt) {
+    const c = this.cam;
+    let fov = this.fov;
+    c.position.copy(this.pos);
+    c.quaternion.copy(this.quat);
+    if (this.shot && this.mix > 0) {
+      const s = this.shot,
+        k = ease.sine(this.mix);
+      m4.lookAt(s.pos, s.look, UP);
+      const q = (this._q ||= new THREE.Quaternion()).setFromRotationMatrix(m4);
+      const hh = this.handheld * 0.0032;
+      q.multiply((this._q2 ||= new THREE.Quaternion()).setFromEuler((this._e ||= new THREE.Euler()).set(noise2(this.t * 0.35, 1) * hh, noise2(this.t * 0.3, 7) * hh, noise2(this.t * 0.2, 3) * hh * 0.6 + (s.roll ?? 0))));
+      c.position.lerp(s.pos, k);
+      c.quaternion.slerp(q, k);
+      fov = lerp(fov, s.fov, k);
+    }
+    // A phone held upright sees less to the sides, so open the lens.
+    if (this.portrait) fov = 2 * Math.atan(Math.tan((fov * Math.PI) / 360) * 1.32) * (180 / Math.PI);
+    if (this.trauma > 0) {
+      const s = this.trauma * this.trauma * 0.055,
+        t = this.t * 26;
+      c.quaternion.multiply((this._q3 ||= new THREE.Quaternion()).setFromEuler((this._e2 ||= new THREE.Euler()).set(noise2(t, 11) * s, noise2(t, 23) * s, noise2(t, 37) * s)));
+      this.trauma = Math.max(0, this.trauma - dt * 0.9);
+    }
+    if (Math.abs(c.fov - fov) > 1e-3) {
+      c.fov = fov;
+      c.updateProjectionMatrix();
+    }
+    this.dofNow = damp(this.dofNow, this.dof, 5, dt || 1);
+    this.game.engine.post.u.uDof.value.set(this.dofAt, 0.9 + this.dofAt * 0.12, this.dofNow, 0);
+  }
+}
+const arr = (v) => (Array.isArray(v) ? v : [v.x, v.y, v.z]);
+function eye(a, out) {
+  // Actors know their head height; anything else is a point.
+  if (a.pos) return out.set(a.pos.x, a.pos.y + (a.headHeight ?? 0.8) * (a.scaleNow ?? 1), a.pos.z);
+  return out.set(a.x, a.y, a.z);
+}

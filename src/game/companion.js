@@ -1,0 +1,146 @@
+// Muffin: always near, always curious. Follows, runs ahead when there is a way to show, hides
+// when the vacuum cleaners come, and rides on the hero's head when there is no ground.
+import * as THREE from "three";
+import { Body } from "./body.js";
+import { clamp, damp, dampAngle, wrapAngle } from "../core/math.js";
+import { TILE } from "../render/fx.js";
+
+const tmp = new THREE.Vector3();
+
+export class Companion extends Body {
+  constructor(game, actor) {
+    super(game, actor, { radius: 0.22, speed: 6, rate: 7, reach: 1e9, always: false });
+    this.lead = 0;
+    this.idle = 0;
+    this.up = 0; // 0 on the ground, 1 on the head
+    this.mode = "follow"; // follow, stay, scene
+    this.side = 1;
+    this.brain = (b, dt) => this.think(dt);
+    this.sayT = 14;
+    this.size = 0.8;
+    actor.scaleNow = this.size;
+    actor.onStep = () => this.grounded && game.audio.sfx("land_soft_1", { pos: this.pos, gain: 0.1, rate: 1.7 });
+  }
+  beside() {
+    const p = this.game.player,
+      a = p.yaw + 2.3;
+    this.space = this.game.space.id;
+    this.place(p.pos.x + Math.sin(a) * 0.9, p.pos.z + Math.cos(a) * 0.9, p.yaw, null, this.game.space.id);
+    this.up = 0;
+  }
+  think(dt) {
+    const g = this.game,
+      p = g.player,
+      a = this.actor;
+    this.space = g.space.id;
+    if (this.mode !== "follow") return;
+    const d = this.dist(p.pos),
+      dy = p.pos.y - this.pos.y;
+    // No ground? Then up on the head.
+    const lift = p.swimming || p.gliding || p.ride || p.rail || p.superNow > 0.45 || (!p.grounded && p.airTime > 0.5);
+    this.liftT = lift ? (this.liftT ?? 0) + dt : 0;
+    const up = this.liftT > 0.12 || (this.up > 0.02 && !p.grounded);
+    if (up || this.up > 0) {
+      this.up = clamp(this.up + (up ? dt * 4.5 : -dt * 5));
+      this.held = this.up > 0.02;
+      if (this.held) {
+        const j = g.hero.j.head;
+        tmp.set(0, 0.26, -0.02).applyMatrix4(j.matrixWorld);
+        this.from ||= this.pos.clone();
+        const k = this.up;
+        a.scaleNow = this.size * (1 - 0.32 * k); // small enough to sit there
+        this.pos.lerpVectors(this.from, tmp, k * k * (3 - 2 * k));
+        this.pos.y += Math.sin(Math.PI * k) * 0.8;
+        a.yaw = dampAngle(a.yaw, p.yaw, 9, dt);
+        this.vel.set(0, 0, 0);
+        this.grounded = true;
+        if (this.up <= 0.03 && !up) {
+          this.held = false;
+          this.from = null;
+          this.up = 0;
+          this.grounded = false;
+          this.vel.set(Math.sin(p.yaw + 2.2) * 2, 3, Math.cos(p.yaw + 2.2) * 2);
+        }
+        return;
+      }
+    }
+    this.from = null;
+    a.scaleNow = damp(a.scaleNow, this.size, 8, dt);
+    if (d > 16 || Math.abs(dy) > 7) {
+      this.beside();
+      g.fx.puff(this.pos, { color: "#ffb0d6", n: 6, size: 0.3 });
+      return;
+    }
+    // Hiding together
+    if (p.bush) {
+      this.target = null;
+      this.go(p.pos.x - Math.sin(p.yaw) * 0.35, p.pos.z - Math.cos(p.yaw) * 0.35, { speed: 4, near: 0.12 });
+      a.feel("scared");
+      this.actor.puppet.lookAt(null);
+      return;
+    }
+    const still = p.stillT > 0.4;
+    this.idle = still ? this.idle + dt : 0;
+    const way = still || p.speed < 3 ? g.crumbs.heading(p.pos, 5) : null;
+    let tx, tz, sp;
+    if (way && this.idle > 2.2 && way.left > 9 && g.goal && !g.near) {
+      // Show the way: hop a little ahead and look back.
+      const l = Math.hypot(way.x, way.z) || 1;
+      tx = p.pos.x + (way.x / l) * 3.4;
+      tz = p.pos.z + (way.z / l) * 3.4;
+      sp = 4;
+      this.lead = damp(this.lead, 1, 3, dt);
+    } else {
+      this.lead = damp(this.lead, 0, 3, dt);
+      // Beside the hero, never between the hero and the camera.
+      const ry = g.cam.yaw,
+        right = Math.sign((this.pos.x - p.pos.x) * Math.cos(ry) - (this.pos.z - p.pos.z) * Math.sin(ry)) || 1;
+      if (Math.abs((this.pos.x - p.pos.x) * Math.cos(ry) - (this.pos.z - p.pos.z) * Math.sin(ry)) > 0.4) this.side = right;
+      const s = this.side * 1.15,
+        fwd = p.speed > 1 ? 0.35 + p.speed * 0.12 : 0.3;
+      tx = p.pos.x + Math.cos(ry) * s - Math.sin(ry) * fwd;
+      tz = p.pos.z - Math.sin(ry) * s - Math.cos(ry) * fwd;
+      sp = clamp(p.speed * 1.2 + d * 2.2, 2.4, 12);
+    }
+    const e = Math.hypot(tx - this.pos.x, tz - this.pos.z);
+    if (e > (p.speed > 0.8 ? 0.35 : 0.8)) {
+      const w = g.space.water(tx, tz) - g.space.floor(tx, tz, this.pos.y + 1);
+      if (w < 0.3) this.target = { x: tx, z: tz, speed: sp, near: 0.25, face: null, done: false, t: 0, timeout: 3, snap: false };
+    } else if (!this.target && p.speed < 0.3) {
+      const f = this.lead > 0.5 || !g.near ? p.pos : null;
+      if (f) a.yaw = dampAngle(a.yaw, Math.atan2(f.x - this.pos.x, f.z - this.pos.z) + (this.lead > 0.5 && Math.sin(g.time * 1.3) > 0 ? Math.PI : 0), 5, dt);
+    }
+    if (dy > 0.55 && this.grounded && d < 2.4) this.hop(5.4 + dy);
+    if (!p.grounded && this.grounded && p.airTime < 0.1 && d < 3 && Math.random() < 0.6) this.hop(4.6);
+    if (!g.cutscene && !g.talking && a.mood !== "neutral" && (this.moodT = (this.moodT ?? 0) + dt) > 3.5) {
+      this.moodT = 0;
+      a.feel("neutral");
+    }
+    this.chatter(dt, still);
+  }
+  /** Small talk when nothing else is going on. */
+  chatter(dt, still) {
+    const g = this.game;
+    if (g.cutscene || g.talking || !g.chatty) return;
+    this.sayT -= dt;
+    if (this.sayT > 0) return;
+    this.sayT = 26 + Math.random() * 34;
+    if (this.lead > 0.5 && Math.random() < 0.6) return g.tell("muf_5");
+    const pool = still ? ["muf_3", "muf_2", "muf_6", "muf_7"] : ["muf_1", "muf_2", "muf_6", "muf_7"];
+    const id = pool[(Math.random() * pool.length) | 0];
+    if (id !== this.lastSaid) g.tell((this.lastSaid = id));
+  }
+  cheer() {
+    this.actor.feel("joy");
+    this.moodT = 0;
+    this.hop(5);
+    this.game.audio.sfx(["muffin_chirp_1", "muffin_chirp_2", "muffin_chirp_3"], { pos: this.pos });
+  }
+  startle() {
+    this.actor.feel("surprised");
+    this.moodT = 0;
+    this.hop(4);
+    this.game.fx.emote(this.actor, TILE.bang, { color: "#ffd84d", y: 0.95 });
+  }
+}
+export { wrapAngle };

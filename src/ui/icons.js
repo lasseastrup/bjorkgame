@@ -1,0 +1,84 @@
+// Hand-drawn little pictures. A child who cannot read yet plays by these.
+const O = 'stroke="#4a3426" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"';
+const o = 'stroke="#4a3426" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round" fill="none"';
+const I = {
+  jump: `<path d="M20 12h13l1 17c5 1 13 3 14 10 .4 3-2 5-5 5H21c-3 0-4-2-4-5z" fill="#ffd23c" ${O}/><path d="M17 37h31" ${o}/><path d="M20 20h13" ${o}/><path d="M18 53c3-3 6 3 9 0s6 3 9 0 6 3 9 0" stroke="#4f97cf" stroke-width="4" stroke-linecap="round" fill="none"/>`,
+  brush: `<path d="M44 7c4-3 10 2 8 7L34 36l-7-6z" fill="#c98446" ${O}/><path d="M27 30l7 6-3 5-9-7z" fill="#f0c04a" ${O}/><path d="M22 34l9 7c-1 9-9 15-21 15 5-4 4-8 5-13 1-4 4-7 7-9z" fill="#ff7db4" ${O}/><path d="M17 44c-1 5-2 8-5 11M24 46c-1 3-3 5-6 7" stroke="#fff" stroke-width="2.6" stroke-linecap="round" fill="none"/>`,
+  hand: `<path d="M20 34V16c0-5 7-5 7 0v-4c0-5 7-5 7 0v4c0-5 7-4 7 0v5c0-4 7-4 7 1v16c0 11-6 18-15 18-8 0-12-4-16-11l-6-10c-3-5 3-8 6-4z" fill="#f7cfae" ${O}/><path d="M27 16v13M34 16v13M41 21v9" ${o}/>`,
+  heart: `<path d="M32 54C10 39 8 25 14 17c5-7 14-6 18 2 4-8 13-9 18-2 6 8 4 22-18 37z" fill="#ff6b8b" ${O}/><path d="M18 22c1-3 4-4 6-3" stroke="#fff" stroke-width="3.4" stroke-linecap="round" fill="none"/>`,
+  carrot: `<path d="M12 53c4-14 12-27 22-32l9 9c-5 10-18 19-31 23z" fill="#ff913b" ${O}/><path d="M35 21c-3-7 0-12 4-14 1 5 1 8 0 11 4-5 9-6 14-3-3 4-7 6-11 6 5 0 8 2 10 6-5 2-10 1-13-1" fill="#6fb84c" ${O}/><path d="M22 41l5 3M28 33l5 4" ${o}/>`,
+  talk: `<path d="M10 14h44c3 0 4 2 4 4v22c0 3-2 5-5 5H33L20 56V45h-9c-3 0-5-2-5-5V18c0-3 2-4 4-4z" fill="#fff" ${O}/><path d="M20 29h.1M32 29h.1M44 29h.1" stroke="#4a3426" stroke-width="6" stroke-linecap="round"/>`,
+  bush: `<path d="M12 48c-8 0-9-11-2-13-3-8 6-14 12-9 2-10 17-10 19 0 7-5 16 1 13 9 7 3 5 13-3 13z" fill="#6fae45" ${O}/><path d="M22 36c1-2 4-2 5 0M37 36c1-2 4-2 5 0" ${o}/><path d="M24 48v7h-6M40 48v7h6" ${o}/><path d="M17 34h.1M31 26h.1M46 31h.1" stroke="#e8483f" stroke-width="5" stroke-linecap="round"/>`,
+  shell: `<path d="M32 55C16 52 7 41 9 29c1-7 5-8 7-4 0-9 7-14 11-8 1-8 9-8 10 0 4-6 11-1 11 8 2-4 6-3 7 4 2 12-7 23-23 26z" fill="#ffc9a8" ${O}/><path d="M32 53L17 26M32 53l-6-34M32 53l6-34M32 53l15-27" ${o}/>`,
+  book: `<path d="M32 17c-6-5-14-6-23-5v36c9-1 17 0 23 5 6-5 14-6 23-5V12c-9-1-17 0-23 5z" fill="#fff6df" ${O}/><path d="M32 17v36" ${o}/><path d="M15 22c4 0 7 .4 11 2M15 30c4 0 7 .4 11 2" ${o}/><path d="M44 25c3-3 8 0 5 4l-6 6-5-7c-2-4 3-6 6-3z" fill="#ff7db4" ${O}/>`,
+  pause: `<path d="M21 14v36M43 14v36" stroke="#4a3426" stroke-width="10" stroke-linecap="round"/>`,
+  play: `<path d="M19 11c0-3 3-4 5-3l26 20c3 2 3 5 0 7L24 55c-2 2-5 1-5-2z" fill="#7cc653" ${O}/>`,
+  skip: `<path d="M9 14c0-2 2-3 4-2l17 17c2 2 2 4 0 6L13 52c-2 1-4 0-4-2zM33 14c0-2 2-3 4-2l17 17c2 2 2 4 0 6L37 52c-2 1-4 0-4-2z" fill="#fff" ${O}/>`,
+  gear: `<path d="M27 8h10l2 7 6 3 7-2 5 9-5 5v5l5 5-5 9-7-2-6 3-2 7H27l-2-7-6-3-7 2-5-9 5-5v-5l-5-5 5-9 7 2 6-3z" fill="#cfd8dc" ${O}/><circle cx="32" cy="33" r="8" fill="#fff" ${O}/>`,
+  music: `<path d="M24 46V15l26-6v31" ${O} fill="none" stroke-width="4"/><ellipse cx="18" cy="47" rx="8" ry="6.5" fill="#8f76d6" ${O}/><ellipse cx="44" cy="41" rx="8" ry="6.5" fill="#8f76d6" ${O}/>`,
+  sound: `<path d="M9 25h10l14-12v38L19 39H9z" fill="#ffd23c" ${O}/><path d="M41 24c4 4 4 12 0 16M48 17c8 8 8 22 0 30" ${o} stroke-width="3.6"/>`,
+  voice: `<path d="M9 33C16 20 48 20 55 33c-7 16-39 16-46 0z" fill="#ff8a8a" ${O}/><path d="M9 33c12-4 34-4 46 0-10 5-36 5-46 0z" fill="#7a2c36" ${O}/><path d="M22 41c5-4 15-4 20 0-5 4-15 4-20 0z" fill="#ff6b8b"/>`,
+  text: `<path d="M10 52L23 12h5l13 40M15 38h21" ${o} stroke-width="5"/><path d="M57 31v21M57 42c0-14-14-13-14 0s14 13 14 0z" ${o} stroke-width="4.5"/>`,
+  home: `<path d="M8 32L32 11l24 21" ${O} fill="none" stroke-width="5"/><path d="M14 30v24h36V30L32 14z" fill="#ffe2a8" ${O}/><path d="M26 54V39h12v15z" fill="#c9744a" ${O}/>`,
+  door: `<path d="M15 56V20c0-16 34-16 34 0v36z" fill="#c9744a" ${O}/><circle cx="42" cy="36" r="3" fill="#ffd23c" ${o}/><path d="M23 24c1-7 17-7 18 0z" fill="#bfe6f5" ${O}/>`,
+  hatch: `<path d="M8 40l24-12 24 12-24 13z" fill="#5b4334" ${O}/><path d="M8 40l3-24 24-9-3 21z" fill="#c98446" ${O}/><path d="M27 35v14M37 33v14M27 40l10-2M27 46l10-2" ${o}/><circle cx="16" cy="25" r="3" fill="none" ${O}/>`,
+  up: `<path d="M32 9l18 20H39v25H25V29H14z" fill="#ffd23c" ${O}/>`,
+  ball: `<circle cx="32" cy="32" r="22" fill="#ff6b5f" ${O}/><path d="M12 24c12 6 28 6 40 0M13 42c12-6 26-6 38 0" ${o}/><path d="M32 10c-7 14-7 30 0 44" ${o}/>`,
+  wash: `<path d="M9 32h46l-5 19c-1 3-3 4-6 4H20c-3 0-5-1-6-4z" fill="#7fc8e8" ${O}/><circle cx="21" cy="25" r="8" fill="#fff" ${O}/><circle cx="34" cy="20" r="10" fill="#fff" ${O}/><circle cx="46" cy="26" r="6" fill="#fff" ${O}/>`,
+  comb: `<path d="M10 22c0-5 4-8 9-8h26c5 0 9 3 9 8v4H10z" fill="#8f76d6" ${O}/><path d="M14 26v22M21 26v24M28 26v25M36 26v25M43 26v24M50 26v22" ${o} stroke-width="4"/>`,
+  cookie: `<circle cx="32" cy="32" r="22" fill="#dfa35a" ${O}/><path d="M24 24h.1M39 22h.1M43 36h.1M30 38h.1M20 36h.1M35 48h.1" stroke="#5b3620" stroke-width="7" stroke-linecap="round"/>`,
+  mushroom: `<path d="M24 34c-1 9-2 13-4 18h24c-2-5-3-9-4-18z" fill="#fff3da" ${O}/><path d="M7 34C9 8 55 8 57 34c-10 5-40 5-50 0z" fill="#e8574e" ${O}/><circle cx="22" cy="23" r="4.5" fill="#fff"/><circle cx="38" cy="19" r="5" fill="#fff"/><circle cx="47" cy="29" r="3.5" fill="#fff"/>`,
+  bubble: `<circle cx="32" cy="32" r="23" fill="#bfeaf5" fill-opacity=".75" ${O}/><path d="M18 27c2-6 6-9 11-10" stroke="#fff" stroke-width="5" stroke-linecap="round" fill="none"/><circle cx="45" cy="42" r="3" fill="#fff"/>`,
+  snow: `<circle cx="32" cy="33" r="21" fill="#fff" ${O}/><path d="M20 40c3 6 9 9 15 8M41 24c2 2 3 4 3 7" stroke="#a9cde6" stroke-width="4" stroke-linecap="round" fill="none"/>`,
+  fly: `<path d="M32 40C24 22 12 16 4 20c4 3 4 6 4 9 4-2 7-1 9 2 3-2 6-1 8 3 2 3 4 5 7 6 3-1 5-3 7-6 2-4 5-5 8-3 2-3 5-4 9-2 0-3 0-6 4-9-8-4-20 2-28 20z" fill="#8a63d6" ${O}/><path d="M26 45c-1-9 13-9 12 0-1 6-11 6-12 0z" fill="#5a3aa6" ${O}/>`,
+  lamb: `<path d="M16 42c-7-1-8-11-1-13 0-8 10-10 14-5 5-6 15-3 15 4 7 1 7 12 0 14z" fill="#fff" ${O}/><path d="M44 24c6-2 12 2 12 8 0 5-3 8-7 7-4 0-7-4-7-8z" fill="#4a3a3a" ${O}/><path d="M22 42v11M37 42v11" ${o} stroke-width="5"/>`,
+  nut: `<path d="M13 28c1 15 9 26 19 28 10-2 18-13 19-28z" fill="#d99a52" ${O}/><path d="M9 28C10 12 54 12 55 28c-6 4-40 4-46 0z" fill="#8a5a34" ${O}/><path d="M32 15V7" ${o} stroke-width="4"/>`,
+  duck: `<path d="M9 36c7 3 12 2 18-1-6-12 3-24 14-21 7 2 9 9 6 14l9 2-9 5c5 12-6 20-19 20C16 55 9 47 9 36z" fill="#ffd23c" ${O}/><path d="M39 23h.1" stroke="#4a3426" stroke-width="5" stroke-linecap="round"/><path d="M47 28l10 2-9 5z" fill="#ff913b" ${O}/>`,
+  hen: `<path d="M12 27c4 6 9 8 16 6-2-10 2-19 10-19 7 0 10 6 8 12 6 14-2 27-17 27-12 0-18-11-17-26z" fill="#fff" ${O}/><path d="M34 14c-1-7 4-8 5-3 3-4 7-2 5 4z" fill="#e8483f" ${O}/><path d="M46 22l9 3-9 4z" fill="#ffb02e" ${O}/><path d="M40 21h.1" stroke="#4a3426" stroke-width="5" stroke-linecap="round"/>`,
+  frog: `<path d="M8 40c0-13 10-19 24-19s24 6 24 19c0 9-10 13-24 13S8 49 8 40z" fill="#7cc653" ${O}/><circle cx="19" cy="20" r="8" fill="#7cc653" ${O}/><circle cx="45" cy="20" r="8" fill="#7cc653" ${O}/><path d="M19 20h.1M45 20h.1" stroke="#4a3426" stroke-width="6" stroke-linecap="round"/><path d="M19 39c7 6 19 6 26 0" ${o}/>`,
+  eye: `<path d="M5 33C16 14 48 14 59 33 48 51 16 51 5 33z" fill="#fff" ${O}/><circle cx="32" cy="32" r="10" fill="#4f97cf" ${O}/><circle cx="32" cy="32" r="4" fill="#2a1c14"/>`,
+  star: `<path d="M32 6l8 17 18 2-13 13 3 19-16-9-16 9 3-19L6 25l18-2z" fill="#ffd23c" ${O}/>`,
+  hat: `<path d="M12 45C17 21 28 8 45 9c-5 5-3 9 3 14 4 7 5 14 5 22z" fill="#e8483f" ${O}/><path d="M9 45c0-5 47-5 47 0v5c0 5-47 5-47 0z" fill="#fff" ${O}/><circle cx="47" cy="11" r="6" fill="#fff" ${O}/>`,
+  map: `<path d="M8 16l16-6 16 6 16-6v38l-16 6-16-6-16 6z" fill="#fff6df" ${O}/><path d="M24 10v38M40 16v38" ${o}/><path d="M14 38c6-6 8 4 14-3s8 3 13-6 5-4 9-8" stroke="#e8574e" stroke-width="3.4" stroke-dasharray="1 7" stroke-linecap="round" fill="none"/>`,
+  paw: `<ellipse cx="32" cy="42" rx="14" ry="12" fill="#c98446" ${O}/><ellipse cx="14" cy="28" rx="6" ry="8" fill="#c98446" ${O}/><ellipse cx="26" cy="17" rx="6" ry="8" fill="#c98446" ${O}/><ellipse cx="40" cy="17" rx="6" ry="8" fill="#c98446" ${O}/><ellipse cx="51" cy="29" rx="6" ry="8" fill="#c98446" ${O}/>`,
+  back: `<path d="M28 12L10 32l18 20M12 32h42" ${o} stroke-width="8"/>`,
+  close: `<path d="M16 16l32 32M48 16L16 48" ${o} stroke-width="9"/>`,
+  mirror: `<ellipse cx="32" cy="27" rx="17" ry="20" fill="#cfeaf5" ${O}/><path d="M32 47v11M22 58h20" ${o} stroke-width="5"/><path d="M23 24c1-5 4-8 8-9" stroke="#fff" stroke-width="4" stroke-linecap="round" fill="none"/>`,
+  tea: `<path d="M10 26h34v14c0 8-6 13-17 13S10 48 10 40z" fill="#fff" ${O}/><path d="M44 30c12-3 12 14 0 12" ${o} stroke-width="4"/><path d="M20 19c-3-4 3-5 0-10M32 19c-3-4 3-5 0-10" ${o}/>`,
+  camera: `<path d="M8 20h11l4-7h18l4 7h11v32H8z" fill="#cfd8dc" ${O}/><circle cx="32" cy="35" r="10" fill="#4f97cf" ${O}/>`,
+  bell: `<path d="M12 46c6-5 5-13 6-20C20 14 44 14 46 26c1 7 0 15 6 20z" fill="#ffd23c" ${O}/><path d="M27 51c1 5 9 5 10 0M32 15V9" ${o} stroke-width="4"/>`,
+  light: `<path d="M22 30c-6-12 26-12 20 0l-4 12H26z" fill="#ffe27a" ${O}/><path d="M26 47h12M28 53h8M32 6v6M10 16l5 4M54 16l-5 4M7 33h7M50 33h7" ${o} stroke-width="4"/>`,
+  sit: `<path d="M12 12v42M12 34h30v20M42 34V22" ${o} stroke-width="6"/><path d="M12 34h30" ${o} stroke-width="9" stroke="#c98446"/>`,
+  look: `<circle cx="27" cy="27" r="17" fill="#cfeaf5" ${O}/><path d="M40 40l15 15" ${o} stroke-width="9"/>`,
+  present: `<path d="M9 28h46v27H9z" fill="#e8574e" ${O}/><path d="M6 19h52v10H6z" fill="#ff7d70" ${O}/><path d="M32 19v36" stroke="#ffd23c" stroke-width="7"/><path d="M32 19c-14-3-13-14-6-12 5 1 6 7 6 12 0-5 1-11 6-12 7-2 8 9-6 12z" fill="#ffd23c" ${O}/>`,
+};
+export const ICONS = Object.keys(I);
+export const icon = (name, cls = "") => `<svg class="ic ${cls}" viewBox="0 0 64 64" aria-hidden="true">${I[name] ?? I.star}</svg>`;
+
+/** A paper blob with a pencilled edge, never twice the same. */
+export function blob(seed = 1, { w = 100, h = 100, r = 0.5, wob = 0.03, fill = "#fffdf6", stroke = "#4a3426", sw = 2.6 } = {}) {
+  let a = seed * 9301 + 49297;
+  const rnd = () => ((a = (a * 9301 + 49297) % 233280) / 233280 - 0.5) * 2;
+  const n = 18,
+    pts = [];
+  for (let i = 0; i < n; i++) {
+    const t = (i / n) * Math.PI * 2,
+      e = 2 / Math.max(0.12, r * 2),
+      c = Math.cos(t),
+      s = Math.sin(t);
+    const x = Math.sign(c) * Math.abs(c) ** (2 / e),
+      y = Math.sign(s) * Math.abs(s) ** (2 / e),
+      k = 1 + rnd() * wob;
+    pts.push([w / 2 + x * (w / 2 - sw * 1.5) * k, h / 2 + y * (h / 2 - sw * 1.5) * k]);
+  }
+  let d = "";
+  for (let i = 0; i < n; i++) {
+    const p0 = pts[(i + n - 1) % n],
+      p1 = pts[i],
+      p2 = pts[(i + 1) % n],
+      p3 = pts[(i + 2) % n];
+    if (!i) d = `M${p1[0].toFixed(1)} ${p1[1].toFixed(1)}`;
+    d += `C${(p1[0] + (p2[0] - p0[0]) / 6).toFixed(1)} ${(p1[1] + (p2[1] - p0[1]) / 6).toFixed(1)} ${(p2[0] - (p3[0] - p1[0]) / 6).toFixed(1)} ${(p2[1] - (p3[1] - p1[1]) / 6).toFixed(1)} ${p2[0].toFixed(1)} ${p2[1].toFixed(1)}`;
+  }
+  return `<svg class="blob" viewBox="0 0 ${w} ${h}" preserveAspectRatio="none" aria-hidden="true"><path d="${d}Z" fill="${fill}" stroke="${stroke}" stroke-width="${sw}" vector-effect="non-scaling-stroke"/></svg>`;
+}

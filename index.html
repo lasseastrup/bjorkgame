@@ -3,11 +3,19 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no" />
-    <title>Pote & Magi</title>
-    <style>html,body{margin:0;height:100%;background:#f4efe2}canvas{display:block;width:100vw;height:100vh}</style>
+    <title>Pote &amp; Magi</title>
+    <meta name="description" content="Giv en hel ø farverne tilbage. Et dansk eventyr om dyr, monstre og en tryllepensel." />
+    <meta name="theme-color" content="#f4efe2" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="/src/style.css" />
   </head>
   <body>
-    <canvas id="world"></canvas>
+    <canvas id="world" tabindex="-1" aria-label="Øen"></canvas>
+    <div id="ui"></div>
+    <noscript>Spillet kræver JavaScript.</noscript>
     <script type="module" src="/src/main.js"></script>
   </body>
 </html>

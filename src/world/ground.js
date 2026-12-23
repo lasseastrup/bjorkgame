@@ -45,6 +45,8 @@ export class Ground {
     for (let i = 0; i < this.region.length; i++) this.region[i] = Math.round(this.colour[i * 4 + 3] / 30);
     this.restore = new Uint8Array(this.cres * this.cres);
     this.waves = [];
+    this.dabs = [];
+    this.base = null; // the colour mask without the child's own strokes
     this.owned = new Float32Array(REGION_IDS.length);
   }
 
@@ -144,7 +146,52 @@ export class Ground {
   rebuild() {
     for (let i = 0; i < this.restore.length; i++) this.restore[i] = 255 * this.owned[this.region[i]];
     this.soften();
+    this.base = this.restore.slice();
+    for (const d of this.dabs) this.stamp(d);
     if (this.restoreTex) this.restoreTex.needsUpdate = true;
+  }
+  // Strokes of the child's own brush. [x, z, radius]
+  dab(x, z, r = 2.6, max = 400) {
+    // A stroke on top of an old one only makes it a little bigger.
+    const old = this.dabs.find((d) => Math.hypot(d[0] - x, d[1] - z) < r * 0.45);
+    if (old) {
+      old[2] = Math.min(old[2] + 0.35, r * 1.7);
+      this.stamp(old);
+      this.restoreTex.needsUpdate = true;
+      return old;
+    }
+    const d = [x, z, r];
+    this.dabs.push(d);
+    this.stamp(d);
+    while (this.dabs.length > max) this.erase(this.dabs[0]);
+    this.restoreTex.needsUpdate = true;
+    return d;
+  }
+  /** Take a stroke away again (drones do that), or shrink it to a new radius. */
+  erase(d, radius = 0) {
+    const r = d[2];
+    if (radius > 0.3) d[2] = radius;
+    else {
+      const i = this.dabs.indexOf(d);
+      if (i >= 0) this.dabs.splice(i, 1);
+    }
+    if (!this.base) return;
+    this.cells(d[0], d[1], r + 3, (k) => (this.restore[k] = this.base[k]));
+    for (const o of this.dabs) if (Math.hypot(o[0] - d[0], o[1] - d[1]) < o[2] + r + 6) this.stamp(o, d, r + 3);
+    this.restoreTex.needsUpdate = true;
+  }
+  cells(x, z, r, fn) {
+    const c = this.cres,
+      cs = SIZE / c;
+    for (let j = Math.max(0, ((z - r + HALF) / cs) | 0); j <= Math.min(c - 1, ((z + r + HALF) / cs) | 0); j++)
+      for (let i = Math.max(0, ((x - r + HALF) / cs) | 0); i <= Math.min(c - 1, ((x + r + HALF) / cs) | 0); i++) fn(j * c + i, -HALF + (i + 0.5) * cs, -HALF + (j + 0.5) * cs);
+  }
+  stamp([x, z, r]) {
+    this.cells(x, z, r + 2.5, (k, cx, cz) => {
+      const d = Math.hypot(cx - x, cz - z) + 0.7 * noise2(cx / 1.7, cz / 1.7),
+        v = 255 * smooth(r + 0.9, r - 0.9, d);
+      if (v > this.restore[k]) this.restore[k] = v;
+    });
   }
   soften() {
     // Two box blurs so region borders look like wet paint meeting dry paper.
@@ -201,6 +248,8 @@ export class Ground {
         G.uWave.value.w = 0;
         const ids = w.regions ?? REGION_IDS.map((_, i) => i);
         for (const id of ids) this.owned[id] = w.to;
+        // Strokes inside a region that has its colours back are part of it now.
+        this.dabs = this.dabs.filter((d) => !this.owned[REGION_IDS.indexOf(this.regionOf(d[0], d[1]))]);
         this.rebuild();
         w.onDone?.();
       }

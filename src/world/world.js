@@ -22,7 +22,16 @@ export async function loadTexture(url, { srgb = false, repeat = false, flipY = t
 export class World {
   constructor(engine) {
     this.engine = engine;
-    this.scene = engine.scene;
+    this.scene = new THREE.Group(); // hidden as a whole while we are indoors
+    engine.scene.add(this.scene);
+  }
+  get shown() {
+    return this.scene.visible;
+  }
+  set shown(v) {
+    if (this.scene.visible === v) return;
+    this.scene.visible = v;
+    this.engine.farDirty = true;
   }
   async load(base, progress = () => {}) {
     const tex = (n, o) => loadTexture(`${base}tex/${n}.webp`, o);

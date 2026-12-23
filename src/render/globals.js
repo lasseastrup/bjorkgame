@@ -156,6 +156,11 @@ vec3 pointLights(vec3 wp, vec3 n){
   }
   return s;
 }
+// Blue daylight makes warm colours muddy in the shade, so characters get a more neutral shade.
+vec3 kindShade(vec3 n){
+  vec3 a = mix(uGroundCol, uSkyCol, n.y * 0.5 + 0.5);
+  return (vec3(dot(a, vec3(0.30, 0.46, 0.24))) * vec3(1.42, 1.22, 1.08) - a) * (0.72 - 0.45 * uNight);
+}
 // The one light model. ao: baked occlusion, gloss: 0 matte .. 1 wet, trans: light through leaves and ears.
 vec3 storyLight(vec3 albedo, vec3 n, vec3 v, vec3 wp, float ao, float shadow, float gloss, vec3 trans, float rim){
   float ndl = dot(n, uSunDir), ndv = sat(dot(n, v));
