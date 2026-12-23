@@ -1,7 +1,8 @@
-// Makes a version of the game that can be published as a Claude artifact: the 750 files become about 120.
+// Makes a version of the game that can be published as a Claude artifact: the 750 files become about 100.
 //   npm run build -- --base=./ && node tools/dev/artifact.mjs [folder]
-// Sounds, voices and models travel in a few packs. What the title page needs comes first, in the order it is
-// asked for. The game itself does not know: a few lines in index.html answer its fetch() from the packs.
+// Sounds and voices travel in a few long MP3s, models and the island as JSON (that viewer serves no raw binary
+// files). What the title page needs comes first, in the order it is asked for. The game itself does not know:
+// a few lines in index.html answer its fetch() from the packs.
 import { chromium } from "playwright";
 import { cpSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { dirname, join, relative } from "node:path";
@@ -23,7 +24,8 @@ const files = [];
 })(DIST);
 // No service worker in such a frame, and no need for old font formats or other alphabets
 const spare = /^(sw\.js|offline\.json|manifest\.webmanifest|icons\/)|\.woff$|-(cyrillic|vietnamese|greek)/,
-  small = /^(audio\/(sfx|voice)|models|world)\//,
+  small = /^(audio\/(sfx|voice)\/.*\.mp3|models\/.*|world\/.*)$/,
+  sound = (f) => f.endsWith(".mp3"),
   keep = files.filter((f) => !spare.test(f));
 
 /** What the title page asks for, in order. */
@@ -51,17 +53,21 @@ function pack(name, list) {
     now;
   for (const f of list) {
     const l = statSync(join(DIST, f)).size;
-    if (size + l > PACK) (size = 0), (now = packs[`packs/${name}-${++n}.bin`] = []);
+    if (size + l > PACK) (size = 0), (now = packs[`packs/${name}-${++n}.${sound(f) ? "mp3" : "json"}`] = []);
     now.push([f, l]);
     size += l;
   }
 }
-pack("start", start);
+pack("start", start.filter((f) => !sound(f)));
+pack("start", start.filter(sound));
 for (const [name, dir] of [["voice", "audio/voice/"], ["sound", "audio/sfx/"], ["model", "models/"], ["world", "world/"]]) pack(name, rest.filter((f) => f.startsWith(dir)));
 
 rmSync(OUT, { recursive: true, force: true });
 mkdirSync(join(OUT, "packs"), { recursive: true });
-for (const p in packs) writeFileSync(join(OUT, p), Buffer.concat(packs[p].map(([f]) => readFileSync(join(DIST, f)))));
+for (const p in packs) {
+  const all = packs[p].map(([f]) => [f, readFileSync(join(DIST, f))]);
+  writeFileSync(join(OUT, p), p.endsWith(".mp3") ? Buffer.concat(all.map(([, b]) => b)) : `{\n${all.map(([f, b]) => `${JSON.stringify(f)}: "${b.toString("base64")}"`).join(",\n")}\n}\n`);
+}
 for (const f of keep) {
   if (small.test(f) || f === "index.html") continue;
   mkdirSync(dirname(join(OUT, f)), { recursive: true });
@@ -76,14 +82,14 @@ function shim(PACKS) {
     base = new URL("./", document.baseURI).href;
   for (const p in PACKS) {
     let at = 0;
-    for (const [f, n] of PACKS[p]) where.set(f, [p, at, n]), (at += n);
+    for (const [f, n] of PACKS[p]) where.set(f, [p, at, n]), (at += n); // which pack, where in it, how much
   }
   const pack = (p) => {
     const q =
       open.get(p) ??
       real(p).then((r) => {
         if (!r.ok) throw new Error(`${p}: ${r.status}`);
-        return r.arrayBuffer();
+        return p.endsWith(".mp3") ? r.arrayBuffer() : r.json();
       });
     q.catch(() => open.delete(p));
     open.delete(p);
@@ -95,9 +101,15 @@ function shim(PACKS) {
     return q;
   };
   window.fetch = async (url, o) => {
-    const u = new URL(url.url ?? url, base).href.split(/[?#]/)[0],
-      w = u.startsWith(base) && where.get(u.slice(base.length));
-    return w ? new Response((await pack(w[0])).slice(w[1], w[1] + w[2])) : real(url, o);
+    const f = new URL(url.url ?? url, base).href.split(/[?#]/)[0].slice(base.length),
+      w = where.get(f);
+    if (!w) return real(url, o);
+    const all = await pack(w[0]);
+    if (all instanceof ArrayBuffer) return new Response(all.slice(w[1], w[1] + w[2]));
+    const s = atob(all[f]),
+      b = new Uint8Array(s.length);
+    for (let i = 0; i < b.length; i++) b[i] = s.charCodeAt(i);
+    return new Response(b);
   };
   // A page in a frame may not start a download by itself; it has to ask
   const made = new Map(),
