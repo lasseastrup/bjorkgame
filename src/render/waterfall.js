@@ -162,6 +162,7 @@ export class Waterfall {
             vec3 o = storyLight(col, nn, v, vW, 1.0, sh, 0.30 * (1.0 - white), vec3(0.4, 0.5, 0.5), 0.25);
             // From behind the daylight shines through it like through a window
             o = mix(o, mix(vec3(0.05, 0.40, 0.55), vec3(0.42, 0.78, 0.88), white * 0.7 + fine * 0.3) * (uSunCol * 0.42 + uSkyCol * 0.5), inside * 0.85);
+            o += uNight * vec3(0.09, 0.15, 0.27) * (0.2 + 0.8 * white); // silver in the moonlight
             gl_FragColor = vec4(applyFog(o, vW), body * mix(mix(0.90, 1.0, white), 0.62 + 0.25 * white, inside));
           }`,
       }),
@@ -277,7 +278,7 @@ export class Waterfall {
       65,
     );
   }
-  /** Red outside, violet inside; and faintly, further out, the other way round. */
+  /** Red outside, violet inside; and faintly, further out, the other way round. A pale one at night. */
   bow() {
     const pos = [],
       dat = [],
@@ -322,9 +323,11 @@ export class Waterfall {
             float y = max(x - 0.5, 0.0); int i = int(y), j = min(i + 1, 5); vec3 band = mix(c[i], c[j], smoothstep(0.0, 1.0, fract(y)));
             float ends = smoothstep(0.02, 0.22, vB.y) * smoothstep(0.98, 0.78, vB.y), rim = smoothstep(0.0, 0.16, vB.x) * smoothstep(1.0, 0.86, vB.x);
             float mist = 0.55 + 0.6 * texture2D(uNoise, vW.xy * 0.045 + vec2(0.0, -uTime * 0.02)).r;
-            float a = vB.z * ends * rim * mist * restoreAt(vec2(${X.toFixed(1)}, ${POOL.z.toFixed(1)})) * (1.0 - uNight) * smoothstep(2.0, 7.0, distance(cameraPosition, vW)) * smoothstep(90.0, 45.0, distance(cameraPosition, vW));
+            float a = vB.z * ends * rim * mist * restoreAt(vec2(${X.toFixed(1)}, ${POOL.z.toFixed(1)})) * mix(1.0, 0.5, uNight) * smoothstep(2.0, 7.0, distance(cameraPosition, vW)) * smoothstep(90.0, 45.0, distance(cameraPosition, vW));
             if (a < 0.004) discard;
-            gl_FragColor = vec4(band * a * (0.55 + 0.45 * dot(uSunCol, vec3(0.33))), a * 0.42);
+            // The moon makes rainbows too. They are nearly white.
+            band = mix(band * (0.55 + 0.45 * dot(uSunCol, vec3(0.33))), mix(vec3(0.30, 0.38, 0.52), band, 0.32) * 0.55, uNight);
+            gl_FragColor = vec4(band * a, a * mix(0.42, 0.2, uNight));
           }`,
       }),
       66,
