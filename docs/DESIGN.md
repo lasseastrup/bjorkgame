@@ -1,0 +1,130 @@
+# Pote & Magi — Den hemmelige monsterkælder
+
+A fully voiced Danish 3D adventure for a seven-year-old, grown from Bjørk's idea: *help
+the animals in a pet shop, earn magic, catch strange monsters, and keep a secret monster
+cellar safe from drones.* Those four pillars stay at the centre of everything below.
+
+## The one big idea
+
+**The island has become a drawing that nobody has coloured in.** The world is rendered as
+a living pencil sketch on paper. The player carries the only spot of colour with them, and
+every monster friend paints a whole region back to life: grass rises, flowers pop open,
+butterflies hatch, and the lonely piano in the music blooms into a full orchestra.
+
+Three surprises are held back on purpose:
+
+1. **You can touch the drawing.** On the title screen a finger paints colour into the live world.
+2. **The hill is somebody.** The pet shop stands on the head of a sleeping giant. The clues
+   are everywhere from minute one (warm wind from the cave, five round "toe" stones on
+   the beach, a heartbeat in the cellar, "thunder" that sounds like snoring).
+3. **He has to sneeze.** The finale is not a fight. You fly up and tickle a giant's nose.
+
+## Tone
+
+Warm, silly, a little bit spooky, never cruel. Nobody dies, nothing is lost for long, and
+the villain gets a hug. Farts are treated with the seriousness they deserve. Danish
+through and through: thatch, half-timber, beech forest, dunes, a flagpole, Himmelbjerget
+(which is a mountain here, obviously), and a giant called Holger.
+
+## Cast
+
+| Who | Look | Voice and comic idea | Colour | Gift to the player |
+| --- | --- | --- | --- | --- |
+| **Hero** (default Bjørk, editable) | Raincoat, rubber boots, paint-brush on the back | No lines: the player *is* the hero | all | |
+| **Mormor** | Tiny, bun, big glasses, knitted cardigan | Warm narrator, terrible liar ("Det var bare … vinden. Nede i gulvet.") | | Shell phone: repeats the goal |
+| **Muffin** | Pink fluffy ball in a cupcake skirt, one huge eye, antenna lamp | Speaks in very short sentences. Thinks everything is a muffin | pink | Companion, lamp, leads the way |
+| **Mos** | Green, mossy, mushrooms on the head, one tooth | Slow, giggles at himself, cannot hide because he laughs | green | Bouncy mushrooms grow everywhere |
+| **Sol** | Little golden lion with sun-ray mane | Talks far too fast, cannot stand still | yellow | Super-run |
+| **Boble** | Turquoise axolotl-jelly floating in a bubble | Dreamy, trails off mid-sen… | turquoise | Glide in a bubble |
+| **Prut** | Round orange gentleman, bow tie, monocle, tiny wings | Extremely polite. Extremely gassy | orange | Fart double-jump |
+| **Fnug** | Enormous white fluff, tiny shy face | Whispers. Giant body, tiny voice | ice blue | Snowballs that turn drones into snowmen |
+| **Skyggehorn** | Huge dark violet dragon-cat, galaxy inside the wings | Terrifying roar … who is afraid of the dark | violet | Flying |
+| **Hr. Grå** (Georg) | Tall, thin, grey suit, bowler hat | Pompous rule-reader. Lost his monster friend as a boy | none → all | |
+| **Snuserne** | Vacuum drones with one lens | "EN BUSK. KEDELIG." | grey | |
+| **Holger** | The hill | Very slow, very deep, very kind | earth | |
+| **Nisser** | 24 tiny ones hiding around the island | Giggles | red | Hats |
+
+Pets: Nulle (rabbit), Bølle (small dog), Fru Mis (cat), Pip og Pop (guinea pigs), Kaptajn (parrot).
+
+## Story
+
+**Prologue — the drawing.** Mormor reads from the book: the island where colours lived, one
+monster per colour; Hr. Grå who thought colours were *rod*; the drones that sucked it all
+up. Then we are on the hill, the last coloured place. Feed Nulle, learn that happy animals
+sprinkle **stjernestøv**. Something steals the muffins. A trail of crumbs leads under the
+rug to a hatch Mormor would rather not discuss. Down in the dark a single eye opens:
+"Er du … en muffin?" Mormor confesses: this is the secret monster cellar, and it is empty.
+She hands over the **tryllepensel**.
+
+**Act 1 — five friends, any order.** Each region: a title card, an animal that needs help
+(fills the brush), a *playground game* with a monster, the paint bubble, the colour wave,
+a new way to move, and a new resident downstairs.
+
+- **Bøgeskoven / Mos — hide and seek.** He is one of the mossy mounds. The giggling one.
+- **Solmarken / Sol — tag** through sunflowers taller than you.
+- **Stranden / Boble — bounce** from bubble to bubble out to sea.
+- **Mosen / Prut — the fart concert**: repeat his melody on the musical mushrooms.
+- **Himmelbjerget / Fnug — red light, green light** ("1-2-3-stop") up to a monster who only
+  dares to look at you when you stand still.
+
+**The inspection** (after the third friend). Hr. Grå visits the shop. Stand on the rug.
+A loud *PRUT* comes from the floor. Who did it? The player chooses who gets blamed.
+
+**Act 2 — the dark forest.** Five lights open the stone gate. Night. Bring fireflies to the
+moon stones. The scariest monster on the island is hiding from the dark. He wears an old
+collar: *Georgs bedste ven.* He unfolds his wings, there are stars in them, and we fly home.
+
+**Act 3 — "HVEM HAR SAT ET HUS PÅ MIT HOVED?"** Hr. Grå's factory stands up and comes across
+the sea: Storsugeren, the biggest vacuum cleaner in the world. The colours are torn out
+of the island. The monsters sing Farvesangen together for the first time, the hill opens
+its eyes, and the shop goes *up*. Holger needs to sneeze and cannot. Fly. Tickle. Three
+times. **TJUUUUU.** Every colour in the world at once.
+
+**Epilogue.** Skyggehorn recognises a small grey man sitting in the flowers. "Georg?" He gets a
+hug and a job: "Jeg er faktisk ret god til at støvsuge." Free play with everything unlocked.
+
+## How it plays (seven-year-old rules)
+
+- Left thumb walks, right thumb jumps, one big button does whatever makes sense here.
+  Keyboard, mouse and gamepad work the same way. The camera looks after itself.
+- You never need to read: everything is spoken, words light up as they are said (so you
+  *learn* to read), and Mormor's shell repeats what to do.
+- You cannot lose, get stuck, drown or fall off. Water gives you a rubber duck ring. A drone
+  that catches you turns *you* into a drawing until Muffin splashes you back.
+- Hiding means becoming a **bush with feet**. It works anywhere. It is always funny.
+- No meters. Magic is shown by the brush and by how large your circle of colour is.
+
+## World
+
+One island, about 460 m across, seamless. Holgers Høj in the middle (shop on top, visible
+from everywhere). Clockwise from east: Stranden (+x), Solmarken (south-east), Bøgeskoven
+(west), Himmelbjerget (north-west), Mørkeskoven (north), Mosen (north-east). Hr. Grå's factory
+smokes on a rock out in the eastern sea. `src/world/map.js` is the single source of truth
+for height, regions, paths, water, colliders and placement, and is pure (unit-testable).
+
+## Technology
+
+- three.js on WebGL2, Vite, no game engine, no backend. Everything is served locally.
+- **The drawing effect** is a post-process: depth → world position → colour mask texture.
+  Characters write a "protected" flag into alpha so they always keep their colour.
+- One custom story shader (soft ramp light, translucency, rim, cloud shadows, sun-scattering
+  fog, wind, fur shells) shared by everything, plus terrain, grass, water and sky shaders.
+- Characters are sculpted as signed distance fields in Python, meshed, skinned, given
+  baked occlusion and exported as GLB. Faces are drawn by shaders, so expressions are free.
+- Simulation runs in fixed steps separately from rendering. Cutscenes are generator
+  coroutines on game time, so they can be skipped, and a bot can play the whole game fast.
+- Quality adapts to the device (resolution, grass, fur shells, shadows, MSAA).
+
+## Directories
+
+```
+src/core     loop, input, audio, saves, assets, coroutines, maths
+src/render   shared shader code, materials, post, sky, terrain, grass, trees, water, particles
+src/world    map data, buildings, props, critters, cellar
+src/actors   rigs, hero, monsters, people, drones, giant
+src/game     abilities, quests, cutscenes, mini games
+src/ui       HUD, menus, monster book, subtitles
+src/content  all Danish text
+tools/       asset production (characters, props, music, sfx, voices)
+tests/       unit tests, bot playthrough, screenshots
+```

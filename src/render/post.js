@@ -1,0 +1,424 @@
+// HDR frame -> bloom -> light shafts -> the living drawing -> screen.
+//
+// Alpha in the HDR target means "always in colour": characters and magic write 1, the world
+// writes 0. Whatever is not protected is drawn as pencil on paper unless the colour mask at
+// that spot of the island says it has been painted.
+import * as THREE from "three";
+import { G, GLSL_COMMON } from "./globals.js";
+
+const tri = new THREE.BufferGeometry();
+tri.setAttribute("position", new THREE.Float32BufferAttribute([-1, -1, 0, 3, -1, 0, -1, 3, 0], 3));
+tri.setAttribute("uv", new THREE.Float32BufferAttribute([0, 0, 2, 0, 0, 2], 2));
+const cam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
+const VS = `varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }`;
+
+function pass(fragment, uniforms, defines = {}) {
+  return new THREE.ShaderMaterial({ uniforms, defines, vertexShader: VS, fragmentShader: fragment, depthTest: false, depthWrite: false });
+}
+
+export class Post {
+  constructor(renderer) {
+    this.r = renderer;
+    this.quad = new THREE.Mesh(tri, null);
+    this.quad.frustumCulled = false;
+    this.scene = new THREE.Scene();
+    this.scene.add(this.quad);
+    this.samples = 4;
+    this.shafts = true;
+    this.fxaa = false;
+    this.bloomLevels = 5;
+    this.exposure = 1;
+
+    this.down = pass(
+      /* glsl */ `
+      uniform sampler2D t; uniform vec2 px; uniform float first; varying vec2 vUv;
+      vec3 s(vec2 o){ return texture2D(t, vUv + o * px).rgb; }
+      vec3 soft(vec3 c){ float l = max(c.r, max(c.g, c.b)); float k = max(0.0, l - 1.05); return min(c * (k / (l + 1e-4)) , vec3(12.0)); }
+      void main(){
+        vec3 a = s(vec2(-1.0,-1.0)), b = s(vec2(1.0,-1.0)), c = s(vec2(-1.0,1.0)), d = s(vec2(1.0,1.0)), e = s(vec2(0.0));
+        vec3 o;
+        if (first > 0.5) {
+          a = soft(a); b = soft(b); c = soft(c); d = soft(d); e = soft(e);
+          float wa = 1.0/(1.0+a.g), wb = 1.0/(1.0+b.g), wc = 1.0/(1.0+c.g), wd = 1.0/(1.0+d.g), we = 2.0/(1.0+e.g);
+          o = (a*wa + b*wb + c*wc + d*wd + e*we) / (wa+wb+wc+wd+we);
+        } else o = (a + b + c + d) * 0.17 + e * 0.32;
+        gl_FragColor = vec4(o, 1.0);
+      }`,
+      { t: { value: null }, px: { value: new THREE.Vector2() }, first: { value: 0 } },
+    );
+    this.up = pass(
+      /* glsl */ `
+      uniform sampler2D t, base; uniform vec2 px; uniform float k; varying vec2 vUv;
+      void main(){
+        vec3 o = texture2D(t, vUv).rgb * 4.0;
+        o += (texture2D(t, vUv + vec2(px.x,0.0)).rgb + texture2D(t, vUv - vec2(px.x,0.0)).rgb + texture2D(t, vUv + vec2(0.0,px.y)).rgb + texture2D(t, vUv - vec2(0.0,px.y)).rgb) * 2.0;
+        o += texture2D(t, vUv + px).rgb + texture2D(t, vUv - px).rgb + texture2D(t, vUv + vec2(px.x,-px.y)).rgb + texture2D(t, vUv + vec2(-px.x,px.y)).rgb;
+        gl_FragColor = vec4(texture2D(base, vUv).rgb + o / 16.0 * k, 1.0);
+      }`,
+      { t: { value: null }, base: { value: null }, px: { value: new THREE.Vector2() }, k: { value: 1 } },
+    );
+    this.shaft = pass(
+      /* glsl */ `
+      uniform sampler2D tDepth, tCol; uniform vec2 sun; uniform float power; varying vec2 vUv;
+      float hash(vec2 p){ return fract(52.98 * fract(dot(p, vec2(0.0671, 0.00584)))); }
+      void main(){
+        vec2 d = (sun - vUv) / 18.0; vec2 p = vUv + d * hash(gl_FragCoord.xy); float s = 0.0, w = 1.0, t = 0.0;
+        for (int i = 0; i < 18; i++) {
+          vec2 q = clamp(p, 0.001, 0.999);
+          float sky = step(0.99999, texture2D(tDepth, q).r);
+          vec3 c = min(texture2D(tCol, q).rgb, vec3(1.6));
+          s += sky * dot(c, vec3(0.33)) * w; t += w; w *= 0.93; p += d;
+        }
+        float r = 1.0 - smoothstep(0.0, 0.95, length((sun - vUv) * vec2(1.4, 1.0)));
+        gl_FragColor = vec4(vec3(s / t * r * power), 1.0);
+      }`,
+      { tDepth: { value: null }, tCol: { value: null }, sun: { value: new THREE.Vector2(0.5, 0.5) }, power: { value: 1 } },
+    );
+
+    // Finger paint for the title screen: strokes are stamped into a small ping-pong buffer.
+    const pt = () => new THREE.WebGLRenderTarget(256, 256, { type: THREE.HalfFloatType, depthBuffer: false });
+    this.paint = [pt(), pt()];
+    this.paintOn = false;
+    this.paintPass = pass(
+      /* glsl */ `
+      uniform sampler2D t, uNoise; uniform vec4 a; uniform vec2 b; uniform float aspect, fade; varying vec2 vUv;
+      void main(){
+        float v = texture2D(t, vUv).r * fade;
+        vec2 p = vUv * vec2(aspect, 1.0), s = a.xy * vec2(aspect, 1.0), e = b * vec2(aspect, 1.0);
+        vec2 d = e - s; float h = clamp(dot(p - s, d) / max(dot(d, d), 1e-6), 0.0, 1.0);
+        float n = texture2D(uNoise, vUv * 3.0).r - 0.5;
+        float r = length(p - s - d * h) + n * 0.07;
+        v = max(v, a.w * smoothstep(a.z, a.z * 0.55, r) * 1.25);
+        gl_FragColor = vec4(v, 0.0, 0.0, 1.0);
+      }`,
+      { t: { value: null }, uNoise: G.uNoise, a: { value: new THREE.Vector4() }, b: { value: new THREE.Vector2() }, aspect: { value: 1 }, fade: { value: 1 } },
+    );
+    this.strokes = [];
+
+    this.u = {
+      ...G,
+      tCol: { value: null },
+      tDepth: { value: null },
+      tBloom: { value: null },
+      tShaft: { value: null },
+      tPaint: { value: null },
+      uInv: { value: new THREE.Matrix4() },
+      uCam: { value: new THREE.Vector3() },
+      uPx: { value: new THREE.Vector2() },
+      uExposure: { value: 1 },
+      uBloom: { value: 0.34 },
+      uShaftCol: { value: new THREE.Color() },
+      uVignette: { value: 0.28 },
+      uSat: { value: 1.12 },
+      uAllColour: { value: 0 }, // 1 = effect off (cellar, pure colour scenes)
+      uDraw: { value: 0 }, // 1 = everything is a drawing, protected things too
+      uFade: { value: 0 },
+      uFadeCol: { value: new THREE.Color("#f4efe2") },
+      uIris: { value: new THREE.Vector4(0.5, 0.5, 2, 0) }, // centre, radius, on
+      uSketchTime: { value: 0 },
+      uAspect: { value: 1 },
+      uDof: { value: new THREE.Vector4(0, 0, 0, 0) }, // focus distance, range, amount
+      uSkyMask: { value: 0 },
+      uWarm: { value: 0 },
+      uFlash: { value: 0 },
+    };
+    this.composite = pass(
+      GLSL_COMMON +
+        /* glsl */ `
+      uniform sampler2D tCol, tDepth, tBloom, tShaft, tPaint; uniform mat4 uInv; uniform vec3 uCam, uShaftCol, uFadeCol; uniform vec2 uPx;
+      uniform float uExposure, uBloom, uVignette, uSat, uAllColour, uDraw, uFade, uSketchTime, uAspect, uSkyMask, uWarm, uFlash;
+      uniform vec4 uIris, uDof;
+      varying vec2 vUv;
+      float lum(vec3 c){ return dot(c, vec3(0.30, 0.59, 0.11)); }
+      // Filmic curve that keeps greens and skin saturated.
+      vec3 tone(vec3 x){ x = max(x, 0.0) * 0.92; vec3 a = x * (2.51 * x + 0.03), b = x * (2.43 * x + 0.59) + 0.14; return min(a / b, 1.0); }
+      vec3 grade(vec3 c){
+        float l = lum(c);
+        c = mix(vec3(l), c, uSat);
+        c = mix(c, c * vec3(1.03, 1.0, 0.95) , 0.6);
+        c += (vec3(0.012, 0.016, 0.045)) * (1.0 - smoothstep(0.0, 0.45, l));
+        return c;
+      }
+      vec3 worldAt(vec2 uv, float z){ vec4 p = uInv * vec4(vec3(uv, z) * 2.0 - 1.0, 1.0); return p.xyz / p.w; }
+      float lineDepth(vec2 uv){ float z = texture2D(tDepth, uv).r; vec3 w = worldAt(uv, z); return length(w - uCam); }
+      // Pencil strokes that stick to the world, at a density that stays constant on screen.
+      float strokes(vec3 wp, float dist, float ang, float seed){
+        float f = 26.0 / max(dist, 1.0); float lv = log2(f), l0 = floor(lv), k = lv - l0;
+        vec2 q = vec2(wp.x + wp.y * 0.35, wp.z - wp.y * 0.8);
+        float ca = cos(ang), sa = sin(ang); q = mat2(ca, -sa, sa, ca) * q;
+        float s0, s1;
+        { vec2 p = q * exp2(l0) * vec2(1.0, 0.12) + seed; float w = texture2D(uNoise, p * vec2(0.05, 0.2)).r; s0 = abs(fract(p.x * 1.6 + w * 0.8) - 0.5) * 2.0; }
+        { vec2 p = q * exp2(l0 + 1.0) * vec2(1.0, 0.12) + seed; float w = texture2D(uNoise, p * vec2(0.05, 0.2)).r; s1 = abs(fract(p.x * 1.6 + w * 0.8) - 0.5) * 2.0; }
+        return mix(s0, s1, k);
+      }
+      vec3 sketch(vec2 uv, vec3 ldr, vec3 wp, float dist, float sky, vec3 bigCol){
+        vec2 fc = gl_FragCoord.xy;
+        float grain = texture2D(uNoise, fc / 256.0 * 0.9).a * 0.6 + texture2D(uNoise, fc / 256.0 * 2.3).b * 0.4;
+        vec3 paper = vec3(0.965, 0.945, 0.90) * (0.955 + 0.075 * grain);
+        float L = lum(ldr), Lb = lum(bigCol);
+        float tn = smoothstep(0.05, 0.78, mix(L, Lb, 0.35));
+        // Outline: jumps in distance and in brightness.
+        vec2 w = uPx * 1.25;
+        float dl = lineDepth(uv - vec2(w.x, 0.0)), dr = lineDepth(uv + vec2(w.x, 0.0)), du = lineDepth(uv + vec2(0.0, w.y)), dd = lineDepth(uv - vec2(0.0, w.y));
+        float e = (abs(dl + dr - 2.0 * dist) + abs(du + dd - 2.0 * dist)) / max(dist, 0.5);
+        float far = smoothstep(260.0, 30.0, dist);
+        float edge = smoothstep(0.02, 0.09, e) * (0.45 + 0.55 * far);
+        float gx = lum(texture2D(tCol, uv + vec2(w.x, 0.0)).rgb) - lum(texture2D(tCol, uv - vec2(w.x, 0.0)).rgb);
+        float gy = lum(texture2D(tCol, uv + vec2(0.0, w.y)).rgb) - lum(texture2D(tCol, uv - vec2(0.0, w.y)).rgb);
+        float le = smoothstep(0.10, 0.55, (abs(gx) + abs(gy)) / (0.18 + Lb)) * (1.0 - sky) * mix(0.35, 0.8, far);
+        float h1 = strokes(wp, dist, 0.72, 0.0), h2 = strokes(wp, dist, -0.55, 3.7);
+        float shade = 0.0;
+        shade += (1.0 - smoothstep(0.30, 0.72, tn)) * smoothstep(0.35, 0.85, h1 * 0.8 + grain * 0.45) * 0.42;
+        shade += (1.0 - smoothstep(0.08, 0.36, tn)) * smoothstep(0.35, 0.8, h2 * 0.8 + grain * 0.4) * 0.45;
+        shade += (1.0 - tn) * 0.20;
+        shade *= mix(0.55, 1.0, far) * (1.0 - sky);
+        shade += sky * (1.0 - smoothstep(0.25, 0.95, tn)) * 0.22;
+        float ink = max(max(edge * 0.82, le * 0.55), shade);
+        ink *= 0.80 + 0.35 * grain;
+        vec3 graphite = vec3(0.20, 0.20, 0.235);
+        vec3 c = mix(paper, graphite, clamp(ink, 0.0, 0.92));
+        // A breath of the lost colour, like a rubbed-out crayon.
+        return c * mix(vec3(1.0), 0.72 + 0.56 * ldr / max(L, 0.12), 0.10);
+      }
+      vec3 fetch(vec2 uv){
+        vec3 c = texture2D(tCol, uv).rgb;
+        return c;
+      }
+      void main(){
+        vec2 uv = vUv;
+        vec4 hdr = texture2D(tCol, uv);
+        float z = texture2D(tDepth, uv).r;
+        vec3 wp = worldAt(uv, z);
+        float dist = length(wp - uCam), sky = step(0.99999, z);
+        vec3 col = hdr.rgb;
+        if (uDof.z > 0.01) {
+          float coc = clamp((abs(dist - uDof.x) - uDof.y) / (uDof.y * 2.0 + dist * 0.35), 0.0, 1.0) * uDof.z;
+          if (coc > 0.02) {
+            vec3 s = col; float tw = 1.0;
+            for (int i = 0; i < 22; i++) {
+              float a = float(i) * 2.399963, r = sqrt((float(i) + 0.5) / 22.0) * coc * 15.0;
+              vec2 q = uv + vec2(cos(a), sin(a)) * r * uPx * (uPx.y > 0.0014 ? 0.6 : 1.0);
+              float dq = lineDepth(q); float cq = clamp((abs(dq - uDof.x) - uDof.y) / (uDof.y * 2.0 + dq * 0.35), 0.0, 1.0);
+              float w2 = dq < dist - 0.5 ? cq : 1.0; w2 = max(w2, 0.02);
+              s += min(texture2D(tCol, q).rgb, vec3(6.0)) * w2; tw += w2;
+            }
+            col = s / tw;
+          }
+        }
+        vec3 bloom = texture2D(tBloom, uv).rgb;
+        vec3 shaft = texture2D(tShaft, uv).rgb * uShaftCol;
+        float protectedA = sat(hdr.a) * (1.0 - uDraw);
+
+        // How much colour belongs here?
+        float m = 1.0;
+        float edgeGlow = 0.0;
+        if (uAllColour < 0.999) {
+          vec2 xz = wp.xz;
+          float nn = texture2D(uNoise, xz * 0.045).r;
+          float r;
+          if (sky > 0.5) {
+            vec3 d = normalize(wp - uCam);
+            vec2 q = uCam.xz + normalize(d.xz + 1e-4) * 150.0;
+            r = texture2D(uRestore, worldUV(q), 4.0).r;
+            float n2 = texture2D(uNoise, d.xz / (abs(d.y) + 0.35) * 0.22).r;
+            r = max(r * smoothstep(0.75, 0.15, d.y + (n2 - 0.5) * 0.4), uSkyMask);
+            r = smoothstep(0.25, 0.75, r + (n2 - 0.5) * 0.5);
+            m = r;
+          } else {
+            r = restoreAt(xz);
+            m = smoothstep(0.36, 0.60, r + (nn - 0.5) * 0.55 * (1.0 - abs(r * 2.0 - 1.0)));
+            float pd = distance(wp, uPlayer.xyz);
+            float cr = uPlayer.w, c = cr * (0.93 + 0.05 * sin(uTime * 1.7)) + (nn - 0.5) * cr * 0.75;
+            float circle = smoothstep(c, c * 0.80, pd) * step(0.01, cr);
+            edgeGlow = circle * (1.0 - m) * smoothstep(c * 0.72, c * 0.95, pd);
+            m = max(m, circle);
+          }
+          if (uWave.w > 0.001 && sky < 0.5) {
+            float wd = distance(xz, uWave.xy) + 5.0 * (nn - 0.5) * 2.0 - uWave.z;
+            edgeGlow += uWave.w * smoothstep(6.0, 0.0, abs(wd)) * 1.6;
+          }
+          float pnt = texture2D(tPaint, uv).r;
+          m = max(m, smoothstep(0.25, 0.7, pnt));
+          m = max(m, protectedA);
+          m = max(m, uAllColour);
+          m = mix(m, 0.0, uDraw * (1.0 - smoothstep(0.25, 0.7, pnt)));
+        }
+        vec3 lit = (col + bloom * uBloom + shaft) * uExposure;
+        vec3 ldr = grade(tone(lit));
+        vec3 o = ldr;
+        if (m < 0.995) {
+          vec3 sk = sketch(uv, ldr, wp, dist, sky, tone(bloom * 0.6 + col * 0.4));
+          // Watercolour: pigment gathers where wet paint meets dry paper.
+          float rim = smoothstep(0.02, 0.35, m) * (1.0 - smoothstep(0.35, 0.98, m));
+          vec3 wet = ldr * (1.0 - 0.28 * rim);
+          o = mix(sk, wet, smoothstep(0.0, 0.85, m));
+          o += uFogSunColP() * edgeGlow * 0.22 * (1.0 - m * 0.4);
+        } else o += uFogSunColP() * edgeGlow * 0.18;
+        vec2 q = uv - 0.5; q.x *= mix(1.0, uAspect, 0.35);
+        float vig = 1.0 - uVignette * smoothstep(0.28, 0.95, length(q));
+        o *= vig;
+        o = mix(o, o * vec3(1.08, 0.98, 0.86), uWarm);
+        o += uFlash;
+        if (uIris.w > 0.5) {
+          vec2 d2 = (uv - uIris.xy) * vec2(uAspect, 1.0); float a = atan(d2.y, d2.x);
+          float wob = texture2D(uNoise, vec2(a * 0.32, uIris.z * 0.3)).r - 0.5;
+          float k = smoothstep(uIris.z, uIris.z - 0.012, length(d2) + wob * 0.12 * min(1.0, uIris.z * 3.0));
+          o = mix(uFadeCol, o, k);
+        }
+        o = mix(o, uFadeCol, uFade);
+        o += (hash12(gl_FragCoord.xy + fract(uTime) * 61.0) - 0.5) / 255.0;
+        gl_FragColor = vec4(o, 1.0);
+        #include <colorspace_fragment>
+      }`.replaceAll("uFogSunColP()", "vec3(1.0, 0.86, 0.55)"),
+      this.u,
+    );
+    this.fx = pass(
+      /* glsl */ `
+      uniform sampler2D t; uniform vec2 px; varying vec2 vUv;
+      float l(vec3 c){ return dot(c, vec3(0.299,0.587,0.114)); }
+      void main(){
+        vec3 m = texture2D(t, vUv).rgb;
+        float a = l(texture2D(t, vUv + vec2(-1.0,-1.0)*px).rgb), b = l(texture2D(t, vUv + vec2(1.0,-1.0)*px).rgb), c = l(texture2D(t, vUv + vec2(-1.0,1.0)*px).rgb), d = l(texture2D(t, vUv + vec2(1.0,1.0)*px).rgb), e = l(m);
+        float mn = min(e, min(min(a,b),min(c,d))), mx = max(e, max(max(a,b),max(c,d)));
+        vec2 dir = vec2(-((a+b)-(c+d)), (a+c)-(b+d));
+        float r = max((a+b+c+d)*0.03125, 0.0078);
+        dir = clamp(dir / (min(abs(dir.x), abs(dir.y)) + r), -8.0, 8.0) * px;
+        vec3 A = 0.5*(texture2D(t, vUv + dir*(1.0/3.0-0.5)).rgb + texture2D(t, vUv + dir*(2.0/3.0-0.5)).rgb);
+        vec3 B = A*0.5 + 0.25*(texture2D(t, vUv - dir*0.5).rgb + texture2D(t, vUv + dir*0.5).rgb);
+        float lb = l(B); gl_FragColor = vec4((lb < mn || lb > mx) ? A : B, 1.0);
+      }`,
+      { t: { value: null }, px: { value: new THREE.Vector2() } },
+    );
+  }
+
+  setSize(w, h) {
+    this.w = w;
+    this.h = h;
+    for (const t of ["hdr", "ldr", "shaftT"]) this[t]?.dispose();
+    this.mips?.forEach((m) => m.forEach((t) => t.dispose()));
+    this.hdr?.depthTexture?.dispose();
+    this.hdr = new THREE.WebGLRenderTarget(w, h, {
+      type: THREE.HalfFloatType,
+      samples: this.samples,
+      depthTexture: new THREE.DepthTexture(w, h, THREE.UnsignedIntType),
+      minFilter: THREE.LinearFilter,
+      magFilter: THREE.LinearFilter,
+    });
+    const rt = (a, b) => new THREE.WebGLRenderTarget(Math.max(2, a | 0), Math.max(2, b | 0), { type: THREE.HalfFloatType, depthBuffer: false });
+    this.mips = [];
+    for (let i = 0; i < this.bloomLevels; i++) {
+      const s = 2 ** (i + 1);
+      this.mips.push([rt(w / s, h / s), rt(w / s, h / s)]);
+    }
+    this.shaftT = rt(w / 4, h / 4);
+    this.ldr = this.fxaa ? new THREE.WebGLRenderTarget(w, h, { depthBuffer: false }) : null;
+    if (this.ldr) this.ldr.texture.colorSpace = THREE.SRGBColorSpace;
+    this.u.uPx.value.set(1 / w, 1 / h);
+    this.u.uAspect.value = w / h;
+  }
+  blit(mat, target) {
+    this.quad.material = mat;
+    this.r.setRenderTarget(target);
+    this.r.render(this.scene, cam);
+  }
+  /** Paint a line on the title screen. Coordinates in 0..1, y up. */
+  stroke(x0, y0, x1, y1, size = 0.12) {
+    if (this.strokes.length < 12) this.strokes.push([x0, y0, x1, y1, size]);
+  }
+  stepPaint(dt) {
+    if (!this.paintOn) {
+      this.u.tPaint.value = this.blank ||= (() => {
+        const t = new THREE.DataTexture(new Uint8Array(4), 1, 1);
+        t.needsUpdate = true;
+        return t;
+      })();
+      return;
+    }
+    const u = this.paintPass.uniforms;
+    u.aspect.value = this.u.uAspect.value;
+    const list = this.strokes.length ? this.strokes.splice(0) : [[-9, -9, -9, -9, 0.01]];
+    list.forEach((s, i) => {
+      u.t.value = this.paint[0].texture;
+      u.a.value.set(s[0], s[1], s[4], 1);
+      u.b.value.set(s[2], s[3]);
+      u.fade.value = i === 0 ? Math.exp(-dt * this.paintFade) : 1;
+      this.blit(this.paintPass, this.paint[1]);
+      this.paint.reverse();
+    });
+    this.u.tPaint.value = this.paint[0].texture;
+  }
+  paintFade = 0.1;
+  clearPaint() {
+    for (const p of this.paint) {
+      this.r.setRenderTarget(p);
+      this.r.setClearColor(0, 1);
+      this.r.clear();
+    }
+    this.strokes.length = 0;
+  }
+
+  render(scene, camera, dt) {
+    const r = this.r,
+      u = this.u;
+    this.stepPaint(dt);
+    r.setRenderTarget(this.hdr);
+    r.setClearColor(0x000000, 0);
+    r.clear();
+    r.render(scene, camera);
+
+    // Bloom pyramid
+    let src = this.hdr.texture,
+      sw = this.w,
+      sh = this.h;
+    this.mips.forEach((m, i) => {
+      this.down.uniforms.t.value = src;
+      this.down.uniforms.px.value.set(1 / sw, 1 / sh);
+      this.down.uniforms.first.value = i === 0 ? 1 : 0;
+      this.blit(this.down, m[0]);
+      src = m[0].texture;
+      sw = m[0].width;
+      sh = m[0].height;
+    });
+    let acc = this.mips.at(-1)[0];
+    for (let i = this.mips.length - 2; i >= 0; i--) {
+      const m = this.mips[i];
+      this.up.uniforms.t.value = acc.texture;
+      this.up.uniforms.base.value = m[0].texture;
+      this.up.uniforms.px.value.set(1 / acc.width, 1 / acc.height);
+      this.up.uniforms.k.value = 0.9;
+      this.blit(this.up, m[1]);
+      acc = m[1];
+    }
+    // Shafts of light when looking towards the sun
+    const s = (this._s ||= new THREE.Vector3());
+    const d = (this._d ||= new THREE.Vector3());
+    camera.getWorldDirection(d);
+    const facing = d.dot(G.uSunDir.value);
+    s.copy(camera.position).addScaledVector(G.uSunDir.value, 500).project(camera);
+    const on = this.shafts && facing > 0.05 && u.uAllColour.value < 0.5;
+    if (on) {
+      this.shaft.uniforms.tDepth.value = this.hdr.depthTexture;
+      this.shaft.uniforms.tCol.value = this.hdr.texture;
+      this.shaft.uniforms.sun.value.set(s.x * 0.5 + 0.5, s.y * 0.5 + 0.5);
+      this.shaft.uniforms.power.value = Math.min(1, facing * 1.6);
+      this.blit(this.shaft, this.shaftT);
+    } else {
+      r.setRenderTarget(this.shaftT);
+      r.clear();
+    }
+    u.uShaftCol.value.copy(G.uFogSunCol.value).multiplyScalar(on ? 0.34 : 0);
+    u.tCol.value = this.hdr.texture;
+    u.tDepth.value = this.hdr.depthTexture;
+    u.tBloom.value = acc.texture;
+    u.tShaft.value = this.shaftT.texture;
+    u.uInv.value.copy(camera.projectionMatrixInverse).premultiply(camera.matrixWorld);
+    u.uCam.value.copy(camera.position);
+    u.uExposure.value = this.exposure;
+    if (this.ldr) {
+      this.blit(this.composite, this.ldr);
+      this.fx.uniforms.t.value = this.ldr.texture;
+      this.fx.uniforms.px.value.set(1 / this.w, 1 / this.h);
+      this.blit(this.fx, null);
+    } else this.blit(this.composite, null);
+  }
+}
