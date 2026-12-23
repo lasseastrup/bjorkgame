@@ -35,7 +35,7 @@ await page.evaluate(([k, v]) => (v ? localStorage.setItem(k, v) : localStorage.c
 
 let clock = 0,
   quiet = 0,
-  last = "",
+  last = 0,
   ok = false;
 const T0 = Date.now(),
   log = (t) => console.log(`${String(Math.round((Date.now() - T0) / 1000)).padStart(5)} s  ${t}`);
@@ -62,7 +62,7 @@ try {
           b.log.length = 0;
           let err = null;
           const ok = await b.play(seconds, () => g.did(goal), { wall: 20000 }).catch((e) => ((err = e.stack), false));
-          g.save.write();
+          dev.story.calm() ? g.keep() : g.save.write(); // as Device does while somebody plays
           return { ok, err, t: g.time - t, log: b.log, at: [g.player.pos.x, g.player.pos.y, g.player.pos.z].map((v) => +v.toFixed(1)), space: g.space.id, region: g.region, active: st.active?.id, want: g.want && Object.keys(g.want).join(), label: g.near?.label, done: Object.keys(g.state.done).length, fps: null };
         },
         [goal, order, Math.min(30, every - round)],
@@ -71,12 +71,11 @@ try {
       clock += r.t;
       for (const l of r.log) log(l);
       ok = r.ok;
-      const now = JSON.stringify([r.done, r.log.at(-1)?.replace(/^\S+/, "")]);
-      quiet = now === last ? quiet + r.t : 0;
-      last = now;
+      quiet = r.done === last ? quiet + r.t : 0;
+      last = r.done;
       if (r.err) errors.push(r.err);
       if (errors.length) throw new Error(errors.join("\n\n"));
-      if (quiet > 240) throw new Error(`Nothing happens any more: ${JSON.stringify({ ...r, log: undefined })}`);
+      if (quiet > 420) throw new Error(`Nothing happens any more: ${JSON.stringify({ ...r, log: undefined })}`);
     }
     if (!ok) log(`— reload at ${Math.round(clock)} s of play —`);
   }

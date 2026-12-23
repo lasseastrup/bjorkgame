@@ -7,6 +7,7 @@ export class Bot {
     this.dev = dev;
     this.g = dev.game;
     this.g.sched.strict = true;
+    dev.audio.unlock = () => {}; // a robot has no ears, and its clock runs faster than any song
     this.log = [];
     this.path = null;
     this.t = 0;

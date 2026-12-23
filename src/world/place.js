@@ -189,7 +189,7 @@ export class Place {
     if (this.awake) return;
     this.awake = true;
     this.playthings();
-    this.critters();
+    this.critters().then(() => this.game.warm?.rest());
     this.clues();
     this.mushrooms(this.game.did("mushrooms"));
     this.fire(this.game.did("fire_lit"));
@@ -490,7 +490,6 @@ export class Place {
       const b = await calm(n, m, o, x, z, r, w);
       if (b) g.act({ space: "island", pos: () => b.pos, r: 1.3, prio: -0.4, icon: "heart", label: "", h: 0.8, run: () => this.stroke(b, snd) });
     }
-    await this.swarm();
   }
   /** Small things in the air and the water, thousands of them, moved by the graphics card. */
   async swarm() {

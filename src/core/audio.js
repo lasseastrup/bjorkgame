@@ -5,6 +5,7 @@
 // is seamless whatever padding the decoder adds.
 import { clamp, damp, smooth } from "./math.js";
 import { get } from "./load.js";
+import { isApple } from "./device.js";
 
 const RATE = 32000;
 const now = () => performance.now() / 1000;
@@ -26,7 +27,7 @@ export class Audio {
     this.duckGoal = 1;
     this.speaking = 0;
     this.muted = false;
-    this.cap = (navigator.deviceMemory || 8) <= 4 ? 110e6 : 220e6;
+    this.cap = isApple() || (navigator.deviceMemory || 8) <= 4 ? 110e6 : 220e6; // Safari never tells, and closes a page that takes too much
     this.recent = new Map();
     this.last = {};
   }

@@ -364,8 +364,8 @@ export class Game {
           v.started = v.failed = true;
         }
         t += dt;
-        // The voice's own clock rules when there is one.
-        if (v.at && this.audio.ctx) {
+        // The voice's own clock rules, as long as it goes (a phone call stops it, but not the story).
+        if (v.at && this.audio.ctx?.state === "running") {
           const c = this.audio.ctx.currentTime - v.at;
           if (Math.abs(c - t) > 0.12) t = c;
         }

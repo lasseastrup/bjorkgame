@@ -64,7 +64,7 @@ export class Story {
     for (const r of FIVE) this.quests[r] = new Q[r](this);
     this.nisser = new Nisser(this);
     if (this.place.xmas) this.jul = new Christmas(this);
-    await Promise.all([...FIVE.map((r) => this.quests[r].load?.()), this.nisser.load(), this.jul?.load(), ...(g.did("hill") ? this.addDrones() : [])]);
+    await Promise.all([...FIVE.map((r) => this.quests[r].load?.()), this.place.swarm(), this.nisser.load(), this.jul?.load(), ...(g.did("hill") ? this.addDrones() : [])]);
     this.loaded = true;
   }
   addDrones() {
@@ -100,7 +100,6 @@ export class Story {
     g.world.ground.dabs = (g.state.dabs ?? []).map((d) => [...d]);
     g.world.ground.rebuild();
     this.home.setup();
-    g.ui.loading(1);
     if (params.has("play")) return this.begin();
     this.title.open();
   }

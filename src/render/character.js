@@ -294,7 +294,8 @@ export function characterMaterials(data, { pattern = "", colours = {}, shells = 
     uFurClump: { value: furClump },
     uFurRoot: { value: furRoot }, // how dark the fur is at the skin; raise it for short coats
   };
-  const defines = { ...DEFINES, BONES: n };
+  // Figures share their shaders: room for 38 bones is enough for all but the biggest (what is not used is not sent)
+  const defines = { ...DEFINES, BONES: n <= 38 ? 38 : n };
   if (pattern) defines.PATTERN = 1;
   const make = (vs, fs, extra = {}) => new THREE.ShaderMaterial({ uniforms: u, defines, vertexShader: GLSL_COMMON + SKIN + vs, fragmentShader: GLSL_COMMON + GLSL_LIGHT + fs, ...extra });
   const pre = "uniform vec2 uResolution;\n";
@@ -303,7 +304,7 @@ export function characterMaterials(data, { pattern = "", colours = {}, shells = 
   const depth = new THREE.ShaderMaterial({
     uniforms: u,
     defines,
-    vertexShader: GLSL_COMMON + SKIN + `void main(){ vec3 p, n; skin(bindPos(), normal.xyz, p, n); vBind = p; vBindN = n; vW = p; vN = n; vCol = color; vMat = aMat; gl_Position = projectionMatrix * viewMatrix * vec4(p + n * ${(furLen * 0.45).toFixed(4)} * aMat.x, 1.0); }`,
+    vertexShader: GLSL_COMMON + SKIN + `uniform float uFurLen; void main(){ vec3 p, n; skin(bindPos(), normal.xyz, p, n); vBind = p; vBindN = n; vW = p; vN = n; vCol = color; vMat = aMat; gl_Position = projectionMatrix * viewMatrix * vec4(p + n * 0.45 * uFurLen * aMat.x, 1.0); }`,
     fragmentShader: `void main(){ gl_FragColor = vec4(1.0); }`,
   });
   return { u, body, fur, depth };

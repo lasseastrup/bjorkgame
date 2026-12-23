@@ -8,6 +8,7 @@ import { UI } from "./ui/ui.js";
 import { Story } from "./story/story.js";
 import { Device } from "./core/device.js";
 import { Offline } from "./core/offline.js";
+import { Warm } from "./render/warm.js";
 
 const params = new URLSearchParams(location.search);
 const base = import.meta.env.BASE_URL;
@@ -65,10 +66,20 @@ async function boot() {
     document.querySelector("#strip")?.remove();
     document.body.append(c);
   };
-  window.dev = { engine, world, game, story, ui, audio, input, sim, strip, unstrip: () => document.querySelector("#strip")?.remove() };
+  const dev = (window.dev = { engine, world, game, story, ui, audio, input, sim, strip, unstrip: () => document.querySelector("#strip")?.remove() });
   const device = new Device(game);
   ui.offline = new Offline(base);
   story.start(params);
+  // Nothing may stand still when it is shown for the first time: see warm.js
+  const warm = engine.software && !params.has("warm") ? null : new Warm(engine);
+  if ((game.warm = warm)) {
+    engine.mute = true;
+    game.frame(0.016); // the first picture is put together, but not drawn
+    engine.mute = false;
+    await warm.first();
+  }
+  ui.loading(1);
+  dev.warm = warm;
   if (params.has("still")) {
     game.frame(0.016);
     game.frame(0.016);
@@ -88,14 +99,14 @@ async function boot() {
       if (trouble++ < 20) console.error(e);
     }
     device.update(ms / 1000);
-    engine.adapt(ms);
+    if (!warm?.working) engine.adapt(ms); // not a fair time to judge how fast this machine is
   };
   requestAnimationFrame((t) => {
     last = t;
     loop(t);
     window.ready = true;
   });
-  story.rest.then(() => ui.offline.start());
+  story.rest.then(() => warm?.rest()).then(() => ui.offline.start());
 }
 boot().catch((e) => {
   console.error(e);

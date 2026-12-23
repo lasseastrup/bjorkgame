@@ -24,6 +24,7 @@ export class Post {
     this.quad.frustumCulled = false;
     this.scene = new THREE.Scene();
     this.scene.add(this.quad);
+    this.cam = cam;
     this.samples = 4;
     this.shafts = true;
     this.fxaa = false;
@@ -339,6 +340,10 @@ export class Post {
     if (this.ldr) this.ldr.texture.colorSpace = THREE.SRGBColorSpace;
     this.u.uPx.value.set(1 / w, 1 / h);
     this.u.uAspect.value = w / h;
+  }
+  /** Every pass and where it is drawn to, for warm.js. */
+  passes() {
+    return [[this.down, this.mips[0][0]], [this.up, this.mips[0][0]], [this.shaft, this.shaftT], [this.paintPass, this.paint[0]], [this.composite, this.ldr], ...(this.ldr ? [[this.fx, null]] : [])];
   }
   blit(mat, target) {
     this.quad.material = mat;
