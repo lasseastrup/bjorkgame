@@ -3,7 +3,7 @@
 import { want, beat, flat, yawTo, v3, pick, TILE, REGIONS } from "./kit.js";
 import { freeSpot } from "./quest.js";
 import { mount, land } from "./flying.js";
-import { firework } from "./finale.js";
+import { firework } from "./song.js";
 import { NISSE_AT } from "./nisser.js";
 import { Rings } from "../game/ride.js";
 
@@ -206,7 +206,7 @@ export class After {
       g.sched.run(
         function* () {
           yield () => this.flying || (g.time - t0 > 20 && flat(b.pos, p.pos) > 60);
-          if (!this.flying) st.home.residents();
+          if (!this.flying) st.home.settle("horn");
         }.call(this),
       );
     } finally {

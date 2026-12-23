@@ -723,6 +723,7 @@ export class CellarRoom extends Room {
   }
   enter() {
     this.camera.yaw = 0;
+    this.camera.height = 1.2;
     return super.enter();
   }
   /** How far a monster has moved in: 0 dust and sheets, 1 home. May be moved back and forth. */
@@ -917,8 +918,10 @@ export class CellarRoom extends Room {
     TO.copy(this.focus).sub(cam.position);
     TO.y += 0.6;
     own.uSee.value.set(this.focus.x, this.focus.y + 0.7, this.focus.z, 1.5 * smooth(0.93, 0.985, DIR.dot(TO.normalize())));
-    // The picture turns a little towards the home the hero is near, as if the cave were a fan
-    this.camera.yaw = -0.42 * clamp(Math.atan2(l.x, -l.z), -1.7, 1.7) * smooth(3.5, 8, Math.hypot(l.x, l.z)) * smooth(7, 2.5, l.z);
+    // The picture turns a little towards the home the hero is near, as if the cave were a fan. By the open front it turns
+    // the other way: into the cave, and not into the dark beside it.
+    this.camera.yaw = -0.42 * clamp(Math.atan2(l.x, -l.z), -1.7, 1.7) * smooth(3.5, 8, Math.hypot(l.x, l.z)) * smooth(7, 2.5, l.z) + clamp(l.x * 0.075, -0.55, 0.55) * smooth(3.5, 8, l.z);
+    this.camera.height = 1.2 + 0.85 * smooth(4, 9, l.z); // more cave, less floor in front
     // The lid
     const o = this.now.open;
     if (o !== this.opened) {

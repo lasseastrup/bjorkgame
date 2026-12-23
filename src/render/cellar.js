@@ -93,7 +93,7 @@ export const WATER = /* glsl */ `
       alb = mix(vec3(0.10, 0.34, 0.42), vec3(0.80, 0.94, 1.0), smoothstep(0.52, 0.80, a)); emit += (light * 1.6 + irr * 0.25) * smoothstep(0.50, 0.85, a); gloss = 0.7; h = a; bump = 0.05;
     } else {
       vec2 f = w == 0 ? vec2(q.x - t * 0.62, q.y) : q + 0.10 * vec2(sin(t * 0.31), cos(t * 0.27)); float n1 = Nr(f * vec2(0.22, 0.42) + 0.02 * t), n2 = Nr(f.yx * vec2(0.31, 0.19) - 0.017 * t + 0.4), n3 = Na(f * vec2(0.6, 1.1) + n1), c0 = pow(1.0 - abs(n1 - n2) * 2.0, 9.0);
-      if (w == 0 && q.x < 0.24 && ign(gl_FragCoord.xy) * 0.24 > q.x) discard; // grows out of the pool
+      if (w == 0 && (dot(vP.xz, vP.xz) > 189.0 || (q.x < 0.24 && ign(gl_FragCoord.xy) * 0.24 > q.x))) discard; // grows out of the pool and ends in the rock
       float bank = w == 0 ? max(smoothstep(0.30, 0.50, abs(q.y) + 0.10 * (n3 - 0.5)), 1.1 * exp(-pow((q.x - 1.02) / 0.30, 2.0))) : smoothstep(1.62, 1.84, length(q) + 0.12 * (n3 - 0.5)); float px = 0.5 * (length(dFdx(vP)) + length(dFdy(vP))), e = max(0.03, 2.0 * px), s0 = swell(q, w, t); n = slope(n, q, vec2(swell(q + vec2(e, 0.0), w, t) - s0, swell(q + vec2(0.0, e), w, t) - s0) / e, 0.55); h = n3 * 0.008; bump = 0.55 * smoothstep(0.007, 0.002, px);
       if (w == 1) { float d = length(q - vec2(-0.35, -1.0)); bank = max(bank, smoothstep(0.62, 0.30, d + 0.25 * (n3 - 0.5))); }
       alb = mix(deep, deep * 1.8 + vec3(0.0, 0.03, 0.02), n2); emit += light * (0.35 + 2.2 * c0) + irr * c0 * 0.35; alb = mix(alb, vec3(0.72, 0.86, 0.90), bank * smoothstep(0.42, 0.62, n3) * 0.75); pool = 1.0;

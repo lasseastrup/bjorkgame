@@ -263,7 +263,7 @@ const VERT = /* glsl */ `
   }`;
 
 export const SURFACE = /* glsl */ `
-  uniform vec3 uGlows[${GLOWS}]; uniform sampler2D uArt; uniform vec3 uEnvUp, uEnvMid, uEnvDown, uWinCol; uniform vec4 uWin, uWinIn; uniform vec4 uX[3]; uniform vec3 uXCol[3]; uniform float uFade, uWake, uTwinkle;
+  uniform vec3 uGlows[${GLOWS}]; uniform sampler2D uArt; uniform vec3 uEnvUp, uEnvMid, uEnvDown, uWinCol; uniform vec4 uWin, uWinIn; uniform vec4 uX[3]; uniform vec3 uXCol[3]; uniform float uWake, uTwinkle;
   varying vec3 vP, vW, vN, vIrr, vFrom; varying vec4 vCol; varying vec2 vUv; flat varying vec3 vMat;
   float tri(vec3 p, vec3 n){ vec3 w = pow(abs(n), vec3(4.0)); w /= w.x + w.y + w.z; return texture2D(uNoise, p.zy).a * w.x + texture2D(uNoise, p.xz).a * w.y + texture2D(uNoise, p.xy).a * w.z; }
   float triR(vec3 p, vec3 n){ vec3 w = pow(abs(n), vec3(4.0)); w /= w.x + w.y + w.z; return texture2D(uNoise, p.zy).r * w.x + texture2D(uNoise, p.xz).r * w.y + texture2D(uNoise, p.xy).r * w.z; }
@@ -287,10 +287,6 @@ export const SURFACE = /* glsl */ `
 
 const FRAG = /* glsl */ `
   void main(){
-    #ifdef CUT
-      // Doll's house: whatever hangs between the lens and the story melts away.
-      if (uFade < 0.999 && ign(gl_FragCoord.xy) > uFade) discard;
-    #endif
     int id = int(vMat.x + 0.5); float gloss = vMat.y, par = vMat.z;
     vec3 n = normalize(vN), v = normalize(cameraPosition - vW);
     #ifdef TWO
@@ -380,9 +376,6 @@ const FRAG = /* glsl */ `
 const GLASS = /* glsl */ `
   uniform vec2 uLens;
   void main(){
-    #ifdef CUT
-      if (uFade < 0.999 && ign(gl_FragCoord.xy) > uFade) discard;
-    #endif
     vec3 n = normalize(vN), v = normalize(cameraPosition - vW); if (!gl_FrontFacing) n = -n; vec3 r = reflect(-v, n); float ndv = sat(dot(n, v)), fr = 0.04 + 0.96 * pow(1.0 - ndv, 4.0);
     vec3 alb = pow(vCol.rgb, vec3(2.2)), L = vFrom / (length(vFrom) + 1e-4); float tint = vMat.z;
     vec3 c = roomEnv(r, 0.06) * (fr * 1.3 + 0.02) + vIrr * pow(sat(dot(r, L)), 90.0) * 2.4 + uSunCol * sunShadow(vW, n) * pow(sat(dot(r, uSunDir)), 160.0) * 3.0;
@@ -409,18 +402,16 @@ export function roomUniforms(origin, joints, art) {
     uWinCol: { value: new THREE.Vector3() },
     uX: { value: vec(3, THREE.Vector4) }, // lamps that were not baked: place (room space), reach
     uXCol: { value: vec(3, THREE.Vector3) },
-    uFade: { value: 1 },
     uLens: { value: new THREE.Vector2(0.4, 1.4) }, // glass and glow this close to the camera fade away
     uWake: { value: 1 },
     uTwinkle: { value: 1 },
   };
 }
 
-/** One material for a layer of a chunk. Options: two (both sides), cut (may melt away), move, detail, after (GLSL), own (uniforms). */
-export function roomMaterial(u, { two = false, cut = false, move = "", head = "", detail = "", after = "", own = {}, glass = false, depth = false, shadow, key, order, culled, ...rest } = {}) {
+/** One material for a layer of a chunk. Options: two (both sides), move, detail, after (GLSL), own (uniforms). */
+export function roomMaterial(u, { two = false, move = "", head = "", detail = "", after = "", own = {}, glass = false, depth = false, shadow, key, order, culled, ...rest } = {}) {
   const defines = { ...DEFINES };
   if (two) defines.TWO = 1;
-  if (cut) defines.CUT = 1;
   if (depth) defines.DEPTH_ONLY = 1;
   let vs = VERT,
     fs = depth ? `void main(){ gl_FragColor = vec4(1.0); }` : SURFACE_GLSL + SURFACE + head + (glass ? GLASS : FRAG);

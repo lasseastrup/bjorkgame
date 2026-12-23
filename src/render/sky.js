@@ -204,6 +204,16 @@ export class Sky {
     this.setHour(this.hour + d * (1 - Math.exp(-rate * dt)));
   }
 
+  /** Where the sun stands: up in the east at 5.3, highest in the south, down in the west at 20.9. */
+  sunAt(h, out = new THREE.Vector3()) {
+    const day = (h - 5.2) / 15.6,
+      up = Math.sin(clamp(day, -0.1, 1.1) * Math.PI),
+      az = (day - 0.5) * Math.PI * 1.06;
+    out.set(-Math.sin(az), 0, Math.cos(az)).multiplyScalar(Math.max(0.2, 1 - up * 0.62));
+    out.y = up * 0.98;
+    return out;
+  }
+
   apply(dt) {
     this.setHour(this.hour + this.speed * dt);
     const h = this.hour;
@@ -222,12 +232,7 @@ export class Sky {
     mix(G.uSkyCol, 6);
     mix(G.uGroundCol, 7);
     let power = lerp(a[8], b[8], t);
-    // Sun: up in the east at 5.3, highest in the south, down in the west at 20.9.
-    const day = (h - 5.2) / 15.6,
-      up = Math.sin(clamp(day, -0.1, 1.1) * Math.PI);
-    const az = (day - 0.5) * Math.PI * 1.06;
-    this.sunVec.set(-Math.sin(az), 0, Math.cos(az)).multiplyScalar(Math.max(0.2, 1 - up * 0.62));
-    this.sunVec.y = up * 0.98;
+    this.sunAt(h, this.sunVec);
     this.u.uTrueSun.value.copy(this.sunVec).normalize();
     const night = clamp(smooth(20.2, 21.6, h) + 1 - smooth(4.2, 5.8, h));
     this.night = night;

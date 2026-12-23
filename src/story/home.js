@@ -191,22 +191,35 @@ export class Home {
       if (this.game.state.friends[id]) this.moveIn(id);
     }
   }
-  /** A monster lives in the cellar from now on: strolls round its own corner, chats, is petted. */
-  moveIn(id) {
-    const g = this.game,
-      b = this.story.monsters[id];
-    this.lives ||= {};
-    if (!b || this.lives[id]) return;
-    const spot = this.cellar.spot(id);
+  /** Back to its own corner, whatever a scene has done with it. */
+  settle(id) {
+    const b = this.story.monsters[id],
+      a = b.actor,
+      spot = this.cellar.spot(id);
+    b.stop();
     b.space = "cellar";
-    b.held = false;
-    b.solid = false;
-    b.actor.scaleNow = 1;
+    b.held = b.solid = b.always = false;
+    a.scaleNow = 1;
+    a.offset?.set(0, 0, 0);
+    a.stopGestures?.();
+    a.lookAt(null);
+    a.feel("happy");
+    a.tilt.set?.(0, 0, 0);
+    if (id === "horn") a.sit = a.fly = a.pitch = a.bank = 0;
     b.at(spot);
-    b.actor.shown = false;
+    a.shown = false;
     b.wasNear = undefined;
     const calm = { mos: 0.7, sol: 1.6, boble: 0.9, prut: 0.5, fnug: 0.5, horn: 0.4 }[id];
     b.brain = wander(spot, calm, { pause: id === "sol" ? [0.4, 1.4] : [3, 8], speed: id === "sol" ? 3 : 0.8, hop: id === "sol" ? 0.3 : 0.05 });
+    return b;
+  }
+  /** A monster lives in the cellar from now on: strolls round its own corner, chats, is petted. */
+  moveIn(id) {
+    const g = this.game;
+    this.lives ||= {};
+    if (!this.story.monsters[id]) return;
+    const b = this.settle(id);
+    if (this.lives[id]) return;
     const off = g.act({
       space: "cellar", pos: () => b.pos, r: 1.3 + (b.actor.radius ?? 0.4), icon: "heart", label: "", h: (b.actor.headHeight ?? 0.8) + 0.5, when: () => !this.story.locked && b.on,
       run: () => this.cuddle(id, b),

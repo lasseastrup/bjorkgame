@@ -2,6 +2,8 @@
 import * as THREE from "three";
 import { want, beat, flat, yawTo, until, over, v3, TILE, lerp, clamp, damp, smooth, ease, all, race, meet, TAU, pick, wrapAngle } from "./kit.js";
 import { item } from "../game/items.js";
+import { Cue, ORDER, COLOUR, firework } from "./song.js";
+import { credits } from "./credits.js";
 import { atWord } from "./home.js";
 import { freeSpot } from "./quest.js";
 import { mount, land } from "./flying.js";
@@ -11,34 +13,10 @@ import { REGIONS, PLACES as P } from "../world/map.js";
 import { G } from "../render/globals.js";
 
 const EAST = Math.PI / 2; // everybody faces the machine (and the giant faces the sea)
-export const COLOUR = { muffin: "#ff8fc4", boble: "#58d8e8", mos: "#8fdc4a", sol: "#ffd23c", fnug: "#cfe8ff", prut: "#ff9a3c", horn: "#a98cff" };
-const ORDER = ["muffin", "boble", "mos", "sol", "fnug", "prut", "horn"];
 // Where they stand in the yard to sing: x, z
 const CHOIR = { muffin: [8.6, 5.9], boble: [6.7, 2.4], mos: [6.4, 10.1], sol: [8.4, 8.4], fnug: [3.6, 6.9], prut: [7.5, 4.9], horn: [8.7, -0.7] };
 const LEAD = { x: 7.5, z: 7.0 }; // the child
 /** Joins the clock of a one-shot piece of music, so that pictures and orchestra arrive together. */
-class Cue {
-  constructor(g, id) {
-    this.g = g;
-    this.s = g.audio.sting(id, { duck: 0 });
-    this.t = 0;
-    this.last = g.time;
-  }
-  get now() {
-    const g = this.g,
-      c = g.audio.ctx;
-    if (this.s.t0 !== null && c && c.state === "running") return c.currentTime - this.s.t0;
-    this.t += g.time - this.last;
-    this.last = g.time;
-    return this.t;
-  }
-  *at(t) {
-    const g = this.g;
-    if (g.fast) return void (yield 0.01);
-    yield () => this.now >= t || g.rush > 1;
-  }
-}
-
 export class Finale {
   constructor(story) {
     this.story = story;
@@ -1403,119 +1381,9 @@ export class Finale {
 
   // --- 9. The song ----------------------------------------------------------------------------------------------------------------
   *credits() {
-    const g = this.game,
-      cam = g.cam,
-      p = g.player;
-    yield* g.scene(
-      function* () {
-        g.hero.shown = false;
-        g.muffin.actor.shown = false;
-        g.mood.tune = { set: null, fade: 0.8 };
-        const cue = new Cue(g, "credits"),
-          k = cue.s.markers,
-          v1 = k.verse1 ?? 5.55,
-          v2 = k.verse2 ?? 27.37,
-          v3t = k.verse3 ?? 60.1;
-        g.mood.hour = 6.6;
-        g.mood.rate = 0.5;
-        g.ui.credits(true);
-        const flights = [
-          [[[-10, 62, 190], [0, 16, 0]], [[-150, 54, 130], [-90, 8, 30]], [[-190, 30, 40], [-120, 10, 26]]],
-          [[[-70, 14, 140], [-30, 5, 92]], [[20, 20, 170], [64, 10, 124]], [[96, 13, 158], [98, 6, 118]]],
-          [[[150, 14, 60], [186, 3, 20]], [[214, 9, -4], [190, 6, -44]], [[160, 24, -110], [118, 3, -96]]],
-          [[[40, 46, -150], [-60, 44, -110]], [[-60, 72, -60], [-104, 56, -124]], [[-150, 84, -110], [-104, 58, -128]]],
-          [[[30, 22, -120], [10, 12, -172]], [[56, 36, -60], [0, 24, 0]], [[60, 34, 40], [0, 26, 0]]],
-        ];
-        g.sched.run(
-          (function* () {
-            for (let i = 0; g.cutscene; i = (i + 1) % flights.length) yield* cam.fly(flights[i], { time: beat(g, 17), fov: 46, easing: (t) => t });
-          })(),
-        );
-        const V = VERSES,
-          B = (3 * 60) / 132;
-        const line = function* (list, t0) {
-          for (const [bar, n, text, c] of list) {
-            yield* cue.at(t0 + bar * B - 0.1);
-            g.ui.lyric(text, c, n * B);
-          }
-        };
-        yield* race(
-          (function* () {
-            yield* line(V[0], v1);
-            yield* line(V[1], v2);
-            yield* line(V[0], v3t);
-            yield* cue.at((cue.s.duration || 105) - 6);
-          })(),
-          (function* () {
-            // Only somebody who has heard it before is in a hurry
-            yield () => g.fast || g.rush > 1;
-          })(),
-        );
-        g.ui.lyric(null);
-        yield* g.fade(1, beat(g, 1.6));
-        g.ui.credits(false);
-        cue.s.stop(1);
-      }.call(this),
-    );
-    g.ui.credits(false);
-    g.ui.lyric(null);
-    g.hero.shown = true;
-    g.muffin.actor.shown = true;
-    g.mood.hour = null;
-    g.mood.snapLight = true;
-    g.mood.tune = null;
-    const o = this.story.home.outside;
-    p.place(o.x, o.z, 0);
-    g.muffin.beside();
-    g.cam.behind(0);
-    g.cam.release(0);
-    g.cam.snap();
-    yield* g.fade(0, 1.2);
+    yield* credits(this);
   }
 }
-/** Farvesangen: bar, length in bars, words, colour of the one who owns the line. */
-export const VERSES = [
-  [
-    [0, 2, "Rød som et æble,", "#ff7a6b"],
-    [2, 2, "blå som en sø,", "#6fc8f0"],
-    [4, 4, "grøn som en skov på en lille ø,", "#9fdc6a"],
-    [8, 4, "gul som en sol, der står op igen –", "#ffd84a"],
-    [12, 4, "farverne kommer, når jeg får en ven.", "#ffb3d4"],
-  ],
-  [
-    [0, 4, "Hvid som den sne, der falder så blød,", "#eaf5ff"],
-    [4, 4, "sjov som en gulerod, rund som et brød,", "#ffb066"],
-    [8, 4, "lilla som natten, hvor stjerner bor –", "#c2a6ff"],
-    [12, 4, "verden er større, end nogen tror.", "#ffe9a8"],
-  ],
-];
-export function firework(g, at, size = 1.4) {
-  const c = g.fx.next().clone?.() ?? g.fx.next(),
-    c2 = g.fx.next();
-  g.audio.sfx(pick(["firework_burst_1", "firework_burst_2", "firework_burst_3"]), { pos: null, gain: 0.35, delay: 0.1 });
-  const heart = Math.random() < 0.25,
-    n = 64;
-  for (let i = 0; i < n; i++) {
-    let x, y, z;
-    if (heart) {
-      const t = (i / n) * TAU;
-      x = 0.062 * 16 * Math.sin(t) ** 3;
-      y = 0.062 * (13 * Math.cos(t) - 5 * Math.cos(2 * t) - 2 * Math.cos(3 * t) - Math.cos(4 * t));
-      z = 0;
-    } else {
-      const u = Math.random() * 2 - 1,
-        a = Math.random() * TAU,
-        s = Math.sqrt(1 - u * u);
-      x = Math.cos(a) * s;
-      y = u;
-      z = Math.sin(a) * s;
-    }
-    const v = (heart ? 13 : 11 + Math.random() * 3) * size,
-      k = i % 3 ? c : c2;
-    g.fx.add({ x: at.x, y: at.y, z: at.z, vx: x * v, vy: y * v, vz: z * v, drag: 1.5, g: 1.6, life: 1.9 + Math.random() * 0.7, size: 0.9 * size, tile: i % 4 ? TILE.spark : TILE.star, r: k.r, gg: k.g, b: k.b, add: 1, twinkle: 7, out: 0.9 });
-  }
-}
-
 /** The world's largest vacuum cleaner. Works (as an idea) even before its model is there. */
 class Machine {
   constructor(g, prop) {

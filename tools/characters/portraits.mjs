@@ -5,8 +5,9 @@
 //   node tools/characters/portraits.mjs --sheet /tmp/s.png [names]   and a contact sheet of all pictures
 //   node tools/characters/portraits.mjs --draft --out /tmp/x [names] quick and rough, somewhere else
 //
-// Works through the screenshot service on :5198 (tools/dev/shotd.mjs) and starts one of its own when
-// nobody answers there. Nothing is painted by hand: run it again whenever a model has changed.
+// Works through the screenshot service on :5198 (tools/dev/shotd.mjs; another PORT if you like) and starts
+// one of its own when nobody answers there. Nothing is painted by hand: run it again whenever a model has
+// changed. All sixteen take about six minutes on four slow cores without a graphics card.
 import fs from "node:fs";
 import net from "node:net";
 import path from "node:path";
@@ -23,9 +24,11 @@ const SIZE = 384,
  *   turn, tilt   degrees between nose and camera, and how far the camera looks down (+) or up (-)
  *   at, size     the middle of the picture: [joint, x, y, z], metres from that joint in the resting figure;
  *                and how many metres fit from edge to edge
- *   mood, props  a mood by name, or the values of one (see MOODS in src/actors/rig.js); properties of the class
- *   joints       (j, a, T) => {}: a last touch to the joints, in every frame, after all acting
- *   pose         (a, dev, T) => {}: once, before the figure settles for `wait` seconds; `last`: just before the picture
+ *   mood         by name, or the values of one (see MOODS in src/actors/rig.js)
+ *   opts, props  what the class gets when it is made (colours, kind); properties to set afterwards
+ *   joints       (j, a) => {}: a last touch to the joints, in every frame, after all acting
+ *   pose         (a, T) => {}: once, before the figure settles; last: just before the picture is taken
+ *   front        where he faces, in degrees, when that is not +z
  *   key, rim, fill   strength of the lamps; hue: colour of the rim
  *   film         [middle, edge]: how much a soap film covers (a smooth alpha also keeps the file small)
  */
@@ -45,8 +48,8 @@ const LOOKS = {
   sol: {
     turn: 17,
     tilt: 2,
-    at: ["head", 0.02, 0.1, 0],
-    size: 0.9,
+    at: ["head", 0.025, 0.115, 0],
+    size: 0.97,
     fill: 0.8,
     hue: "#ff8f3a",
     props: { flare: 0.4 },
@@ -54,9 +57,9 @@ const LOOKS = {
     joints: (j) => void (j.head.rotation.z -= 0.12),
   },
   boble: {
-    turn: 20,
+    turn: 14, // any further and the window mirrored in the bubble covers an eye
     tilt: 0,
-    at: ["head", 0.02, 0.015, 0],
+    at: ["head", 0, 0.075, 0],
     size: 0.98,
     film: [0.12, 0.62],
     props: { lids: 1, droop: 0.05 },
@@ -69,7 +72,7 @@ const LOOKS = {
       for (let i = 0; i < 3; i++) for (const s of "LR") j[`gill${i}${s}`].scale.multiplyScalar(0.8);
       for (let i = 1; i < 6; i++) j[`tail${i}`].rotation.z += 0.42;
     },
-    last: (a, dev, T) => {
+    last: (a, T) => {
       a.film.root.position.copy(T.aim);
       a.film.root.scale.setScalar(0.48);
       a.film.u.uThin.value = 0.5;
@@ -100,11 +103,11 @@ const LOOKS = {
     },
   },
   horn: {
-    turn: 20,
+    turn: 18,
     tilt: -2,
-    at: ["head", 0.06, 0.36, 0.4],
-    size: 3.12,
-    rim: 1.4,
+    at: ["head", 0.08, 0.475, 0.4],
+    size: 3.5,
+    rim: 1.7,
     mood: { open: 1.05, browY: 0.05, smile: 1, wide: 1.1, pupil: 1.3, sparkle: 0.8, blush: 0.5 },
     joints: (j) => {
       j.collar.position.y += 0.42;
@@ -114,7 +117,7 @@ const LOOKS = {
       j.head.rotation.z += 0.08;
     },
   },
-  graa: { turn: 20, tilt: 0, at: ["head", 0.03, 0.215, 0], size: 0.7, mood: { open: 0.7, browY: -0.035, browT: -0.3, smile: -0.55, wide: 0.85 } },
+  graa: { turn: 13, tilt: 0, at: ["head", 0.015, 0.205, 0], size: 0.68, mood: { open: 0.7, browY: -0.035, browT: -0.3, smile: -0.55, wide: 0.85 } },
   snuser: {
     turn: 17,
     tilt: 4,
@@ -145,7 +148,7 @@ const LOOKS = {
         j[`cheek${k}`].position.y += 1.2;
       }
     },
-    pose: async (a, dev, T) => {
+    pose: async (a, T) => {
       a.matrixFor(0, 0, 0);
       const { THREE, scene, things } = T,
         V = THREE.Vector3,
@@ -210,15 +213,16 @@ const LOOKS = {
   nisse: {
     turn: 20,
     tilt: 2,
-    at: ["head", 0.05, 0.185, 0],
-    size: 0.28,
+    at: ["head", 0.03, 0.165, 0],
+    size: 0.268,
     key: 0.8,
     opts: { kind: "beard", seed: 3, skin: "#f0b68c", hair: "#ffffff" },
     mood: "joy",
     // The tip of the hat folds down beside him
     joints: (j) => {
       j.hat1.scale.y *= 0.84;
-      j.hat2.rotation.z = -0.5;
+      j.hat2.scale.setScalar(0.74);
+      j.hat2.rotation.z = -0.55;
       j.hat3.rotation.z = -1.95;
       j.hat4.rotation.z = -0.5;
     },
@@ -226,8 +230,8 @@ const LOOKS = {
   nulle: {
     turn: 20,
     tilt: 3,
-    at: ["head", 0.02, 0.04, 0.02],
-    size: 0.38,
+    at: ["head", 0.02, 0.022, 0.02],
+    size: 0.355,
     mood: { open: 1.02, browY: 0.05, browT: -0.12, smile: 1, wide: 1.1, blush: 0.5, sparkle: 0.6 },
     // One ear listens, the other one could not care less
     joints: (j) => {
@@ -274,7 +278,8 @@ async function shoot(dev, S) {
     // The nose points straight ahead; only the eyes look into the camera
     if (!S.front) a.lookPoint = new V(0, (a.headHeight ?? 0.8) * a.scaleNow, 1000);
     // Camera: a long lens, and the sitter looks into it
-    const cam = engine.camera,
+    const LENS = 17,
+      cam = engine.camera,
       eye = new V(),
       aim = new V();
     const place = () => {
@@ -283,47 +288,45 @@ async function shoot(dev, S) {
         k = a.scaleNow,
         turn = rad(S.turn + (S.front ?? 0)),
         tilt = rad(S.tilt ?? 0),
-        d = (S.size / 2) / Math.tan(rad((S.fov ?? 17) / 2));
+        d = S.size / 2 / Math.tan(rad(LENS / 2));
       aim.set((b.x + x) * k, (b.y + y) * k, (b.z + z) * k).add(a.pos);
       aim.y += a.offset?.y ?? 0;
       eye.set(Math.sin(turn) * Math.cos(tilt), Math.sin(tilt), Math.cos(turn) * Math.cos(tilt)).multiplyScalar(d).add(aim);
       cam.position.copy(eye);
       cam.up.set(0, 1, 0);
       cam.lookAt(aim);
-      cam.rotateZ(rad(S.roll ?? 0));
-      cam.fov = S.fov ?? 17;
+      cam.fov = LENS;
       cam.aspect = 1;
       cam.updateProjectionMatrix();
       cam.updateMatrixWorld(true);
     };
     place();
-    let look = S.look ? new V(...S.look) : eye;
-    Object.defineProperty(p, "lookAtPoint", { configurable: true, get: () => look, set() {} });
+    Object.defineProperty(p, "lookAtPoint", { configurable: true, get: () => eye, set() {} });
     if (typeof S.mood === "object") rig.MOODS.portrait = S.mood;
     a.feel(typeof S.mood === "object" ? "portrait" : S.mood);
-    const tools = { THREE, things, scene: engine.scene, G, engine, aim, look: (v) => (look = v), import: (f) => import(/* @vite-ignore */ f) };
+    const tools = { THREE, things, scene: engine.scene, aim, import: (f) => import(/* @vite-ignore */ f) };
     Object.assign(a, S.props);
     const face = p.face;
     p.face = function (dt) {
       face.call(p, dt);
-      S.joints?.(a.j, a, tools);
+      S.joints?.(a.j, a);
     };
-    await S.pose?.(a, dev, tools);
-    for (let t = 0; t < (S.wait ?? 2.5); t += 1 / 60) {
+    await S.pose?.(a, tools);
+    for (let t = 0; t < 2.5; t += 1 / 60) {
       p.nextBlink = 99;
       p.blinkT = undefined;
       p.blink = 0;
       dev.tick(1 / 60);
     }
     place();
-    await S.last?.(a, dev, tools);
+    await S.last?.(a, tools);
 
     // Light: a soft key from the front, a little to the side; a warm lamp behind, on the other side
-    const side = S.keySide ?? 1,
-      yaw = rad(S.turn + (S.front ?? 0)),
+    const yaw = rad(S.turn + (S.front ?? 0)),
       sun = (az, el) => G.uSunDir.value.set(Math.sin(az) * Math.cos(el), Math.sin(el), Math.cos(az) * Math.cos(el));
     sky.setHour(10);
     sky.apply(0);
+    G.uTime.value = 7;
     G.uCloudShade.value = 0;
     G.uFog.value.x = 0;
     G.uNight.value = 0;
@@ -333,7 +336,7 @@ async function shoot(dev, S) {
     const black = col(0),
       lamps = {
         key: () => {
-          sun(yaw + side * 0.62, 0.72);
+          sun(yaw + 0.62, 0.72);
           G.uSunCol.value.copy(col("#fff0d6", 1.62 * (S.key ?? 1)));
           G.uSkyCol.value.copy(col("#a9bfdc", 0.86 * (S.fill ?? 1)));
           G.uGroundCol.value.copy(col("#a58c7c", 0.62 * (S.fill ?? 1)));
@@ -341,8 +344,8 @@ async function shoot(dev, S) {
           G.uPortraitDir.value.set(Math.sin(yaw), 0.15, Math.cos(yaw)).normalize();
         },
         rim: () => {
-          sun(yaw + Math.PI - side * 0.75, 0.62);
-          G.uSunCol.value.copy(col(S.hue ?? "#ffb268", 2.3 * (S.rim ?? 1)));
+          sun(yaw + Math.PI - 0.75, 0.62);
+          G.uSunCol.value.copy(col(S.hue ?? "#ffb268", 3.0 * (S.rim ?? 1)));
           for (const k of ["uSkyCol", "uGroundCol", "uPortrait"]) G[k].value.copy(black);
         },
         none: () => {
@@ -353,7 +356,7 @@ async function shoot(dev, S) {
     // Key and rim lamp are added up afterwards; what shines by itself is taken out of the second one.
     const K = S.draft ? 2 : 4,
       N = S.px * K,
-      half = S.half ?? S.size * 0.95,
+      half = S.size * 0.95,
       near = engine.near,
       target = () => new THREE.WebGLRenderTarget(N, N, { type: THREE.HalfFloatType, minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter });
     G.uResolution.value.set(N, N);
@@ -369,7 +372,7 @@ async function shoot(dev, S) {
       engine.farDirty = true;
       engine.updateShadows();
       R.setRenderTarget(t);
-      R.setClearColor(paper, paper);
+      R.setClearColor(paper, paper ? 1 : 0);
       R.clear();
       R.render(engine.scene, cam);
       return t;
@@ -385,13 +388,13 @@ async function shoot(dev, S) {
       new THREE.ShaderMaterial({
         depthTest: false,
         depthWrite: false,
-        uniforms: { a: { value: onBlack.texture }, b: { value: onWhite.texture }, c: { value: rim.texture }, d: { value: own.texture }, uExp: { value: S.exposure ?? 1 }, uSat: { value: S.saturation ?? 1.1 }, uFilm: { value: new THREE.Vector2(...(S.film ?? [0, 0])) } },
+        uniforms: { a: { value: onBlack.texture }, b: { value: onWhite.texture }, c: { value: rim.texture }, d: { value: own.texture }, uFilm: { value: new THREE.Vector2(...(S.film ?? [0, 0])) } },
         vertexShader: `void main(){ gl_Position = vec4(position.xy, 0.0, 1.0); }`,
         fragmentShader: `
-          uniform sampler2D a, b, c, d; uniform float uExp, uSat; uniform vec2 uFilm;
+          uniform sampler2D a, b, c, d; uniform vec2 uFilm;
           // The look of the game (see src/render/post.js)
           vec3 tone(vec3 x){ x = max(x, 0.0) * 0.92; vec3 p = x * (2.51 * x + 0.03), q = x * (2.43 * x + 0.59) + 0.14; return min(p / q, 1.0); }
-          vec3 grade(vec3 c){ float l = dot(c, vec3(0.30, 0.59, 0.11)); c = mix(vec3(l), c, uSat); c *= mix(vec3(1.0), vec3(1.03, 1.0, 0.95), 0.6); return max(c + vec3(0.012, 0.016, 0.045) * (1.0 - smoothstep(0.0, 0.45, l)), 0.0); }
+          vec3 grade(vec3 c){ float l = dot(c, vec3(0.30, 0.59, 0.11)); c = mix(vec3(l), c, 1.1); c *= mix(vec3(1.0), vec3(1.03, 1.0, 0.95), 0.6); return max(c + vec3(0.012, 0.016, 0.045) * (1.0 - smoothstep(0.0, 0.45, l)), 0.0); }
           vec3 srgb(vec3 c){ return mix(c * 12.92, 1.055 * pow(max(c, 1e-5), vec3(1.0 / 2.4)) - 0.055, step(0.0031308, c)); }
           void main(){
             vec2 p = gl_FragCoord.xy / ${(S.px / 2).toFixed(1)} - 1.0; float thin = mix(uFilm.x, uFilm.y, smoothstep(0.5, 0.98, length(p)));
@@ -399,7 +402,7 @@ async function shoot(dev, S) {
             for (int y = 0; y < ${K}; y++) for (int x = 0; x < ${K}; x++) {
               ivec2 q = o + ivec2(x, y); vec3 k = texelFetch(a, q, 0).rgb, w = texelFetch(b, q, 0).rgb;
               float al = clamp(1.0 - dot(w - k, vec3(1.0 / 3.0)), 0.0, 1.0);
-              vec3 lit = max(k + texelFetch(c, q, 0).rgb - texelFetch(d, q, 0).rgb, 0.0) * uExp;
+              vec3 lit = max(k + texelFetch(c, q, 0).rgb - texelFetch(d, q, 0).rgb, 0.0);
               vec3 on = tone(lit); // light without a body (a glow, a soap film) covers as much as it is bright
               float shine = max(on.r, max(on.g, on.b)) * step(al, 0.98);
               if (uFilm.y > 0.0 && shine > 0.002) { // a soap film is evenly thin: only its pale colours swirl, and the windows mirrored in it are bright
@@ -459,20 +462,20 @@ async function shoot(dev, S) {
     const cv = document.createElement("canvas");
     cv.width = cv.height = S.px;
     cv.getContext("2d").putImageData(image, 0, 0);
-    let q = S.quality ?? 0.84,
+    let q = 0.84,
       url;
-    do url = cv.toDataURL("image/webp", q);
-    while (((url.length - 23) * 3) / 4 > S.maxBytes && (q -= 0.03) > 0.4);
+    const bytes = () => ((url = cv.toDataURL("image/webp", q)), ((url.length - 23) * 3) / 4);
+    while (bytes() > S.maxBytes && q > 0.45) q -= 0.03;
     return { url, q: +q.toFixed(2), box: box.map((v) => +v.toFixed(2)), full: +((n / S.px / S.px) * 100).toFixed(0), edge: +((edge / rimPx) * 100).toFixed(0), soft, veil: +((veil / S.px / S.px) * 100).toFixed(1) };
   } finally {
     Math.random = chance;
   }
 }
 
-/** All pictures as they are used: round badges of three sizes, the silhouette, and big. */
+/** All pictures as they are used: round badges of 96 and 52 px, and the silhouette of somebody not met yet. */
 async function sheet(dev, list) {
   const cols = 8,
-    w = 112,
+    w = 120,
     h = 232,
     cv = document.createElement("canvas"),
     x = cv.getContext("2d");
@@ -527,7 +530,7 @@ const sheetTo = flag("--sheet"),
   names = args.filter((n) => !n.startsWith("--"));
 for (const n of names) if (!LOOKS[n]) throw new Error(`Nobody here is called "${n}". I know: ${Object.keys(LOOKS).join(", ")}`);
 
-let port = 5198,
+let port = +(process.env.PORT || 5198),
   own = null;
 const ask = async (o) => {
   const r = await fetch(`http://localhost:${port}`, { method: "POST", body: JSON.stringify({ page: process.env.PAGE || "portraits", url: "tools/dev/studio.html?q=ultra", w: 480, h: 480, ...o }) });
@@ -583,6 +586,7 @@ try {
     fs.writeFileSync(sheetTo, Buffer.from(r.value.split(",")[1], "base64"));
     console.log(`Contact sheet: ${sheetTo}`);
   }
+  await ask({ js: "sitter.clear(); dev.engine.renderer.forceContextLoss(); return 1" }); // gives the memory back; the next run starts afresh
 } finally {
   own?.kill();
 }
