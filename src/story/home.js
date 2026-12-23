@@ -118,8 +118,11 @@ export class Home {
     if (r <= gr.yard) return;
     yield* g.scene(
       function* () {
-        const y = g.player.pos.y,
+        const y = gr.heightAt(0, 1.6),
           from = gr.yard;
+        g.player.place(-0.35, 1.5, 0);
+        g.muffin.place(0.78, 1.8, 0);
+        g.muffin.mode = "stay";
         g.cam.cut([4.6, y + 3.2, 12.5], [0, y + 1.2, 0.5], 48);
         g.sched.run(g.cam.move([8.5, y + 5.4 + r * 0.14, 17 + r * 0.2], [-0.5, y + 0.6, 0], { time: 4.4, fov: 50 }));
         g.hero.feel("surprised");
@@ -138,11 +141,18 @@ export class Home {
           }
         });
         if (first) {
-          g.cam.two(g.hero, g.muffin.actor, { side: 1, dist: 1.1, onto: 0.6 });
+          const eye = g.cam.shot.pos;
+          g.hero.lookAt(eye);
+          g.muffin.actor.lookAt(eye);
+          g.cam.cut([1.5, y + 1.15, 5.2], [0.1, y + 0.85, 1.5], 38);
+          g.sched.run(g.cam.move([1.0, y + 1.0, 4.6], [0.15, y + 0.85, 1.5], { time: 3.4, fov: 36 }));
           yield* g.say("yard_1", { mood: "joy" });
         } else yield beat(g, 0.5);
       }.call(this),
     );
+    g.hero.lookAt(null);
+    g.muffin.actor.lookAt(null);
+    g.muffin.mode = "follow";
     if (gr.yardTo) gr.growYard(r);
     g.cam.behind(this.outside.yaw, 0.26);
   }

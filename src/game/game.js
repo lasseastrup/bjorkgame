@@ -593,7 +593,7 @@ export class Game {
         w = this.player.yaw;
       this.prints.add(q.x + Math.cos(w) * 0.075 * side, q.z - Math.sin(w) * 0.075 * side, w, side);
     }
-    if (speed > 4 || surface === "water") this.fx.dust(this.player.pos, speed > 8 ? 4 : 1, surface, clamp(speed / 7, 0.4, 1.4));
+    if (speed > 4 || surface === "water") this.fx.dust(this.player.pos, speed > 8 ? 5 : 2, surface, clamp(speed / 7, 0.4, 1.4));
     this.hook("step", surface, speed, side);
   }
   onLand(force, surface) {

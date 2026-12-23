@@ -615,7 +615,8 @@ export function* greeting(story) {
     yield beat(g, 5);
     for (let i = 0; i < 14; i++) {
       const p = g.player.pos,
-        a = Math.random() * TAU;
+        d = g.engine.camera.getWorldDirection(v3()),
+        a = Math.atan2(d.z, d.x) + (Math.random() - 0.5) * 1.3; // where the child is looking
       if (g.space.id === "island") firework(g, { x: p.x + Math.cos(a) * 34, y: p.y + 20 + Math.random() * 10, z: p.z + Math.sin(a) * 34 }, 1.4);
       yield 0.5 + Math.random() * 1.2;
     }

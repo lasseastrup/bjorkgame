@@ -279,8 +279,10 @@ export class Fx {
       defines: { ...DEFINES },
       vertexShader:
         GLSL_COMMON +
+        "#define IN_VERTEX\n" +
+        GLSL_LIGHT +
         /* glsl */ `
-        attribute vec4 aA, aB, aC, aD; varying vec2 vQ; varying vec4 vCol; varying vec3 vK; varying vec3 vW; varying float vTile;
+        attribute vec4 aA, aB, aC, aD; varying vec2 vQ; varying vec4 vCol; varying vec3 vK; varying vec3 vW; varying float vSun;
         void main(){
           vec2 q = position.xy; float c = cos(aC.x), s = sin(aC.x); vec2 r = mat2(c, s, -s, c) * q;
           vec3 p;
@@ -294,7 +296,8 @@ export class Fx {
               p = aA.xyz + (sd * q.x + a * q.y * (1.0 + l)) * aA.w;
             } else p = aA.xyz + (rt * r.x + up * r.y) * aA.w;
           }
-          vW = p; vQ = position.xy + 0.5; vQ.y = 1.0 - vQ.y; vCol = aB; vK = aC.yzw; vTile = aC.y;
+          vW = p; vQ = position.xy + 0.5; vQ.y = 1.0 - vQ.y; vCol = aB; vK = aC.yzw;
+          vSun = aC.z < 0.99 ? sunShadowV(aA.xyz) : 1.0; // matter lies in the same shade as the ground around it
           vec2 cell = vec2(mod(floor(aC.y + 0.5), ${COLS}.0), floor((aC.y + 0.5) / ${COLS}.0)); vQ = (cell + mix(vec2(0.01), vec2(0.99), vQ)) / vec2(${COLS}.0, ${ROWS}.0);
           gl_Position = projectionMatrix * viewMatrix * vec4(p, 1.0);
         }`,
@@ -302,11 +305,11 @@ export class Fx {
         GLSL_COMMON +
         GLSL_LIGHT +
         /* glsl */ `
-        uniform sampler2D tAtlas; varying vec2 vQ; varying vec4 vCol; varying vec3 vK; varying vec3 vW;
+        uniform sampler2D tAtlas; varying vec2 vQ; varying vec4 vCol; varying vec3 vK; varying vec3 vW; varying float vSun;
         void main(){
           float a = texture2D(tAtlas, vQ).a * vCol.a; if (a < 0.003) discard;
           float add = vK.y; // 1 = light, 0 = matter
-          vec3 lit = uSunCol * 0.62 + uSkyCol * 0.72 + pointLights(vW, vec3(0.0, 1.0, 0.0));
+          vec3 lit = uSunCol * 0.62 * vSun + uSkyCol * 0.72 + pointLights(vW, vec3(0.0, 1.0, 0.0));
           vec3 c = mix(vCol.rgb * lit, vCol.rgb * 1.6, add);
           c = mix(applyFog(c, vW), c, add);
           // Alpha covers what is behind and also keeps the sprite in colour over the drawing.
@@ -470,7 +473,7 @@ export class Fx {
     for (let i = 0; i < n; i++) {
       const a = Math.random() * TAU,
         v = (0.5 + Math.random()) * power;
-      this.add({ x: p.x + Math.cos(a) * 0.12, y: p.y + 0.06, z: p.z + Math.sin(a) * 0.12, vx: Math.cos(a) * v, vy: 0.35 + Math.random() * 0.5, vz: Math.sin(a) * v, drag: 3.2, life: 0.55 + Math.random() * 0.35, size: 0.22 + 0.2 * power, grow: 1.9, tile: TILE.puff, color: c, a: 0.62, out: 0.45, rot: Math.random() * TAU, spin: 0.6 });
+      this.add({ x: p.x + Math.cos(a) * 0.12, y: p.y + 0.06, z: p.z + Math.sin(a) * 0.12, vx: Math.cos(a) * v, vy: 0.35 + Math.random() * 0.5, vz: Math.sin(a) * v, drag: 3.2, life: 0.5 + Math.random() * 0.35, size: (0.13 + 0.16 * power) * (0.7 + Math.random() * 0.6), grow: 2.3, tile: TILE.puff, color: c, a: 0.42, out: 0.45, rot: Math.random() * TAU, spin: 0.6 });
     }
     if (surface === "grass" && Math.random() < 0.5 * power) this.add({ x: p.x, y: p.y + 0.1, z: p.z, vx: (Math.random() - 0.5) * 1.6, vy: 1.8, vz: (Math.random() - 0.5) * 1.6, g: 6, drag: 1.2, life: 0.8, size: 0.09, tile: TILE.leaf, color: "#86b04a", spin: 6 });
   }
