@@ -50,7 +50,7 @@ export class Eyes {
     if (this.board) {
       const shot = cut ? g.cam.shot : null;
       if (shot !== this.shot) (this.shot = shot), (this.due = shot ? g.time + 0.7 : Infinity);
-      else if (g.time >= this.due) {
+      else if (g.time >= this.due && !g.cam.glide) {
         this.due = g.time + 5;
         this.events.push({ ...this.now("shot"), picture: this.dev.engine.canvas.toDataURL("image/jpeg", 0.8) });
       }

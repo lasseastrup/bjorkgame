@@ -33,6 +33,17 @@ export class Companion extends Body {
     this.place(p.pos.x + Math.sin(a) * 0.9, p.pos.z + Math.cos(a) * 0.9, p.yaw, null, this.game.space.id);
     this.up = 0;
   }
+  /** The lens looks at her: she stays where she is until the next picture. */
+  pose() {
+    if (this.mode !== "follow" || this.up > 0) return;
+    if (this.target?.own) this.stop();
+    this.staged = { x: this.pos.x + Math.sin(this.actor.yaw) * 3, z: this.pos.z + Math.cos(this.actor.yaw) * 3, firm: this.dist(this.game.player.pos) > 2.3 };
+  }
+  /** Stand here and look over there for the rest of the scene, however far away the hero is. */
+  stay(x, z, at) {
+    this.place(x, z, Math.atan2(at.x - x, at.z - z), null, this.game.space.id);
+    this.staged = { x: at.x, z: at.z, firm: true };
+  }
   /** In a picture of the hero and somebody else: stand behind them, never in front of the lens. */
   aside(lens, other, now = true) {
     const g = this.game,
@@ -44,7 +55,11 @@ export class Companion extends Body {
       bx = h.x - other.x,
       bz = h.z - other.z,
       bl = Math.hypot(bx, bz) || 1;
-    const q = { x: h.x + (ax / al) * 0.7 + (bx / bl) * 0.6, y: h.y, z: h.z + (az / al) * 0.7 + (bz / bl) * 0.6 };
+    // `along`: 1 = the lens is behind the other one, -1 = it looks over the hero's own shoulder
+    const along = (ax * bx + az * bz) / (al * bl),
+      side = Math.sign(az * bx - ax * bz) || 1, // the side of the picture away from the other one
+      [far, back, out] = along > 0.75 ? [0.75, 0, 0.5] : along < -0.25 ? [0.35, 0, 0.8] : [0.7, 0.6, 0],
+      q = { x: h.x + (ax / al) * far + (bx / bl) * back + ((side * az) / al) * out, y: h.y, z: h.z + (az / al) * far + (bz / bl) * back - ((side * ax) / al) * out };
     g.space.solids.push(q, 0.25, 0.8);
     if (Math.abs(g.space.floor(q.x, q.z, h.y + 0.8) - h.y) > 0.7 || g.space.water(q.x, q.z) > h.y + 0.1) return;
     if (now) this.place(q.x, q.z, Math.atan2(other.x - q.x, other.z - q.z), null, g.space.id);
@@ -58,7 +73,7 @@ export class Companion extends Body {
     this.space = g.space.id;
     if (this.mode !== "follow") return;
     if (this.staged) {
-      if (g.cutscene && g.cam.shot && this.dist(p.pos) < 2.4) {
+      if (g.cutscene && g.cam.shot && (this.staged.firm || this.dist(p.pos) < 2.4)) {
         if (!this.target) a.yaw = dampAngle(a.yaw, Math.atan2(this.staged.x - this.pos.x, this.staged.z - this.pos.z), 5, dt);
         a.scaleNow = damp(a.scaleNow, this.size, 8, dt);
         return;
@@ -117,7 +132,7 @@ export class Companion extends Body {
     // Look! Here!
     const show = g.help.at;
     if (show) {
-      if (this.dist(show) > 0.5) this.target = { x: show.x, z: show.z, speed: 6.5, near: 0.3, face: null, done: false, t: 0, timeout: 3, snap: false };
+      if (this.dist(show) > 0.5) this.target = { x: show.x, z: show.z, speed: 6.5, near: 0.3, face: null, done: false, t: 0, timeout: 3, snap: false, own: true };
       else a.yaw = dampAngle(a.yaw, Math.atan2(p.pos.x - this.pos.x, p.pos.z - this.pos.z), 8, dt);
       a.feel("happy");
       return;
@@ -148,7 +163,7 @@ export class Companion extends Body {
     const e = Math.hypot(tx - this.pos.x, tz - this.pos.z);
     if (e > (p.speed > 0.8 ? 0.35 : 0.8)) {
       const w = g.space.water(tx, tz) - g.space.floor(tx, tz, this.pos.y + 1);
-      if (w < 0.3) this.target = { x: tx, z: tz, speed: sp, near: 0.25, face: null, done: false, t: 0, timeout: 3, snap: false };
+      if (w < 0.3) this.target = { x: tx, z: tz, speed: sp, near: 0.25, face: null, done: false, t: 0, timeout: 3, snap: false, own: true };
     } else if (!this.target && p.speed < 0.3) {
       const f = this.lead > 0.5 || !g.near ? p.pos : null;
       if (f) a.yaw = dampAngle(a.yaw, Math.atan2(f.x - this.pos.x, f.z - this.pos.z) + (this.lead > 0.5 && Math.sin(g.time * 1.3) > 0 ? Math.PI : 0), 5, dt);

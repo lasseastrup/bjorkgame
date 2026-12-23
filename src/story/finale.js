@@ -1170,7 +1170,7 @@ export class Finale {
         g.mood.tune = { set: null, fade: 1 };
         g.mood.quietAmb = true;
         const cue = new Cue(g, "reunion");
-        cam.cut([S.x + 2.2, S.y + 1.2, S.z + 3.2], [S.x - 1.2, S.y + 1.3, S.z + 0.2], 38);
+        cam.cut([S.x + 2.2, S.y + 1.2, S.z + 3.2], [S.x - (cam.portrait ? 0.35 : 1.2), S.y + 1.3, S.z + 0.2], 38);
         yield beat(g, 1.4);
         cam.close(h, { yaw: 0.35, dist: 1.0 });
         h.feel("surprised");
@@ -1188,15 +1188,25 @@ export class Finale {
         const w = near();
         const d = yawTo(w, L);
         const mid = { x: lerp(S.x, L.x, 0.42), z: lerp(S.z, L.z, 0.42) };
-        cam.cut([mid.x + Math.sin(d + 1.35) * 12.5, S.y + 2.4, mid.z + Math.cos(d + 1.35) * 12.5], [mid.x, S.y + 2.1, mid.z], 40);
-        g.sched.run(cam.move([mid.x + Math.sin(d + 1.35) * 10.5, S.y + 1.9, mid.z + Math.cos(d + 1.35) * 10.5], [lerp(mid.x, S.x, 0.5), S.y + 1.9, lerp(mid.z, S.z, 0.5)], { time: 5, fov: 40 }));
+        if (cam.portrait) {
+          // Upright he comes walking towards us, bigger and bigger, past the shoulder of the one who has waited
+          const e = yawTo(S, L),
+            q = (back, side, y) => [S.x - Math.sin(e) * back + Math.cos(e) * side, S.y + y, S.z - Math.cos(e) * back - Math.sin(e) * side];
+          cam.cut(q(3.7, 1.0, 1.55), q(-3, -0.1, 1.75), 44);
+          g.sched.run(cam.move(q(3.1, 0.95, 1.4), q(-3, -0.1, 2.0), { time: 5, fov: 44 }));
+        } else {
+          cam.cut([mid.x + Math.sin(d + 1.35) * 12.5, S.y + 2.4, mid.z + Math.cos(d + 1.35) * 12.5], [mid.x, S.y + 2.1, mid.z], 40);
+          g.sched.run(cam.move([mid.x + Math.sin(d + 1.35) * 10.5, S.y + 1.9, mid.z + Math.cos(d + 1.35) * 10.5], [lerp(mid.x, S.x, 0.5), S.y + 1.9, lerp(mid.z, S.z, 0.5)], { time: 5, fov: 40 }));
+        }
         const stand = { x: S.x + Math.sin(yawTo(S, L)) * 2.7, z: S.z + Math.cos(yawTo(S, L)) * 2.7 };
-        b.go(stand.x, stand.z, { speed: 1.3, near: 0.3, timeout: g.fast ? 0.02 : 6 });
+        const there = b.go(stand.x, stand.z, { speed: 1.3, near: 0.3, timeout: g.fast ? 0.02 : 6 });
         yield beat(g, 2.6);
         h.facePoint(a.pos);
         a.facePoint(h.pos);
         cam.two(a, h, { side: 1, dist: 1.12, onto: 0.5 });
         yield* g.say("end_3", { mood: "sad", loud: true });
+        yield* until(there, 2);
+        yield beat(g, 0.3);
         cam.close(a, { yaw: 0.35, dist: 0.95 });
         a.feel("sad");
         yield* g.say("end_4", { mood: "cry", loud: true });
@@ -1217,15 +1227,17 @@ export class Finale {
         // The smallest one says what everybody sees: he looks up, and so does the camera
         const w0 = yawTo(S, p.pos),
           mq = { x: S.x + Math.sin(w0) * 1.5, z: S.z + Math.cos(w0) * 1.5 };
-        g.muffin.place(mq.x, mq.z, yawTo(mq, S), null, "island");
-        g.muffin.staged = a.pos;
+        g.muffin.stay(mq.x, mq.z, S);
         g.muffin.hop(4);
         a.release("hug");
         a.facePoint(mq);
         a.lookAt(g.muffin.actor.pos);
         const w1 = w0 + 0.95;
-        cam.cut([mq.x + Math.sin(w1) * 1.75, S.y + 0.42, mq.z + Math.cos(w1) * 1.75], [lerp(mq.x, S.x, 0.5), S.y + 0.98, lerp(mq.z, S.z, 0.5)], 46);
-        cam.film(2, 0.35);
+        if (cam.portrait) cam.stack(g.muffin.actor, a);
+        else {
+          cam.cut([mq.x + Math.sin(w1) * 1.75, S.y + 0.42, mq.z + Math.cos(w1) * 1.75], [lerp(mq.x, S.x, 0.5), S.y + 0.98, lerp(mq.z, S.z, 0.5)], 46);
+          cam.film(2, 0.35);
+        }
         yield* g.say("end_6", { mood: "surprised", loud: true });
         a.lookAt(null);
         a.release("hug");
@@ -1233,7 +1245,8 @@ export class Finale {
         const by = { x: S.x + Math.sin(w0 - 0.55) * 1.25, z: S.z + Math.cos(w0 - 0.55) * 1.25 };
         p.place(by.x, by.z, yawTo(by, S));
         a.facePoint(by);
-        cam.close(a, { yaw: -0.3, dist: 0.95 });
+        if (cam.portrait) cam.two(g.hero, a, { side: -1, dist: 1.1, onto: 0.7 });
+        else cam.close(a, { yaw: -0.3, dist: 0.95 });
         yield* g.say("end_7", { mood: "sad", gesture: "bow", loud: true });
         g.hero.gesture("hug");
         a.feel("happy");
@@ -1335,8 +1348,8 @@ export class Finale {
         a.lookAt(m.pos);
         m.gesture("carry", { hold: true });
         yield* g.say("end_9", { mood: "happy" });
-        cam.cut(eye, at(-1.12, 1.02, 2.8), 44);
-        cam.film(3, 0.55);
+        cam.cut(cam.back(eye, at(-1.12, 1.02, 2.8), 1.45), at(-1.12, 1.02, 2.8), 44);
+        cam.film(cam.portrait ? 4.3 : 3, 0.55);
         m.lookAt(a.pos);
         yield* g.say("end_10", { mood: "joy" });
         // Now who could have dropped all those crumbs?

@@ -12,7 +12,7 @@ export class Bog extends Quest {
     super(story, "prut", "bog", { x: 124, z: -84 });
   }
   async load() {
-    this.frog = await this.game.bring("frog", { space: "none", radius: 0.2, speed: 2 });
+    this.frog = await this.game.bring("frog", { space: "none", radius: 0.2, speed: 2, swims: true });
   }
   setup() {
     const g = this.game,
@@ -112,7 +112,7 @@ export class Bog extends Quest {
           yield* atWord(g, 12); // … list helt tæt på …
           g.cam.close(f.actor, { yaw: -0.5, dist: 1.3 });
           yield* atWord(g, 16); // … og hop frem!
-          g.cam.two(g.hero, f.actor, { side: -1, dist: 1.0 });
+          g.cam.stack(f.actor, g.hero, { side: -1 });
           g.hero.feel("joy");
           g.hero.gesture("nod");
           yield told;
@@ -135,9 +135,10 @@ export class Bog extends Quest {
         if (d < 3.4 && !p.bush && scare <= 0 && !done) {
           // It saw you coming: away it goes, still hiccuping
           scare = 1.4;
-          const a = yawTo(p.pos, f.pos) + (Math.random() - 0.5);
-          let q = { x: f.pos.x + Math.sin(a) * 4.4, z: f.pos.z + Math.cos(a) * 4.4 };
-          if (flat(q, home) > 10) q = home;
+          const isle = g.spaces.island,
+            a = yawTo(p.pos, f.pos) + (Math.random() - 0.5),
+            // … to somewhere dry, where a bush can come sneaking
+            q = [0, 0.5, -0.5, 1, -1].map((t) => ({ x: f.pos.x + Math.sin(a + t) * 4.4, z: f.pos.z + Math.cos(a + t) * 4.4 })).find((c) => flat(c, home) < 10 && isle.water(c.x, c.z) - isle.floor(c.x, c.z, 99) < 0) ?? home;
           f.go(q.x, q.z, { speed: 5, near: 0.3, timeout: 1.2, snap: false });
           f.hop(5);
           g.audio.sfx("frog_2", { pos: f.pos });
@@ -176,14 +177,14 @@ export class Bog extends Quest {
     yield* g.scene(
       function* () {
         p.yaw = yawTo(p.pos, f.pos);
-        g.cam.two(g.hero, f.actor, { side: 1, dist: 1.25, onto: 0.6 });
+        g.cam.stack(f.actor, g.hero);
         g.hero.gesture("cheer", { speed: 1.4 });
         g.hero.feel("joy");
         g.muffin.beside();
         g.muffin.hop(6);
         g.muffin.actor.feel("joy");
         f.actor.feel?.("surprised");
-        f.hop(8);
+        f.hop(6);
         g.cam.shake(0.3);
         g.fx.emote(f.actor, TILE.bang, { color: "#ffe066", y: 0.6, size: 0.7 });
         g.fx.burst(f.pos, 18, { tile: TILE.leaf, colors: ["#6fae48", "#8fc65a"], add: 0, size: 0.18, spin: 8 });

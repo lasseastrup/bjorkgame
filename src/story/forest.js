@@ -1,7 +1,7 @@
 // Bøgeskoven: a squirrel without nuts, a bush that giggles, and the worst hider in the world.
 import { Quest, freeSpot, Rustler, pickup } from "./quest.js";
 import { item, toss } from "../game/items.js";
-import { arrive, approach, use, reach, want, meet, beat, flat, yawTo, until, count, reward, over, pick, v3, TILE, ease, all, walk } from "./kit.js";
+import { arrive, approach, use, reach, want, meet, beat, flat, yawTo, until, count, reward, over, pick, v3, TILE, ease, all, walk, atWord, TAU } from "./kit.js";
 import { wander } from "../game/body.js";
 import { PLACES } from "../world/map.js";
 
@@ -241,19 +241,93 @@ export class Forest extends Quest {
         yield* g.say("mos_10", { mood: "love" });
         m.gesture("point");
         yield beat(g, 0.4);
-        // Pop, pop, pop: all over the glade
-        g.cam.cut([GLADE.x + 21, c.y + 7.6, GLADE.z + 6], [GLADE.x - 5, c.y + 0.4, GLADE.z - 5], 46);
-        g.sched.run(g.cam.move([GLADE.x + 15, c.y + 4.6, GLADE.z + 5], [GLADE.x - 5, c.y + 0.8, GLADE.z - 5], { time: 5 }));
-        this.story.place.mushrooms?.(true);
-        g.cam.shake(0.15);
-        yield* g.say("mos_11", { mood: "joy" });
-        yield beat(g, 0.8);
+        yield* this.sprout(c, m);
       }.bind(this),
     });
     g.mark("mushrooms");
     this.goHome();
     this.story.lessons.learn("mush");
     this.busy = false;
+  }
+  /** Pop, pop, pop: bouncy mushrooms all over the glade. And Muffin shows what they are for. */
+  *sprout(c, m) {
+    const g = this.game,
+      cam = g.cam,
+      f = g.muffin,
+      all = this.story.place.mushrooms(true) ?? [],
+      three = [...all].sort((a, b) => flat(a.pos, c) - flat(b.pos, c)).slice(0, 3);
+    if (three.length < 3) return void (yield* g.say("mos_11", { mood: "joy" }));
+    for (const s of three) s.wait = 1e9; // these wait for the lens
+    const pop = (s, turn, d = cam.portrait ? 3.3 : 2.7, up = 0.85) => {
+      // Low beside the mushroom, and far behind it the friends in the glade
+      const w = yawTo(c, s.pos),
+        at = v3(s.pos.x, s.pos.y + 0.8 * s.size, s.pos.z);
+      cam.cut(cam.best([turn, -turn, turn * 2, -turn * 2, turn * 3, -turn * 3].map((t, i) => [[s.pos.x + Math.sin(w + t) * d, s.pos.y + 0.85, s.pos.z + Math.cos(w + t) * d], i * 0.3]), [at], []), at.lerp(c, 0.06).setY(s.pos.y + up + (cam.portrait ? 0.2 : 0)), 40);
+      cam.film(d, 0.2);
+      s.wait = beat(g, 0.3);
+      g.sched.run(
+        (function* () {
+          yield beat(g, 0.32);
+          cam.shake(0.22);
+          g.fx.burst(s.pos, 16, { y: 0.2, tile: TILE.leaf, colors: ["#6fae48", "#a8d060"], add: 0, size: 0.16, spin: 8, speed: 3 });
+          g.fx.burst(s.pos, 10, { y: 0.9 * s.size, tile: [TILE.star, TILE.dot], size: 0.16, speed: 3 });
+        })(),
+      );
+    };
+    const told = g.sched.run(g.say("mos_11", { mood: "joy" }));
+    pop(three[0], 0.35);
+    yield* atWord(g, 3);
+    pop(three[1], -0.35);
+    yield* atWord(g, 5);
+    pop(three[2], 0.35, cam.portrait ? 5 : 4.6, 1.25);
+    yield beat(g, 0.5);
+    // Prøv at hoppe på dem!
+    const s = three[2],
+      eye = yawTo(s.pos, cam.shot.pos),
+      [r, u] = cam.portrait ? [1.4, 0.32] : [1.7, 1.15], // where she takes off and lands: on this side of it
+      [from, to] = [u, cam.portrait ? -0.12 : -u].map((t) => v3(s.pos.x + Math.sin(eye + t) * r, 0, s.pos.z + Math.cos(eye + t) * r));
+    for (const q of [from, to]) q.y = g.spaces.island.floor(q.x, q.z, 99);
+    f.place(from.x, from.z, yawTo(from, s.pos));
+    f.held = true;
+    f.mode = "show"; // time off from following
+    f.actor.feel("joy");
+    yield* atWord(g, 8);
+    const top = () => v3(s.pos.x, s.crown - 0.04, s.pos.z),
+      hop = (a, b, high, time, turns = 0) =>
+        over(beat(g, time), (t) => {
+          const p = a(),
+            q = b();
+          f.pos.lerpVectors(p, q, t);
+          f.pos.y += high * 4 * t * (1 - t);
+          f.actor.yaw = yawTo(from, s.pos) + turns * t * TAU;
+        });
+    const boing = (n) => {
+      s.press(1.3);
+      f.actor.hopStretch(1.4);
+      g.audio.sfx(`bounce_${n}`, { pos: s.pos });
+      g.fx.burst(top(), 14, { y: 0, tile: [TILE.star, TILE.dot], size: 0.16, speed: 3 });
+    };
+    try {
+      g.audio.sfx("muffin_chirp_2", { pos: f.pos });
+      yield* hop(() => from, top, 0.55, 0.42);
+      boing(1);
+      g.hero.gesture("laugh");
+      yield* hop(top, top, cam.portrait ? 1.8 : 1.3, cam.portrait ? 1.1 : 0.95, 1);
+      boing(2);
+      yield* hop(top, () => to, 0.8, 0.72, -1);
+      f.actor.land?.(0.8);
+      g.fx.puff(f.pos, { color: "#d9e8b0", n: 8, size: 0.3 });
+      f.actor.gesture?.("bounce");
+      yield beat(g, 0.5);
+      yield told;
+    } finally {
+      f.held = false;
+      f.mode = "follow";
+      f.beside();
+    }
+    cam.two(g.hero, m, { side: 1, dist: 1.1 });
+    m.gesture("laugh");
+    g.hero.feel("joy");
   }
   clear() {
     for (const h of this.hills ?? []) {

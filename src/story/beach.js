@@ -1,6 +1,6 @@
 // Stranden: five lost ducklings, and somebody floating far out who forgets what he was saying.
 import { Quest, freeSpot } from "./quest.js";
-import { approach, arrive, reach, want, beat, flat, yawTo, until, count, reward, over, pick, v3, TILE, ease, lerp, clamp, all, TAU } from "./kit.js";
+import { approach, arrive, reach, want, beat, flat, yawTo, until, count, reward, over, pick, v3, TILE, ease, lerp, clamp, all, TAU, closer } from "./kit.js";
 import { makeBubble } from "../game/brush.js";
 import { RAINBOW } from "../render/fx.js";
 import { wander } from "../game/body.js";
@@ -345,6 +345,7 @@ export class Beach extends Quest {
       function* () {
         b.stop();
         a.facePoint(p.pos);
+        closer(g, a);
         p.yaw = yawTo(p.pos, b.pos);
         g.cam.two(g.hero, a, { side: 1, dist: 1.25 });
         a.feel("surprised");

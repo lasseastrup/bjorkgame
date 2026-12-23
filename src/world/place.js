@@ -209,6 +209,7 @@ export class Place {
       const y = g.spaces.island.floor(x, z, 99);
       this.toys.push(new Shroom(g, v3(x, y, z), { size: 0.95 + (i % 3) * 0.18, color: ["#e2453c", "#ffb03c", "#c86ad8", "#5fb4e8"][i % 4], delay: flat({ x, z }, g.player.pos) * 0.03 }));
     });
+    return this.toys.slice(-at.length);
   }
   /** The five that play notes stand on the bog stage from the beginning. */
   shroom(i, x, y, z, yaw, color) {
@@ -635,6 +636,10 @@ class Shroom {
   }
   press(k = 1) {
     this.s.v += 9 * k;
+  }
+  /** How high up one stands on it at the moment. */
+  get crown() {
+    return this.pos.y + (0.62 * (1 - clamp(this.s.x, -0.6, 0.7) * 0.55) + 0.5) * this.grow.x * this.size;
   }
   update(dt) {
     if (this.wait > 0) {

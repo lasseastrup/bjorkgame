@@ -70,6 +70,18 @@ export function* walk(g, x, z, o = {}) {
   }
   yield () => a.done;
 }
+/** While the picture changes: the child steps up to somebody, so that both fit in the next one. */
+export function closer(g, a, d = g.cam.portrait ? 0.9 : 1.7) {
+  const p = g.player,
+    w = yawTo(a.pos, p.pos),
+    gap = d + (a.radius ?? 0.35),
+    q = { x: a.pos.x + Math.sin(w) * gap, y: p.pos.y, z: a.pos.z + Math.cos(w) * gap };
+  if (flat(p.pos, a.pos) < gap + 0.2) return;
+  g.space.solids.push(q, 0.3, 0.8);
+  const y = g.space.floor(q.x, q.z, p.pos.y + 0.6);
+  if (Math.abs(y - p.pos.y) > 0.6 || g.space.water(q.x, q.z) > y + 0.1 || flat(q, a.pos) < gap - 0.2) return;
+  p.place(q.x, q.z, w + Math.PI, y);
+}
 /** Turn people towards each other. */
 export function meet(g, actor, d = null) {
   const p = g.player.pos,
@@ -87,7 +99,7 @@ export function* approach(g, a, { d = 1.15, speak = null, close = {}, two = {} }
   const p = g.player,
     q = a.pos,
     w = yawTo(q, p.pos),
-    gap = d + (a.radius ?? 0.35),
+    gap = d * (g.cam.portrait ? 0.75 : 1) + (a.radius ?? 0.35), // an upright picture is narrow
     x = q.x + Math.sin(w) * gap,
     z = q.z + Math.cos(w) * gap;
   a.facePoint?.(p.pos);
@@ -194,6 +206,7 @@ export function* befriend(g, o) {
     (function* () {
       const b = new Bubble(g, a, o.radius);
       b.goal = 0;
+      closer(g, a);
       meet(g, a);
       g.hero.gesture("brush", { speed: 1.1 });
       g.brush.t = 0;
@@ -246,6 +259,7 @@ export function* befriend(g, o) {
       g.emptyBrush();
       g.stats.bubbles = (g.stats.bubbles ?? 0) + 1;
       b.liftGoal = 0.05;
+      closer(g, a);
       meet(g, a);
       g.cam.two(g.hero, a, { side: -(o.side ?? 1), dist: 1.15, fov: 36 });
       yield beat(g, 0.5);
