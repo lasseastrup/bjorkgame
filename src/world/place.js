@@ -4,6 +4,8 @@ import * as THREE from "three";
 import { prop, props, along, PROP_SHARED } from "./props.js";
 import { PLACES as P, REGIONS } from "./map.js";
 import { Lights } from "../game/lights.js";
+import { Birds } from "../game/birds.js";
+import { Nature } from "../game/nature.js";
 import { wander } from "../game/body.js";
 import { TILE } from "../render/fx.js";
 import { G } from "../render/globals.js";
@@ -493,6 +495,9 @@ export class Place {
   }
   /** Small things in the air and the water, thousands of them, moved by the graphics card. */
   async swarm() {
+    this.birds = new Birds(this.game, this);
+    this.birds.prepare();
+    this.nature = new Nature(this.game, this);
     const g = this.game,
       sc = g.world.scene,
       gr = g.world.ground,

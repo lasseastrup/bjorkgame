@@ -386,7 +386,9 @@ select { font: inherit; padding: 0.25em 0.5em; border: 2.5px solid var(--ink); b
 .photo .snap { position: absolute; left: 50%; top: 46%; width: min(72vh, 82vw); margin: 0; padding: calc(var(--u) * 1.5) calc(var(--u) * 1.5) 0; translate: -50% -50%; rotate: -4deg; animation: slip 0.7s cubic-bezier(0.2, 1.1, 0.4, 1) both; transition: transform 0.42s cubic-bezier(0.6, 0, 0.8, 0.6), rotate 0.42s; }
 .photo .snap.tall { width: min(46vh, 74vw); }
 .photo .snap img { display: block; width: 100%; animation: develop 2.4s ease-out both; }
-.photo .snap b { display: block; font-size: calc(var(--u) * 2.9); line-height: calc(var(--u) * 6); }
+.photo .snap b { display: block; font-size: calc(var(--u) * 2.9); line-height: calc(var(--u) * 6); white-space: nowrap; }
+.photo .snap b.long { font-size: calc(var(--u) * 2.2); }
+.photo .snap.tall b.long { font-size: calc(var(--u) * 1.75); }
 .photo .snap.home { transform: translate(var(--x), var(--y)) scale(0.08); rotate: 30deg; }
 @keyframes slip { from { transform: translateY(90vh); } }
 @keyframes develop { 0%, 12% { filter: grayscale(1) contrast(0.25) brightness(1.75); } 45% { filter: grayscale(1) contrast(1.35) brightness(1.3); } 100% { filter: none; } }
@@ -397,6 +399,7 @@ select { font: inherit; padding: 0.25em 0.5em; border: 2.5px solid var(--ink); b
 button.pola:hover { transform: scale(1.04); }
 .pola img, .pola i { display: grid; place-items: center; width: 100%; aspect-ratio: 1.32; object-fit: cover; background: #e8dcc2; }
 .pola b { display: block; text-align: center; font-size: calc(var(--u) * 1.5); line-height: calc(var(--u) * 3.1); white-space: nowrap; }
+.pola b.long { font-size: calc(var(--u) * 1.16); }
 .pola em { position: absolute; left: 50%; top: calc(var(--u) * -1.7); translate: -50% 0; }
 .pola em .ic { width: calc(var(--u) * 3); height: calc(var(--u) * 3); }
 .pola.fresh i .ic { width: 52%; height: auto; aspect-ratio: 1; animation: call 1.4s ease-in-out infinite; }
@@ -405,6 +408,7 @@ button.pola:hover { transform: scale(1.04); }
 .photos .one .pola { rotate: -2.5deg; width: auto; max-width: 100%; }
 .photos .one .pola img { width: auto; max-width: 100%; max-height: calc(var(--u) * 34); aspect-ratio: auto; }
 .photos .one .pola b { font-size: calc(var(--u) * 2.2); line-height: calc(var(--u) * 4.4); }
+.photos .one .pola small { display: block; margin-top: calc(var(--u) * -0.9); padding-bottom: calc(var(--u) * 1.1); text-align: center; font: 600 calc(var(--u) * 1.3)/1 Grandstander; opacity: 0.65; }
 .photos .do { display: grid; align-content: center; gap: calc(var(--u) * 1.1); padding: calc(var(--u) * 2) calc(var(--u) * 3.4); }
 .photos .do h2 { font-size: calc(var(--u) * 3.6); text-align: center; margin-bottom: calc(var(--u) * 0.6); }
 .photos .do button { display: flex; align-items: center; gap: calc(var(--u) * 1); padding: calc(var(--u) * 0.6) calc(var(--u) * 1.2); background: #fff; border: 3px solid var(--ink); border-radius: 1.4em; font: 700 calc(var(--u) * 1.9)/1.1 Grandstander; text-align: left; }

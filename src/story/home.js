@@ -226,6 +226,7 @@ export class Home {
       g.setSpace("cellar");
       p.place(c.spot("slideTop").x, c.spot("slideTop").z, c.spot("slideTop").yaw, c.spot("slideTop").y);
       s.hatch?.(0);
+      g.audio.sfx("hatch_close", { gain: 0.5, delay: 0.15 });
       g.muffin.beside();
       g.cam.snap();
       yield* all(g.iris(true, 0.4), this.slide());

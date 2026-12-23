@@ -1,6 +1,7 @@
 // The camera. Everybody poses, the child turns the picture by dragging, and the photograph drops out
 // like a polaroid: a pencil drawing at first, until the colours come. The pictures are kept in the
 // book (src/core/album.js), and the best ones hang on Mormor's wall (src/world/pinned.js).
+import { whoIsOnIt } from "./words.js";
 import { blob, icon } from "./icons.js";
 import { clamp, damp, dampAngle, wrapAngle } from "../core/math.js";
 import { TILE } from "../render/fx.js";
@@ -320,7 +321,9 @@ export class Photo {
       let shot = null,
         done = false;
       yield 0.03;
-      g.engine.snapshot((b) => this.develop(b).then((p) => ((shot = p), (done = true)), () => (done = true)));
+      const c = crop(innerWidth, innerHeight),
+        words = whoIsOnIt(g, c.w / c.h);
+      g.engine.snapshot((b) => this.develop(b, words).then((p) => ((shot = p), (done = true)), () => (done = true)));
       g.audio.sfx("shutter", { vary: 0 });
       n.classList.add("flash");
       yield 0.12;
@@ -346,7 +349,7 @@ export class Photo {
     }
   }
   /** From the canvas to the album. */
-  async develop(b) {
+  async develop(b, words) {
     const img = await createImageBitmap(b),
       r = crop(img.width, img.height),
       k = Math.min(1, 1400 / Math.max(r.w, r.h)),
@@ -356,14 +359,14 @@ export class Photo {
     c.getContext("2d").drawImage(img, r.x, r.y, r.w, r.h, 0, 0, c.width, c.height);
     img.close?.();
     const out = await new Promise((ok, no) => c.toBlob((x) => (x ? ok(x) : no(new Error("no picture"))), "image/jpeg", 0.88));
-    return this.album.add(out, c.width / c.height);
+    return this.album.add(out, c.width / c.height, words);
   }
   /** The polaroid slides out, gets its colours, and flies into the book. */
   *show(shot) {
     const c = document.createElement("button");
     c.className = `snap ${shot.aspect < 1 ? "tall" : ""}`;
     c.setAttribute("aria-label", "Dit billede");
-    c.innerHTML = `<img src="${shot.url}" alt="" style="aspect-ratio:${shot.aspect}" /><b>${dated(shot.when)}</b>`;
+    c.innerHTML = `<img src="${shot.url}" alt="" style="aspect-ratio:${shot.aspect}" /><b class="${shot.words.length > 18 ? "long" : ""}">${shot.words || dated(shot.when)}</b>`;
     let ok = false;
     c.onclick = (e) => (e.stopPropagation(), (ok = true));
     this.node.append(c);
@@ -405,8 +408,15 @@ export async function keepPhoto(p) {
   x.fillStyle = "#4a3426";
   x.textAlign = "center";
   x.textBaseline = "middle";
+  const day = `${dated(p.when)} ${new Date(p.when).getFullYear()}`;
   x.font = `700 ${m * 1.35}px Grandstander, sans-serif`;
-  x.fillText(`Pote & magi · ${dated(p.when)} ${new Date(p.when).getFullYear()}`, c.width / 2, img.height + m + foot * 0.52);
+  x.fillText(p.words || `Pote & magi · ${day}`, c.width / 2, img.height + m + foot * (p.words ? 0.4 : 0.52), img.width);
+  if (p.words) {
+    x.font = `600 ${m * 0.72}px Grandstander, sans-serif`;
+    x.globalAlpha = 0.65;
+    x.fillText(`Pote & magi · ${day}`, c.width / 2, img.height + m + foot * 0.79);
+    x.globalAlpha = 1;
+  }
   const b = await new Promise((ok) => c.toBlob(ok, "image/jpeg", 0.92)),
     file = new File([b], `pote-og-magi-${new Date(p.when).toISOString().slice(0, 10)}.jpg`, { type: "image/jpeg" });
   if (matchMedia("(pointer: coarse)").matches && navigator.canShare?.({ files: [file] })) {

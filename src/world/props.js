@@ -29,6 +29,7 @@ export { PROP_SHARED } from "../render/prop.js";
 const HIDDEN_GROUPS = new Set(["base", "near", "far", "glass"]);
 const v1 = new THREE.Vector3(),
   m1 = new THREE.Matrix4(),
+  m2 = new THREE.Matrix4(),
   q1 = new THREE.Quaternion(),
   UP = new THREE.Vector3(0, 1, 0);
 
@@ -210,6 +211,43 @@ class Base {
       d.apply(d.v, d.s);
     }
     return !!this.def.update?.(this, dt, this.t) || moved;
+  }
+  /** The highest part of the model over this place in the world, or null: somewhere for a bird to sit. */
+  top(x, z) {
+    if (!this.items) return this.topOf(x, z, this.root.matrixWorld);
+    let best = null;
+    for (const o of this.items) {
+      if (o.hidden || Math.hypot(o.x - x, o.z - z) > this.size * (o.scale ?? 1) * 2) continue;
+      const m = m2.compose(new THREE.Vector3(o.x, o.y, o.z), q1.setFromAxisAngle(UP, o.yaw ?? 0), new THREE.Vector3().setScalar(o.scale ?? 1)),
+        y = this.topOf(x, z, m);
+      if (y === null) continue;
+      const along = ((x - o.x) * Math.cos(o.yaw ?? 0) - (z - o.z) * Math.sin(o.yaw ?? 0)) * (o.slope ?? 0); // pieces that lean with the ground
+      if (best === null || y + along > best) best = y + along;
+    }
+    return best;
+  }
+  topOf(x, z, matrix) {
+    const { geometry: g, lo, scale } = this.data,
+      p = g.attributes.position.array,
+      ix = g.index.array,
+      k = scale / 65535;
+    v1.set(x, 0, z).applyMatrix4(m1.copy(matrix).invert());
+    const X = (v1.x - lo[0]) / k,
+      Z = (v1.z - lo[2]) / k;
+    let best = null;
+    for (let i = 0; i < ix.length; i += 3) {
+      const a = ix[i] * 4,
+        b = ix[i + 1] * 4,
+        c = ix[i + 2] * 4;
+      const d = (p[b + 2] - p[c + 2]) * (p[a] - p[c]) + (p[c] - p[b]) * (p[a + 2] - p[c + 2]);
+      if (!d) continue;
+      const u = ((p[b + 2] - p[c + 2]) * (X - p[c]) + (p[c] - p[b]) * (Z - p[c + 2])) / d,
+        v = ((p[c + 2] - p[a + 2]) * (X - p[c]) + (p[a] - p[c]) * (Z - p[c + 2])) / d;
+      if (u < 0 || v < 0 || u + v > 1) continue;
+      const y = u * p[a + 1] + v * p[b + 1] + (1 - u - v) * p[c + 1];
+      if (best === null || y > best) best = y;
+    }
+    return best === null ? null : v1.set(0, lo[1] + best * k, 0).applyMatrix4(matrix).y;
   }
   /** Colliders with this id on or off: a door that stands open is no wall. */
   bar(id, on) {

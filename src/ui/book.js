@@ -344,7 +344,7 @@ export class Book {
       wall = new Set(A.wall(2).map((p) => p.when));
     const p = this.big && A.list.find((q) => q.when === this.big);
     if (p)
-      return `<section class="one"><div class="pola"><img src="${p.url}" alt="" style="aspect-ratio:${p.aspect}" /><b>${dated(p.when)}</b></div></section>
+      return `<section class="one"><div class="pola"><img src="${p.url}" alt="" style="aspect-ratio:${p.aspect}" /><b>${p.words || dated(p.when)}</b>${p.words ? `<small>${dated(p.when)}</small>` : ""}</div></section>
         <section class="do"><h2>Dit billede</h2>
         <button data-ph="hang" ${p.hung ? "disabled" : ""}>${icon("pin")}<span>${p.hung ? "Hænger hos Mormor" : "Hæng op hos Mormor"}</span></button>
         <button data-ph="save">${icon("save")}<span>Gem billedet</span></button>
@@ -357,7 +357,7 @@ export class Book {
       const tilt = [-2.2, 1.6, 1.2, -1.4, 1.9, -1.7, -0.9, 2.1][(i + this.sheet) % 8];
       if (q === "new") return `<button class="pola fresh" data-ph="new" style="rotate:${tilt}deg"><i>${icon("camera")}</i><b>Nyt billede</b></button>`;
       if (!q) return `<span class="pola gap" style="rotate:${tilt}deg"></span>`;
-      return `<button class="pola" data-ph="${q.when}" style="rotate:${tilt}deg"><img src="${q.url}" alt="" /><b>${dated(q.when)}</b>${wall.has(q.when) ? `<em>${icon("pin")}</em>` : ""}</button>`;
+      return `<button class="pola" data-ph="${q.when}" style="rotate:${tilt}deg"><img src="${q.url}" alt="" /><b class="${q.words.length > 15 ? "long" : ""}">${q.words || dated(q.when)}</b>${wall.has(q.when) ? `<em>${icon("pin")}</em>` : ""}</button>`;
     });
     const arrow = (d, k) => (pages > 1 ? `<button class="leafing ${d}" data-ph="${d}" ${k ? "" : "disabled"} aria-label="${d === "prev" ? "Forrige side" : "Næste side"}">${icon("play")}</button>` : "");
     return `<section class="polas">${cells.slice(0, 4).join("")}</section><section class="polas">${cells.slice(4).join("")}</section>${arrow("prev", this.sheet > 0)}${arrow("next", this.sheet < pages - 1)}`;

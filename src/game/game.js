@@ -100,6 +100,7 @@ export class Game {
     const b = new Body(this, a, o);
     this.cast[name] = a;
     a.body = b;
+    b.model = o.model ?? name;
     return b;
   }
   prop(p) {

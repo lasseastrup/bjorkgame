@@ -92,7 +92,10 @@ export class Mood {
     // The sound of the place
     const amb = {};
     if (out) {
-      for (const r in AMB) if (this.w[r] > 0.02) amb[AMB[r]] = this.w[r] * 0.7;
+      // It is quiet in a drawing: wind over paper. Everything else comes back with the colours.
+      const c = smooth(0.1, 0.9, this.colourNow);
+      for (const r in AMB) if (this.w[r] > 0.02) amb[AMB[r]] = this.w[r] * 0.7 * (0.22 + 0.78 * c);
+      amb.amb_mountain = Math.max(amb.amb_mountain ?? 0, 0.24 * (1 - c));
       if (g.player.ride) amb.amb_high = 0.9;
     } else if (g.space.id === "cellar") amb.amb_cellar = 0.8;
     g.audio.ambience(this.quietAmb ? {} : amb);

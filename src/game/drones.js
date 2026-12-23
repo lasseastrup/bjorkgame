@@ -404,6 +404,8 @@ export class Drone extends Body {
     this.actor.alarm = this.actor.dizzy = this.actor.snow = this.actor.scan = 0;
     this.actor.happy = 1;
     this.actor.tint?.(["#ff9ec7", "#ffd23c", "#8fdc6a", "#7ccdf0", "#c9a6ff"][this.id % 5]);
+    // Boioioing: a spring comes loose, a surprised little ding, and it is somebody else
+    this.game.audio.sfx("drone_pop", { pos: this.pos, gain: 0.7, delay: 0.2 * (this.id % 5), limit: 0 });
     this.hover = 1.4;
     this.spoke = 0;
   }
