@@ -3,6 +3,7 @@
 // everybody dances round the tree. (Add ?jul=24 to the address to see it on any other day.)
 import { G } from "../render/globals.js";
 import { garland } from "../world/props.js";
+import { Train } from "../world/train.js";
 import { makeHat, HATS } from "../content/hats.js";
 import { beat, clamp, damp, dampAngle, ease, lerp, over, pick, smooth, v3, yawTo, TAU, TILE } from "./kit.js";
 import { Cue, firework } from "./song.js";
@@ -44,6 +45,16 @@ export class Christmas {
     const y = (x, z) => g.world.ground.heightAt(x, z) + 2.05;
     const hearts = await garland("heart_garland", g.engine, [[-2.6, y(-2.6, 8.6), 8.6], [2.6, y(2.6, 8.6), 8.6]], { sag: 0.42, step: 0.5 }, g.base).catch(() => null);
     if (hearts) hearts.add(g.root), g.props.add(hearts);
+    // A railway round the tree, in a bow round the presents
+    const T = this.tree;
+    this.train = new Train(g, T, (a) => {
+      let r = 1.78;
+      for (const q of GIFTS) {
+        const d = Math.atan2(Math.sin(a - Math.atan2(q.x - T.x, q.z - T.z)), Math.cos(a - Math.atan2(q.x - T.x, q.z - T.z)));
+        r = Math.max(r, 1.78 + (Math.hypot(q.x - T.x, q.z - T.z) + 0.27 * q.scale + 0.24 - 1.78) * Math.exp(-((d / 0.62) ** 4)));
+      }
+      return r;
+    });
     if (this.eve) this.crowd = await Promise.all([0, 1, 2, 3].map((i) => g.bring(`julenisse${i}`, { model: "nisse", actor: { groups: [i % 2 ? "braids" : "beard"], tint: i * 5 }, space: "none", radius: 0.18, solid: false, always: true })));
     if (this.got(2)) {
       const gr = g.world.ground;
@@ -398,6 +409,7 @@ export class Christmas {
       gr = g.world.ground;
     if (g.fast) return;
     const M = yield* this.gather();
+    this.train?.show(false); // boots everywhere
     g.mood.tune = { set: null, fade: 0.5 };
     g.mood.hour = EVENING;
     this.candles(1);
@@ -560,6 +572,7 @@ export class Christmas {
       g.ui.polaroid(null);
       g.cam.faces = false;
       g.mood.tune = null;
+      this.train?.show(true);
       this.off(M);
     }
   }
