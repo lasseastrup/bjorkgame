@@ -109,6 +109,7 @@ export class Post {
       uPx: { value: new THREE.Vector2() },
       uExposure: { value: 1 },
       uBloom: { value: 0.34 },
+      uDeep: { value: 0 }, // how much more contrast than the tone curve gives
       uShaftCol: { value: new THREE.Color() },
       uVignette: { value: 0.28 },
       uSat: { value: 1.12 },
@@ -131,7 +132,7 @@ export class Post {
         HATCH_GLSL +
         /* glsl */ `
       uniform sampler2D tCol, tDepth, tBloom, tShaft, tPaint; uniform mat4 uInv; uniform vec3 uCam, uShaftCol, uFadeCol; uniform vec2 uPx;
-      uniform float uExposure, uBloom, uVignette, uSat, uAllColour, uDraw, uFade, uAspect, uSkyMask, uWarm, uFlash, uInk;
+      uniform float uExposure, uBloom, uVignette, uSat, uDeep, uAllColour, uDraw, uFade, uAspect, uSkyMask, uWarm, uFlash, uInk;
       uniform vec4 uIris, uDof;
       varying vec2 vUv;
       float lum(vec3 c){ return dot(c, vec3(0.30, 0.59, 0.11)); }
@@ -270,12 +271,14 @@ export class Post {
         float air = max(uAllColour, sky > 0.5 ? m : max(restoreAt(wp.xz), 0.0));
         vec3 lit = (col + bloom * uBloom * mix(0.3, 1.0, air) + shaft) * uExposure;
         vec3 ldr = grade(tone(lit));
-        vec3 o = ldr;
+        // Daylight has depth: full colours, and shade one can feel (see Mood).
+        vec3 deep = pow(max(ldr, 0.0), vec3(1.0 + uDeep));
+        vec3 o = deep;
         if (m < 0.995) {
           vec3 sk = sketch(uv, ldr, wp, dist, sky, tone(bloom * 0.6 + col * 0.4));
           // Watercolour: pigment gathers where wet paint meets dry paper.
           float rim = smoothstep(0.02, 0.35, m) * (1.0 - smoothstep(0.35, 0.98, m));
-          vec3 wet = ldr * (1.0 - 0.28 * rim);
+          vec3 wet = deep * (1.0 - 0.28 * rim);
           o = mix(sk, wet, smoothstep(0.0, 0.85, m));
           o += uFogSunColP() * edgeGlow * 0.22 * (1.0 - m * 0.4);
         } else o += uFogSunColP() * edgeGlow * 0.18;
@@ -292,8 +295,9 @@ export class Post {
         }
         o = mix(o, uFadeCol, uFade);
         o += (hash12(gl_FragCoord.xy + fract(uTime) * 61.0) - 0.5) / 255.0;
-        gl_FragColor = vec4(o, 1.0);
-        #include <colorspace_fragment>
+        // Encoded here and not by three.js, which leaves it out when the picture takes the way round by the smoothing pass
+        o = clamp(o, 0.0, 1.0);
+        gl_FragColor = vec4(mix(o * 12.92, 1.055 * pow(o, vec3(1.0 / 2.4)) - 0.055, step(0.0031308, o)), 1.0);
       }`.replaceAll("uFogSunColP()", "vec3(1.0, 0.86, 0.55)"),
       this.u,
     );
@@ -337,7 +341,6 @@ export class Post {
     }
     this.shaftT = rt(w / 4, h / 4);
     this.ldr = this.fxaa ? new THREE.WebGLRenderTarget(w, h, { depthBuffer: false }) : null;
-    if (this.ldr) this.ldr.texture.colorSpace = THREE.SRGBColorSpace;
     this.u.uPx.value.set(1 / w, 1 / h);
     this.u.uAspect.value = w / h;
   }

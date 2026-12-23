@@ -15,7 +15,8 @@ cleaner, twenty-four hidden nisser, and something about the hill that Mormor wou
 |---|---|
 | ![The title page, half painted](docs/pictures/title.jpg)<br>*A new story. The title page wants to be touched.* | ![Hide and seek in a forest that is still a drawing](docs/pictures/forest.jpg)<br>*Hide and seek in Bøgeskoven, which is still a drawing.* |
 | ![The secret monster cellar](docs/pictures/cellar.jpg)<br>*The secret monster cellar. Everybody has a room.* | ![The map in the book](docs/pictures/map.jpg)<br>*The map is a photograph of the island as it looks right now.* |
-| ![The sunflower field](docs/pictures/meadow.jpg)<br>*Solmarken. Somebody in there is not a sunflower.* | ![Christmas on Holgers Høj](docs/pictures/christmas.jpg)<br>*Holgers Høj on the 24th of December.* |
+| ![The sunflower field](docs/pictures/meadow.jpg)<br>*Solmarken. Somebody in there is not a sunflower.* | ![The waterfall in Himmelbjerget](docs/pictures/waterfall.jpg)<br>*Himmelbjerget. There is room to walk behind the water.* |
+| ![An ice cream on the beach, and two gulls](docs/pictures/icecream.jpg)<br>*Stranden. Do not turn your back on them.* | ![Christmas on Holgers Høj](docs/pictures/christmas.jpg)<br>*Holgers Høj on the 24th of December.* |
 
 ## How to play
 

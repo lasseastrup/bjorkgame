@@ -33,10 +33,12 @@ test("a story is saved and found again", () => {
   a.state.look.hat = "nisse";
   a.state.dabs.push([1, 2, 3]);
   a.state.where = { x: 4, z: -5, yaw: 1 };
+  a.state.stats.farts = 12;
+  a.state.stats.hands = 4; // only counted from the first time it happens
   a.write();
   const b = new Save(store).load();
   assert.equal(b.exists, true);
-  for (const k of ["done", "friends", "nisser", "hats", "look", "dabs", "where", "name"]) assert.deepEqual(b.state[k], a.state[k], k);
+  for (const k of ["done", "friends", "nisser", "hats", "look", "dabs", "where", "name", "stats"]) assert.deepEqual(b.state[k], a.state[k], k);
 });
 
 test("somebody who only chose clothes has not begun yet", () => {
@@ -56,13 +58,14 @@ test("rubbish becomes something the game can trust", () => {
     assert.match(s.look.outfit, /^#[0-9a-f]{6}$/i);
     assert.ok(Array.isArray(s.nisser) && Array.isArray(s.hats) && Array.isArray(s.dabs));
   }
-  const s = repair({ nisser: [1, 1, 99, -2, 5.5, 23], look: { outfit: "url(evil)", style: "mohawk" }, name: "<b>Ida</b>", friends: { mos: 1, dragon: 1 }, dabs: Array(900).fill([1, 2, 3]) });
+  const s = repair({ nisser: [1, 1, 99, -2, 5.5, 23], look: { outfit: "url(evil)", style: "mohawk" }, name: "<b>Ida</b>", friends: { mos: 1, dragon: 1 }, dabs: Array(900).fill([1, 2, 3]), stats: { jumps: "many", hands: 3, ice: null } });
   assert.deepEqual(s.nisser, [1, 23]);
   assert.equal(s.look.outfit, freshState().look.outfit);
   assert.equal(s.look.style, "buns");
   assert.equal(s.name, "bIdab");
   assert.deepEqual(s.friends, { mos: true });
   assert.equal(s.dabs.length, 400);
+  assert.deepEqual(s.stats, { ...freshState().stats, hands: 3 });
 });
 
 test("names keep their Danish letters and lose everything else", () => {

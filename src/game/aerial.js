@@ -62,7 +62,7 @@ export function aerial(game, shape, fill = 0.93) {
     d *= Math.max(r - l, b - t) / (100 * fill);
   }
   const room = game.space.room?.group,
-    keep = { cam: E.camera, shown: W.shown, room: room?.visible, hour: W.sky.hour, focus: E.focus.clone(), all: u.uAllColour.value, dof: u.uDof.value.z, peek: G.uPeek.value.w, through: G.uThrough.value, lamp: G.uPortrait.value.clone(), fade: u.uFade.value, iris: u.uIris.value.w },
+    keep = { cam: E.camera, shown: W.shown, room: room?.visible, hour: W.sky.hour, focus: E.focus.clone(), all: u.uAllColour.value, dof: u.uDof.value.z, peek: G.uPeek.value.w, through: G.uThrough.value, lamp: G.uPortrait.value.clone(), fade: u.uFade.value, iris: u.uIris.value.w, deep: u.uDeep.value },
     middle = new THREE.Vector3();
   const cv = document.createElement("canvas");
   try {
@@ -76,6 +76,7 @@ export function aerial(game, shape, fill = 0.93) {
     G.uPeek.value.w = G.uThrough.value = u.uDof.value.z = u.uFade.value = u.uIris.value.w = 0;
     G.uPortrait.value.setRGB(0, 0, 0);
     u.uAllColour.value = game.allColour ?? 0;
+    u.uDeep.value = W.sky.depth * 0.6;
     E.render(0);
     const w = E.canvas.width,
       h = E.canvas.height;
@@ -95,6 +96,7 @@ export function aerial(game, shape, fill = 0.93) {
     u.uDof.value.z = keep.dof;
     u.uFade.value = keep.fade;
     u.uIris.value.w = keep.iris;
+    u.uDeep.value = keep.deep;
     E.focus.copy(keep.focus);
     W.update(0, game.time, keep.focus);
     E.render(0); // and the screen looks as if nothing had happened

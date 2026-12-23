@@ -204,6 +204,11 @@ export class Sky {
     this.setHour(this.hour + d * (1 - Math.exp(-rate * dt)));
   }
 
+  /** How much depth the daylight has: most at noon, none at night. */
+  get depth() {
+    return 0.72 * Math.pow(Math.max(0, Math.sin(clamp((this.hour - 5.2) / 15.6) * Math.PI)), 1.35);
+  }
+
   /** Where the sun stands: up in the east at 5.3, highest in the south, down in the west at 20.9. */
   sunAt(h, out = new THREE.Vector3()) {
     const day = (h - 5.2) / 15.6,

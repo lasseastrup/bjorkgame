@@ -40,7 +40,7 @@ export function repair(raw) {
   s.hats = Array.isArray(raw.hats) ? [...new Set(raw.hats.filter((h) => typeof h === "string"))] : [];
   s.dabs = Array.isArray(raw.dabs) ? raw.dabs.filter((d) => Array.isArray(d) && d.length === 3 && d.every(Number.isFinite)).slice(-400) : [];
   s.seconds = Number.isFinite(raw.seconds) ? raw.seconds : 0;
-  for (const k in s.stats) if (Number.isFinite(raw.stats?.[k])) s.stats[k] = raw.stats[k];
+  for (const [k, v] of Object.entries(raw.stats && typeof raw.stats === "object" ? raw.stats : {})) if (Number.isFinite(v)) s.stats[k] = v; // also what is only counted once it happens: hands on the stone, ice creams
   if (raw.where && [raw.where.x, raw.where.z].every(Number.isFinite)) s.where = { x: raw.where.x, z: raw.where.z, yaw: +raw.where.yaw || 0 };
   s.at = Number.isFinite(raw.at) ? raw.at : 0;
   return s;

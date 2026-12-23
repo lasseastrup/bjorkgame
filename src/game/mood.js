@@ -68,6 +68,8 @@ export class Mood {
           if (c && w > 0) into.setRGB(into.r + (c[0] - 1) * w, into.g + (c[1] - 1) * w, into.b + (c[2] - 1) * w);
         }
     }
+    // High sun gives full colours. Under the leaves the shade is deep enough already, and lamplight is left alone.
+    g.engine.post.u.uDeep.value = out ? sky.depth * (1 - 0.65 * (this.w.forest ?? 0)) : 0;
     // Music
     this.t -= dt;
     if (this.t > 0) return;
