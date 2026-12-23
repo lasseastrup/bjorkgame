@@ -86,6 +86,17 @@ float gustAt(vec2 xz){
 }
 `;
 
+/** What stands between the camera and the one it is looking at dissolves. For fragments of solid things, after GLSL_LIGHT. */
+export const GLSL_ASIDE = /* glsl */ `
+uniform vec4 uPeek; uniform float uThrough;
+void stepAside(vec3 p){
+  if (uThrough < 0.01) return;
+  vec3 a = uPeek.xyz - cameraPosition, d = p - cameraPosition; float t = dot(d, a) / max(dot(a, a), 0.01), off = length(d - a * t), r = uPeek.w * 0.85;
+  float k = smoothstep(r, r * 0.5, off + 0.001) * smoothstep(0.90, 0.78, t) * step(0.0, t) * smoothstep(-0.75, -0.35, p.y - uPeek.y);
+  k = max(k, smoothstep(1.0, 0.5, length(d))) * uThrough; if (k > 0.02 && ign(gl_FragCoord.xy) < k) discard;
+}
+`;
+
 export const GLSL_LIGHT = /* glsl */ `
 uniform vec3 uSunDir, uSunCol, uSkyCol, uGroundCol, uFogCol, uFogSunCol, uPortrait, uPortraitDir; uniform vec4 uFog;
 uniform highp sampler2DShadow uShadowN; uniform highp sampler2DShadow uShadowF;

@@ -1,7 +1,7 @@
 // Mørkeskoven: a gate that knows your friends, light in the palms of your hands, and a terrible
 // monster who is afraid of the dark. And then: home, through the air.
 import * as THREE from "three";
-import { want, reach, use, beat, flat, yawTo, until, over, v3, TILE, lerp, clamp, damp, ease, all, arrive, meet, TAU, smooth, heard } from "./kit.js";
+import { want, reach, use, beat, flat, yawTo, until, over, v3, TILE, lerp, clamp, damp, ease, all, arrive, meet, walk, TAU, smooth, heard } from "./kit.js";
 import { freeSpot } from "./quest.js";
 import { Rings } from "../game/ride.js";
 import { mount, land } from "./flying.js";
@@ -411,13 +411,28 @@ export class Dark {
         g.cam.close(a, { yaw: 0.4, dist: 1.1, height: 0 });
         glint.remove();
         yield* g.say("dar_12", { mood: "sad" });
+        // The child goes the last steps without being asked, and he lays his big head in their arms
+        const w = yawTo(b.pos, p.pos),
+          at = (d, side, up) => [b.pos.x + Math.sin(w) * d + Math.cos(w) * side, R.y + up, b.pos.z + Math.cos(w) * d - Math.sin(w) * side],
+          put = (who, d, side) => who.place(at(d, side)[0], at(d, side)[2], w + Math.PI, null, "island");
         a.sit = 0;
-        a.face(yawTo(b.pos, p.pos)); // and down again, right into the hug
-        g.hero.gesture("hug");
-        g.cam.two(g.hero, a, { side: -1, dist: 1.0, onto: 0.55 });
-        yield beat(g, 0.8);
+        a.face(w);
+        put(p, 3, 0);
+        put(g.muffin, 3.3, -1.5);
+        g.muffin.staged = b.pos;
+        g.cam.cut(at(3.9, 4.4, 1.5), at(1.2, 0, 1.35), 42);
+        g.sched.run(g.cam.move(at(3.1, 2.9, 1.05), at(0.75, 0, 0.92), { time: beat(g, 8), fov: 40 }));
+        yield beat(g, 0.5);
+        a.nuzzle = 1;
+        yield* walk(g, at(1.3, 0)[0], at(1.3, 0)[2], { speed: 0.9 });
+        p.yaw = w + Math.PI;
         a.feel("love");
+        g.hero.feel("love");
+        g.hero.gesture("hug", { hold: true });
+        yield beat(g, 1.1);
+        g.fx.hearts(v3(...at(1.1, 0, 0.6)), 5, 1);
         yield* g.say("dar_13", { mood: "love" });
+        yield beat(g, 0.6);
         // The last colour
         a.gesture("cheer");
         g.audio.sting("sting_friend", { duck: 0.2 });
@@ -429,6 +444,9 @@ export class Dark {
         g.circleSize = null;
         this.glow = 1.3;
         g.sched.run(g.cam.move([R.x - 14, R.y + 30, R.z + 40], [R.x, R.y + 6, R.z - 14], { time: 6, fov: 52 }));
+        a.nuzzle = 0;
+        g.hero.stopGestures();
+        g.muffin.staged = null;
         yield* until(() => done, beat(g, 5.5));
         g.drones?.befriend("dark");
         g.cam.two(g.hero, a, { side: 1, dist: 1.08, onto: 0.46, height: -0.5 });

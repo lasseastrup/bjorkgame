@@ -3,6 +3,7 @@
 //
 //   const bot = new Bot(dev);  bot.play(60, () => dev.game.did("mos_met"))
 //   bot.wander = 6;            it comes to everybody from a side of its own choosing, a few metres away
+//   bot.eyes = new Eyes(dev);  it looks at the picture as well (see eyes.js)
 export class Bot {
   constructor(dev) {
     this.dev = dev;
@@ -289,6 +290,7 @@ const at = h.way(space);
       }
       this.step(dt);
       g.frame(dt);
+      this.eyes?.tick();
       if (this.record) {
         const m = g.said?.length ?? 0;
         if (m !== this.saidN) {
@@ -298,7 +300,7 @@ const at = h.way(space);
         const k = Object.keys(g.state.done).length;
         if (k !== this.doneN) {
           this.doneN = k;
-          this.note(`done: ${Object.keys(g.state.done).at(-1)}`);
+          if (k) this.note(`done: ${Object.keys(g.state.done).at(-1)}`);
         }
       }
       if (until?.()) {

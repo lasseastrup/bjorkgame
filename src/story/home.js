@@ -431,22 +431,68 @@ export class Home {
   *cuddle(id, b) {
     const g = this.game,
       a = b.actor;
+    this.said ||= {};
+    const n = (this.said[id] = (this.said[id] ?? 0) + 1),
+      line = `c_${id}_${1 + (n % 2)}`;
     b.stop();
+    g.stats.pets++;
+    if (id === "horn") return void (yield* this.snuggle(b, line));
     meet(g, a);
-    g.hero.gesture(id === "fnug" || id === "horn" ? "hug" : "pet");
+    g.hero.gesture(id === "fnug" ? "hug" : "pet");
     a.feel("love");
     a.gesture(id === "fnug" ? "hug" : "cheer");
-    g.stats.pets++;
     yield 0.4;
     g.fx.hearts(a.pos, 5, a.headHeight ?? 0.8);
     g.audio.sfx("heart_pop", { pos: a.pos });
-    this.said ||= {};
-    const n = (this.said[id] = (this.said[id] ?? 0) + 1);
     if (id === "prut") {
       g.audio.sfx(pick(["prut_a", "prut_d", "prut_fs"]), { pos: a.pos });
       a.toot?.(0.6);
     }
-    yield* g.say(`c_${id}_${1 + (n % 2)}`, { mood: "happy" });
+    yield* g.say(line, { mood: "happy" });
+    a.feel("happy");
+  }
+  /** The big cat comes all the way down, so that somebody who is a metre tall can get their arms round his nose. */
+  *snuggle(b, line) {
+    const g = this.game,
+      a = b.actor,
+      p = g.player,
+      s = this.cellar.spot("horn"),
+      brain = b.brain,
+      from = { x: b.pos.x, z: b.pos.z },
+      at = (d, side = 0, up = 0) => [s.x + Math.sin(s.yaw) * d + Math.cos(s.yaw) * side, b.pos.y + up, s.z + Math.cos(s.yaw) * d - Math.sin(s.yaw) * side],
+      step = (t) => ((b.pos.x = lerp(from.x, at(0.85)[0], t)), (b.pos.z = lerp(from.z, at(0.85)[2], t)));
+    yield* g.scene(
+      function* () {
+        b.brain = null;
+        b.held = true;
+        a.sit = a.curl = 0;
+        a.lookAt(null);
+        a.face(s.yaw);
+        a.nuzzle = 1;
+        g.sched.run(over(beat(g, 1.1), step, ease.inOut));
+        g.cam.cut(at(4, 2.9, 1.2), at(1.5, 0, 0.95), 44, 0.8);
+        const way = p.walkTo(at(2.36)[0], at(2.36)[2], { speed: 2, near: 0.1, face: s.yaw + Math.PI }); // (in front of the rail)
+        yield* until(() => way.done, 3);
+        p.auto = null;
+        p.yaw = s.yaw + Math.PI;
+        g.hero.feel("love");
+        g.hero.gesture("hug", { hold: true });
+        a.feel("love");
+        yield beat(g, 0.7);
+        g.fx.hearts(v3(...at(2.1, 0, 0.5)), 5, 1);
+        g.audio.sfx("heart_pop", { pos: a.pos });
+        g.audio.sfx("horn_purr_loop", { pos: a.pos, gain: 0.5 });
+        yield* g.say(line, { mood: "love" });
+        yield beat(g, 0.5);
+        g.hero.release("hug");
+        a.nuzzle = 0;
+        g.sched.run(over(beat(g, 1.1), (t) => step(1 - t), ease.inOut));
+        yield beat(g, 0.5);
+      }.call(this),
+    );
+    b.held = false;
+    b.brain = brain;
+    g.hero.feel("happy");
     a.feel("happy");
   }
   /** Walking into the cellar with a new friend already there: show them their new home. */
@@ -588,7 +634,7 @@ export class Home {
     yield* g.scene(
       function* () {
         const rug = s.spot("hatch");
-        cam.two(g.hero, nulle.actor, { side: 1, dist: 1.2 });
+        cam.two(g.hero, nulle.actor, { side: -1, dist: 1.05, height: 0.6, onto: 0.6 }); // over his fence
         nulle.actor.feel("love");
         nulle.actor.gesture("cheer");
         nulle.hop(4);

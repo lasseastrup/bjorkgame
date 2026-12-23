@@ -6,7 +6,9 @@
 //   --order   which lands to visit first     --until   stop when this has happened (default: epilogue)
 //   --reload  game seconds between reloads   --slow    everybody finishes what they are saying
 //   --save    a file with a saved game to begin from          --webkit  play in Safari's engine (see webkit.mjs)
-import { readFileSync } from "node:fs";
+//   --wander  come to everybody from a random side            --eyes    a folder for pictures of every moment when something
+//                                                                       hides the hero or the one who speaks (use with --slow)
+import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { createServer } from "vite";
 import { chromium } from "playwright";
 import { webkit } from "./webkit.mjs";
@@ -19,6 +21,8 @@ const order = String(arg("order", "")).split(",").filter(Boolean),
   goal = arg("until", "epilogue"),
   every = +arg("reload", 150),
   fast = !arg("slow", false),
+  wander = arg("wander", false) ? 6 : 0,
+  eyes = arg("eyes", null),
   KEY = "bjorkgame.pote-og-magi.v2";
 
 const server = await createServer({ server: { port: +arg("port", 5310), host: "127.0.0.1", hmr: false, watch: null }, logLevel: "error" });
@@ -26,7 +30,7 @@ await server.listen();
 const url = `http://127.0.0.1:${server.config.server.port}/`;
 const driver = arg("webkit", null);
 const browser = driver ? null : await chromium.launch({ executablePath: process.env.CHROMIUM || undefined, args: ["--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist"] });
-const page = driver ? await webkit(driver) : await (await browser.newContext({ viewport: { width: 640, height: 360 } })).newPage();
+const page = driver ? await webkit(driver) : await (await browser.newContext({ viewport: eyes ? { width: 426, height: 240 } : { width: 640, height: 360 } })).newPage();
 const errors = [];
 page.on("pageerror", (e) => errors.push(e.stack ?? String(e)));
 page.on("console", (m) => m.type() === "error" && !/favicon/.test(m.text()) && errors.push(m.text()));
@@ -41,17 +45,27 @@ let clock = 0,
   ok = false;
 const T0 = Date.now(),
   log = (t) => console.log(`${String(Math.round((Date.now() - T0) / 1000)).padStart(5)} s  ${t}`);
+let pictures = 0;
+/** One picture for a person to look at: was it meant like this? */
+const keep = (e) => {
+  mkdirSync(eyes, { recursive: true });
+  const name = `${String(++pictures).padStart(3, "0")} ${e.what} ${e.line}.jpg`;
+  writeFileSync(`${eyes}/${name}`, Buffer.from(e.picture.split(",")[1], "base64"));
+  log(`   eyes: ${name}, ${(e.end - e.start).toFixed(1)} s, ${e.scene ? "in a scene" : "in play"}, ${e.space} ${e.at.join(", ")}`);
+};
 try {
   while (!ok) {
     await page.goto(`${url}?still&q=low&play`);
     await page.waitForFunction(() => window.dev?.story?.rest, null, { timeout: 60000 });
-    await page.evaluate(async (fast) => {
+    await page.evaluate(async ([fast, wander, eyes]) => {
       await dev.story.rest;
       const { Bot } = await import("/tests/browser/bot.js");
       dev.game.fast = fast;
       dev.game.said ??= [];
       window.bot = new Bot(dev);
-    }, fast);
+      window.bot.wander = wander;
+      if (eyes) window.bot.eyes = new (await import("/tests/browser/eyes.js")).Eyes(dev);
+    }, [fast, wander, !!eyes]);
     for (let round = 0; round < every && !ok; ) {
       const r = await page.evaluate(
         async ([goal, order, seconds]) => {
@@ -67,11 +81,12 @@ try {
           dev.story.calm() ? g.keep() : g.save.write(); // as Device does while somebody plays
           return { ok, err, t: g.time - t, log: b.log, at: [g.player.pos.x, g.player.pos.y, g.player.pos.z].map((v) => +v.toFixed(1)), space: g.space.id, region: g.region, active: st.active?.id, want: g.want && Object.keys(g.want).join(), label: g.near?.label, done: Object.keys(g.state.done).length, fps: null };
         },
-        [goal, order, Math.min(30, every - round)],
+        [goal, order, Math.min(eyes ? 8 : 30, every - round)],
       );
       round += Math.max(1, r.t);
       clock += r.t;
       for (const l of r.log) log(l);
+      if (eyes) for (const e of await page.evaluate(() => window.bot.eyes.events.splice(0))) keep(e);
       ok = r.ok;
       quiet = r.done === last ? quiet + r.t : 0;
       last = r.done;

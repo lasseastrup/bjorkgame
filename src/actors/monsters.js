@@ -1405,7 +1405,7 @@ class Horn extends FourLegs {
     this.puppet.u.uTag = { value: engraving() };
     this.puppet.furReach = 2.2;
     this.heavy = true;
-    this.wishes({ fly: [26, 8.4], flap: 7, bank: 5, pitch: 5, curl: [20, 7.6], tremble: 2.2, roar: [130, 13], sit: [40, 11], wild: 4 });
+    this.wishes({ fly: [26, 8.4], flap: 7, bank: 5, pitch: 5, curl: [20, 7.6], tremble: 2.2, roar: [130, 13], sit: [40, 11], wild: 4, nuzzle: [22, 8.5] });
     this.gentle = 0; // seconds he still keeps his head down at the child's height
     this.low3 = new Spring(0, 34, 10);
     this.low = { bank: -1, pitch: -1 };
@@ -1441,7 +1441,7 @@ class Horn extends FourLegs {
   }
   get headHeight() {
     const near = this.gentle > 0 && !this.wild && !this.roar && !this.sit ? 1 : 0;
-    return lerp(lerp(lerp(4.5, 2.45, near) - 0.75 * (this.sit || 0), 1.15, clamp(this.curl || 0)), 2.75, smooth(0.45, 1, this.fly || 0));
+    return lerp(lerp(lerp(4.5, this.nuzzle ? 1.3 : 2.45, near) - 0.75 * (this.sit || 0), 1.15, clamp(this.curl || 0)), 2.75, smooth(0.45, 1, this.fly || 0));
   }
   set headHeight(v) {}
   /** When somebody small matters to him he bends down to them. */
@@ -1488,8 +1488,12 @@ class Horn extends FourLegs {
     const lp = this.lookPoint;
     if ((lp && lp.y - this.pos.y < 2.4 && Math.hypot(lp.x - this.pos.x, lp.z - this.pos.z) < 9) || (this.gentle > 0 && this.puppet.talk > 0.02)) this.gentle = Math.max(this.gentle, 2.5);
     this.gentle = Math.max(0, this.gentle - dt);
+    if (this.nuzzle) this.gentle = Math.max(this.gentle, 1.5);
     const near = this.low3.step(dt, this.gentle > 0 && move < 0.1 && !wild && this.fly < 0.5 && this.curl < 0.5 && !this.sit ? 1 : 0) * (1 - clamp(curl)) * (1 - fl);
     this.bowed = clamp(near);
+    // Down on his elbows, his big head in the arms of somebody who is a metre tall, eyes closed
+    const nz = clamp(s.nuzzle, 0, 1.1) * near;
+    this.lids = 1 - 0.96 * smooth(0.5, 1, nz);
     const trot = move * (1 - run) * (1 - this.air),
       gal = move * run * (1 - this.air);
     this.lean.step(dt, clamp(this.accel * 0.006, -0.12, 0.14) * (1 - fl));
@@ -1513,12 +1517,12 @@ class Horn extends FourLegs {
     // --- Body ---
     const b = j.body;
     b.rotation.order = "YXZ";
-    b.position.y += gal * hop * 0.12 + trot * Math.cos(p * 2) * 0.06 - 0.10 * move - fl * (1.42 - 0.20 * push + 0.05 * Math.sin(t * 1.3)) - curl * 1.93 - sit * 0.82 - near * 0.52 + breath * 0.02 + rise * 0.10 + purr + sh(0) * 0.012;
+    b.position.y += gal * hop * 0.12 + trot * Math.cos(p * 2) * 0.06 - 0.10 * move - fl * (1.42 - 0.20 * push + 0.05 * Math.sin(t * 1.3)) - curl * 1.93 - sit * 0.82 - near * 0.52 - nz * 0.7 + breath * 0.02 + rise * 0.10 + purr + sh(0) * 0.012;
     b.position.x += sh(3) * 0.012 + Math.sin(t * 0.6) * 0.03 * still * (1 - curl);
     // Low down his face is right above `pos`: that is where people pet him and cameras look
-    b.position.z -= sit * 0.25 + curl * 1.95 + near * (STEPBACK + 0.35) - fl * 2.0;
+    b.position.z -= sit * 0.25 + curl * 1.95 + near * (STEPBACK + 0.35) - nz * 0.1 - fl * 2.0;
     b.position.x += curl * 0.85;
-    b.rotation.set(this.lean.x + gal * Math.sin(c * TAU) * 0.13 - fl * (s.pitch * 0.85 + push * 0.05 - 0.07) - sit * 0.44 + near * 0.25 - rise * 0.10 + (1 - fl) * this.air * clamp(-this.vy * 0.03, -0.4, 0.4), -1.45 * curl, -fl * s.bank * 1.0 + this.roll.x + trot * Math.sin(p) * 0.03 + curl * 0.10 + sh(1) * 0.012);
+    b.rotation.set(this.lean.x + gal * Math.sin(c * TAU) * 0.13 - fl * (s.pitch * 0.85 + push * 0.05 - 0.07) - sit * 0.44 + near * 0.25 + nz * 0.02 - rise * 0.10 + (1 - fl) * this.air * clamp(-this.vy * 0.03, -0.4, 0.4), -1.45 * curl, -fl * s.bank * 1.0 + this.roll.x + trot * Math.sin(p) * 0.03 + curl * 0.10 + sh(1) * 0.012);
     const breathe = 1 + breath * 0.014 + sh(2) * 0.006;
     j.chest.scale.set(breathe, 1, breathe);
     j.chest.rotation.set(-0.10 * gal * Math.sin(c * TAU) + push * 0.05 * fl - rise * 0.16 + curl * 0.30, trot * Math.sin(p) * 0.05 + curl * 0.75 + s.bank * 0.10 * fl, trot * Math.sin(p) * -0.03);
@@ -1526,9 +1530,9 @@ class Horn extends FourLegs {
     // --- Neck and head: stretched out in flight, low and careful when he is a kitten ---
     const lx = this.headLook.x * (1 - 0.6 * fl) * (1 - curl),
       ly = this.headLook.y * (1 - curl);
-    j.neck.rotation.set(0.68 * fl + curl * 0.65 + near * 0.46 - rise * 0.10 + ly * 0.30 + breath * 0.012 - trot * 0.03 * Math.cos(p * 2 + 0.6) - sit * 0.08, lx * 0.34 + curl * 0.95 + s.bank * 0.16 * fl, 0);
-    j.neck2.rotation.set(0.34 * fl + curl * 0.35 + near * 0.36 - rise * 0.20 + ly * 0.30 + breath * 0.010, lx * 0.34 + curl * 0.80 + s.bank * 0.12 * fl, 0);
-    j.head.rotation.set(-0.94 * fl - this.lean.x - curl * 1.22 - near * 0.92 + rise * 0.16 + ly * 0.45 + sit * 0.34 - push * 0.04 * fl + trot * 0.05 * Math.cos(p * 2) - gal * 0.10 * Math.sin(c * TAU - 0.4) + sh(4) * 0.02, lx * 0.42 - curl * 0.85 + s.bank * 0.12 * fl + Math.sin(t * 0.41) * 0.05 * still * (1 - curl), -s.bank * -0.30 * fl + Math.sin(t * 0.53) * 0.03 * still + rise * Math.sin(t * 37) * 0.018);
+    j.neck.rotation.set(0.68 * fl + curl * 0.65 + near * 0.46 + nz * 0.2 - rise * 0.10 + ly * 0.30 + breath * 0.012 - trot * 0.03 * Math.cos(p * 2 + 0.6) - sit * 0.08, lx * 0.34 + curl * 0.95 + s.bank * 0.16 * fl, 0);
+    j.neck2.rotation.set(0.34 * fl + curl * 0.35 + near * 0.36 + nz * 0.1 - rise * 0.20 + ly * 0.30 + breath * 0.010, lx * 0.34 + curl * 0.80 + s.bank * 0.12 * fl, 0);
+    j.head.rotation.set(-0.94 * fl - this.lean.x - curl * 1.22 - near * 0.92 + nz * 0.05 + rise * 0.16 + ly * 0.45 + sit * 0.34 - push * 0.04 * fl + trot * 0.05 * Math.cos(p * 2) - gal * 0.10 * Math.sin(c * TAU - 0.4) + sh(4) * 0.02, lx * 0.42 - curl * 0.85 + s.bank * 0.12 * fl + Math.sin(t * 0.41) * 0.05 * still * (1 - curl), -s.bank * -0.30 * fl + Math.sin(t * 0.53) * 0.03 * still + rise * Math.sin(t * 37) * 0.018);
     j.head.position.z += rise * 0.12;
     // The tag hangs straight down, in front of the fluff
     chain(j.neck, this.root, mA);
