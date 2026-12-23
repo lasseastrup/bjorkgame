@@ -5,7 +5,8 @@ import { Room } from "../world/rooms.js";
 import { PlainRoom, fillSpots } from "../world/standin.js";
 import { wander } from "../game/body.js";
 import { item, hold, toss } from "../game/items.js";
-import { use, reach, heard, walk, meet, want, beat, flat, yawTo, all, over, until, ease, lerp, damp, TILE, v3, pick } from "./kit.js";
+import { use, reach, heard, walk, meet, want, beat, flat, yawTo, all, over, until, ease, lerp, damp, TILE, v3, pick, atWord } from "./kit.js";
+import { prologue } from "./prologue.js";
 import { Pets } from "./pets.js";
 
 /** How far the garden is in colour, by the number of friends in the cellar. */
@@ -354,172 +355,8 @@ export class Home {
 
   // --- The beginning ---------------------------------------------------------------------------
   *prologue() {
-    const g = this.game,
-      st = this.story,
-      gr = g.world.ground,
-      cam = g.cam;
-    const saved = [...gr.owned];
-    yield* g.scene(
-      function* () {
-        g.hero.shown = false;
-        g.muffin.actor.shown = false;
-        g.muffin.on = false;
-        g.setSpace("island");
-        g.player.place(0, 1, 0);
-        g.circleOff = true;
-        g.circle = 0;
-        gr.owned.fill(1);
-        gr.rebuild();
-        g.mood.hour = 10.2;
-        g.mood.snapLight = true;
-        g.mood.tune = { set: "title" };
-        g.skyColour = 1;
-        yield* all(g.fade(0, 1.2), all(
-          g.say("pro_1"),
-          cam.fly([[[70, 88, 262], [10, 6, 30]], [[20, 72, 214], [0, 12, 10]], [[-34, 58, 172], [-10, 16, 0]]], { time: beat(g, 7), fov: 42 }),
-        ));
-        // Three glimpses of three somebodies
-        const m = st.monsters;
-        yield* all(
-          g.say("pro_2"),
-          (function* () {
-            const mos = m.mos,
-              boble = m.boble,
-              sol = m.sol;
-            if (mos) {
-              mos.place(-128.5, 27, 1.0);
-              mos.actor.hide = 0;
-              mos.actor.gesture("wave");
-            }
-            cam.cut([-116, 14.2, 38], [-128, 12.9, 27], 40);
-            g.sched.run(cam.move([-117.5, 14, 36], [-128, 12.8, 27], { time: 6 }));
-            yield* atWord(g, 5);
-            mos?.place(0, 0, 0, -50);
-            if (boble) boble.place(226, 26, -1.2, 2.2);
-            cam.cut([214, 3.2, 34], [228, 3.4, 26], 40);
-            g.sched.run(cam.move([215, 3.6, 33], [228, 3.6, 26], { time: 6 }));
-            yield* atWord(g, 10);
-            boble?.place(0, 0, 0, -50);
-            cam.cut([78, 13.5, 146], [100, 6.5, 122], 44);
-            if (sol) {
-              sol.place(72, 112, 1.5);
-              let t = 0;
-              const rib = g.fx.ribbon({ points: 40, width: 0.9, life: 0.8, rainbow: false, color: "#ffd23c" });
-              yield* until((dt) => {
-                t += dt;
-                const x = 74 + t * 15,
-                  z = 116 + Math.sin(t * 5) * 7;
-                sol.place(x, z, Math.PI / 2 - Math.cos(t * 5) * 1.1);
-                sol.actor.pos.y += Math.abs(Math.sin(t * 13)) * 0.7 + 0.4;
-                rib.push(x, sol.actor.pos.y + 0.5, z, 1);
-                return t > 3.2 || !g.talking;
-              }, beat(g, 3.4));
-              rib.remove?.();
-              sol.place(0, 0, 0, -50);
-            }
-          })(),
-        );
-        // Hr. Grå does not care for petals
-        const gr0 = st.graa;
-        gr0.place(26, 45, -2.2);
-        gr0.space = "island";
-        const a = gr0.actor;
-        a.feel("angry");
-        cam.close(a, { yaw: 0.5, dist: 1.55, height: 0.02, fov: 34 });
-        g.mood.tune = { set: "graa" };
-        for (let i = 0; i < 7; i++) g.fx.add({ x: a.pos.x - 1.4 + Math.random(), y: a.pos.y + 1.9 + Math.random() * 0.5, z: a.pos.z + 0.3, vx: 0.45, vy: -0.25, sway: 0.7, life: 4.5, delay: i * 0.35, size: 0.12, tile: TILE.petal, color: pick(["#ff8fb0", "#ffd23c", "#ff6f6f"]), spin: 2 });
-        yield beat(g, 0.4);
-        a.gesture("no");
-        yield* g.say("pro_3");
-        a.gesture("point");
-        g.audio.sfx("machine_horn", { gain: 0.35 });
-        yield beat(g, 0.7);
-        // The vacuum cleaners
-        const ds = st.introDrones;
-        const loop = g.audio.sfx("vacuum_loop", { loop: true, gain: 0.5 });
-        let on = true;
-        ds.forEach((d, i) => {
-          d.space = "island";
-          d.held = true;
-          d.actor.scan = 1;
-          d.brain = null;
-          d.t0 = i * 0.7;
-        });
-        const path = [v3(60, 40, -10), v3(20, 34, 26), v3(-30, 30, 34), v3(-80, 28, 40), v3(-130, 27, 36)];
-        const curve = new THREE.CatmullRomCurve3(path);
-        g.sched.run(
-          (function* () {
-            let t = 0;
-            yield (dt) => {
-              t += dt * 0.11;
-              ds.forEach((d, i) => {
-                const k = Math.max(0, Math.min(0.999, t - i * 0.035)),
-                  q = curve.getPointAt(k),
-                  w = curve.getTangentAt(k);
-                d.actor.pos.set(q.x + (i - 1) * 2.4, q.y + Math.sin(t * 40 + i) * 0.2, q.z + (i % 2) * 3);
-                d.actor.yaw = Math.atan2(w.x, w.z);
-              });
-              return !on;
-            };
-          })(),
-        );
-        yield* all(
-          g.say("pro_4"),
-          (function* () {
-            cam.cut([36, 37, 22], [58, 40, -8], 44);
-            g.sched.run(cam.move([4, 35, 40], [22, 33, 24], { time: 3.4 }));
-            yield* atWord(g, 5);
-            gr.startWave(60, -20, { regions: ["hill", "forest"], radius: 260, speed: 90, to: 0 });
-            g.skyColour = 0.4;
-            cam.cut([-66, 46, 74], [-112, 14, 26], 48);
-            g.audio.sfx("sketch_wipe");
-            yield* atWord(g, 9);
-            gr.startWave(150, 40, { regions: ["meadow", "beach"], radius: 190, speed: 90, to: 0 });
-            cam.cut([120, 34, 176], [92, 6, 112], 48);
-            g.audio.sfx("sketch_wipe");
-            yield* atWord(g, 13);
-            gr.startWave(120, -60, { radius: 330, speed: 120, to: 0 });
-            cam.cut([20, 60, -40], [-60, 34, -100], 50);
-            g.skyColour = 0;
-            g.audio.sfx("sketch_wipe");
-          })(),
-        );
-        yield beat(g, 0.6);
-        on = false;
-        loop.stop(0.8);
-        gr0.place(0, 0, 0, -50);
-        for (const d of ds) d.actor.shown = false;
-        g.mood.tune = { set: "explore", gains: { explore_pencil: 0.8 } };
-        g.mood.quietAmb = true;
-        yield* all(g.say("pro_5"), cam.fly([[[-30, 54, 168], [0, 10, 0]], [[0, 74, 214], [0, 4, 0]]], { time: beat(g, 6.5), fov: 42 }));
-        // Home
-        g.circleOff = false;
-        g.circleSize = 15;
-        g.mood.quietAmb = false;
-        g.mood.tune = { set: "title" };
-        yield* all(g.say("pro_6"), cam.fly([[[13, 33, 46], [0, 26.5, 0]], [[7, 27.8, 21], [0, 26.2, -2]]], { time: beat(g, 5.5), fov: 38 }));
-        yield* g.fade(1, 0.8, "#f4efe2");
-      }.call(this),
-      { frame: false },
-    );
-    // Whatever was skipped: put the world back exactly as it is now.
-    gr.waves.length = 0;
-    gr.owned.set(saved);
-    gr.rebuild();
-    st.graa.place(0, 0, 0, -50);
-    st.graa.space = "none";
-    for (const d of st.introDrones) d.remove();
-    for (const id of ["mos", "boble", "sol"]) st.monsters[id]?.place(0, 0, 0, -50);
-    g.skyColour = null;
-    g.circleSize = null;
-    g.mood.hour = null;
-    g.mood.tune = null;
-    g.mood.quietAmb = false;
-    g.hero.shown = true;
-    g.engine.post.u.uFade.value = 1;
-    g.mark("prologue");
+    yield* prologue(this);
   }
-
   *morning() {
     const g = this.game,
       s = this.shop,
@@ -943,20 +780,5 @@ function flatReach(g, spot) {
   want(g, { pos: spot, press: "act", r: 1.2, space: "cellar" });
   if (!g.goal) g.setGoal({ icon: "up", x: spot.x, z: spot.z, space: "cellar" });
   return false;
-}
-/** Wait until a certain word of the present line is being said. */
-export function* atWord(g, i) {
-  if (g.fast) return;
-  let heard = !!g.talking,
-    quiet = 0;
-  yield* until((dt) => {
-    const t = g.talking;
-    if (!t) return heard || (quiet += dt) > 0.4; // a line that was just sent off begins in a moment
-    heard = true;
-    const w = t.v?.words,
-      dur = t.dur ?? 4;
-    const at = w?.[i]?.[0] ?? (dur * i) / Math.max(1, t.n ?? 12);
-    return t.t >= at - 0.05;
-  }, 12);
 }
 export { reach };

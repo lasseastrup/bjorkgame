@@ -330,6 +330,13 @@ export class UI {
     const letters = b.big.split(" ").map((w) => `<b>${[...w].map((x) => `<i style="--i:${n++}">${esc(x)}</i>`).join("")}</b>`).join(" ");
     c.append(el(`<div class="bill ${b.at ?? "right"}${b.small ? " small" : ""}" style="--c:${b.color ?? "#fff"};--fit:${Math.min(1, 6 / Math.max(...b.big.split(" ").map((w) => w.length))).toFixed(2)}">${b.over ? `<p class="over">${esc(b.over)}</p>` : ""}<h3 aria-label="${esc(b.big)}"><span class="back" aria-hidden="true">${letters}</span><span aria-hidden="true">${letters}</span></h3>${(b.lines ?? []).map((x) => `<p>${esc(x)}</p>`).join("")}</div>`));
   }
+  /** The flash of a camera, and the picture gets a white frame with a few words on it. polaroid(null) takes it away. */
+  polaroid(text) {
+    const old = this.frame;
+    if (old) old.classList.add("gone"), setTimeout(() => old.remove(), 450);
+    this.frame = text ? el(`<div class="polaroid"><p>${esc(text)}</p></div>`) : null;
+    if (text) this.root.append(this.frame), this.sfx("ui_star"), this.scene(true, { frame: false, skip: false });
+  }
   toast({ img, ic = "star", text, sub = "", seconds = 3.2 }) {
     const t = el(`<div class="toast">${blob(31, { w: 300, h: 84, r: 0.28 })}${img ? `<img src="${this.base}img/${img}.webp" alt="" />` : icon(ic)}<div><b>${esc(text)}</b>${sub ? `<span>${esc(sub)}</span>` : ""}</div></div>`);
     this.e.toasts.append(t);

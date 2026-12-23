@@ -56,7 +56,7 @@ export class Story {
     const M = this.monsters;
     await Promise.all(["mos", "sol", "boble"].map(async (n) => (M[n] = await g.bring(n, { space: "none", solid: false }))));
     this.graa = await g.bring("graa", { space: "none", solid: false });
-    this.introDrones = g.did("prologue") ? [] : await Promise.all([0, 1, 2].map((i) => g.bring(`snuser${i}`, { model: "snuser", space: "none", hover: 1.5, solid: false })));
+    this.introDrones = g.did("prologue") ? [] : await Promise.all([0, 1, 2, 3, 4].map((i) => g.bring(`snuser${i}`, { model: "snuser", space: "none", hover: 1.5, solid: false })));
     await Promise.all(["prut", "fnug", "horn"].map(async (n) => (M[n] = await g.bring(n, { space: "none", solid: false }))));
     for (const n in M) M[n].actor.shown = false;
     this.graa.actor.shown = false;

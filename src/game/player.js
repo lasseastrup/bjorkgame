@@ -102,6 +102,7 @@ export class Player {
   }
   /** One simulation step. */
   step(dt, input) {
+    if (!(Math.abs(this.pos.x) + Math.abs(this.pos.y) + Math.abs(this.pos.z) < 1e6)) this.pos.copy(this.lastSafe), this.vel.set(0, 0, 0);
     this.noControl = Math.max(0, this.noControl - dt);
     this.drawn = Math.max(0, this.drawn - dt);
     this.drawnNow = damp(this.drawnNow, this.drawn > 0 ? 1 : 0, 6, dt);

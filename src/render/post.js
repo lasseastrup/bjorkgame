@@ -243,6 +243,7 @@ export class Post {
             m = r;
           } else {
             r = restoreAt(xz);
+            r = mix(r, uSkyMask, smoothstep(244.0, 300.0, max(abs(xz.x), abs(xz.y)))); // the open sea goes with the sky
             m = smoothstep(0.36, 0.60, r + (nn - 0.5) * 0.55 * (1.0 - abs(r * 2.0 - 1.0)));
             float pd = distance(wp, uPlayer.xyz);
             float cr = uPlayer.w, c = cr * (0.93 + 0.05 * sin(uTime * 1.7)) + (nn - 0.5) * cr * 0.75;

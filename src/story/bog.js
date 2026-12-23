@@ -1,8 +1,7 @@
 // Mosen: a frog with hiccups, and a gentleman who plays an unusual instrument.
 import { Quest, freeSpot } from "./quest.js";
-import { approach, arrive, reach, want, beat, flat, yawTo, until, reward, pick, v3, TILE, meet, lerp, clamp, all, ease } from "./kit.js";
+import { approach, arrive, reach, want, beat, flat, yawTo, until, reward, pick, v3, TILE, meet, lerp, clamp, all, ease, atWord } from "./kit.js";
 import { wander } from "../game/body.js";
-import { atWord } from "./home.js";
 import { PLACES } from "../world/map.js";
 
 const NOTES = ["prut_a", "prut_b", "prut_d", "prut_e", "prut_fs"];

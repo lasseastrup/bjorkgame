@@ -321,8 +321,8 @@ export function fieldLane(x, z) {
   if (near(e1) || near(e2 * 0.8)) return true;
   if (near(z - F.z + Math.sin(x * 0.12) * 3) && Math.abs(u) > 0.4) return true;
   if (near(x - F.x + Math.sin(z * 0.2) * 2.4) && Math.abs(w) > 0.42) return true;
-  // the entrance from the path in the north-west corner
-  if (Math.abs(x - F.x + (z - F.z) * 0.72 + 1.5) < 1.8 && u < -0.1 && w < -0.1) return true;
+  // the entrance from the path in the north-west corner, straight to the middle
+  if (Math.abs(x - F.x - (z - F.z) * 1.43) < 2.4 && u < -0.1 && w < -0.1) return true;
   return false;
 }
 export { lerp, clamp };

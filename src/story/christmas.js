@@ -45,7 +45,12 @@ export class Christmas {
     const hearts = await garland("heart_garland", g.engine, [[-2.6, y(-2.6, 8.6), 8.6], [2.6, y(2.6, 8.6), 8.6]], { sag: 0.42, step: 0.5 }, g.base).catch(() => null);
     if (hearts) hearts.add(g.root), g.props.add(hearts);
     if (this.eve) this.crowd = await Promise.all([0, 1, 2, 3].map((i) => g.bring(`julenisse${i}`, { model: "nisse", actor: { groups: [i % 2 ? "braids" : "beard"], tint: i * 5 }, space: "none", radius: 0.18, solid: false, always: true })));
-    if (this.got(2)) this.white(1);
+    if (this.got(2)) {
+      const gr = g.world.ground;
+      this.white(1);
+      gr.yard = gr.yardTo = 64;
+      gr.rebuild();
+    }
   }
   /** Snow on everything round the house, and the whole garden in colour under it. */
   white(k, radius = 64) {
@@ -305,7 +310,7 @@ export class Christmas {
       M = [],
       C = this.tree,
       yard = home.pets.b;
-    const friend = (id) => (home.lives[id] ? home.lives[id].b : null);
+    const friend = (id) => home.lives?.[id]?.b;
     const add = (b, o = {}) => b && M.push({ b, a: 0, ...o });
     add({ actor: g.hero, pos: g.player.pos }, { hero: true });
     add(g.muffin, { muffin: true });
@@ -320,6 +325,8 @@ export class Christmas {
     if (g.did("epilogue")) add(st.graa);
     add(friend("boble"), { up: 0.12 });
     add(this.crowd?.[3]);
+    // On the very first Christmas there are not many friends yet, but the animals would love to
+    for (const n of ["boelle", "frumis"]) if (M.length < 11) add(yard[n]);
     M.forEach((m, i) => {
       m.a = 2.2 - (i / M.length) * TAU;
       m.i = i;
@@ -332,9 +339,10 @@ export class Christmas {
         b.always = true;
         b.place(C.x + Math.sin(m.a) * R, C.z + Math.cos(m.a) * R, m.a + Math.PI, null, "island");
         b.actor.shown = true;
-        b.actor.hide = 0;
-        b.actor.knitting = 0;
+        b.actor.hide = b.actor.knitting = b.actor.lying = 0;
       }
+      m.low = m.hero || m.muffin || !!this.crowd?.includes(b) || Object.values(yard).includes(b);
+      m.late = Math.random() * 0.09;
       b.actor.feel?.("joy");
       b.actor.gesture?.("hands", { hold: true });
     });
@@ -352,9 +360,37 @@ export class Christmas {
       b.actor.shown = true;
       if (id === "horn") b.actor.curl = b.actor.sit = 0;
       b.actor.feel("joy");
-      M.push({ b, big: true, i: M.length, x, z });
+      M.push({ b, big: true, i: M.length, x, z, late: 0.05 });
     }
     return M;
+  }
+  /** The family photograph: the small ones in front, the tall ones behind them, the two giants behind it all. */
+  pose(M) {
+    const C = this.tree,
+      eye = v3(0.7, C.y + 1.55, 8.1),
+      f = { x: -0.66, z: -0.751 },
+      n = [0, 0];
+    for (const m of M) {
+      let far, side;
+      m.pup = m.up ?? 0;
+      if (m.big) [far, side] = m.b === this.story.home.lives?.fnug?.b ? [11.6, -6.6] : [13.6, 0.3];
+      else if (m.b === this.story.graa) [far, side] = [5.9, 0.1]; // he is so tall that he has to stand at the back
+      else {
+        const row = m.low ? 0 : 1,
+          k = n[row]++;
+        side = (k % 2 ? 1 : -1) * (row ? 0.95 + 0.98 * (k >> 1) : 0.33 + 0.62 * (k >> 1)) + 0.15;
+        far = row ? 4.75 : 3.55 + 0.1 * (k >> 1);
+        if (side < -2.4) m.pup += 0.95; // floats above the biggest present
+      }
+      m.px = eye.x + f.x * far - f.z * side;
+      m.pz = eye.z + f.z * far + f.x * side;
+      m.pyaw = yawTo({ x: m.px, z: m.pz }, eye) + side * 0.03;
+      m.b.actor.fresh = true;
+      m.b.actor.stopGestures?.();
+      m.b.actor.tilt?.set?.(0, 0, 0);
+      m.b.actor.lookAt?.(() => eye);
+    }
+    return { eye, look: v3(eye.x + f.x * 4, C.y + 1.12, eye.z + f.z * 4), f };
   }
   *dance() {
     const g = this.game,
@@ -371,7 +407,8 @@ export class Christmas {
     let phi = 0,
       w = 0,
       last = -1,
-      follow = null;
+      follow = null,
+      photo = null; // seconds since everybody jumped
     const pos = v3(),
       look = v3();
     const round = g.sched.run(
@@ -383,6 +420,17 @@ export class Christmas {
             go = bar < 2.6 ? 0 : bar < 11 ? 1 : bar < 19 ? -1 : verse ? 0 : bar < 35.4 ? 1.45 : 0,
             pulse = t / (BEAT * 2),
             n = Math.floor(pulse);
+          if (photo !== null) {
+            photo += dt * g.still;
+            for (const m of M) {
+              const s = clamp((photo - m.late) / 0.62),
+                up = (m.big ? 0.3 : 0.6) * 4 * s * (1 - s) + (photo > 1 ? 0.07 * Math.abs(Math.sin((photo + m.i * 0.13) * 5.2)) : 0),
+                y = gr.heightAt(m.px, m.pz) + m.pup + up;
+              if (m.hero) g.player.pos.set(m.px, y, m.pz), g.player.vel.set(0, 0, 0), (g.player.yaw = m.pyaw);
+              else m.b.pos.set(m.px, y, m.pz), (m.b.actor.yaw = m.pyaw), (m.b.actor.yawGoal = null);
+            }
+            return false;
+          }
           w = damp(w, go * 0.66, 4, dt);
           phi += w * dt;
           for (const m of M) {
@@ -394,13 +442,14 @@ export class Christmas {
               b.pos.y = gr.heightAt(m.x, m.z) + hop * 0.12;
               continue;
             }
-            // In the verse the ring goes in to the tree and out again
-            const r = R + (m.up ? 0.2 : 0) - (verse ? 0.55 * smooth(0, 1, Math.abs(Math.sin((bar - 19) * 0.25 * Math.PI))) : 0),
+            // In the verse the ring goes in to the tree and out again, and then everybody turns round
+            const turned = bar >= 22.7 && bar < 26.7,
+              r = R + (m.up ? 0.2 : 0) - (verse ? (turned ? -0.35 : 0.55) * smooth(0, 1, Math.abs(Math.sin((bar - 19) * 0.25 * Math.PI))) : 0),
               an = m.a + phi,
               x = C.x + Math.sin(an) * r,
               z = C.z + Math.cos(an) * r,
               y = gr.heightAt(x, z) + (m.up ?? 0) + hop * (verse ? 0.16 : 0.07),
-              yaw = an + Math.PI - clamp(w * 1.7, -1, 1) * 0.95;
+              yaw = turned ? an : an + Math.PI - clamp(w * 1.7, -1, 1) * 0.95;
             if (m.hero) {
               const p = g.player;
               p.pos.set(x, y, z);
@@ -418,25 +467,23 @@ export class Christmas {
           last = n;
           if (follow) {
             const m = M[follow.i],
-              an = lerp(follow.from, follow.to, clamp((t - follow.t0) / follow.time));
+              an = m.a + phi + follow.dir * follow.lead;
             pos.set(C.x + Math.sin(an) * follow.r, C.y + follow.h, C.z + Math.cos(an) * follow.r);
             look.copy(m.b.actor.pos);
             look.y = C.y + follow.y;
-            if (follow.fresh) (follow.fresh = false), g.cam.cut(pos.toArray(), look.toArray(), follow.fov), g.cam.film(follow.r - R, 0.3);
+            if (follow.fresh) (follow.fresh = false), g.cam.cut(pos.toArray(), look.toArray(), follow.fov), g.cam.film(2.8, 0.3);
             else if (g.cam.shot) g.cam.shot.pos.copy(pos), g.cam.shot.look.lerp(look, 1 - Math.exp(-8 * dt));
           }
           return false;
         };
       }.call(this),
     );
-    /** The camera slides along the open side of the ring while one of the dancers comes by. */
+    /** The camera runs backwards in front of one of the dancers. At a cut nobody sees that the ring has moved on. */
     const pass = (f, bars, o = {}) => {
-      const i = Math.max(0, M.findIndex(f)),
-        dir = Math.abs(w) > 0.1 ? Math.sign(w) : 0,
-        time = bars * BAR;
-      phi = 1.78 - dir * 0.33 * time - M[i].a; // at a cut nobody sees that the ring has moved on a little
+      follow = { i: Math.max(0, M.findIndex(f)), dir: -1, lead: 0.74, r: 4.2, h: 0.95, y: 0.72, fov: 40, fresh: true, ...o };
+      w = (o.still ? 0 : 0.66) * follow.dir;
+      phi = 1.72 - follow.dir * follow.lead - 0.5 * w * bars * BAR - M[follow.i].a;
       for (const m of M) m.b.actor.fresh = true;
-      follow = { i, r: 5, h: 0.95, y: 0.72, fov: 40, time, t0: cue.now, from: 1.78 - (dir || 1) * 0.14 * time, to: 1.78 + (dir || 1) * 0.14 * time, fresh: true, ...o };
     };
     const orbit = (r, h, a0, a1, y, time, fov = 46) => {
       follow = null;
@@ -444,7 +491,7 @@ export class Christmas {
       g.cam.cut(at(a0), [C.x, C.y + y, C.z], fov);
       g.sched.run(g.cam.fly([0, 1, 2, 3].map((n) => [at(lerp(a0, a1, n / 3)), [C.x, C.y + y, C.z]]), { time, fov, easing: ease.sine }));
     };
-    const friends = M.filter((m) => ["mos", "sol", "prut", "boble"].some((id) => this.story.home.lives[id]?.b === m.b)),
+    const friends = M.filter((m) => ["mos", "sol", "prut", "boble"].some((id) => this.story.home.lives?.[id]?.b === m.b)),
       second = mark("second", 11),
       verse = mark("verse", 19);
     try {
@@ -452,24 +499,24 @@ export class Christmas {
       g.cam.cut([C.x + 4.1, C.y + 0.42, C.z - 1.9], [C.x + 0.8, C.y + 0.55, C.z + 0.3], 40);
       g.sched.run(g.cam.move([C.x + 3.5, C.y + 0.5, C.z - 1.5], [C.x + 0.6, C.y + 0.75, C.z + 0.3], { time: 2.4, fov: 42 }));
       yield* cue.at(mark("chorus", 3));
-      orbit(7.4, 2.3, 2.3, 1.25, 1.25, BAR * 8 + 0.4);
+      orbit(7.2, 2.2, 2.02, 1.2, 1.25, BAR * 8 + 0.4);
       yield* cue.at(second);
       pass((m) => m.hero, 2);
       yield* cue.at(second + BAR * 2);
-      pass((m) => m.b === this.story.home.mormor, 2, { h: 1.15, y: 0.85, r: 5.1 });
+      pass((m) => m.b === this.story.home.mormor, 2, { h: 1.2, y: 0.9, r: 4.5 });
       yield* cue.at(second + BAR * 4);
       pass((m) => m === friends[0] || (!friends[0] && m.b === this.crowd?.[0]), 2, { h: 0.8, y: 0.6 });
       yield* cue.at(second + BAR * 6);
-      pass((m) => m === friends[1] || (!friends[1] && m.muffin), 2, { h: 0.7, y: 0.5, r: 4.8 });
+      pass((m) => m === friends[1] || (!friends[1] && m.muffin), 2, { h: 0.7, y: 0.5 });
       yield* cue.at(verse);
       follow = null;
       const big = M.some((m) => m.big);
       if (big) {
-        g.cam.cut([C.x + 5.2, C.y + 1.5, C.z - 3.4], [C.x - 1.6, C.y + 1.9, C.z + 4.4], 44);
-        g.sched.run(g.cam.move([C.x + 4.4, C.y + 1.3, C.z - 2.8], [C.x - 1.4, C.y + 1.9, C.z + 4.4], { time: 4.6, fov: 42 }));
+        g.cam.cut([C.x + 5.9, C.y + 1.5, C.z - 3.0], [C.x - 1.4, C.y + 2.6, C.z + 4.4], 50);
+        g.sched.run(g.cam.move([C.x + 5.0, C.y + 1.2, C.z - 2.5], [C.x - 1.2, C.y + 2.7, C.z + 4.4], { time: 4.6, fov: 48 }));
       } else orbit(5.6, 0.8, 1.9, 1.3, 0.8, 4.6, 44);
       yield* cue.at(verse + BAR * 4);
-      pass((m) => m.b === this.crowd?.[1], 4, { r: 4.5, h: 0.5, y: 0.42, fov: 36, from: 1.6, to: 2.0 });
+      pass((m) => m.b === this.crowd?.[1], 4, { still: true, lead: 0.16, r: 4.7, h: 0.5, y: 0.42, fov: 36 });
       yield* cue.at(mark("last", 27));
       // Up past the star
       follow = null;
@@ -477,39 +524,40 @@ export class Christmas {
       g.sched.run(g.cam.fly([[[C.x + 5.6, C.y + 1.1, C.z - 2.6], [C.x, C.y + 1.1, C.z]], [[C.x + 7, C.y + 3.6, C.z - 1.4], [C.x, C.y + 1.2, C.z]], [[C.x + 8.6, C.y + 7.4, C.z + 1.2], [C.x + 0.2, C.y + 0.8, C.z]]], { time: BAR * 8.4, fov: 48 }));
       yield* cue.at(mark("last", 27) + BAR * 4);
       yield* cue.at(mark("end", 36));
-      // Hey!
-      for (const m of M) {
-        if (!m.big) m.b.actor.gesture?.("cheer");
-        m.b.actor.hopStretch?.(1);
-      }
-      g.fx.confetti(C, 160, 2, 5);
-      g.cam.cut([C.x + 8.2, C.y + 3.1, C.z - 2.2], [C.x - 0.4, C.y + 2.3, C.z + 0.4], 50);
-      g.sched.run(g.cam.move([C.x + 9.4, C.y + 3.6, C.z - 2.4], [C.x - 0.4, C.y + 2.9, C.z + 0.4], { time: 7, fov: 50 }));
-      g.sched.run(
-        (function* () {
-          for (let i = 0; i < 9; i++) {
-            firework(g, { x: C.x - 34 - 5 * (i % 3), y: C.y + 13 + ((i * 5) % 9), z: C.z + 9 + ((i * 11) % 27) - 13 }, 1.1);
-            yield 0.42;
-          }
-        })(),
-      );
-      g.ui.bill({ over: "Glædelig jul", big: g.state.name || "alle sammen", at: "sky", color: "#ffd84d" });
-      yield beat(g, 1.6);
+      // Hey! Everybody into the picture
+      follow = null;
+      const { eye, look: mid, f } = this.pose(M);
+      photo = 0;
+      for (const m of M) m.b.actor.gesture?.("cheer", { hold: true }), m.b.actor.feel?.("joy");
+      g.cam.cut(eye.toArray(), mid.toArray(), 52);
+      g.sched.run(g.cam.move([eye.x + f.x * 0.35, eye.y, eye.z + f.z * 0.35], mid.toArray(), { time: 8, fov: 51 }));
+      g.fx.confetti(v3(mid.x, C.y, mid.z), 120, 2.2, 5);
+      yield* over(0.33, () => {});
+      g.still = 0;
+      g.ui.polaroid(`Glædelig jul${g.state.name ? `, ${g.state.name}` : ""}!`);
+      yield 0.95;
+      g.still = 1;
+      yield 0.6;
+      for (const m of M) m.b.actor.release?.("cheer");
       yield* g.say("jul_1", { mood: "love" });
-      yield beat(g, 1.2);
       if (g.did("epilogue")) {
         // Under the snow somebody wants to join in
         g.audio.sfx("giant_step", { gain: 0.5 });
         g.cam.shake(0.5);
-        yield* g.say("jul_10", { actor: null, far: true, loud: true });
-        for (const m of M) m.b.hop?.(3);
-        g.cam.shake(0.4);
-        yield beat(g, 0.8);
+        const ho = g.sched.run(g.say("jul_10", { actor: null, far: true, loud: true }));
+        yield 0.2;
+        photo = 0;
+        for (const m of M) m.b.actor.feel?.("surprised");
+        yield 0.7;
+        for (const m of M) m.b.actor.feel?.("joy");
+        yield ho;
       }
+      yield beat(g, 1);
     } finally {
       round.cancel();
       cue.s.stop?.();
-      g.ui.bill(null);
+      g.still = 1;
+      g.ui.polaroid(null);
       g.cam.faces = false;
       g.mood.tune = null;
       this.off(M);
@@ -524,6 +572,7 @@ export class Christmas {
         a = b.actor;
       a.tilt?.set?.(0, 0, 0);
       a.stopGestures?.();
+      a.lookAt?.(null);
       if (m.hero || m.muffin) continue;
       b.held = false;
       if (b === home.mormor) (b.always = false), b.at(home.shop.spot("mormor")), (b.space = "shop"), (a.knitting = 1);
@@ -531,7 +580,7 @@ export class Christmas {
       else if (b === this.story.graa) (b.always = false), this.story.after?.neighbours?.(true);
       else if (Object.values(home.pets.b).includes(b)) home.pets.settle(Object.keys(home.pets.b).find((k) => home.pets.b[k] === b));
       else {
-        const id = Object.keys(home.lives).find((k) => home.lives[k].b === b);
+        const id = Object.keys(home.lives ?? {}).find((k) => home.lives[k].b === b);
         b.always = false;
         if (id) home.settle(id);
       }
@@ -551,12 +600,12 @@ export class Christmas {
 /** Once a day in December and the first days of January somebody says it. */
 export function* greeting(story) {
   const g = story.game,
-    c = story.jul,
     d = new Date(),
-    day = d.toISOString().slice(0, 10),
-    newYear = !!c && c.day >= 31 && c.day <= 32;
-  if (!c || !g.did("hill")) return;
-  if (g.state.done.jul === day && !new URLSearchParams(location.search).has("jul")) return;
+    day = `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`;
+  if (!story.place.xmas || (g.state.done.jul === day && !new URLSearchParams(location.search).has("jul"))) return;
+  yield () => story.jul && g.did("hill") && story.calm();
+  const c = story.jul,
+    newYear = c.day >= 31 && c.day <= 32;
   g.mark("jul", day);
   yield beat(g, 3);
   yield () => story.calm();

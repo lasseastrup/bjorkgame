@@ -215,6 +215,9 @@ export class Actor {
     this.squash.kick(3.2 * force);
   }
   measure(dt) {
+    // A number that is no number would end the game: whoever has lost the way stands where they stood
+    if (!(Math.abs(this.pos.x) + Math.abs(this.pos.y) + Math.abs(this.pos.z) < 1e6)) this.pos.copy(this.last);
+    if (!Number.isFinite(this.yaw)) this.yaw = this.accel = this.speed = this.vy = this.turnRate = 0;
     if (this.fresh || dt <= 0) {
       this.last.copy(this.pos);
       this.fresh = false;

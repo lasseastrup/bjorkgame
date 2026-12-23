@@ -530,11 +530,11 @@ export class Fx {
 const UP = new THREE.Vector3(0, 1, 0);
 
 class Ribbon {
-  constructor(scene, { points = 36, width = 0.5, life = 0.6, rainbow = true, color = "#ffffff", vertical = true, order = 69 } = {}) {
+  constructor(scene, { points = 36, width = 0.5, life = 0.6, rainbow = true, color = "#ffffff", order = 69, even = false } = {}) {
+    this.even = even; // as strong at the tail as at the head
     this.n = points;
     this.width = width;
     this.life = life;
-    this.vertical = vertical;
     this.on = 0;
     this.trail = [];
     const g = (this.geo = new THREE.BufferGeometry());
@@ -546,11 +546,11 @@ class Ribbon {
     for (let i = 0; i < points - 1; i++) idx.push(i * 2, i * 2 + 1, i * 2 + 2, i * 2 + 1, i * 2 + 3, i * 2 + 2);
     g.setIndex(idx);
     this.mat = shader({
-      uniforms: { uColor: { value: new THREE.Color(color) }, uRain: { value: rainbow ? 1 : 0 } },
+      uniforms: { uColor: { value: new THREE.Color(color) }, uRain: { value: rainbow ? 1 : 0 }, uSolid: { value: even ? 1 : 0 } },
       vertex: `attribute vec3 aUv; varying vec3 vU; void main(){ vU = aUv; gl_Position = projectionMatrix * viewMatrix * vec4(position, 1.0); }`,
-      fragment: `varying vec3 vU; uniform vec3 uColor; uniform float uRain;
+      fragment: `varying vec3 vU; uniform vec3 uColor; uniform float uRain, uSolid;
         vec3 band(float x){ x = clamp(x, 0.0, 0.999) * 6.0; vec3 c[6]; c[0]=vec3(1.0,0.12,0.22); c[1]=vec3(1.0,0.42,0.06); c[2]=vec3(1.0,0.82,0.12); c[3]=vec3(0.22,0.78,0.22); c[4]=vec3(0.10,0.55,0.95); c[5]=vec3(0.52,0.22,0.92); int i = int(x); return c[i]; }
-        void main(){ vec3 c = uRain > 0.5 ? band(vU.y) : uColor; float e = smoothstep(0.0, 0.06, vU.y) * smoothstep(1.0, 0.94, vU.y); float a = vU.z * e * (0.75 + 0.25 * sin(vU.x * 14.0 - uTime * 9.0)); gl_FragColor = vec4(c * 1.25 * a, a * 0.8); }`,
+        void main(){ vec3 c = uRain > 0.5 ? band(vU.y) : uColor; float e = smoothstep(0.0, 0.06, vU.y) * smoothstep(1.0, 0.94, vU.y); float a = vU.z * e * (0.75 + 0.25 * sin(vU.x * 14.0 - uTime * 9.0)); gl_FragColor = mix(vec4(c * 1.25 * a, a * 0.8), vec4(c * a, a), uSolid); }`,
       side: THREE.DoubleSide,
       ...FX_BLEND,
     });
@@ -592,7 +592,7 @@ class Ribbon {
       this.pos[o + 3] = p.x + dx * w * 0.5;
       this.pos[o + 4] = p.y + dy * w * 0.5;
       this.pos[o + 5] = p.z + dz * w * 0.5;
-      const a = i < m ? p.a * k * smooth(0, 3, i) : 0;
+      const a = i < m ? p.a * (this.even ? smooth(0, 0.3, k) : k) * smooth(0, 3, i) : 0;
       this.uv.set([i / this.n, 1, a, i / this.n, 0, a], o);
     }
     this.geo.attributes.position.needsUpdate = true;

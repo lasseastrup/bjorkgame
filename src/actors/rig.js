@@ -237,6 +237,7 @@ export class Puppet {
         a[k + r * 4 + 3] = e[12 + r] - (e[r] * b.x + e[4 + r] * b.y + e[8 + r] * b.z);
       }
     });
+    if (Number.isNaN(a[0])) a.fill(0); // WebGL refuses these; better unseen for a moment than the whole picture gone
     for (const m of this.eyes) {
       const { e, joint, sq } = m.userData,
         b = joint.userData.bind;

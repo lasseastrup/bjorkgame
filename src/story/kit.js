@@ -317,3 +317,18 @@ export function* reward(g, from, amount = 1, n = 26) {
   }
 }
 export { all, race, over, until, Task, ease, lerp, clamp, damp, dampAngle, smooth, wrapAngle, TAU, TILE, REGIONS, THREE };
+/** Wait until a certain word of the present line is being said. */
+export function* atWord(g, i) {
+  if (g.fast) return;
+  let heard = !!g.talking,
+    quiet = 0;
+  yield* until((dt) => {
+    const t = g.talking;
+    if (!t) return heard || (quiet += dt) > 0.4; // a line that was just sent off begins in a moment
+    heard = true;
+    const w = t.v?.words,
+      dur = t.dur ?? 4;
+    const at = w?.[i]?.[0] ?? (dur * i) / Math.max(1, t.n ?? 12);
+    return t.t >= at - 0.05;
+  }, 12);
+}

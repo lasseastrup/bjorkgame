@@ -169,6 +169,7 @@ export class Ground {
     this.rebuild();
   }
   rebuild() {
+    this.dirty = false;
     for (let i = 0; i < this.restore.length; i++) this.restore[i] = 255 * this.owned[this.region[i]];
     this.soften();
     this.stampYard();
@@ -256,9 +257,9 @@ export class Ground {
     }
   }
   /** A wave of paint (or, with `to` = 0, of nothing) rolling out from a point. */
-  startWave(x, z, { regions, radius = 120, speed = 26, to = 1, onDone } = {}) {
+  startWave(x, z, { regions, radius = 120, speed = 26, to = 1, from = 0, onDone } = {}) {
     if (!to && !regions) this.yard = this.yardTo = 0;
-    const w = { x, z, r: 0, max: radius, speed, to, regions: regions && regions.map((r) => REGION_IDS.indexOf(r)), onDone };
+    const w = { x, z, r: from, fresh: true, max: radius, speed, to, regions: regions && regions.map((r) => REGION_IDS.indexOf(r)), onDone };
     this.waves.push(w);
     return w;
   }
@@ -287,12 +288,13 @@ export class Ground {
           const x = -HALF + (i + 0.5) * cs,
             z = -HALF + (j + 0.5) * cs,
             d = Math.hypot(x - w.x, z - w.z) + 5 * noise2(x / 9, z / 9);
-          if (d < before - 14) continue;
+          if (d < before - 14 && !w.fresh) continue;
           const v = smooth(3.5, -3.5, d - w.r),
             now = this.restore[k] / 255,
             next = w.to > 0.5 ? Math.max(now, v) : Math.min(now, 1 - v);
           this.restore[k] = 255 * next;
         }
+      w.fresh = false;
       G.uWave.value.set(w.x, w.z, w.r, 1 - smooth(w.max * 0.75, w.max, w.r));
       if (w.r >= w.max) {
         w.done = true;
@@ -301,11 +303,12 @@ export class Ground {
         for (const id of ids) this.owned[id] = w.to;
         // Strokes inside a region that has its colours back are part of it now.
         this.dabs = this.dabs.filter((d) => !this.owned[REGION_IDS.indexOf(this.regionOf(d[0], d[1]))]);
-        this.rebuild();
+        this.dirty = true;
         w.onDone?.();
       }
     }
     this.waves = this.waves.filter((w) => !w.done);
+    if (this.dirty && !this.waves.length) this.rebuild(); // not while another one is still on its way
     if (this.restoreTex) this.restoreTex.needsUpdate = true;
   }
 }

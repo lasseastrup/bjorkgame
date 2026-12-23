@@ -157,6 +157,7 @@ class Base {
         a[k + r * 4 + 3] = e[12 + r] - (e[r] * b.x + e[4 + r] * b.y + e[8 + r] * b.z);
       }
     });
+    if (Number.isNaN(a[0])) a.fill(0);
   }
   /** Put it into the scene (or any other parent). */
   add(parent) {

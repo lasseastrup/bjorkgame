@@ -1,10 +1,9 @@
 // The last chapter. The whole family sings, the grey machine comes, and the hill wakes up.
 import * as THREE from "three";
-import { want, beat, flat, yawTo, until, over, v3, TILE, lerp, clamp, damp, smooth, ease, all, race, meet, TAU, pick, wrapAngle } from "./kit.js";
+import { want, beat, flat, yawTo, until, over, v3, TILE, lerp, clamp, damp, smooth, ease, all, race, meet, TAU, pick, wrapAngle, atWord } from "./kit.js";
 import { item } from "../game/items.js";
 import { Cue, ORDER, COLOUR, firework } from "./song.js";
 import { credits } from "./credits.js";
-import { atWord } from "./home.js";
 import { freeSpot } from "./quest.js";
 import { mount, land } from "./flying.js";
 import { Hill, FULL } from "../game/hill.js";

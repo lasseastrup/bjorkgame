@@ -1,7 +1,6 @@
 // Hr. Grå comes to inspect the pet shop. Under the rug somebody is having a very hard time
 // keeping quiet.
-import { want, beat, flat, yawTo, until, over, pick, v3, TILE, lerp, ease, all, race } from "./kit.js";
-import { atWord } from "./home.js";
+import { want, beat, flat, yawTo, until, over, pick, v3, TILE, lerp, ease, all, race, atWord } from "./kit.js";
 
 export class Inspection {
   constructor(story) {

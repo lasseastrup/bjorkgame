@@ -1,9 +1,8 @@
 // Himmelbjerget: a cold lamb, a warm fire, and the biggest, shyest somebody in the whole world.
 import { Quest, freeSpot } from "./quest.js";
-import { approach, arrive, use, reach, want, beat, flat, yawTo, until, reward, pick, v3, TILE, meet, lerp, damp, over } from "./kit.js";
+import { approach, arrive, use, reach, want, beat, flat, yawTo, until, reward, pick, v3, TILE, meet, lerp, damp, over, atWord } from "./kit.js";
 import { wander } from "../game/body.js";
 import { PLACES } from "../world/map.js";
-import { atWord } from "./home.js";
 
 const P = PLACES.plateau;
 

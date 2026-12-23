@@ -39,6 +39,7 @@ export class Game {
     this.cutscene = 0;
     this.fast = false; // tests: lines and waits take no time
     this.rush = 1;
+    this.still = 1; // 0 stops everybody in the middle of a jump, as in a photograph
     this.goal = null;
     this.button = null; // a story can take over the big button: { icon, label }
     this.rideAct = null; // what it does up in the air
@@ -140,17 +141,18 @@ export class Game {
   present(dt, real) {
     const p = this.player,
       cam = this.engine.camera,
-      indoors = !this.space.outside;
-    p.present(dt);
+      indoors = !this.space.outside,
+      move = dt * this.still;
+    p.present(move);
     this.brush.update(dt);
     for (const b of this.bodies) {
       const here = b.space === this.space.id && b.on !== false,
-        near = here && (b.always || b.dist(this.cam.target) < b.reach);
+        near = here && (b.always || b.dist(this.cam.target) < b.reach || (!!this.cam.shot && b.dist(cam.position) < b.reach));
       if (b.wasNear !== near) {
         b.wasNear = near;
         if (!b.hidden) b.actor.shown = near;
       }
-      if (near && !b.hidden) b.present(dt, cam);
+      if (near && !b.hidden) b.present(move, cam);
     }
     if (p.ride?.seat) {
       p.ride.seat(dt);
@@ -160,7 +162,7 @@ export class Game {
       this.hero.update(dt);
     }
     for (const q of this.props) if (q.near === undefined || q.near(this.cam.target)) q.update(dt, this.time, this.cam.target);
-    this.fx.update(dt);
+    this.fx.update(move);
     this.cam.update(dt, this.input);
     cam.updateMatrixWorld(); // so that a new shot shows the right pieces of ground at once
     this.crumbs.update(dt);
@@ -423,7 +425,7 @@ export class Game {
     } finally {
       this.cutscene--;
       free();
-      this.rush = 1;
+      this.rush = this.still = 1;
       if (!this.cutscene) {
         this.cam.release(this.fast ? 0 : 1.1);
         this.cam.focusOn(6, 0);
