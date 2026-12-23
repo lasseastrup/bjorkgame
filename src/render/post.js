@@ -246,10 +246,20 @@ export class Post {
             m = r;
           } else {
             r = restoreAt(xz);
-            float out_ = length(xz) + 90.0 * (texture2D(uNoise, xz * 0.0021).r - 0.5); // the open sea goes with the sky,
-            r = mix(r, uSkyMask, smoothstep(262.0, 310.0, out_));
-            if (wp.y < 1.6) r = max(r, uSkyMask * smoothstep(2.2, 5.0, -texture2D(uHeightTex, worldUV(clamp(xz, -254.0, 254.0))).r)); // also off a coast that is still a drawing
-            m = smoothstep(0.36, 0.60, r + (nn - 0.5) * 0.55 * (1.0 - abs(r * 2.0 - 1.0)));
+            float open = smoothstep(262.0, 310.0, length(xz) + 90.0 * (texture2D(uNoise, xz * 0.0021).r - 0.5)); // the open sea goes with the sky,
+            r = mix(r, uSkyMask, open);
+            if (wp.y < 1.6) {
+              float deepSea = smoothstep(2.2, 5.0, -texture2D(uHeightTex, worldUV(clamp(xz, -254.0, 254.0))).r); // also off a coast that is still a drawing
+              r = max(r, uSkyMask * deepSea); open = max(open, deepSea);
+            }
+            float ragged = (nn - 0.5) * 0.55;
+            if (open > 0.0) {
+              // Half a sea is painted with a broad brush: long strokes of watercolour that never repeat
+              vec2 b = mat2(0.92, 0.39, -0.39, 0.92) * xz;
+              float wash = texture2D(uNoise, b * vec2(0.0023, 0.0081)).r * 0.6 + texture2D(uNoise, b * vec2(0.0067, 0.0229) + 0.37).r * 0.4;
+              ragged = mix(ragged, (wash - 0.5) * 1.5 + (nn - 0.5) * 0.16, open);
+            }
+            m = smoothstep(0.36, 0.60, r + ragged * (1.0 - abs(r * 2.0 - 1.0)));
             float pd = distance(wp, uPlayer.xyz);
             float cr = uPlayer.w, c = cr * (0.93 + 0.05 * sin(uTime * 1.7)) + (nn - 0.5) * cr * 0.75;
             float circle = smoothstep(c, c * 0.80, pd) * step(0.01, cr);
