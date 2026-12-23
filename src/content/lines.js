@@ -356,6 +356,28 @@ export const LINES = {
   clue_toes: ["mormor", "Fem runde sten på række. Ligesom tæer! Nej … nu er jeg fjollet.", "[laughing at herself]"],
   clue_cave: ["mormor", "Hulen blæser varm luft ud. Jeg tørrer altid mit vasketøj der.", "[matter of fact, cheerful]"],
 
+  // --- The storybook, read aloud: the words light up as she says them ------------------------------------------------------------
+  book_muffin: ["mormor", "Muffin er lyserød som jordbærglasur. Han siger næsten kun: Muffin. Han er ikke bange for noget! Jo. Lidt.", "[warm storyteller, amused]"],
+  book_mos: ["mormor", "Mos er grøn som skoven. Han er verdens dårligste til at gemme sig. Han kommer altid til at grine. Sneglen på hans hoved hedder Kurt.", "[warm storyteller, amused]"],
+  book_sol: ["mormor", "Sol er gul som en solsikke. Hun kan ikke sidde stille. Heller ikke, når hun sover.", "[warm storyteller, amused]"],
+  book_boble: ["mormor", "Boble er blå som havet. Han svæver og drømmer. Og så glemmer han, hvad … øh … hvad var det nu, jeg ville sige?", "[warm storyteller, then forgetful]"],
+  book_prut: ["mormor", "Prut er orange som en solnedgang. Han er en meget høflig herre. Og en stor musiker. Nedefra.", "[warm storyteller, trying not to laugh]"],
+  book_fnug: ["mormor", "Fnug er hvid som sne. Han er kæmpestor og meget genert. Han giver de bedste kram på hele bjerget.", "[warm storyteller, tender]"],
+  book_horn: ["mormor", "Skyggehorn er lilla som natten. Han er Georgs bedste ven. Engang var han bange for mørket. Nu flyver han lige igennem det.", "[warm storyteller, proud]"],
+  book_holger: ["mormor", "Holger er en kæmpe. Han sov i hundrede år med vores hus på hovedet. Han er meget, meget kilden!", "[storyteller, full of wonder, laughing]"],
+  book_graa: ["mormor", "Hr. Grå er grå som en regndag. Han kan ikke lide farver. Men hvorfor mon? Han ser lidt trist ud.", "[storyteller, thoughtful]"],
+  book_georg: ["mormor", "Georg er ikke grå mere! Han støvsuger stadig. Men nu er det kun krummer.", "[happy, amused]"],
+  book_nulle: ["mormor", "Nulle er en kanin. Han spiser en gulerod på fire sekunder. Bagefter skal du klø ham bag øret.", "[warm, amused]"],
+  book_boelle: ["mormor", "Bølle er slet ikke en bølle. Han er verdens rareste hund. Kast en bold, så skal du bare se!", "[warm, cheerful]"],
+  book_frumis: ["mormor", "Fru Mis ser sur ud. Men hun er ikke sur. Sådan er hendes ansigt bare.", "[dry humour, amused]"],
+  book_pip: ["mormor", "Pip og Pop er marsvin. De ligner hinanden på en prik. De elsker mudder. Men de elsker også bad!", "[warm, amused]"],
+  book_kaptajn: ["mormor", "Kaptajn har sejlet på de syv have. Siger han. Han kan tale. Men han kan ikke holde på en hemmelighed!", "[amused, a little secretive]"],
+  book_mormor: ["mormor", "Mormor … det er jo mig! Jeg kan strikke og bage. Og jeg kan holde på en hemmelighed. Næsten.", "[amused at herself]"],
+  book_snuser: ["mormor", "Støvsugeren suger farver hele dagen. Den er ikke så klog. Men det må du ikke sige til den!", "[whispers, amused]"],
+  book_maler: ["mormor", "Støvsugerne har fået nyt arbejde. Nu maler de! De er stadig ikke så kloge. Men de er meget glade.", "[happy, amused]"],
+  map_hill: ["mormor", "Holgers Høj! Her bor vi.", "[warm]"],
+  map_dark: ["mormor", "Der er helt mørkt derinde. Der går vi ikke hen endnu.", "[whispers, mysterious]"],
+
   // --- Little reminders over the shell --------------------------------------------------------------------------------------------
   hint_home: ["mormor", "Skal jeg hente dig hjem?", "[kind]"],
   hint_go: ["mormor", "Følg krummerne, så finder du vej.", "[kind]"],

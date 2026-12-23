@@ -244,7 +244,9 @@ export class Post {
             m = r;
           } else {
             r = restoreAt(xz);
-            r = mix(r, uSkyMask, smoothstep(244.0, 300.0, max(abs(xz.x), abs(xz.y)))); // the open sea goes with the sky
+            float out_ = length(xz) + 90.0 * (texture2D(uNoise, xz * 0.0021).r - 0.5); // the open sea goes with the sky,
+            r = mix(r, uSkyMask, smoothstep(262.0, 310.0, out_));
+            if (wp.y < 1.6) r = max(r, uSkyMask * smoothstep(2.2, 5.0, -texture2D(uHeightTex, worldUV(clamp(xz, -254.0, 254.0))).r)); // also off a coast that is still a drawing
             m = smoothstep(0.36, 0.60, r + (nn - 0.5) * 0.55 * (1.0 - abs(r * 2.0 - 1.0)));
             float pd = distance(wp, uPlayer.xyz);
             float cr = uPlayer.w, c = cr * (0.93 + 0.05 * sin(uTime * 1.7)) + (nn - 0.5) * cr * 0.75;

@@ -1,6 +1,6 @@
 // Paper on top of the painted world: buttons, speech, title, storybook. Everything a child
 // must understand is shown with a picture and spoken; the words are there to be read along.
-import { icon, blob } from "./icons.js";
+import { icon, blob, HAIR, PICK } from "./icons.js";
 import { LOOK } from "../actors/cast.js";
 import { cleanName } from "../core/save.js";
 import { clamp } from "../core/math.js";
@@ -400,13 +400,16 @@ export class UI {
     this.sfx("ui_open");
     const s = this.save.settings;
     const slider = (k, ic, t) => `<label class="slider">${icon(ic)}<span>${t}</span><input type="range" min="0" max="1" step="0.05" value="${s[k]}" data-s="${k}" /></label>`;
-    const n = el(`<div class="paper menu"><div class="sheet small">${blob(51, { w: 400, h: 520, r: 0.12, wob: 0.012 })}<h1>Pause</h1>
-      <button class="go" data-a="play" autofocus>${icon("play")}<span>Spil videre</span></button>
-      ${slider("music", "music", "Musik")}${slider("sfx", "sound", "Lyde")}${slider("voice", "voice", "Stemmer")}
-      <div class="row"><button data-a="text" aria-pressed="${s.text}">${icon("text")}<span>Tekst</span></button><button data-a="photo">${icon("camera")}<span>Foto</span></button><button data-a="home">${icon("home")}<span>Forsiden</span></button></div>
-      <details><summary>Til de voksne</summary><div class="grown"><p>Spillet gemmer af sig selv på denne enhed. Der er ingen reklamer, ingen køb og ingen data, der bliver sendt nogen steder hen.</p><p>Spilletid: <b>${Math.round((this.game.state.seconds ?? 0) / 60)} minutter</b></p>
+    const big = (a, ic, t, on) => `<button data-a="${a}"${on === undefined ? "" : ` aria-pressed="${on}"`}>${icon(ic)}<span>${t}</span></button>`;
+    const n = el(`<div class="paper menu"><div class="sheet rest">${blob(51, { w: 520, h: 330, r: 0.1, wob: 0.01 })}<h1>Pause</h1>
+      <div class="main"><div><button class="go" data-a="play" autofocus>${icon("play")}<span>Spil videre</span></button>
+      <div class="row">${big("text", "text", "Tekst", s.text)}${big("photo", "camera", "Foto")}${big("home", "home", "Forsiden")}</div></div>
+      <div>${slider("music", "music", "Musik")}${slider("sfx", "sound", "Lyde")}${slider("voice", "voice", "Stemmer")}</div></div>
+      <div class="grown"><p>Spillet gemmer af sig selv på denne enhed. Der er ingen reklamer og ingen køb, og intet bliver sendt nogen steder hen.</p>
+      <p>I har spillet i <b>${playtime(this.game.state.seconds)}</b>.</p>
       <label>Grafik <select data-q><option value="auto">Automatisk</option><option value="low">Let (ældre tablets)</option><option value="medium">Mellem</option><option value="high">Flot</option><option value="ultra">Alt på fuld damp</option></select></label>
-      <label>Kameraets fart <input type="range" min="0.4" max="1.8" step="0.1" value="${s.look}" data-s="look" /></label></div></details></div></div>`);
+      <label>Kameraets fart <input type="range" min="0.4" max="1.8" step="0.1" value="${s.look}" data-s="look" /></label></div>
+      <div class="foot"><button class="link" data-a="adult">Til de voksne</button></div></div></div>`);
     const sel = n.querySelector("[data-q]");
     sel.value = s.quality;
     sel.onchange = () => {
@@ -428,6 +431,11 @@ export class UI {
       if (!a) return;
       this.sfx("ui_tap");
       if (a === "play") this.close();
+      if (a === "adult") {
+        const on = n.querySelector(".rest").classList.toggle("adult");
+        n.querySelector("h1").textContent = on ? "Til de voksne" : "Pause";
+        e.target.closest("button").textContent = on ? "Tilbage" : "Til de voksne";
+      }
       if (a === "text") {
         s.text = !s.text;
         this.applySettings();
@@ -560,20 +568,12 @@ export class UI {
     this.open(n, { pause: false });
   }
 }
-const h = 'stroke="#4a3426" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"';
-const head = `<path d="M17 34c0 26 30 26 30 0V24H17z" fill="var(--skin, #f7d9bd)" ${h}/><path d="M25 37h.1M39 37h.1" stroke="#4a3426" stroke-width="5" stroke-linecap="round"/><path d="M28 45c2 2 6 2 8 0" fill="none" ${h}/>`;
-const HAIR = {
-  buns: `<svg class="ic" viewBox="0 0 64 64"><circle cx="13" cy="15" r="9" fill="var(--hair, #9a6a48)" ${h}/><circle cx="51" cy="15" r="9" fill="var(--hair, #9a6a48)" ${h}/>${head}<path d="M15 34C12 8 52 8 49 34c-4-8-9-11-13-12-4 6-13 7-21 12z" fill="var(--hair, #9a6a48)" ${h}/></svg>`,
-  short: `<svg class="ic" viewBox="0 0 64 64">${head}<path d="M14 36C8 6 56 4 50 36c-2-6-3-9-6-12-3 3-7 1-9-1-4 4-9 4-13 2-3 3-6 6-8 11z" fill="var(--hair, #9a6a48)" ${h}/></svg>`,
-  long: `<svg class="ic" viewBox="0 0 64 64"><path d="M11 57C4 6 60 6 53 57z" fill="var(--hair, #9a6a48)" ${h}/>${head}<path d="M15 36C10 8 54 8 49 36c-3-8-7-11-17-13-9 2-14 5-17 13z" fill="var(--hair, #9a6a48)" ${h}/></svg>`,
-};
-// What the colours are for, in the colour that is chosen
-const PICK = {
-  hair: `<svg class="ic" viewBox="0 0 64 64"><circle cx="14" cy="17" r="10" fill="var(--c)" ${h}/><circle cx="50" cy="17" r="10" fill="var(--c)" ${h}/><path d="M12 44C6 6 58 6 52 44c-4-11-9-16-15-18-5 8-14 10-25 18z" fill="var(--c)" ${h}/></svg>`,
-  skin: `<svg class="ic" viewBox="0 0 64 64"><path d="M20 58c-5-9-11-18-12-24-1-4 5-6 7-2l5 8-3-26c0-5 7-5 8 0l3 17 1-21c0-5 8-5 8 0l1 21 5-16c2-5 8-3 7 2l-5 21 6-5c4-3 8 1 5 5-4 6-8 14-13 20z" fill="var(--c)" ${h}/></svg>`,
-  outfit: `<svg class="ic" viewBox="0 0 64 64"><path d="M22 10c3 6 17 6 20 0l12 7 6 23-9 3-4-12 2 27H15l2-27-4 12-9-3 6-23z" fill="var(--c)" ${h}/><path d="M32 16v41" ${h}/><path d="M38 28h.1M38 38h.1M38 48h.1" stroke="#ffd23c" stroke-width="6" stroke-linecap="round"/></svg>`,
-};
 export const FRIEND = {
   muffin: { name: "Muffin", color: "#ff8fc4" }, mos: { name: "Mos", color: "#8fc65a" }, sol: { name: "Sol", color: "#ffd23c" }, boble: { name: "Boble", color: "#5fd0d4" }, prut: { name: "Prut", color: "#ff9d4a" }, fnug: { name: "Fnug", color: "#bfe0ff" }, horn: { name: "Skyggehorn", color: "#9a78e8" },
 };
 export { el, esc };
+const playtime = (s = 0) => {
+  const m = Math.max(1, Math.round(s / 60)),
+    h = Math.floor(m / 60);
+  return h ? `${h} ${h === 1 ? "time" : "timer"} og ${m % 60} ${m % 60 === 1 ? "minut" : "minutter"}` : `${m} ${m === 1 ? "minut" : "minutter"}`;
+};

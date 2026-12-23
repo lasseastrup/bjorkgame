@@ -1,149 +1,378 @@
-// The storybook: friends, map, nisser, hats.
-import { icon, blob } from "./icons.js";
+// The storybook: an album of everybody we have met (Mormor reads it aloud and the words light up as
+// she says them), the island seen from the sky as it looks this very moment, and a calendar with
+// twenty-four nisser and the hats they knit.
+import { icon, blob, HAIR } from "./icons.js";
 import { REGIONS } from "../world/map.js";
+import { LINES } from "../content/lines.js";
+import { HATS, hatIcon } from "../content/hats.js";
+import { NISSE_AT } from "../story/nisser.js";
 
-const FRIENDS = {
-  muffin: ["Muffin", "Lyserød som jordbærglasur", "Elsker muffins. Siger mest „Muffin“. Er ikke bange. Jo, lidt.", "Bor i en lampe ved trappen."],
-  mos: ["Mos", "Grøn som skoven", "Den dårligste gemmer i verden. Han kommer altid til at grine.", "Har en snegl på hovedet, der hedder Kurt."],
-  sol: ["Sol", "Gul som en solsikke", "Verdens hurtigste solunge. Kan ikke sidde stille. Heller ikke, når hun sover.", "Gav dig superfart."],
-  boble: ["Boble", "Blå som havet", "Svæver og drømmer og glemmer, hvad han ville sige …", "Lærte dig at svæve i en boble."],
-  prut: ["Prut", "Orange som en solnedgang", "En meget høflig herre og en stor musiker. Nedefra.", "Gav dig pruttehoppet."],
-  fnug: ["Fnug", "Hvid som sne", "Kæmpestor og meget genert. Giver de bedste kram på hele bjerget.", "Lærte dig at lave snebolde."],
-  horn: ["Skyggehorn", "Lilla som natten", "Georgs bedste ven. Var bange for mørke, men ikke mere.", "Tager dig med op at flyve."],
+const HOUSE = `<svg class="ic" viewBox="0 0 64 64"><path d="M2 58C8 30 56 30 62 58z" fill="#8fc65a" stroke="#4a3426" stroke-width="3" stroke-linejoin="round"/><path d="M25 32V20l8-8 8 8v12z" fill="#fff" stroke="#4a3426" stroke-width="3" stroke-linejoin="round"/><path d="M21 22L33 9l12 13z" fill="#e8b24a" stroke="#4a3426" stroke-width="3" stroke-linejoin="round"/><path d="M18 48c3 3 7 3 10 0M37 48c3 3 7 3 10 0" fill="none" stroke="#4a3426" stroke-width="3" stroke-linecap="round"/></svg>`;
+
+/** Everybody in the album: [who, name, colour, sounds], and when they are more than a question mark. */
+const ALBUM = [
+  ["muffin", "Muffin", "#ff8fc4", "muffin_chirp"],
+  ["mos", "Mos", "#8fc65a", "mos_giggle"],
+  ["sol", "Sol", "#ffd23c", "sol_dash"],
+  ["boble", "Boble", "#5fd0d4", "boble_blub"],
+  ["prut", "Prut", "#ff9d4a", "prut_"],
+  ["fnug", "Fnug", "#a9d4ff", "fnug_"],
+  ["horn", "Skyggehorn", "#9a78e8", "horn_roar"],
+  ["holger", "Holger", "#b9a05c", "giant_groan"],
+  ["nulle", "Nulle", "#f2c27e", "rabbit_"],
+  ["boelle", "Bølle", "#a9d98c", "dog_bark"],
+  ["frumis", "Fru Mis", "#e6a9c8", "cat_meow"],
+  ["pip", "Pip og Pop", "#e89a5e", "guinea_wheek"],
+  ["kaptajn", "Kaptajn", "#ff8a7a", "parrot_squawk"],
+  ["mormor", "Mormor", "#6fc4bd", "teacup"],
+  ["graa", "Hr. Grå", "#c3c3c9", "vacuum_choke"],
+  ["snuser", "Støvsuger", "#a8d4ea", "drone_beep"],
+];
+const PLACE = { hill: "på <b>Holgers Høj</b>", forest: "i <b>Bøgeskoven</b>", meadow: "på <b>Solmarken</b>", beach: "på <b>Stranden</b>", bog: "i <b>Mosen</b>", mountain: "på <b>Himmelbjerget</b>", dark: "i <b>Mørkeskoven</b>" };
+const SMALL = 7; // the first seven are the monsters one has to find
+/** Which friend lives where, what is said about the place, and where the sign stands. */
+const LAND = {
+  hill: { say: "map_hill", at: [0, 38] },
+  forest: { say: "for_title", who: "mos", at: [-122, 34] },
+  meadow: { say: "mea_title", who: "sol", at: [92, 118] },
+  beach: { say: "bea_title", who: "boble", at: [178, 14] },
+  bog: { say: "bog_title", who: "prut", at: [116, -88] },
+  mountain: { say: "mou_title", who: "fnug", at: [-98, -84] },
+  dark: { say: "dar_title", who: "horn", at: [10, -158] },
 };
-const COLOR = { muffin: "#ff8fc4", mos: "#8fc65a", sol: "#ffd23c", boble: "#5fd0d4", prut: "#ff9d4a", fnug: "#bfe0ff", horn: "#9a78e8" };
 
 export class Book {
   constructor(ui) {
     this.ui = ui;
     this.tab = "friends";
   }
+  get g() {
+    return this.ui.game;
+  }
   get s() {
-    return this.ui.game.state;
+    return this.g.state;
   }
   open(tab = this.tab) {
     this.tab = tab;
     this.ui.sfx("ui_open");
     const t = document.createElement("template");
-    t.innerHTML = `<div class="paper bookish"><div class="book"><div class="leaf"></div>
-      <nav>${[["friends", "heart", "Venner"], ["map", "map", "Kort"], ["nisser", "hat", "Nisser"]].map(([k, i, n]) => `<button data-t="${k}" aria-label="${n}">${icon(i)}<span>${n}</span></button>`).join("")}</nav>
+    t.innerHTML = `<div class="paper bookish"><div class="book">
+      <nav>${[["friends", "heart", "Venner"], ["map", "map", "Kort"], ["nisser", "hat", "Nisser"]].map(([k, i, n]) => `<button data-t="${k}">${icon(i)}<span>${n}</span></button>`).join("")}</nav>
+      <div class="cover"><div class="leaf"></div></div>
       <button class="round small x" aria-label="Luk">${blob(6)}${icon("close")}</button></div></div>`;
     const n = (this.node = t.content.firstElementChild);
-    n.addEventListener("click", (e) => {
-      const k = e.target.closest("[data-t]")?.dataset.t;
-      if (k) {
-        this.tab = k;
-        this.ui.sfx(["ui_page_1", "ui_page_2", "ui_page_3"]);
-        this.draw();
-      }
-      if (e.target.closest(".x") || e.target === n) this.ui.close();
-      const f = e.target.closest("[data-f]")?.dataset.f;
-      if (f) {
-        this.friend = f;
-        this.ui.sfx("ui_page_2");
-        this.draw();
-        this.onFriend?.(f);
-      }
-    });
+    n.addEventListener("click", (e) => this.click(e));
+    this.ui.open(n, { onClose: () => this.hush() });
     this.draw();
-    this.ui.open(n);
+    // The photograph from the sky has the shape of the page it is glued on
+    this.sizer = new ResizeObserver(() => this.node?.isConnected && this.tab === "map" && this.draw());
+    this.sizer.observe(n.querySelector(".cover"));
+  }
+  click(e) {
+    const n = this.node,
+      $ = (q) => e.target.closest(q);
+    if ($(".x") || e.target === n) return this.ui.close();
+    const tab = $("[data-t]")?.dataset.t;
+    if (tab && tab !== this.tab) {
+      const order = ["friends", "map", "nisser"];
+      this.turn(order.indexOf(tab) - order.indexOf(this.tab));
+      this.tab = tab;
+      return this.draw();
+    }
+    const f = $("[data-f]")?.dataset.f;
+    if (f) return this.show(f);
+    if ($("[data-snore]")) {
+      this.ui.sfx("snore_in", { rate: 0.9, gain: 1 });
+      this.ui.sfx("snore_out", { delay: 1.5, rate: 0.9, gain: 1 });
+      return this.wiggle($("[data-snore]"));
+    }
+    if ($("[data-read]")) return this.voice ? this.hush() : this.read(this.friend);
+    if ($(".face")) return this.greet();
+    const land = $("[data-land]")?.dataset.land;
+    if (land) return this.travel(land, $("[data-land]"));
+    const door = $("[data-n]");
+    if (door) return this.knock(+door.dataset.n, door);
+    const hat = $("[data-hat]");
+    if (hat) return this.wear(hat.dataset.hat);
+  }
+  /** One page turns over, forwards or back. */
+  turn(way) {
+    this.ui.sfx(["ui_page_1", "ui_page_2", "ui_page_3"]);
+    this.hush();
+    const p = document.createElement("i");
+    p.className = `turn ${way < 0 ? "back" : ""}`;
+    p.addEventListener("animationend", () => p.remove());
+    this.node.querySelector(".cover").append(p);
+  }
+  wiggle(el) {
+    el.classList.remove("boing");
+    void el.offsetWidth;
+    el.classList.add("boing");
   }
   draw() {
     const leaf = this.node.querySelector(".leaf");
-    for (const b of this.node.querySelectorAll("[data-t]")) b.classList.toggle("on", b.dataset.t === this.tab);
+    for (const b of this.node.querySelectorAll("[data-t]")) {
+      b.classList.toggle("on", b.dataset.t === this.tab);
+      b.setAttribute("aria-pressed", b.dataset.t === this.tab);
+    }
     leaf.className = `leaf ${this.tab}`;
-    leaf.innerHTML = this[this.tab]();
+    leaf.innerHTML = this[this.tab](leaf);
     leaf.scrollTop = 0;
-    if (this.tab === "map") this.paintMap(leaf.querySelector("canvas"));
+    if (this.tab === "map") this.photograph(leaf);
+  }
+
+  // --- Friends ------------------------------------------------------------------------------------
+  knows(who) {
+    const i = ALBUM.findIndex((a) => a[0] === who);
+    return i < SMALL ? !!this.s.friends[who] : who === "holger" ? this.g.did("sneeze") : true;
+  }
+  /** Some look different, and have another name, when the story is over. */
+  face(who) {
+    const late = this.g.did("sneeze"),
+      a = ALBUM.find((x) => x[0] === who);
+    if (who === "graa" && late) return { name: "Georg", colour: "#f2a65a", img: "georg", line: "book_georg", sound: a[3] };
+    return { name: a[1], colour: a[2], img: who, line: who === "snuser" && late ? "book_maler" : `book_${who}`, sound: a[3] };
   }
   friends() {
-    const f = this.s.friends,
-      base = this.ui.base,
-      sel = this.friend && f[this.friend] ? this.friend : (Object.keys(FRIENDS).findLast((k) => f[k]) ?? "muffin");
-    const [name, colour, about, more] = FRIENDS[sel];
-    return `<div class="grid">${Object.keys(FRIENDS).map((k) => `<button class="mon ${f[k] ? "got" : ""} ${k === sel ? "sel" : ""}" ${f[k] ? `data-f="${k}"` : "disabled"} style="--c:${COLOR[k]}"><img src="${base}img/${k}.webp" alt="" /><span>${f[k] ? FRIENDS[k][0] : "?"}</span></button>`).join("")}</div>
-      <article style="--c:${COLOR[sel]}"><img src="${base}img/${sel}.webp" alt="" /><h2>${name}</h2><p class="col">${colour}</p><p>${about}</p><p class="more">${more}</p></article>`;
+    if (!this.friend || !this.knows(this.friend)) this.friend = ALBUM.slice(0, SMALL).findLast((a) => this.knows(a[0]))?.[0] ?? "mormor";
+    const base = this.ui.base;
+    const cards = ALBUM.map(([who]) => {
+      const f = this.face(who);
+      if (this.knows(who)) return `<button class="mon got ${who === this.friend ? "sel" : ""}" data-f="${who}" style="--c:${f.colour}"><img src="${base}img/${f.img}.webp" alt="" /><span>${f.name}</span></button>`;
+      if (who === "holger") return `<button class="mon riddle" data-snore aria-label="Hvem er det?">${HOUSE}<span>?</span></button>`;
+      return `<button class="mon" disabled><img src="${base}img/${who}.webp" alt="" /><span>?</span></button>`;
+    });
+    return `<div class="grid">${cards.join("")}</div>${this.article()}`;
   }
-  nisser() {
-    const got = new Set(this.s.nisser);
-    return `<h2>Nisserne <small>${got.size} ud af 24</small></h2><p>De små nisser gemmer sig over hele øen. Lyt efter dem, der fniser!</p><div class="gate">${Array.from({ length: 24 }, (_, i) => `<span class="${got.has(i) ? "got" : ""}">${got.has(i) ? `<img src="${this.ui.base}img/nisse.webp" alt="" />` : ""}<b>${i + 1}</b></span>`).join("")}</div>`;
+  article() {
+    const f = this.face(this.friend),
+      hearts = Math.min(5, this.s.cared[this.friend] ?? 0),
+      lines = LINES[f.line][1].match(/[^.!?…]+(?:[.!?…]+|$)\s*/g);
+    return `<article style="--c:${f.colour}"><button class="face" aria-label="${f.name}">${blob(90 + f.name.length, { w: 200, h: 200, r: 0.5, wob: 0.05 })}<img src="${this.ui.base}img/${f.img}.webp" alt="" /></button><h2>${f.name}</h2>
+      ${hearts ? `<div class="cared" aria-label="Passet ${hearts} gange">${icon("heart").repeat(hearts)}</div>` : ""}
+      <p class="read">${lines.map((s) => `<span class="s">${s.trim().split(/\s+/).map((w) => `<b>${w}</b>`).join(" ")}</span>`).join(" ")}</p>
+      <button class="aloud" data-read><img src="${this.ui.base}img/mormor.webp" alt="" />${icon("sound")}<span>Læs højt</span></button></article>`;
   }
-  map() {
-    return `<canvas width="900" height="900"></canvas><p class="legend">${icon("paw")} Her er du</p>`;
+  show(who) {
+    if (who !== this.friend) this.turn(1);
+    else this.hush();
+    this.friend = who;
+    for (const b of this.node.querySelectorAll("[data-f]")) b.classList.toggle("sel", b.dataset.f === who);
+    this.node.querySelector("article").outerHTML = this.article();
+    this.node.querySelector("article").scrollIntoView?.({ block: "nearest", behavior: "smooth" });
+    this.read(who, 0.45);
   }
-  /** The real island, drawn from its own ground data: pencil where the colour is missing. */
-  paintMap(cv) {
-    const g = this.ui.game,
-      gr = g.world.ground,
-      N = 300,
-      x = cv.getContext("2d"),
-      im = new ImageData(N, N);
-    const size = 470,
-      half = size / 2;
-    const C = { sea: [126, 200, 224], sand: [244, 222, 168], grass: [150, 192, 92], forest: [104, 158, 74], snow: [248, 250, 255], rock: [176, 170, 160], path: [226, 196, 140], dark: [98, 84, 140], bog: [150, 158, 92], meadow: [232, 200, 84], water: [120, 190, 220] };
-    for (let j = 0; j < N; j++)
-      for (let i = 0; i < N; i++) {
-        const wx = -half + ((i + 0.5) / N) * size,
-          wz = -half + ((j + 0.5) / N) * size,
-          h = gr.heightAt(wx, wz),
-          w = gr.waterAt(wx, wz),
-          r = gr.regionOf(wx, wz);
-        let c = C.grass;
-        const deep = w - h;
-        if (deep > 0.05) c = Math.hypot(wx, wz) > 190 ? C.sea : C.water;
-        else if (gr.snow(wx, wz) > 0.4) c = C.snow;
-        else if (gr.path(wx, wz) > 0.35) c = C.path;
-        else if (gr.sand(wx, wz) > 0.4) c = C.sand;
-        else if (gr.rock(wx, wz) > 0.5) c = C.rock;
-        else if (r === "forest") c = C.forest;
-        else if (r === "dark") c = C.dark;
-        else if (r === "bog") c = C.bog;
-        else if (r === "meadow") c = C.meadow;
-        const s = 0.86 + 0.5 * Math.max(-0.35, Math.min(0.35, (gr.heightAt(wx - 1.6, wz - 1.6) - h) * -0.28));
-        const wob = ((Math.sin(i * 0.9 + j * 0.31) + Math.sin(j * 1.1 - i * 0.23)) * 2.4) | 0;
-        const alive = deep > 0.05 && Math.hypot(wx, wz) > 215 ? gr.owned.reduce((a, b) => a + b, 0) / gr.owned.length : gr.restoredAt(wx, wz);
-        const l = (c[0] * 0.3 + c[1] * 0.6 + c[2] * 0.1) * s,
-          pencil = 244 - (200 - l) * 0.34 - ((i + j) % 5 === 0 && l < 170 ? 20 : 0);
-        const k = (j * N + i) * 4;
-        for (let q = 0; q < 3; q++) im.data[k + q] = pencil * [1, 0.985, 0.94][q] * (1 - alive) + (c[q] * s + wob) * alive;
-        // Coast and height lines in pencil
-        const edge = deep > 0.05 !== gr.waterAt(wx + 1.7, wz) - gr.heightAt(wx + 1.7, wz) > 0.05 || deep > 0.05 !== gr.waterAt(wx, wz + 1.7) - gr.heightAt(wx, wz + 1.7) > 0.05;
-        if (edge) for (let q = 0; q < 3; q++) im.data[k + q] = [92, 70, 54][q];
-        im.data[k + 3] = 255;
-      }
-    const t = document.createElement("canvas");
-    t.width = t.height = N;
-    t.getContext("2d").putImageData(im, 0, 0);
-    x.imageSmoothingEnabled = true;
-    x.imageSmoothingQuality = "high";
-    x.drawImage(t, 0, 0, 900, 900);
-    const P = (wx, wz) => [((wx + half) / size) * 900, ((wz + half) / size) * 900];
-    x.textAlign = "center";
-    x.lineJoin = "round";
-    for (const id in REGIONS) {
-      if (id === "dark" && !g.did("gate_open")) continue;
-      const r = REGIONS[id],
-        [a, b] = P(r.x, r.z);
-      x.font = "700 34px Grandstander";
-      x.lineWidth = 9;
-      x.strokeStyle = "rgba(255,252,240,.92)";
-      x.fillStyle = "#4a3426";
-      x.strokeText(r.title, a, b + 52);
-      x.fillText(r.title, a, b + 52);
-    }
-    const mark = (wx, wz, col, R = 15) => {
-      const [a, b] = P(wx, wz);
-      x.beginPath();
-      x.arc(a, b, R, 0, 7);
-      x.fillStyle = col;
-      x.fill();
-      x.lineWidth = 5;
-      x.strokeStyle = "#4a3426";
-      x.stroke();
+  /** Mormor reads the page, and every word shines when it is spoken. */
+  read(who, wait = 0) {
+    this.hush();
+    const id = this.face(who).line,
+      a = this.g.audio;
+    this.reading = { id, wait, spans: [...this.node.querySelectorAll(".read b")] };
+    this.voice = { stop() {} };
+    this.start = () => {
+      const v = (this.voice = a.voice(id)),
+        words = this.reading.spans.map((s) => s.textContent),
+        spoken = words.filter((w) => /[\p{L}\p{N}]/u.test(w)).length,
+        fits = v.words?.length === spoken;
+      let k = 0;
+      this.reading.times = words.map((w) => (/[\p{L}\p{N}]/u.test(w) && fits ? v.words[k++][0] : null));
+      this.reading.end = v.failed ? 0 : v.duration + 0.3;
     };
-    const goal = g.goal;
-    if (goal && (goal.island || (goal.space ?? "island") === "island")) mark((goal.island ?? goal).x, (goal.island ?? goal).z, "#ffd23c", 17);
-    if (g.space.outside) mark(g.player.pos.x, g.player.pos.z, "#ff5c86");
-    else mark(0, 0, "#ff5c86");
+    this.node.querySelector(".aloud")?.classList.add("on");
+  }
+  hush() {
+    this.voice?.stop();
+    this.voice = this.reading = this.start = null;
+    this.node?.querySelector(".aloud")?.classList.remove("on");
+    for (const s of this.node?.querySelectorAll(".read .now") ?? []) s.classList.remove("now");
+  }
+  greet() {
+    const a = this.g.audio,
+      pre = this.face(this.friend).sound,
+      all = Object.keys(a.man.sfx).filter((k) => k.startsWith(pre) && !k.endsWith("_loop"));
+    this.wiggle(this.node.querySelector(".face"));
+    if (this.friend === "mormor") {
+      this.hush();
+      this.voice = a.voice("mor_5");
+    } else if (all.length) this.ui.sfx(all[(Math.random() * all.length) | 0], { gain: this.friend === "horn" ? 0.45 : 0.9 });
+  }
+  /** Every frame, also while the island stands still. */
+  update(dt) {
+    const r = this.reading;
+    if (!r) return;
+    if (this.start) {
+      if ((r.wait -= dt) > 0) return;
+      const go = this.start;
+      this.start = null;
+      go();
+      return;
+    }
+    const v = this.voice,
+      c = this.g.audio.ctx;
+    if (!r.end) return this.hush(); // no sound: the words can be read all the same
+    if (!v.at || !c) return;
+    const t = c.currentTime - v.at;
+    let at = -1;
+    r.times.forEach((x, i) => x !== null && t >= x - 0.03 && (at = i));
+    if (at !== r.at) {
+      r.at = at;
+      r.spans.forEach((s, i) => s.classList.toggle("now", i === at));
+    }
+    if (t > r.end) this.hush();
+  }
+
+  // --- The map ------------------------------------------------------------------------------------
+  map() {
+    return `<canvas></canvas><svg class="way" preserveAspectRatio="none" viewBox="0 0 100 100"></svg><div class="signs"></div>`;
+  }
+  photograph(leaf) {
+    const g = this.g,
+      w = leaf.clientWidth,
+      h = leaf.clientHeight;
+    if (!w || !h) return;
+    const shot = (this.shot = g.aerial(w / h)),
+      cv = leaf.querySelector("canvas");
+    cv.width = shot.canvas.width;
+    cv.height = shot.canvas.height;
+    cv.getContext("2d").drawImage(shot.canvas, 0, 0);
+    const L = this.s.look,
+      base = this.ui.base,
+      put = (x, z, more = 0) => {
+        const [a, b] = shot.at(x, z);
+        return `left:${a.toFixed(2)}%;top:${(b - more).toFixed(2)}%`;
+      };
+    const signs = Object.entries(LAND).map(([id, o]) => {
+      const met = o.who && this.s.friends[o.who],
+        shut = id === "dark" && !g.did("gate_open");
+      const pic = id === "hill" ? `<i class="pin home">${icon("home")}</i>` : `<i class="pin ${met ? "got" : ""}" style="--c:${met ? this.face(o.who).colour : "#fff"}">${met ? `<img src="${base}img/${o.who}.webp" alt="" />` : "?"}</i>`;
+      return `<button class="sign ${id} ${shut ? "shut" : ""}" data-land="${id}" style="${put(...o.at)}">${pic}<span>${shut ? "?" : REGIONS[id].title}</span></button>`;
+    });
+    const me = g.space.outside ? g.player.pos : { x: 0, z: 4 };
+    signs.push(`<i class="here" style="${put(me.x, me.z)};--hair:${L.hair};--skin:${L.skin}">${HAIR[L.style] ?? HAIR.buns}</i>`);
+    leaf.querySelector(".signs").innerHTML = signs.join("");
+    this.spread(leaf);
+    this.way(this.goal());
+  }
+  /** Signs give way to each other and stay on the page. */
+  spread(leaf) {
+    const W = leaf.clientWidth,
+      H = leaf.clientHeight,
+      gap = leaf.clientHeight * 0.008,
+      list = [...leaf.querySelectorAll(".sign")].map((el) => ({ el, x: el.offsetLeft, y: el.offsetTop, w: el.offsetWidth / 2 + gap, h: el.offsetHeight / 2 + gap }));
+    for (let n = 0; n < 40; n++) {
+      for (const a of list)
+        for (const b of list) {
+          if (a === b) continue;
+          const dx = b.x - a.x,
+            dy = b.y - a.y,
+            ox = a.w + b.w - Math.abs(dx),
+            oy = a.h + b.h - Math.abs(dy);
+          if (ox <= 0 || oy <= 0) continue;
+          if (ox < oy) (a.x -= (Math.sign(dx) || 1) * ox * 0.5), (b.x += (Math.sign(dx) || 1) * ox * 0.5);
+          else (a.y -= (Math.sign(dy) || 1) * oy * 0.5), (b.y += (Math.sign(dy) || 1) * oy * 0.5);
+        }
+      for (const a of list) {
+        a.x = Math.min(W - a.w - gap * 2, Math.max(a.w + gap * 2, a.x));
+        a.y = Math.min(H - a.h - gap * 2, Math.max(a.h + gap * 2, a.y));
+      }
+    }
+    for (const a of list) (a.el.style.left = `${(a.x / W) * 100}%`), (a.el.style.top = `${(a.y / H) * 100}%`);
+    this.list = list;
+  }
+  /** Where the crumbs lead right now. */
+  goal() {
+    const q = this.g.goal;
+    if (!q || q.silent) return null;
+    if (q.quest === null || (q.space && q.space !== "island")) {
+      const st = this.g.story,
+        r = st.aimed && st.quests?.[st.aimed];
+      return r && !r.done ? r.start : null;
+    }
+    return q;
+  }
+  /** The trail of crumbs, drawn on the photograph. */
+  way(to) {
+    const svg = this.node.querySelector(".way");
+    if (!svg) return;
+    svg.innerHTML = "";
+    this.node.querySelector(".signs .goal")?.remove();
+    for (const s of this.list) s.el.classList.remove("aim");
+    if (!to) return;
+    const g = this.g,
+      from = g.space.outside ? g.player.pos : { x: 0, z: 4 },
+      path = (g.nav.path(from.x, from.z, to.x, to.z) ?? [[from.x, from.z], [to.x, to.z]]).map(([x, z]) => this.shot.at(x, z));
+    // Soft corners: from middle to middle, with the corner as a handle
+    let d = `M${path[0]}`;
+    for (let i = 1; i < path.length - 1; i++) d += `Q${path[i]} ${[(path[i][0] + path[i + 1][0]) / 2, (path[i][1] + path[i + 1][1]) / 2]}`;
+    d += `L${path.at(-1)}`;
+    svg.innerHTML = `<path class="under" d="${d}"/><path d="${d}"/>`;
+    // The star at the end; when a sign stands there already it is the sign that shines
+    const [a, b] = path.at(-1),
+      box = this.node.querySelector(".leaf"),
+      near = this.list.find((s) => Math.abs(s.x - (a / 100) * box.clientWidth) < s.w * 1.2 && Math.abs(s.y - (b / 100) * box.clientHeight) < s.h * 2);
+    if (near) return near.el.classList.add("aim");
+    const m = document.createElement("i");
+    m.className = "goal";
+    m.style.cssText = `left:${a}%;top:${b}%`;
+    m.innerHTML = icon("star");
+    this.node.querySelector(".signs").append(m);
+  }
+  /** A finger on a sign: hear what the place is called, and let the crumbs lead there. */
+  travel(id, el) {
+    const g = this.g,
+      o = LAND[id],
+      st = g.story,
+      q = st.quests?.[id];
+    this.wiggle(el);
+    this.ui.sfx("ui_tap");
+    this.hush();
+    this.voice = g.audio.voice(id === "dark" && !g.did("gate_open") ? "map_dark" : o.say);
+    if (!q || q.done || (o.who && this.s.friends[o.who]) || !st.roaming) return;
+    st.aim(id);
+    if (!st.active && g.space.outside) st.suggest();
+    this.ui.sfx("ui_star");
+    this.way(q.start);
+  }
+
+  // --- Nisser and hats ----------------------------------------------------------------------------
+  nisser() {
+    const got = new Set(this.s.nisser),
+      hats = Object.entries(HATS).filter(([, h]) => h.at > 0).sort((a, b) => a[1].at - b[1].at),
+      own = new Set(this.s.hats);
+    for (const id of own) if (!(HATS[id]?.at > 0) && HATS[id]) hats.push([id, HATS[id]]);
+    const now = this.s.look.hat;
+    return `<section><h2>Nisserne <small>${got.size} ud af 24</small></h2>
+      <div class="gate">${Array.from({ length: 24 }, (_, i) => `<button class="${got.has(i) ? "got" : ""}" data-n="${i}" aria-label="Nisse ${i + 1}">${got.has(i) ? `<img src="${this.ui.base}img/nisse.webp" alt="" />` : ""}<b>${i + 1}</b></button>`).join("")}</div>
+      <div class="peep"><img src="${this.ui.base}img/nisse.webp" alt="" /><p class="tip">${got.size > 23 ? "Hi hi! Du har fundet os alle sammen!" : "Hi hi! Vi gemmer os over hele øen. Lyt efter os, når vi fniser!"}</p></div></section>
+      <section><h2>Hatte</h2><p>Hver gang du finder tre nisser, får du en ny hat.</p>
+      <div class="hatte">${hats.map(([id, h]) => (own.has(id) ? `<button class="own ${id === now ? "sel" : ""}" data-hat="${id}" aria-pressed="${id === now}">${hatIcon(id)}<span>${h.name}</span></button>` : `<button disabled>${hatIcon(id)}<span>${h.at} nisser</span></button>`)).join("")}</div></section>`;
+  }
+  /** Knock on one of the doors: a found nisse says hello, the others giggle where they hide. */
+  knock(i, el) {
+    const tip = this.node.querySelector(".tip"),
+      gr = this.g.world.ground,
+      a = this.g.audio;
+    this.wiggle(el);
+    this.hush();
+    if (this.s.nisser.includes(i)) {
+      this.voice = a.voice(`nis_${1 + (i % 4)}`);
+      tip.innerHTML = `Nummer <b>${i + 1}</b> har du fundet!`;
+      return;
+    }
+    this.ui.sfx(["mos_giggle_1", "mos_giggle_2"], { rate: 1.75, gain: 0.6 });
+    const id = gr.regionOf(...NISSE_AT[i]);
+    tip.innerHTML = `Nummer <b>${i + 1}</b> gemmer sig ${PLACE[id]}. Shhh!`;
+  }
+  wear(id) {
+    const L = this.s.look,
+      on = L.hat === id ? null : id;
+    L.hat = on;
+    this.g.story.wearHat(on);
+    this.g.keep();
+    this.ui.sfx("ui_paint");
+    for (const b of this.node.querySelectorAll("[data-hat]")) {
+      b.classList.toggle("sel", b.dataset.hat === on);
+      b.setAttribute("aria-pressed", b.dataset.hat === on);
+    }
   }
 }

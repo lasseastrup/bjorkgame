@@ -82,3 +82,18 @@ export function blob(seed = 1, { w = 100, h = 100, r = 0.5, wob = 0.03, fill = "
   }
   return `<svg class="blob" viewBox="0 0 ${w} ${h}" preserveAspectRatio="none" aria-hidden="true"><path d="${d}Z" fill="${fill}" stroke="${stroke}" stroke-width="${sw}" vector-effect="non-scaling-stroke"/></svg>`;
 }
+
+// --- The child: three ways to wear the hair, coloured by --hair and --skin ---
+const h = 'stroke="#4a3426" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"';
+const head = `<path d="M17 34c0 26 30 26 30 0V24H17z" fill="var(--skin, #f7d9bd)" ${h}/><path d="M25 37h.1M39 37h.1" stroke="#4a3426" stroke-width="5" stroke-linecap="round"/><path d="M28 45c2 2 6 2 8 0" fill="none" ${h}/>`;
+export const HAIR = {
+  buns: `<svg class="ic" viewBox="0 0 64 64"><circle cx="13" cy="15" r="9" fill="var(--hair, #9a6a48)" ${h}/><circle cx="51" cy="15" r="9" fill="var(--hair, #9a6a48)" ${h}/>${head}<path d="M15 34C12 8 52 8 49 34c-4-8-9-11-13-12-4 6-13 7-21 12z" fill="var(--hair, #9a6a48)" ${h}/></svg>`,
+  short: `<svg class="ic" viewBox="0 0 64 64">${head}<path d="M14 36C8 6 56 4 50 36c-2-6-3-9-6-12-3 3-7 1-9-1-4 4-9 4-13 2-3 3-6 6-8 11z" fill="var(--hair, #9a6a48)" ${h}/></svg>`,
+  long: `<svg class="ic" viewBox="0 0 64 64"><path d="M11 57C4 6 60 6 53 57z" fill="var(--hair, #9a6a48)" ${h}/>${head}<path d="M15 36C10 8 54 8 49 36c-3-8-7-11-17-13-9 2-14 5-17 13z" fill="var(--hair, #9a6a48)" ${h}/></svg>`,
+};
+// What the colours are for, in the colour that is chosen
+export const PICK = {
+  hair: `<svg class="ic" viewBox="0 0 64 64"><circle cx="14" cy="17" r="10" fill="var(--c)" ${h}/><circle cx="50" cy="17" r="10" fill="var(--c)" ${h}/><path d="M12 44C6 6 58 6 52 44c-4-11-9-16-15-18-5 8-14 10-25 18z" fill="var(--c)" ${h}/></svg>`,
+  skin: `<svg class="ic" viewBox="0 0 64 64"><path d="M20 58c-5-9-11-18-12-24-1-4 5-6 7-2l5 8-3-26c0-5 7-5 8 0l3 17 1-21c0-5 8-5 8 0l1 21 5-16c2-5 8-3 7 2l-5 21 6-5c4-3 8 1 5 5-4 6-8 14-13 20z" fill="var(--c)" ${h}/></svg>`,
+  outfit: `<svg class="ic" viewBox="0 0 64 64"><path d="M22 10c3 6 17 6 20 0l12 7 6 23-9 3-4-12 2 27H15l2-27-4 12-9-3 6-23z" fill="var(--c)" ${h}/><path d="M32 16v41" ${h}/><path d="M38 28h.1M38 38h.1M38 48h.1" stroke="#ffd23c" stroke-width="6" stroke-linecap="round"/></svg>`,
+};

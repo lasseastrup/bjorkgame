@@ -243,6 +243,9 @@ const LOOKS = {
   },
   frumis: { turn: 20, tilt: 0, at: ["head", 0, 0.012, 0.02], size: 0.33, mood: "proud" },
   boelle: { turn: 20, tilt: 0, at: ["head", 0.02, 0.03, 0.03], size: 0.345, mood: "happy" },
+  pip: { file: "marsvin", turn: 24, tilt: 3, at: ["head", 0.0, 0.01, 0.0], size: 0.26, mood: "happy" },
+  // Hr. Grå when the colours have come back to him
+  georg: { cast: "graa", turn: 13, tilt: 0, at: ["head", -0.05, 0.225, 0], size: 0.74, props: { colour: 1 }, mood: { open: 0.95, browY: 0.05, browT: 0.12, smile: 1, wide: 1.15, blush: 0.5, sparkle: 0.5 } },
 };
 /** Colours of the badges for those who have no voice of their own. */
 const COLOURS = { nulle: "#f6cf9b", frumis: "#e9b7cf", boelle: "#bfe0a8" };
@@ -269,7 +272,7 @@ async function shoot(dev, S) {
   let seed = 20 + S.who.length * 7;
   Math.random = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
   try {
-    const a = await dev.cast(S.who, S.opts ?? {}),
+    const a = await dev.cast(S.cast ?? S.who, S.opts ?? {}),
       p = a.puppet;
     things.push(a);
     a.habits = null;
@@ -554,7 +557,7 @@ let bad = 0,
 try {
   fs.mkdirSync(outDir, { recursive: true });
   for (const who of names.length ? names : Object.keys(LOOKS)) {
-    if (!fs.existsSync(path.join(ROOT, `public/models/${who}.mdl`))) {
+    if (!fs.existsSync(path.join(ROOT, `public/models/${LOOKS[who]?.file ?? LOOKS[who]?.cast ?? who}.mdl`))) {
       console.log(`${who.padEnd(8)} has no model yet, left out`);
       continue;
     }

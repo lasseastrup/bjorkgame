@@ -20,6 +20,7 @@ import { cast } from "../actors/cast.js";
 import { Actor } from "../actors/actor.js";
 import { LINES, VOICES } from "../content/lines.js";
 import { Mood } from "./mood.js";
+import { aerial } from "./aerial.js";
 
 const v3 = (x, y, z) => new THREE.Vector3(x, y, z);
 
@@ -186,6 +187,10 @@ export class Game {
     this.audio.update(real, cam);
     this.ui.update?.(real, this);
     this.engine.render(real);
+  }
+  /** The island seen from the sky right now: the map in the book. */
+  aerial(shape) {
+    return aerial(this, shape);
   }
   /** A soft lamp beside the camera, as on a film set: faces can always be read, however dark it is. */
   portrait(dt) {
