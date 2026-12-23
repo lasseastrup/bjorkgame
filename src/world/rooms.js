@@ -12,6 +12,7 @@ import { parseRoom, Joints, roomUniforms, roomMaterial } from "../render/room.js
 import { gateUniforms, makeBeams, makeBubbles, makeDust, makeHalos, makeView, makeVoid, makeWell } from "../render/roomair.js";
 import * as CAVE from "../render/cellar.js";
 import { clamp, damp, ease, lerp, smooth, Spring } from "../core/math.js";
+import { insist, shared } from "../core/load.js";
 
 const V3 = THREE.Vector3,
   VIEW = new THREE.Frustum(),
@@ -20,13 +21,9 @@ const C = (h, k = 1) => {
   const c = new THREE.Color(h);
   return new V3(c.r * k, c.g * k, c.b * k);
 };
-const cache = new Map();
-const fetchRoom = (url) => {
-  if (!cache.has(url)) cache.set(url, fetch(url).then((r) => (r.ok ? r.arrayBuffer() : Promise.reject(new Error(`${url}: ${r.status}`)))).then(parseRoom));
-  return cache.get(url);
-};
+const fetchRoom = shared((data) => parseRoom(data));
 async function picture(url, srgb = false) {
-  const t = await new THREE.TextureLoader().loadAsync(url);
+  const t = await insist(() => new THREE.TextureLoader().loadAsync(url));
   t.colorSpace = srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace;
   t.anisotropy = 4;
   t.flipY = false;

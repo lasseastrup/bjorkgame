@@ -129,6 +129,7 @@ export class Finale {
       before: () => {
         g.friend("horn");
         home.moveIn("horn");
+        g.mark("home_horn"); // this feast is the housewarming
         c.resident?.("horn", 1);
         this.round(centre);
       },
@@ -1190,8 +1191,10 @@ export class Finale {
         yield* g.say("end_6", { mood: "surprised", loud: true });
         a.lookAt(null);
         a.release("hug");
-        a.facePoint(p.pos);
-        p.yaw = yawTo(p.pos, a.pos);
+        // The child has come all the way over to him
+        const by = { x: S.x + Math.sin(w0 - 0.55) * 1.25, z: S.z + Math.cos(w0 - 0.55) * 1.25 };
+        p.place(by.x, by.z, yawTo(by, S));
+        a.facePoint(by);
         cam.close(a, { yaw: -0.3, dist: 0.95 });
         yield* g.say("end_7", { mood: "sad", gesture: "bow", loud: true });
         g.hero.gesture("hug");
@@ -1258,7 +1261,10 @@ export class Finale {
     yield* g.enter("cellar", { x: centre.x + 0.95, z: centre.z + 2.2, y: centre.y }, {
       yaw: yawTo(at(0.95, 0, 2.2), GP),
       before: () => {
+        g.mark("home_horn");
+        for (const id of ORDER) c.resident?.(id, 1);
         this.round(centre);
+        c.party?.(1);
         M.place(MP.x, MP.z, open(MP, GP), centre.y, "cellar");
         G2.held = false;
         G2.always = false;
@@ -1307,6 +1313,7 @@ export class Finale {
     // Night over the hill
     yield* g.iris(false, 0.8);
     for (const drop of cups) drop();
+    c.party?.(0);
     for (const id of ORDER) this.cast[id]?.actor.feel("happy");
     g.setSpace("island");
     g.mood.hour = 22.4;

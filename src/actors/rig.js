@@ -3,6 +3,7 @@ import * as THREE from "three";
 import { unzlibSync } from "three/addons/libs/fflate.module.js";
 import { characterMaterials, eyeMaterial } from "../render/character.js";
 import { clamp, damp, smooth, Spring } from "../core/math.js";
+import { shared } from "../core/load.js";
 
 const TYPES = { u2: Uint16Array, u4: Uint32Array, uint8: Uint8Array, u1: Uint8Array, i1: Int8Array, int8: Int8Array, uint16: Uint16Array, uint32: Uint32Array };
 
@@ -40,11 +41,7 @@ export function parseModel(buffer) {
   head.geometry = g;
   return head;
 }
-const cache = new Map();
-export function loadModel(url) {
-  if (!cache.has(url)) cache.set(url, fetch(url).then((r) => (r.ok ? r.arrayBuffer() : Promise.reject(new Error(`${url}: ${r.status}`)))).then(parseModel));
-  return cache.get(url);
-}
+export const loadModel = shared(parseModel);
 
 export const NEUTRAL = { open: 1, happy: 0, browY: 0, browT: 0, smile: 0.45, wide: 1, mouth: 0, pupil: 1, sparkle: 0, low: 0, tilt: 0, blush: 0.35 };
 export const MOODS = {

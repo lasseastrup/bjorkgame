@@ -4,6 +4,7 @@
 // Loop files are delivered as [last 0.5 s][loop][first 0.5 s], so looping from 0.25 s inside
 // is seamless whatever padding the decoder adds.
 import { clamp, damp, smooth } from "./math.js";
+import { get } from "./load.js";
 
 const RATE = 32000;
 const now = () => performance.now() / 1000;
@@ -30,8 +31,8 @@ export class Audio {
     this.last = {};
   }
   async init() {
-    const get = (k) => fetch(`${this.base}audio/${k}/manifest.json`).then((r) => (r.ok ? r.json() : {})).catch(() => ({}));
-    const [music, sfx, voice] = await Promise.all([get("music"), get("sfx"), get("voice")]);
+    const list = (k) => get(`${this.base}audio/${k}/manifest.json`, "json").catch(() => ({}));
+    const [music, sfx, voice] = await Promise.all([list("music"), list("sfx"), list("voice")]);
     this.man = { music, sfx, voice };
     return this;
   }
@@ -125,8 +126,7 @@ export class Audio {
     let e = this.buf.get(url);
     if (!e) {
       e = { url, kind, used: now(), size: 0, buffer: null };
-      e.promise = fetch(url)
-        .then((r) => (r.ok ? r.arrayBuffer() : Promise.reject(new Error(`${url} ${r.status}`))))
+      e.promise = get(url)
         .then((a) => {
           const OAC = window.OfflineAudioContext || window.webkitOfflineAudioContext;
           const dec = kind === "music" ? new OAC(2, 1, RATE) : this.ctx || new OAC(1, 1, 44100);

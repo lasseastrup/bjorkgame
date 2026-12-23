@@ -9,9 +9,10 @@ import { CellGrid, Kind, floraMaterial } from "../render/flora.js";
 import { G } from "../render/globals.js";
 import { scatter } from "./scatter.js";
 import * as plants from "./plants.js";
+import { get, insist } from "../core/load.js";
 
 export async function loadTexture(url, { srgb = false, repeat = false, flipY = true, aniso = 4 } = {}) {
-  const t = await new THREE.TextureLoader().loadAsync(url);
+  const t = await insist(() => new THREE.TextureLoader().loadAsync(url));
   if (srgb) t.colorSpace = THREE.SRGBColorSpace;
   t.wrapS = t.wrapT = repeat ? THREE.RepeatWrapping : THREE.ClampToEdgeWrapping;
   t.flipY = flipY;
@@ -36,7 +37,7 @@ export class World {
   async load(base, progress = () => {}) {
     const tex = (n, o) => loadTexture(`${base}tex/${n}.webp`, o);
     const [island, cloudsA, cloudsB, groundA, groundB, leaves] = await Promise.all([
-      fetch(`${base}world/island.bin`).then((r) => r.arrayBuffer()),
+      get(`${base}world/island.bin`),
       tex("clouds_a"),
       tex("clouds_b"),
       tex("ground_a", { repeat: true, aniso: 8 }),
