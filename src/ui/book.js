@@ -66,7 +66,7 @@ export class Book {
     this.ui.open(n, { onClose: () => this.hush() });
     this.draw();
     // The photograph from the sky has the shape of the page it is glued on
-    this.sizer = new ResizeObserver(() => this.node?.isConnected && this.tab === "map" && this.draw());
+    this.sizer = new ResizeObserver(() => this.node?.isConnected && (this.tab === "map" ? this.draw() : this.fit()));
     this.sizer.observe(n.querySelector(".cover"));
   }
   click(e) {
@@ -124,6 +124,16 @@ export class Book {
     leaf.innerHTML = this[this.tab](leaf);
     leaf.scrollTop = 0;
     if (this.tab === "map") this.photograph(leaf);
+    this.fit();
+  }
+  /** A page with much to tell makes its picture smaller, so that nothing slips off the paper. */
+  fit() {
+    const leaf = this.node.querySelector(".leaf"),
+      a = leaf.querySelector("article");
+    for (let k = 1; a && k > 0.4; k -= 0.06) {
+      a.style.setProperty("--k", k.toFixed(2));
+      if (leaf.scrollHeight <= leaf.clientHeight + 1) break;
+    }
   }
 
   // --- Friends ------------------------------------------------------------------------------------
@@ -142,7 +152,7 @@ export class Book {
     if (!this.friend || !this.knows(this.friend)) this.friend = ALBUM.slice(0, SMALL).findLast((a) => this.knows(a[0]))?.[0] ?? "mormor";
     const cards = ALBUM.map(([who]) => {
       const f = this.face(who);
-      if (this.knows(who)) return `<button class="mon got ${who === this.friend ? "sel" : ""}" data-f="${who}" style="--c:${f.colour}"><img src="${this.ui.img(f.img)}" alt="" /><span>${f.name}</span></button>`;
+      if (this.knows(who)) return `<button class="mon got ${who === this.friend ? "sel" : ""}" data-f="${who}" style="--c:${f.colour}"><img src="${this.ui.img(f.img)}" alt="" /><span style="font-size:${Math.min(1, 7.6 / f.name.length).toFixed(2)}em">${f.name}</span></button>`;
       if (who === "holger") return `<button class="mon riddle" data-snore aria-label="Hvem er det?">${HOUSE}<span>?</span></button>`;
       return `<button class="mon" disabled><img src="${this.ui.img(who)}" alt="" /><span>?</span></button>`;
     });
@@ -163,6 +173,7 @@ export class Book {
     this.friend = who;
     for (const b of this.node.querySelectorAll("[data-f]")) b.classList.toggle("sel", b.dataset.f === who);
     this.node.querySelector("article").outerHTML = this.article();
+    this.fit();
     this.node.querySelector("article").scrollIntoView?.({ block: "nearest", behavior: "smooth" });
     this.read(who, 0.45);
   }

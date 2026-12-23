@@ -286,11 +286,11 @@ select { font: inherit; padding: 0.25em 0.5em; border: 2.5px solid var(--ink); b
 .mon.got { border: 3px solid var(--ink); background: radial-gradient(circle at 50% 38%, #fff, color-mix(in srgb, var(--c) 62%, #fff) 72%); }
 .mon.got img { filter: none; }
 .mon.sel { transform: rotate(-3deg) scale(1.06); box-shadow: 0 0 0 calc(var(--u) * 0.24) var(--ink); }
-.leaf article { display: grid; justify-items: center; align-content: center; gap: calc(var(--u) * 0.7); text-align: center; padding: calc(var(--u) * 1) calc(var(--u) * 2.4) calc(var(--u) * 1.2) calc(var(--u) * 3); }
-.leaf article .face { position: relative; z-index: 0; width: calc(var(--u) * 15.6); height: calc(var(--u) * 15.6); }
+.leaf article { display: grid; justify-items: center; align-content: center; gap: calc(var(--u) * 0.7 * var(--k, 1)); text-align: center; padding: calc(var(--u) * 1) calc(var(--u) * 2.4) calc(var(--u) * 1.2) calc(var(--u) * 3); }
+.leaf article .face { position: relative; z-index: 0; width: calc(var(--u) * 15.6 * var(--k, 1)); height: calc(var(--u) * 15.6 * var(--k, 1)); }
 .leaf article .face .blob path { fill: color-mix(in srgb, var(--c) 72%, #fff); }
 .leaf article .face img { width: 100%; height: 100%; object-fit: contain; border-radius: 50%; }
-.leaf article h2 { font-size: calc(var(--u) * 3.9); }
+.leaf article h2 { font-size: calc(var(--u) * (2.4 + 1.5 * var(--k, 1))); }
 .cared { display: flex; gap: calc(var(--u) * 0.2); margin-top: calc(var(--u) * -0.4); }
 .cared .ic { width: calc(var(--u) * 2); height: calc(var(--u) * 2); }
 .read { margin: 0; font-size: calc(var(--u) * 1.95); line-height: 1.38; text-wrap: balance; }
