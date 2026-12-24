@@ -1,6 +1,8 @@
 // New Year's Eve on the island. Chairs stand in the grass outside the gate, the sky counts down from ten, and when the
 // clock strikes everybody jumps into the new year together. (Add ?jul=31 to the address to see it on any other day.)
 import { beat, clamp, ease, lerp, over, pick, smooth, v3, want, yawTo, TAU, TILE } from "./kit.js";
+import { Goggles } from "../content/goggles.js";
+import { HATS } from "../content/hats.js";
 import { Cue } from "./song.js";
 import { board, firework, line, picture, rocket, show } from "./fireworks.js";
 
@@ -25,6 +27,7 @@ export class NewYear {
     this.flash = 0;
     this.shots = 0; // rockets
     this.M = [];
+    this.specs = new Map(); // who wears goggles
   }
   /** The year that begins. */
   get year() {
@@ -59,6 +62,7 @@ export class NewYear {
     let met = false;
     g.prop({
       update: () => {
+        if (this.specs.size && !this.on && (g.space.id !== "island" || Math.hypot(g.player.pos.x, g.player.pos.z - Z) > 40)) this.bare();
         if (met || this.on || g.talking || g.cutscene || g.space.id !== "island" || !this.cake) return;
         if (this.cake.root.position.distanceTo(g.player.pos) > 3.2) return;
         met = true;
@@ -98,6 +102,7 @@ export class NewYear {
     const g = this.game,
       b = this.bucket,
       from = b.spot("top");
+    if (this.wear(g.hero) | this.wear(g.muffin.actor)) yield 0.5; // nobody lights anything without them
     g.hero.facePoint(from);
     g.hero.gesture("point");
     g.cam.behind(0, 0);
@@ -120,6 +125,38 @@ export class NewYear {
   light(c, k = 2.4) {
     this.lamp?.c.set(c);
     this.flash = Math.max(this.flash, k);
+    for (const s of this.specs.values()) s.burst(c);
+    this.M.find((m) => m.who === "mormor")?.b.actor.glass.burst(c);
+  }
+
+  // --- "Briller på!" --------------------------------------------------------------------------------
+  /** True if they had none on. (Mormor has.) */
+  wear(actor, then) {
+    const g = this.game,
+      p = actor.puppet;
+    if (!p || actor.glass || this.specs.has(p) || this.story.hat?.pup === p) return false;
+    const pop = () => {
+      g.audio.sfx(pick(["bubble_pop_1", "bubble_pop_2", "bubble_pop_3"]), { pos: actor.pos ?? actor.root.position, gain: 0.5, rate: 0.8 + Math.random() * 0.5 });
+      then?.();
+    };
+    this.specs.set(p, new Goggles(p, undefined, pop));
+    return true;
+  }
+  bare(...keep) {
+    for (const [p, s] of this.specs) if (!keep.some((a) => a.puppet === p)) s.removeFromParent(), this.specs.delete(p);
+  }
+  /** They are for keeps, and lie among the hats from now on. */
+  keep() {
+    const s = this.game.state;
+    this.bare(this.game.hero, this.game.muffin.actor);
+    if (s.hats.includes("briller")) return;
+    s.hats.push("briller");
+    this.game.ui.toast({ ic: "hat", text: HATS.briller.name, sub: "Godt nytår!" });
+    if (s.look.hat) return;
+    this.bare(this.game.muffin.actor);
+    s.look.hat = "briller";
+    this.story.wearHat("briller");
+    this.story.hat.t = 1;
   }
 
   // --- Chairs ---------------------------------------------------------------------------------------
@@ -225,19 +262,21 @@ export class NewYear {
       this.cast();
       for (const w of new Set(this.M.map((m) => (m.who === "hero" ? "mormor" : m.who)))) ids.push(`tael_${w}`, `nytaar_${w}`);
       if (g.did("epilogue")) ids.push("nytaar_holger");
-      g.audio.preload("voice", [...ids, "nyt_1", "nyt_3"]);
+      g.audio.preload("voice", [...ids, "nyt_1", "nyt_3", "nyt_5"]);
       g.audio.preload("music", ["nytaar"]);
       this.dusk();
       g.mood.tune = { set: null, fade: 1.2 };
       feet = g.sched.run(function* () { yield (dt) => this.step(dt); }.call(this)); // prettier-ignore
-      yield* g.scene(this.up());
+      yield* g.scene(this.up(again));
       if (!again) g.skyColour = Math.min(g.skyColour ?? 0, g.world.ground.owned.some(Boolean) ? 1 : 0); // in a new game the sky is still paper
       yield* this.count();
       yield* g.scene(this.leap());
       yield* this.rockets();
       yield* g.scene(this.name());
+      this.keep();
     } finally {
       feet?.cancel();
+      this.flying = false;
       this.cue?.s.stop?.(1.5);
       this.cue = null;
       g.still = 1;
@@ -245,6 +284,7 @@ export class NewYear {
       g.cam.faces = false;
       g.ui.lyric(null);
       g.skyColour = 1;
+      this.bare(g.hero, g.muffin.actor);
       this.jul.off(this.M, false);
       this.M = [];
       this.on = false;
@@ -317,18 +357,14 @@ export class NewYear {
         m.h = Math.max(0, m.h + m.v * dt);
         if (!m.h) a.land?.(clamp(-m.v / 6)), (m.v = 0);
       }
-      const { x, y, z } = m.at;
-      if (m.hero) {
-        const p = g.player;
-        p.pos.set(x, y + m.h, z);
-        p.vel.set(0, 0, 0);
-        p.yaw = m.yaw;
-        p.lastSafe.copy(p.pos);
-      } else {
-        m.b.pos.set(x, y + m.h, z);
-        a.yaw = m.yaw;
-        a.yawGoal = null;
-      }
+      const { x, y, z } = m.at,
+        b = m.hero ? g.player : m.b;
+      b.pos.set(x, y + m.h, z);
+      b.vel.set(0, 0, 0);
+      b.grounded = !this.flying && m.h < 0.05; // a chair is as good as the ground
+      a.yaw = m.yaw;
+      a.yawGoal = null;
+      if (m.hero) (b.yaw = m.yaw), b.lastSafe.copy(b.pos);
       if (m.voice) {
         const v = m.voice.v,
           t = v.at && c?.state === "running" ? c.currentTime - v.at : g.time - m.voice.t0;
@@ -361,7 +397,7 @@ export class NewYear {
     return v3(0, this.y + 9, Z + 26);
   }
   /** Hop, hop, hop: everybody gets up on their chair, from the ends to the middle. */
-  *up() {
+  *up(again) {
     const g = this.game,
       gr = g.world.ground,
       y = this.y,
@@ -395,9 +431,29 @@ export class NewYear {
     }
     yield () => !left;
     g.muffin.actor.feel("joy");
+    // "Briller på!" From the middle to the ends they snap on
+    const mo = this.M.find((m) => m.who === "mormor"),
+      line = L.sort((a, b) => Math.abs(a.x) - Math.abs(b.x)).concat(this.M.filter((m) => m.seat === undefined)),
+      say = !again && mo;
+    if (say) {
+      const at = tall ? [0.1, y + 1.0, Z + 4.4] : [-0.1, y + 0.95, Z + 3.0];
+      g.cam.cut(at, [tall ? 0 : -0.35, y + (tall ? 1.05 : 1.0), Z], tall ? 40 : 46);
+      g.cam.faces = true;
+      g.sched.run(g.cam.move([at[0], at[1], at[2] - 0.35], [tall ? 0 : -0.35, y + (tall ? 1.05 : 1.0), Z], { time: beat(g, 4), fov: tall ? 40 : 46 }));
+      for (const m of this.M) if (m !== mo) m.b.actor.lookAt?.(() => mo.b.actor);
+      g.sched.run(g.say("nyt_5", { actor: mo.b.actor, mood: "joy" }));
+      yield beat(g, 0.75);
+    }
+    for (const m of line) if (this.wear(m.b.actor, () => this.kick(m, 1.2))) yield beat(g, 0.09);
+    for (const m of this.M) m.b.actor.lookAt?.(null);
+    if (say) {
+      yield beat(g, 0.35);
+      mo.b.actor.fid = { kind: "glasses", t: 0 }; // she pushes hers up
+      yield () => !g.talking;
+    }
     g.audio.sfx("muffin_chirp_5", { pos: g.muffin.pos });
     for (const m of this.M) m.b.actor.lookAt?.(() => this.sky);
-    yield beat(g, 0.7);
+    yield beat(g, 0.5);
   }
   /** Ten, nine, eight … and whoever counts along makes the picture louder. */
   *count() {
@@ -496,6 +552,7 @@ export class NewYear {
     g.audio.sfx("jump_2", { gain: 0.6 });
     let u = 0,
       lit = 0;
+    this.flying = true;
     const T = beat(g, 2.35);
     yield (dt) => {
       u = Math.min(1, u + dt / T);
@@ -516,6 +573,7 @@ export class NewYear {
       return u >= 1;
     };
     // Down in the new one
+    this.flying = false;
     g.still = 1;
     g.mark("nyt", this.year);
     g.keep?.();
@@ -571,7 +629,7 @@ export class NewYear {
       y = this.y,
       tall = g.cam.portrait,
       cue = this.cue,
-      until = (cue.s.markers?.chorus ?? 22.32) - 0.9,
+      until = (cue.s.markers?.chorus ?? 22.32) - 2.3,
       free = p.lock();
     g.cam.cut([1.1, y + 1.35, Z - 2.3], [0, y + (tall ? 3.9 : 3.3), Z + 8], 58);
     g.sched.run(g.cam.move([-0.9, y + 1.3, Z - 2.3], [0, y + (tall ? 4.0 : 3.4), Z + 8], { time: 17, fov: 58 }));
@@ -617,20 +675,29 @@ export class NewYear {
       tag = M.tag ?? 40.14,
       h = this.hero.b,
       name = (g.state.name || "GODT NYTÅR").toLocaleUpperCase("da");
-    // Two faces that look up
+    // Two faces that look up, close together
+    const mu = this.M.find((m) => m.muffin);
+    mu.at.x = this.hero.at.x + 0.64;
+    mu.b.actor.fresh = true;
+    yield 0.02;
     const m = g.muffin.pos,
       see = (far) => {
-        const e = [(h.pos.x + m.x) / 2 + 0.12, y + 0.62, h.pos.z + far];
-        return [e, g.cam.fit(e, [[h.pos.x, h.pos.y + 1.12, h.pos.z, 0.3], [h.pos.x, h.pos.y + 0.4, h.pos.z, 0.3], [m.x, m.y + 0.62, m.z, 0.27], [m.x, m.y + 0.12, m.z, 0.27]])];
+        const e = [(h.pos.x + m.x) / 2 + 0.1, y + 0.58, h.pos.z + far];
+        return [e, g.cam.fit(e, [[h.pos.x, h.pos.y + 0.98, h.pos.z, 0.24], [h.pos.x, h.pos.y + 0.7, h.pos.z, 0.24], [m.x, m.y + 0.66, m.z, 0.24], [m.x, m.y + 0.36, m.z, 0.24]])];
       },
-      [a, A] = see(tall ? 3.1 : 2.6),
-      [b, C] = see(tall ? 2.8 : 2.2);
+      [a, A] = see(tall ? 2.6 : 2.0),
+      [b, C] = see(tall ? 2.3 : 1.7);
     g.cam.cut(a, A.look, A.fov);
     g.cam.faces = true;
-    g.sched.run(g.cam.move(b, C.look, { time: beat(g, 2), fov: C.fov }));
-    g.hero.feel("surprised");
-    g.muffin.actor.feel("surprised");
-    this.light("#fff2c8", 2.2);
+    g.sched.run(g.cam.move(b, C.look, { time: beat(g, 2.6), fov: C.fov }));
+    g.hero.feel("love");
+    g.muffin.actor.feel("love");
+    // The last rockets, in their goggles
+    for (const c of [2, 6, 3, 0, 4]) {
+      this.light(GLOW[c], 2);
+      g.audio.sfx(pick(["firework_burst_1", "firework_burst_2", "firework_burst_3"]), { gain: 0.35 });
+      yield* cue.at(Math.min(cue.now + 0.42, chorus - 0.12));
+    }
     yield* cue.at(chorus - 0.12);
     g.cam.cut([0.4, y + 1.15, Z - 1.2], [0, y + (tall ? 4.4 : 3.6), Z + 9], 58);
     g.sched.run(g.cam.move([0.1, y + 1.5, Z - 2.6], [0, y + (tall ? 4.6 : 3.8), Z + 9], { time: beat(g, 10), fov: 58 }));

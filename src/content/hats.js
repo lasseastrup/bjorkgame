@@ -15,7 +15,7 @@ const TAU = Math.PI * 2,
 
 const ball = (r, x = 0, y = 0, z = 0, sx = 1, sy = 1, sz = 1, seg = 18) => new THREE.SphereGeometry(r, seg, Math.max(8, (seg * 0.65) | 0)).scale(sx, sy, sz).translate(x, y, z);
 /** Rows of points that are joined to a skin. Round in the second direction unless `open`. */
-function skin(rows, cols, at, open = false) {
+export function skin(rows, cols, at, open = false) {
   const pos = [],
     idx = [];
   for (let i = 0; i <= rows; i++) for (let k = 0; k < cols + (open ? 1 : 0); k++) pos.push(...at(i / rows, k / cols));
@@ -33,7 +33,7 @@ function skin(rows, cols, at, open = false) {
   return g;
 }
 /** A soft tube through points [x, y, z, radius]. */
-function sweep(pts, { seg = 28, steps = 40, rib = 0, ribs = 20 } = {}) {
+export function sweep(pts, { seg = 28, steps = 40, rib = 0, ribs = 20 } = {}) {
   const c = new THREE.CatmullRomCurve3(pts.map((p) => new V(p[0], p[1], p[2]))),
     F = c.computeFrenetFrames(steps),
     ring = Array.from({ length: steps + 1 }, (_, i) => {
@@ -54,7 +54,7 @@ function sweep(pts, { seg = 28, steps = 40, rib = 0, ribs = 20 } = {}) {
   });
   return flip(g);
 }
-function flip(g) {
+export function flip(g) {
   const i = g.index.array;
   for (let k = 0; k < i.length; k += 3) [i[k], i[k + 1]] = [i[k + 1], i[k]];
   g.computeVertexNormals();
@@ -345,6 +345,8 @@ export const HATS = {
     },
   },
 };
+/** Not a hat, but it lies on the same shelf: see goggles.js */
+HATS.briller = { name: "Nytårsbriller", at: 0, tuck: 0, eyes: true };
 let mat = null;
 export function makeHat(id) {
   const m = new THREE.Mesh(mergeToys(HATS[id].make()), (mat ||= toyMaterial({ side: THREE.DoubleSide })));
@@ -371,6 +373,7 @@ const ICON = {
   chef: `<path d="M17 50V34C4 30 10 12 22 16c4-10 18-10 20 0 14-4 18 14 5 18v16z" fill="#fff" ${o}/>`,
   strik: `<path d="M12 44C12 6 52 6 52 44z" fill="#d8433a" ${o}/><path d="M15 32c10 4 24 4 34 0" fill="none" stroke="#fff4e4" stroke-width="5"/><rect x="8" y="41" width="48" height="12" rx="6" fill="#fff4e4" ${o}/><circle cx="32" cy="11" r="8" fill="#fff" ${o}/>`,
   gevir: `<path d="M24 44C20 30 10 30 8 12M14 26c2-6 2-10 4-14M40 44c4-14 14-14 16-32M50 26c-2-6-2-10-4-14" fill="none" stroke="#b98652" stroke-width="6" stroke-linecap="round"/><path d="M12 48c8-8 32-8 40 0" fill="none" stroke="#8a4b2a" stroke-width="7" stroke-linecap="round"/><circle cx="32" cy="54" r="6" fill="#ff3b30" ${o}/>`,
+  briller: `<path d="M4 25h12M48 25h12" stroke="#453f63" stroke-width="8" stroke-linecap="round"/><circle cx="19" cy="34" r="13" fill="#cfe9ff" ${o}/><circle cx="45" cy="34" r="13" fill="#cfe9ff" ${o}/><circle cx="19" cy="34" r="13" fill="none" stroke="#ff8a2a" stroke-width="6"/><circle cx="45" cy="34" r="13" fill="none" stroke="#ff8a2a" stroke-width="6"/><path d="M14 37l7-8M40 37l7-8" stroke="#fff" stroke-width="3" stroke-linecap="round"/>`,
   star: `<path d="M32 6l8 16 17 2-13 12 4 18-16-9-16 9 4-18L7 24l17-2z" fill="#ffd84d" ${o}/>`,
 };
 export const hatIcon = (id) => `<svg class="ic" viewBox="0 0 64 64">${ICON[id]}</svg>`;

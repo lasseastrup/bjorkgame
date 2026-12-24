@@ -2,6 +2,7 @@
 import * as THREE from "three";
 import { Actor, Humanoid } from "./actor.js";
 import { MOODS } from "./rig.js";
+import { Glass } from "./glass.js";
 import { G, GLSL_COMMON, GLSL_LIGHT, DEFINES } from "../render/globals.js";
 import { clamp, damp, lerp, smooth, Spring, TAU, wrapAngle } from "../core/math.js";
 
@@ -276,63 +277,6 @@ function plant(actor, side, z, y, pitch, w) {
   shin.rotation.x = lerp(shin.rotation.x, kn, w);
   foot.rotation.x = lerp(foot.rotation.x, al + ga - kn + pitch, w);
   return ank;
-}
-
-// --- Glass that only adds reflections, so eyes behind it stay clear --------------------------
-const LENS_V = /* glsl */ `
-  uniform mat4 uM; varying vec3 vL, vW, vN;
-  void main(){ vL = position; vec4 w = uM * vec4(position, 1.0); vW = w.xyz; vN = normalize(mat3(uM) * normal); gl_Position = projectionMatrix * viewMatrix * w; }`;
-const LENS_F = /* glsl */ `
-  uniform vec3 uZenith, uHorizon; uniform float uGrey, uShine; varying vec3 vL, vW, vN;
-  void main(){
-    vec3 n = normalize(vN), v = normalize(cameraPosition - vW); if (dot(n, v) < 0.0) n = -n;
-    vec3 r = reflect(-v, n); float fr = 0.05 + 0.75 * pow(1.0 - sat(dot(n, v)), 3.0);
-    vec3 env = mix(uGroundCol, mix(uHorizon, uZenith, sat(r.y)), smoothstep(-0.1, 0.25, r.y));
-    // Two slanted window bars that slide across the glass as the head turns.
-    float s = vL.x * 0.75 + vL.y * 0.62 - dot(n, vec3(viewMatrix[0][0], viewMatrix[1][0], viewMatrix[2][0])) * 2.6 - 0.42;
-    float bar = smoothstep(0.10, 0.06, abs(s)) + 0.7 * smoothstep(0.045, 0.02, abs(s - 0.21));
-    float rim = smoothstep(0.80, 1.0, length(vL.xy));
-    vec3 c = env * (fr + rim * 0.22) + (uSkyCol * 0.8 + uSunCol * 0.25) * bar * (0.16 + 0.5 * uShine);
-    float g = dot(c, vec3(0.3, 0.6, 0.1)); c = mix(c, vec3(g), uGrey);
-    gl_FragColor = vec4(c, fr * 0.35 + rim * 0.10);
-  }`;
-const lensGeo = new THREE.SphereGeometry(1, 24, 8, 0, TAU, 0, 0.62).rotateX(Math.PI / 2).scale(1 / Math.sin(0.62), 1 / Math.sin(0.62), 1).translate(0, 0, -Math.cos(0.62));
-/** Lenses for `data.meta.lens`: [x, y, z, radius, turn y, turn x] on one joint. */
-class Glass {
-  constructor(puppet, joint, list, bulge = 0.35) {
-    this.items = list.map(([x, y, z, r, ry = 0, rx = 0]) => {
-      const mat = new THREE.ShaderMaterial({
-        uniforms: { ...G, uM: { value: new THREE.Matrix4() }, uGrey: puppet.u.uGrey, uShine: { value: 0 } },
-        defines: { ...DEFINES },
-        vertexShader: GLSL_COMMON + LENS_V,
-        fragmentShader: GLSL_COMMON + GLSL_LIGHT + LENS_F,
-        transparent: true,
-        depthWrite: false,
-        side: THREE.DoubleSide,
-        blending: THREE.CustomBlending,
-        blendSrc: THREE.OneFactor,
-        blendDst: THREE.OneMinusSrcAlphaFactor,
-        blendSrcAlpha: THREE.ZeroFactor,
-        blendDstAlpha: THREE.OneFactor,
-      });
-      const mesh = new THREE.Mesh(lensGeo, mat);
-      mesh.frustumCulled = false;
-      mesh.renderOrder = 62;
-      puppet.group.add(mesh);
-      const b = puppet.j[joint].userData.bind;
-      const local = new THREE.Matrix4()
-        .makeTranslation(x - b.x, y - b.y, z - b.z)
-        .multiply(m0.makeRotationFromEuler(new THREE.Euler((rx * Math.PI) / 180, (ry * Math.PI) / 180, 0, "YXZ")))
-        .multiply(m1.makeScale(r, r, r * bulge));
-      return { mesh, mat, local, joint: puppet.j[joint] };
-    });
-  }
-  update(shine = 0) {
-    for (const i of this.items) {
-      i.mat.uniforms.uM.value.multiplyMatrices(i.joint.matrixWorld, i.local);
-      i.mat.uniforms.uShine.value = shine;
-    }
-  }
 }
 
 // Shared by everybody with a drawn face

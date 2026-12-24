@@ -18,6 +18,7 @@ import { Christmas, greeting } from "./christmas.js";
 import { Nisser } from "./nisser.js";
 import { ROUTES } from "./routes.js";
 import { makeHat, onHead, HATS } from "../content/hats.js";
+import { Goggles } from "../content/goggles.js";
 import { REGIONS } from "../world/map.js";
 import { Task, all, over, until, beat, flat, want, clamp, ease, v3, TILE } from "./kit.js";
 
@@ -128,13 +129,14 @@ export class Story {
     this.hat = null;
     g.hero.tuck = HATS[id]?.tuck ?? 0;
     if (!id) return;
+    if (HATS[id].eyes) return void (this.hat = new Goggles(g.hero.puppet));
     const m = (this.hat = makeHat(id));
     m.matrixAutoUpdate = false;
     g.root.add(m);
     this.hatProp ??= g.prop({
       update: () => {
         const h = this.hat;
-        if (!h) return;
+        if (!h?.matrix) return;
         const j = g.hero.j.head;
         h.visible = g.hero.shown && !g.player.bush;
         h.matrix.multiplyMatrices(j.matrixWorld, onHead);

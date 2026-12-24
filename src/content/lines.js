@@ -359,6 +359,7 @@ export const LINES = {
   nyt_2: ["mormor", "Klokken er næsten tolv! Op på stolene – så hopper vi ind i det nye år!", "[excited, hurrying everybody along, festive]"],
   nyt_3: ["muffin", "Hop! Hop! HOP!", "[impatient, bouncing, gleeful]"],
   nyt_4: ["muffin", "Hej, fætter! Hvor er du blevet høj!", "[delighted, greeting a relative]"],
+  nyt_5: ["mormor", "Briller på, alle sammen! Jeg har mine på!", "[cheerful, festive, then teasing, chuckling]"],
   tael_mormor: ["mormor", "Ti! Ni! Otte! Syv! Seks! Fem! Fire! Tre! To! En!", "[counting down with a crowd, loud, festive]"],
   tael_muffin: ["muffin", "Ti! Ni! Otte! Syv! Seks! Fem! Fire! Tre! To! En!", "[counting down, shouting, bursting with excitement]"],
   tael_nisse: ["nisse", "Ti! Ni! Otte! Syv! Seks! Fem! Fire! Tre! To! En!", "[counting down, tiny excited elf choir]"],

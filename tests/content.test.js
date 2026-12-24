@@ -62,6 +62,7 @@ test("twenty-four nisser, and a hat for every third", () => {
   const at = HAT_LIST.map((id) => HATS[id].at).filter(Boolean);
   assert.deepEqual(at, [3, 6, 9, 12, 15, 18, 21, 24]);
   for (const id of HAT_LIST) {
+    if (HATS[id].eyes) continue; // goggles are made to measure, see goggles.test.js
     let n = 0;
     for (const g of HATS[id].make()) {
       n += g.attributes.position.count;

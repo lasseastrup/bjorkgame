@@ -132,6 +132,7 @@ export class Puppet {
     this.vel = new THREE.Vector3();
     this.bend = new THREE.Vector3();
     this.visible = true;
+    this.worn = new Set(); // things that sit on a joint and follow it
   }
   show(groups, opts = {}) {
     for (const k in this.meshes) this.meshes[k].forEach((m) => this.group.remove(m));
@@ -243,6 +244,7 @@ export class Puppet {
       if (e.turn) M.multiply(new THREE.Matrix4().makeRotationFromEuler(new THREE.Euler(...e.turn.map((x) => (x * Math.PI) / 180))));
       m.material.uniforms.uM.value.copy(joint.matrixWorld).multiply(M).multiply(M2);
     }
+    for (const w of this.worn) w.follow(dt);
     if (dt > 0) {
       v1.setFromMatrixPosition(this.list[0].matrixWorld);
       this.vel.lerp(v2.copy(v1).sub(this.prev).divideScalar(dt), 1 - Math.exp(-10 * dt));

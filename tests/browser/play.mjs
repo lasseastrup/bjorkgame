@@ -7,7 +7,7 @@
 //   --reload  game seconds between reloads   --slow    everybody finishes what they are saying
 //   --wander  come to people from any side   --tall    hold the phone upright
 //   --save    begin from this saved game     --webkit  play in Safari's engine (see webkit.mjs)
-//   --jul     it is Christmas Eve, and the presents come first
+//   --jul     it is Christmas Eve, and the presents come first (--jul 31: New Year's Eve, and everybody jumps)
 //   --eyes    a folder for pictures of every moment when something hides the hero or the one who speaks (use with --slow)
 //   --board   … and one of every shot in every scene: the whole story as a storyboard
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
@@ -26,7 +26,8 @@ const order = String(arg("order", "")).split(",").filter(Boolean),
   wander = arg("wander", false) ? 6 : 0,
   eyes = arg("eyes", null),
   board = arg("board", false),
-  jul = arg("jul", false),
+  day = arg("jul", false),
+  jul = day === true ? 24 : +day,
   size = [[640, 360], [426, 240], [360, 780], [220, 476]][(arg("tall", false) ? 2 : 0) + (eyes ? 1 : 0)],
   KEY = "bjorkgame.pote-og-magi.v2";
 
@@ -60,7 +61,7 @@ const keep = (e) => {
 };
 try {
   while (!ok) {
-    await page.goto(`${url}?still&q=low&play${jul ? "&jul=24" : ""}`);
+    await page.goto(`${url}?still&q=low&play${jul ? `&jul=${jul}` : ""}`);
     await page.waitForFunction(() => window.dev?.story?.rest, null, { timeout: 60000 });
     await page.evaluate(async ([fast, wander, eyes, board]) => {
       await dev.story.rest;

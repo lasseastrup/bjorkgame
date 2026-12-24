@@ -11,11 +11,11 @@ const tmp = new THREE.Vector3(),
 /** Simple lit material for hand-made props: vertex colours, always in colour. */
 export function toyMaterial(extra = {}) {
   return shader({
-    uniforms: { uGlowA: { value: 0 }, uDrawnT: { value: 0 } },
+    uniforms: { uGlowA: { value: 0 }, uDrawnT: { value: 0 }, uBright: { value: 0 } },
     vertex: `attribute vec4 aCol; varying vec4 vC; varying vec3 vN, vW, vO; void main(){ vC = aCol; vO = position; vec4 w = modelMatrix * vec4(position, 1.0); vW = w.xyz; vN = normalize(mat3(modelMatrix) * normal); gl_Position = projectionMatrix * viewMatrix * w; }`,
-    fragment: `varying vec4 vC; varying vec3 vN, vW, vO; uniform float uGlowA, uDrawnT;
+    fragment: `varying vec4 vC; varying vec3 vN, vW, vO; uniform float uGlowA, uDrawnT, uBright;
       void main(){ vec3 n = normalize(vN), v = normalize(cameraPosition - vW);
-        vec3 o = storyLight(vC.rgb, n, v, vW, 1.0, sunShadow(vW, n), 0.35 * (1.0 - vC.a), vec3(0.0), 0.35);
+        vec3 o = storyLight(vC.rgb, n, v, vW, 1.0, sunShadow(vW, n), 0.35 * (1.0 - vC.a), vec3(0.0), 0.35) + vC.rgb * uBright * (0.55 + 0.45 * n.y);
         vec3 rb = 0.5 + 0.5 * cos(6.2831 * (vO.y * 3.0 - uTime * 0.6 + vec3(0.0, 0.33, 0.67))); o = mix(o, rb * 1.9, vC.a * uGlowA);
         gl_FragColor = vec4(applyFog(o, vW), 1.0 - uDrawnT); }`,
     ...extra,
