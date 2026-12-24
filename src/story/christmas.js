@@ -151,16 +151,30 @@ export class Christmas {
     off();
     yield* g.scene(
       function* () {
-        const d = 0.62 + 0.42 * k;
-        g.player.place(at.x + Math.sin(w) * d, at.z + Math.cos(w) * d, w + Math.PI);
-        const mw = w + 1.25,
-          mq = { x: at.x + Math.sin(mw) * (d + 0.1), z: at.z + Math.cos(mw) * (d + 0.1) };
+        const tall = g.cam.portrait,
+          d = 0.62 + 0.42 * k,
+          t = i === 2 ? -1 : 1, // the side where there is room beside it
+          // `out` from the tree, `by` its side
+          spot = (out, by) => ({ x: at.x + Math.sin(w) * out + Math.cos(w) * by * t, z: at.z + Math.cos(w) * out - Math.sin(w) * by * t }),
+          h = tall ? spot(0.12, 0.36 + 0.24 * k) : spot(d, 0),
+          mq = tall ? spot(0.62 + 0.1 * k, 0.3 + 0.2 * k) : { x: at.x + Math.sin(w + 1.25) * (d + 0.1), z: at.z + Math.cos(w + 1.25) * (d + 0.1) };
+        g.player.place(h.x, h.z, yawTo(h, at));
         g.muffin.mode = "scene";
-        g.muffin.place(mq.x, mq.z, yawTo(mq, at), null, "island");
+        g.muffin.place(mq.x, mq.z, yawTo(mq, at) + (tall ? 0.5 * t : 0), null, "island");
+        if (tall) {
+          // A Christmas card: she stands beside it, Muffin in front of her, and the tree fills the rest
+          const from = (far) => { const q = spot(far, -0.32 * far); return [q.x, at.y + 1.25, q.z]; }, // prettier-ignore
+            see = (far, up) => { const q = from(far); return [q, g.cam.fit(q, [[h.x, at.y + 0.02, h.z, 0.3], [at.x, at.y + 0.3 * k, at.z, 0.27 * k], [at.x, at.y + up, at.z, 0.2]])]; }, // prettier-ignore
+            [a, A] = see(3.5 + 0.35 * k, 1.9),
+            [b, B] = see(3.05 + 0.35 * k, 1.8);
+          g.cam.cut(a, A.look, A.fov);
+          g.sched.run(g.cam.move(b, B.look, { time: 4, fov: B.fov }));
+        } else {
+          const side = w - 1.05;
+          g.cam.cut([at.x + Math.sin(side) * (1.7 + k * 0.7), at.y + 0.85 + k * 0.2, at.z + Math.cos(side) * (1.7 + k * 0.7)], [at.x + Math.sin(w) * 0.42, at.y + 0.5 + k * 0.12, at.z + Math.cos(w) * 0.42], 42);
+          g.sched.run(g.cam.move([at.x + Math.sin(side + 0.15) * (1.55 + k * 0.6), at.y + 0.75 + k * 0.2, at.z + Math.cos(side + 0.15) * (1.55 + k * 0.6)], [at.x + Math.sin(w) * 0.4, at.y + 0.68 + k * 0.12, at.z + Math.cos(w) * 0.4], { time: 5, fov: 42 }));
+        }
         g.cam.faces = true;
-        const side = w - 1.05;
-        g.cam.cut([at.x + Math.sin(side) * (1.7 + k * 0.7), at.y + 0.85 + k * 0.2, at.z + Math.cos(side) * (1.7 + k * 0.7)], [at.x + Math.sin(w) * 0.42, at.y + 0.5 + k * 0.12, at.z + Math.cos(w) * 0.42], 42);
-        g.sched.run(g.cam.move([at.x + Math.sin(side + 0.15) * (1.45 + k * 0.6), at.y + 0.75 + k * 0.2, at.z + Math.cos(side + 0.15) * (1.45 + k * 0.6)], [at.x + Math.sin(w) * 0.4, at.y + 0.55 + k * 0.12, at.z + Math.cos(w) * 0.4], { time: 5, fov: 40 }));
         g.hero.feel("surprised");
         g.muffin.actor.feel("happy");
         yield beat(g, 0.4);
@@ -180,14 +194,18 @@ export class Christmas {
     );
     g.cam.faces = false;
     g.muffin.mode = "follow";
+    this.view();
     if (q.hat) return;
     // Whatever was skipped
     this.white(1);
     g.world.ground.growYard(64);
-    g.cam.behind();
+  }
+  /** Afterwards one looks at the tree, not out through it. */
+  view() {
+    this.game.cam.behind(yawTo(this.game.player.pos, this.tree));
   }
   /** Out of the box, a turn in the air, and down on the head it was made for. */
-  *hat(i, id) {
+  *hat(i, id, w) {
     const g = this.game,
       at = this.gifts[i].root.position,
       h = g.hero,
@@ -219,7 +237,29 @@ export class Christmas {
       this.story.wearHat(id);
       g.keep();
       h.hopStretch(1);
-      g.cam.close(h, { yaw: 0.25, dist: 1.25 });
+      // She turns round to show it, and there is the tree behind her
+      g.player.yaw = h.yaw = w + 0.1;
+      h.yawGoal = null;
+      h.fresh = true;
+      const near = (out, by) => ({ x: h.pos.x + Math.sin(w) * out + Math.cos(w) * by, z: h.pos.z + Math.cos(w) * out - Math.sin(w) * by }),
+        y = h.pos.y;
+      if (g.cam.portrait) {
+        // Muffin at her knee
+        const q = near(0.42, 0.34),
+          e = near(3.5, -0.5),
+          { look, fov } = g.cam.fit([e.x, y + 0.95, e.z], [[h.pos.x, y, h.pos.z, 0.3], [h.pos.x, y + 1.35, h.pos.z, 0.3], [q.x, y, q.z, 0.27]]); // prettier-ignore
+        g.muffin.place(q.x, q.z, w - 0.15, null, "island");
+        g.cam.cut([e.x, y + 0.95, e.z], look, fov);
+        g.cam.faces = true;
+        g.cam.film(3.5, 0.7);
+      } else {
+        const m = g.muffin.actor;
+        m.yaw = w - 0.4;
+        m.yawGoal = null;
+        m.fresh = true;
+        g.cam.close(h, { yaw: 0.25, dist: 1.1 });
+      }
+      g.muffin.actor.feel("joy");
       h.gesture("cheer");
       h.feel("love");
       g.audio.sfx("ui_star");
@@ -238,10 +278,11 @@ export class Christmas {
   *big(p, at) {
     const g = this.game,
       C = this.tree,
+      tall = g.cam.portrait,
       top = v3(at.x, at.y + 26, at.z + 8),
       lift = { t: 0 };
     g.audio.sfx("color_wave", { gain: 0.7 });
-    g.mood.hour = EVENING;
+    this.evening();
     g.mood.rate = 3;
     // A fountain of light, straight up
     const jet = g.sched.run(
@@ -255,8 +296,9 @@ export class Christmas {
     g.hero.lookAt(() => top);
     g.muffin.actor.lookAt?.(() => top);
     yield beat(g, 0.9);
-    g.cam.cut([at.x + 2.6, at.y + 0.55, at.z - 3.4], [at.x - 0.6, at.y + 2.6, at.z + 0.6], 50);
-    g.sched.run(g.cam.move([at.x + 2.9, at.y + 0.6, at.z - 3.9], [at.x + 0.2, at.y + 5.6, at.z + 2.4], { time: 2.6, fov: 54 }));
+    g.skyColour = 1; // in a new game the sky is still only paper: the light paints it on its way up
+    g.cam.cut([at.x + 2.6, at.y + 0.55, at.z - 3.4], [at.x - 0.6, at.y + (tall ? 1.7 : 1.95), at.z + 0.6], 50);
+    g.sched.run(g.cam.move([at.x + 2.9, at.y + 0.6, at.z - 3.9], tall ? [at.x - 0.4, at.y + 2.9, at.z + 1.2] : [at.x + 0.1, at.y + 4.6, at.z + 2.2], { time: 2.6, fov: tall ? 60 : 54 }));
     yield beat(g, 1.8);
     lift.t = 1;
     jet.cancel?.();
@@ -267,15 +309,21 @@ export class Christmas {
     yield beat(g, 0.9);
     // The first flake of all
     const Y = C.y,
-      m = g.muffin.actor;
+      m = g.muffin.actor,
+      q = tall ? { x: -2.45, z: 5.0 } : { x: -2.95, z: 4.5 }; // Muffin
     this.candles(1);
-    g.player.place(-2.75, 5.6, HALF);
-    g.muffin.place(-2.95, 4.5, HALF, null, "island");
-    g.cam.cut([-0.3, Y + 0.62, 4.75], [-2.9, Y + 1.0, 5.1], 40);
-    g.sched.run(g.cam.move([-0.6, Y + 0.6, 4.75], [-2.9, Y + 0.92, 5.05], { time: 7, fov: 38 }));
+    g.player.place(tall ? -2.95 : -2.75, 5.6, HALF);
+    g.muffin.place(q.x, q.z, HALF, null, "island");
+    if (tall) {
+      g.cam.cut([0.75, Y + 0.8, 5.1], [-2.7, Y + 1.12, 5.3], 44);
+      g.sched.run(g.cam.move([0.35, Y + 0.76, 5.1], [-2.7, Y + 1.02, 5.3], { time: 7, fov: 42 }));
+    } else {
+      g.cam.cut([-0.3, Y + 0.62, 4.75], [-2.9, Y + 1.0, 5.1], 40);
+      g.sched.run(g.cam.move([-0.6, Y + 0.6, 4.75], [-2.9, Y + 0.92, 5.05], { time: 7, fov: 38 }));
+    }
     g.hero.feel("surprised");
     m.feel("surprised");
-    const flake = g.fx.add({ x: -2.55, y: Y + 2.3, z: 4.55, vy: -0.78, sway: 0.16, life: 2.25, size: 0.17, tile: TILE.flake, color: "#ffffff", spin: 1.2, in: 0.1, out: 0.05 });
+    const flake = g.fx.add({ x: q.x + 0.4, y: Y + 2.3, z: q.z + 0.05, vy: -0.78, sway: 0.16, life: 2.25, size: 0.17, tile: TILE.flake, color: "#ffffff", spin: 1.2, in: 0.1, out: 0.05 });
     m.lookAt?.(() => flake);
     g.hero.lookAt(() => flake);
     yield beat(g, 2.2);
@@ -305,8 +353,9 @@ export class Christmas {
       if (t < 0.7) g.fx.burst(v3(x, g.world.ground.heightAt(x, z), z), 3, { y: 0.3, tile: [TILE.flake, TILE.puff], color: "#ffffff", size: 0.4, speed: 2 });
     });
     this.white(1);
-    g.cam.cut([-1.3, Y + 0.55, 4.25], [-2.95, Y + 0.46, 4.52], 38);
-    g.sched.run(g.cam.move([-1.45, Y + 0.52, 4.3], [-2.95, Y + 0.48, 4.52], { time: 3, fov: 36 }));
+    const by = tall ? 0.72 : -0.25; // past the child on an upright phone
+    g.cam.cut([q.x + (tall ? 2.05 : 1.65), Y + 0.55, q.z + by], [q.x, Y + 0.46, q.z + 0.02], 38);
+    g.sched.run(g.cam.move([q.x + (tall ? 1.85 : 1.5), Y + 0.52, q.z + by], [q.x, Y + 0.48, q.z + 0.02], { time: 3, fov: 36 }));
     g.muffin.cheer();
     yield* g.say("jul_8", { mood: "joy" });
     yield* this.dance();
@@ -360,7 +409,7 @@ export class Christmas {
     g.muffin.mode = "scene";
     g.muffin.held = true;
     g.muffin.place(C.x, C.z + R, 0, null, "island");
-    for (const [id, x, z] of [["fnug", -10.3, 11.4], ["horn", -4.1, 12.6]]) {
+    for (const [id, x, z] of [["fnug", -10.3, 11.4], g.cam.portrait ? ["horn", -6.7, 13.2] : ["horn", -4.1, 12.6]]) {
       const b = friend(id);
       if (!b) continue;
       b.stop();
@@ -378,13 +427,16 @@ export class Christmas {
   /** The family photograph: the small ones in front, the tall ones behind them, the two giants behind it all. */
   pose(M) {
     const C = this.tree,
-      eye = v3(0.7, C.y + 1.55, 8.1),
-      f = { x: -0.66, z: -0.751 },
+      lives = this.story.home.lives ?? {},
+      tall = this.game.cam.portrait && this.steps(M),
+      eye = tall?.eye ?? v3(0.7, C.y + 1.55, 8.1),
+      f = tall ? { x: -1, z: 0 } : { x: -0.66, z: -0.751 },
       n = [0, 0];
     for (const m of M) {
       let far, side;
       m.pup = m.up ?? 0;
-      if (m.big) [far, side] = m.b === this.story.home.lives?.fnug?.b ? [11.6, -6.6] : [13.6, 0.3];
+      if (tall) [far, side, m.pup] = tall.at(m);
+      else if (m.big) [far, side] = m.b === lives.fnug?.b ? [11.6, -6.6] : [13.6, 0.3];
       else if (m.b === this.story.graa) [far, side] = [5.9, 0.1]; // he is so tall that he has to stand at the back
       else {
         const row = m.low ? 0 : 1,
@@ -401,7 +453,33 @@ export class Christmas {
       m.b.actor.tilt?.set?.(0, 0, 0);
       m.b.actor.lookAt?.(() => eye);
     }
-    return { eye, look: v3(eye.x + f.x * 4, C.y + 1.12, eye.z + f.z * 4), f };
+    return { eye, look: tall?.look ?? v3(eye.x + f.x * 4, C.y + 1.12, eye.z + f.z * 4), f, fov: tall ? 56 : 52 };
+  }
+  /** On an upright phone they stand as if on stairs, from the smallest to the two giants, and above it all the star. */
+  steps(M) {
+    const C = this.tree,
+      lives = this.story.home.lives ?? {},
+      is = (m, ...ids) => ids.some((id) => lives[id]?.b === m.b),
+      big = M.some((m) => m.big),
+      rank = (m) => (m.muffin || this.crowd?.includes(m.b) ? 1 : m.low && !m.hero ? 0 : is(m, "sol", "prut") ? 2 : is(m, "boble") || m.b === this.story.graa ? 4 : 3),
+      two = M.some((m) => !m.big && rank(m) === 2),
+      far = two ? [3.4, 3.95, 4.6, 5.6, 6.5] : [3.5, 4.1, 0, 5, 6],
+      gap = [0.5, 0.41, 1.1, 0.82, 1],
+      n = [0, 0, 0, 0, 0],
+      eye = v3(C.x + 8.6, C.y + 2.4, C.z + (big ? 1 : 0.1));
+    return {
+      eye,
+      look: v3(eye.x - 4, C.y + 1.72, eye.z),
+      at: (m) => {
+        if (m.big) return is(m, "fnug") ? [12.2, -1.6, 0] : [15.8, -1.3, 0];
+        const r = rank(m),
+          k = n[r]++;
+        if (r === 4) return is(m, "boble") ? [far[4], 1, 0.95] : [far[4], -0.4, 0];
+        // From the middle and out; the two round ones leave the middle to the child
+        const side = r === 2 ? (k ? 0.5 : -0.5) : r === 3 && k === 2 ? -1.28 : (k % 2 ? 1 : -1) * ((k + 1) >> 1);
+        return [far[r], side * gap[r], 0];
+      },
+    };
   }
   *dance() {
     const g = this.game,
@@ -411,7 +489,8 @@ export class Christmas {
     const M = yield* this.gather();
     this.train?.show(false); // boots everywhere
     g.mood.tune = { set: null, fade: 0.5 };
-    g.mood.hour = EVENING;
+    this.evening();
+    g.skyColour = 1;
     this.candles(1);
     g.cam.faces = true;
     const cue = new Cue(g, "jul"),
@@ -508,8 +587,13 @@ export class Christmas {
       verse = mark("verse", 19);
     try {
       // Boots in the snow
-      g.cam.cut([C.x + 4.1, C.y + 0.42, C.z - 1.9], [C.x + 0.8, C.y + 0.55, C.z + 0.3], 40);
-      g.sched.run(g.cam.move([C.x + 3.5, C.y + 0.5, C.z - 1.5], [C.x + 0.6, C.y + 0.75, C.z + 0.3], { time: 2.4, fov: 42 }));
+      if (g.cam.portrait) {
+        g.cam.cut([C.x + 4.7, C.y + 0.42, C.z - 2.3], [C.x + 1.95, C.y + 0.55, C.z - 1.2], 42);
+        g.sched.run(g.cam.move([C.x + 4.3, C.y + 0.5, C.z - 2.0], [C.x + 1.75, C.y + 0.72, C.z - 1.1], { time: 2.4, fov: 44 }));
+      } else {
+        g.cam.cut([C.x + 4.1, C.y + 0.42, C.z - 1.9], [C.x + 0.8, C.y + 0.55, C.z + 0.3], 40);
+        g.sched.run(g.cam.move([C.x + 3.5, C.y + 0.5, C.z - 1.5], [C.x + 0.6, C.y + 0.75, C.z + 0.3], { time: 2.4, fov: 42 }));
+      }
       yield* cue.at(mark("chorus", 3));
       orbit(7.2, 2.2, 2.02, 1.2, 1.25, BAR * 8 + 0.4);
       yield* cue.at(second);
@@ -524,8 +608,9 @@ export class Christmas {
       follow = null;
       const big = M.some((m) => m.big);
       if (big) {
-        g.cam.cut([C.x + 5.9, C.y + 1.5, C.z - 3.0], [C.x - 1.4, C.y + 2.6, C.z + 4.4], 50);
-        g.sched.run(g.cam.move([C.x + 5.0, C.y + 1.2, C.z - 2.5], [C.x - 1.2, C.y + 2.7, C.z + 4.4], { time: 4.6, fov: 48 }));
+        const by = g.cam.portrait ? 0.7 : 0;
+        g.cam.cut([C.x + 5.9, C.y + 1.5, C.z - 3.0], [C.x - 1.4 + by, C.y + 2.6, C.z + 4.4 + by], 50);
+        g.sched.run(g.cam.move([C.x + 5.0, C.y + 1.2, C.z - 2.5], [C.x - 1.2 + by, C.y + 2.7, C.z + 4.4 + by], { time: 4.6, fov: 48 }));
       } else orbit(5.6, 0.8, 1.9, 1.3, 0.8, 4.6, 44);
       yield* cue.at(verse + BAR * 4);
       pass((m) => m.b === this.crowd?.[1], 4, { still: true, lead: 0.16, r: 4.7, h: 0.5, y: 0.42, fov: 36 });
@@ -538,11 +623,11 @@ export class Christmas {
       yield* cue.at(mark("end", 36));
       // Hey! Everybody into the picture
       follow = null;
-      const { eye, look: mid, f } = this.pose(M);
+      const { eye, look: mid, f, fov } = this.pose(M);
       photo = 0;
       for (const m of M) m.b.actor.gesture?.("cheer", { hold: true }), m.b.actor.feel?.("joy");
-      g.cam.cut(eye.toArray(), mid.toArray(), 52);
-      g.sched.run(g.cam.move([eye.x + f.x * 0.35, eye.y, eye.z + f.z * 0.35], mid.toArray(), { time: 8, fov: 51 }));
+      g.cam.cut(eye.toArray(), mid.toArray(), fov);
+      g.sched.run(g.cam.move([eye.x + f.x * 0.35, eye.y, eye.z + f.z * 0.35], mid.toArray(), { time: 8, fov: fov - 1 }));
       g.fx.confetti(v3(mid.x, C.y, mid.z), 120, 2.2, 5);
       yield* over(0.33, () => {});
       g.still = 0;
@@ -601,11 +686,18 @@ export class Christmas {
     g.muffin.held = false;
     g.muffin.mode = "follow";
     g.muffin.beside();
-    // The evening lasts until the child walks away
-    const stop = g.on("region", () => {
-      stop();
+    this.view();
+  }
+  /** It lasts until the child walks away. */
+  evening() {
+    const g = this.game;
+    g.mood.hour = EVENING;
+    this.over ??= g.on("region", () => {
+      this.over();
+      this.over = null;
       g.mood.hour = null;
       g.mood.rate = 0.35;
+      g.skyColour = null;
     });
   }
 }
