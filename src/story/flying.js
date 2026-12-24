@@ -4,41 +4,97 @@ import { beat, yawTo, over, v3, clamp, damp, ease, meet } from "./kit.js";
 import { freeSpot } from "./quest.js";
 import { Ride } from "../game/ride.js";
 
-/** Up on his back. */
+/**
+ * Up on a cat as big as a house: he bows until his chin is almost on the ground, one hop onto his head, up in the air, and
+ * down his neck as on a slide. The first time she lands back to front.
+ */
 export function* mount(g, b, { quick = false } = {}) {
   const p = g.player,
-    a = b.actor;
-  const ride = new Ride(g, b);
+    a = b.actor,
+    cam = g.cam,
+    ride = new Ride(g, b);
   yield* g.scene(
     (function* () {
       meet(g, a);
       a.feel("happy");
-      g.cam.two(g.hero, a, { side: 1, dist: 1.05, onto: 0.6 });
-      const side = yawTo(b.pos, p.pos);
-      a.lie = 1;
-      yield beat(g, quick ? 0.2 : 0.5);
-      // A hop, half a turn in the air, and a soft landing between the wings
-      const from = p.pos.clone(),
-        s = a.j.saddle;
-      s?.updateWorldMatrix(true, false);
-      const to = s ? v3().setFromMatrixPosition(s.matrixWorld) : b.pos.clone().add(v3(0, 1.4, 0));
-      to.y -= 0.3;
+      a.nuzzle = 1;
+      // She stands in front of his nose, whatever they are standing on
+      const w = yawTo(b.pos, p.pos),
+        y = p.pos.y,
+        at = (ahead, side, up) => v3(b.pos.x + Math.sin(w) * ahead + Math.cos(w) * side, y + up, b.pos.z + Math.cos(w) * ahead - Math.sin(w) * side);
+      p.pos.copy(at(clamp(Math.hypot(p.pos.x - b.pos.x, p.pos.z - b.pos.z), 2.3, 2.9), 0, 0));
+      p.rail = { speed: 0, v: 0, t: 0, curve: { getLength: () => 1, getPointAt: () => p.pos, getTangentAt: () => v3(-Math.sin(w), 0, -Math.cos(w)) } };
+      // From the side and low: his big head comes down into the picture. Then the picture goes up with her
+      const mid = at(1, 0, 0),
+        D = cam.portrait ? 8.8 : 6.2,
+        from = (turn, d, up) => [mid.x + Math.sin(w + turn) * d, y + up, mid.z + Math.cos(w + turn) * d],
+        head = (q, r = 0.4) => [q.x, q.y, q.z, r];
+      const low = cam.best(
+        [1, -1].flatMap((s, i) => [1.42, 1.1, 1.8].map((t, n) => [from(s * t, D, 1.15), n * 0.4 + i * 0.1])),
+        [at(2.6, 0, 0.8), at(0.7, 0, 2.2), at(1.5, 0, 5.2)],
+        [g.hero, a],
+      );
+      const one = cam.fit(low, [head(p.pos), head(at(2.5, 0, 1.1)), head(at(1, 0, 3.3)), head(at(-0.2, 0, 2.6))]);
+      cam.cut(low, one.look, one.fov);
+      cam.faces = true;
+      cam.wide = 1.8;
+      cam.film(D, 0.4);
+      const purr = g.audio.sfx("horn_purr_loop", { loop: true, gain: 0.6, pos: b.pos });
+      yield beat(g, quick ? 0.8 : 1.15);
+      // Hop!
+      const here = p.pos.clone(),
+        to = v3();
       g.audio.sfx("jump_1", { pos: p.pos });
       g.hero.hopStretch(1.2);
-      const hold = { curve: { getLength: () => 1, getPointAt: () => p.pos, getTangentAt: () => v3(Math.sin(b.actor.yaw), 0, Math.cos(b.actor.yaw)) }, speed: 0, t: 0 };
-      p.rail = hold;
-      yield* over(beat(g, 0.6), (t) => {
-        p.pos.lerpVectors(from, to, t);
-        p.pos.y += Math.sin(Math.PI * t) * 1.5;
+      g.hero.feel("joy");
+      yield* over(beat(g, 0.44), (t) => {
+        p.pos.lerpVectors(here, ride.back(0, to), t);
+        p.pos.y += Math.sin(Math.PI * t) * 0.8;
       });
-      p.rail = null;
-      void side;
+      ride.board();
+      g.hero.land(0.9);
+      g.audio.sfx("land_soft_1", { pos: b.pos });
+      yield beat(g, quick ? 0.1 : 0.35);
+      // Up she goes
+      a.nuzzle = 0;
+      a.lookAt(null);
+      g.audio.sfx("wing_2", { pos: b.pos, rate: 1.25, gain: 0.6 });
+      const high = low.map((v, i) => (i === 1 ? y + 3.5 : [mid.x, 0, mid.z][i] + (v - [mid.x, 0, mid.z][i]) * 1.06)),
+        two = cam.fit(high, [head(at(2.2, 0, 5.9)), head(at(2.2, 0, 4.4)), head(at(-0.5, 0, 3.4))]);
+      g.sched.run(cam.move(high, two.look, { time: beat(g, 0.55), fov: two.fov, easing: ease.out }));
+      yield* over(beat(g, 0.5), () => (a.gentle = 0));
+      // … and down the slide
+      const swish = g.audio.sfx("slide_loop", { loop: true, gain: 0.5, rate: 1.25, pos: b.pos });
+      yield* over(beat(g, 0.62), (t) => {
+        a.gentle = 0;
+        ride.climb.u = t * t * (1.6 - 0.6 * t);
+        if (quick) ride.climb.turn = Math.PI * (1 - ease.inOut(t));
+      });
+      swish?.stop?.(0.15);
+      g.audio.sfx("land_soft_2", { pos: b.pos });
+      g.hero.land(1);
+      if (!quick) {
+        // Back to front!
+        const look = at(0.2, cam.portrait ? 0.1 : 0.42, 4.45);
+        cam.cut(cam.back(at(-2.5, 0.9, 4.9), look, 1.4), look, 41);
+        cam.film(cam.portrait ? 3.9 : 2.8, 0.7);
+        g.hero.feel("surprised");
+        a.lookAt(at(-1.3, 2.9, 4.2));
+        yield* over(beat(g, 0.95), () => (a.gentle = 0));
+        a.lookAt(null);
+        g.audio.sfx("jump_2", { pos: b.pos });
+        yield* over(beat(g, 0.42), (t) => {
+          ride.climb.turn = Math.PI * (1 - ease.inOut(t));
+          ride.climb.up = Math.sin(Math.PI * t) * 0.42;
+        });
+        g.audio.sfx("land_soft_1", { pos: b.pos });
+        g.hero.land(0.9);
+      }
+      g.hero.feel("joy");
+      g.fx.hearts(g.hero.pos, 3, 0.8);
+      purr?.stop?.(0.6);
       ride.begin();
       ride.auto = (r) => (r.yaw = b.actor.yaw);
-      g.audio.sfx("land_soft_1", { pos: p.pos });
-      g.fx.hearts(p.pos, 3, 0.8);
-      g.hero.feel("joy");
-      a.lie = 0;
       yield beat(g, quick ? 0.25 : 0.7);
     })(),
     { skip: false },

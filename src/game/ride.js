@@ -11,6 +11,9 @@ const V = THREE.Vector3,
   m4 = new THREE.Matrix4(),
   UP = new V(0, 1, 0);
 
+/** His neck is a slide: joint, height and how far ahead, when he stands at rest. */
+const SEATS = [["head", 5.38, 2.72], ["head", 5.44, 2.2], ["neck2", 4.58, 1.42], ["neck", 4.1, 0.96], ["saddle", 4.02, 0.44]],
+  slide = new THREE.CatmullRomCurve3(SEATS.map(() => new V()), false, "centripetal");
 export class Ride {
   constructor(game, body, { speed = 13.5, yaw = body.actor.yaw } = {}) {
     this.game = game;
@@ -32,7 +35,13 @@ export class Ride {
     this.lookPitch = 0;
     this.trail = [];
   }
-  begin() {
+  /** On his forehead, and he is still on the ground. u: 0 = in front of his ears … 1 = in the saddle; turn: PI = back to front; up: a hop. */
+  board() {
+    this.take();
+    this.climb = { u: 0, turn: Math.PI, up: 0 };
+    return this;
+  }
+  take() {
     const g = this.game,
       p = g.player,
       b = this.body;
@@ -40,16 +49,23 @@ export class Ride {
     b.brain = null;
     b.stop();
     b.always = true;
-    b.actor.fly = 1;
-    b.actor.curl = 0;
-    b.actor.tremble = 0;
     p.setBush(false);
     p.ride = this;
+    p.rail = null;
     p.vel.set(0, 0, 0);
     p.grounded = true;
     p.swimming = false;
     p.gliding = false;
     g.hero.gesture("ride", { hold: true });
+  }
+  begin() {
+    const g = this.game,
+      b = this.body;
+    this.take();
+    this.climb = null;
+    b.actor.fly = 1;
+    b.actor.curl = 0;
+    b.actor.tremble = 0;
     this.wind = g.audio.sfx("glide_loop", { loop: true, gain: 0.5 });
     this.ribbons ||= [-1, 1].map((s) => ({ s, r: g.fx.ribbon({ points: 60, width: 0.5, life: 1.1, rainbow: true }) }));
     this.ribbonsOn = true;
@@ -86,6 +102,11 @@ export class Ride {
       a = b.actor,
       q = this.pos;
     this.t += dt;
+    if (this.climb) {
+      this.yaw = p.yaw = a.yaw;
+      p.pos.copy(q);
+      return;
+    }
     if (this.auto) {
       // A story holds the reins: this.auto(ride, dt) sets pos, yaw, pitch, bank
       this.auto(this, dt);
@@ -141,19 +162,28 @@ export class Ride {
     p.vel.set(Math.sin(this.yaw) * this.v, this.vy, Math.cos(this.yaw) * this.v);
     p.yaw = this.yaw;
   }
+  /** Where somebody sits on him, however he holds his head just now: 0 = on his forehead, 1 = in the saddle. */
+  back(u, to) {
+    const j = this.body.actor.j;
+    if (!j.saddle) return to.copy(this.pos).add(tmp2.set(0, 1.1, 0));
+    SEATS.forEach(([joint, y, z], i) => {
+      j[joint].updateWorldMatrix(true, false);
+      slide.points[i].set(0, y, z).sub(j[joint].userData.bind).applyMatrix4(j[joint].matrixWorld);
+    });
+    slide.getPoint(u, to);
+    to.y -= 0.44;
+    return to;
+  }
   /** After Skyggehorn has been posed: put the hero in the saddle. Called by game.present. */
   seat(dt) {
     const g = this.game,
       a = this.body.actor,
       h = g.hero,
-      s = a.j.saddle;
-    if (s) {
-      s.updateWorldMatrix(true, false);
-      tmp.setFromMatrixPosition(s.matrixWorld);
-    } else tmp.copy(this.pos).add(tmp2.set(0, 1.4, 0));
-    h.pos.set(tmp.x, tmp.y - (this.sitH ?? 0.3), tmp.z);
-    h.yaw = this.yaw;
-    h.tilt.x = -this.pitch * 0.8;
+      c = this.climb;
+    this.back(c ? c.u : 1, h.pos);
+    h.pos.y += c ? c.up : 0;
+    h.yaw = this.yaw + (c ? c.turn : 0);
+    h.tilt.x = c ? -0.4 * Math.sin(Math.PI * c.u) : -this.pitch * 0.8; // down a slide one leans back
     h.tilt.z = -this.bank * 0.7;
     void dt;
     if (this.ribbons && this.ribbonsOn) {

@@ -357,8 +357,11 @@ export class CameraRig {
       l2 = dx * dx + dz * dz || 1;
     let c = 0;
     for (const a of [g.hero, ...[...g.bodies].filter((b) => b.space === sp.id && b.on !== false && !b.hidden).map((b) => b.actor)]) {
-      if (!a?.shown || who.includes(a) || a.radius > 5) continue; // (the giant is a landscape)
+      const own = who.includes(a);
+      if (!a?.shown || a.radius > 5 || (own && !(a.radius > 0.9))) continue; // (the giant is a landscape)
       for (const o of outline(a)) {
+        // Somebody big who is being filmed can hide the small one beside him, but not his own face
+        if (own && Math.hypot(at.x - o.x, at.z - o.z) < o.r + 0.3) continue;
         const r = Math.max(0.2, o.r * 0.9),
           px = o.x - pos[0],
           pz = o.z - pos[2],
