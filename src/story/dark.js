@@ -343,14 +343,15 @@ export class Dark {
         yield beat(g, 0.4);
         // The two of them whisper; between them two yellow eyes shine in the dark
         const d = v3(b.pos.x - p.pos.x, 0, b.pos.z - p.pos.z).normalize(),
-          m = { x: p.pos.x - d.z * 1.15, z: p.pos.z + d.x * 1.15 },
-          eye = { x: (p.pos.x + m.x) / 2 - d.x * 2.9 - d.z * 0.35, z: (p.pos.z + m.z) / 2 - d.z * 2.9 + d.x * 0.35 };
+          [gap, back] = g.cam.portrait ? [0.92, 3.7] : [1.15, 2.9], // upright they put their heads together
+          m = { x: p.pos.x - d.z * gap, z: p.pos.z + d.x * gap },
+          eye = { x: (p.pos.x + m.x) / 2 - d.x * back - d.z * 0.35, z: (p.pos.z + m.z) / 2 - d.z * back + d.x * 0.35 };
         g.muffin.place(m.x, m.z, yawTo(m, { x: p.pos.x - d.x, z: p.pos.z - d.z }), null, "island");
         g.muffin.staged = { x: p.pos.x - d.x * 0.9, z: p.pos.z - d.z * 0.9 };
         p.yaw = yawTo(p.pos, { x: m.x + d.x * 0.5, z: m.z + d.z * 0.5 });
         g.hero.lookAt(g.muffin.actor.pos);
         g.cam.cut([eye.x, p.pos.y + 1.0, eye.z], [(p.pos.x + m.x) / 2 + d.x, p.pos.y + 0.78, (p.pos.z + m.z) / 2 + d.z], 36);
-        g.cam.film(3, 0.55);
+        g.cam.film(back, 0.55);
         yield* g.say("dar_8", { mood: "surprised", gesture: "talk1" });
         g.hero.lookAt(null);
         p.yaw = yawTo(p.pos, b.pos);

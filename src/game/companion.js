@@ -48,7 +48,16 @@ export class Companion extends Body {
   aside(lens, other, now = true) {
     const g = this.game,
       h = g.player.pos;
-    if (this.mode !== "follow" || !this.on || this.up > 0) return;
+    if (this.mode !== "follow" || !this.on) return;
+    if (this.up > 0) {
+      // Just climbing down from the hero's head: when the picture changes she has done so already
+      const p = g.player;
+      if (!now || !p.grounded || p.swimming || p.ride || p.rail) return;
+      this.held = false;
+      this.from = null;
+      this.up = this.liftT = 0;
+      this.actor.scaleNow = this.size;
+    }
     const ax = h.x - lens.x,
       az = h.z - lens.z,
       al = Math.hypot(ax, az) || 1,
@@ -58,10 +67,21 @@ export class Companion extends Body {
     // `along`: 1 = the lens is behind the other one, -1 = it looks over the hero's own shoulder
     const along = (ax * bx + az * bz) / (al * bl),
       side = Math.sign(az * bx - ax * bz) || 1, // the side of the picture away from the other one
-      [far, back, out] = along > 0.75 ? [0.75, 0, 0.5] : along < -0.25 ? [0.35, 0, 0.8] : [0.7, 0.6, 0],
-      q = { x: h.x + (ax / al) * far + (bx / bl) * back + ((side * az) / al) * out, y: h.y, z: h.z + (az / al) * far + (bz / bl) * back - ((side * ax) / al) * out };
-    g.space.solids.push(q, 0.25, 0.8);
-    if (Math.abs(g.space.floor(q.x, q.z, h.y + 0.8) - h.y) > 0.7 || g.space.water(q.x, q.z) > h.y + 0.1) return;
+      best = along > 0.75 ? [0.75, 0, 0.5] : along < -0.25 ? [0.35, 0, 0.8] : [0.7, 0.6, 0];
+    // … and if there is a wall, a pond or the edge of a stage: somewhere else, only never in front of anybody
+    const inFront = (q, to, r) => {
+        const x = to.x - lens.x,
+          z = to.z - lens.z,
+          t = ((q.x - lens.x) * x + (q.z - lens.z) * z) / (x * x + z * z || 1);
+        return t > 0 && t < 0.97 && Math.hypot(q.x - lens.x - x * t, q.z - lens.z - z * t) < r;
+      },
+      q = [best, [0, 0, 0.8], [0.8, 0, 0.3], [0.8, 0, -0.3], [0, 0, -0.8], [0.4, 0.8, 0], [0, 1.1, 0]]
+        .map(([far, back, out]) => ({ x: h.x + (ax / al) * far + (bx / bl) * back + ((side * az) / al) * out, y: h.y, z: h.z + (az / al) * far + (bz / bl) * back - ((side * ax) / al) * out }))
+        .find((q) => {
+          g.space.solids.push(q, 0.25, 0.8);
+          return Math.abs(g.space.floor(q.x, q.z, h.y + 0.8) - h.y) < 0.7 && g.space.water(q.x, q.z) < h.y + 0.1 && Math.hypot(q.x - other.x, q.z - other.z) > 0.6 && !inFront(q, other, 0.5) && !inFront(q, h, 0.3);
+        });
+    if (!q) return;
     if (now) this.place(q.x, q.z, Math.atan2(other.x - q.x, other.z - q.z), null, g.space.id);
     else this.go(q.x, q.z, { speed: 3, near: 0.2 });
     this.staged = other;
