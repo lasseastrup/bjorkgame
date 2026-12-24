@@ -688,6 +688,25 @@ PROPS.present = {
     return false;
   },
 };
+// Kransekage: eaten 0..12, from the lowest ring up. The tower drops a step, wobbles, and is still a tower.
+PROPS.kransekage = {
+  setup(p, o) {
+    const N = 12,
+      H = 0.04;
+    p.drive("eaten", o.eaten ?? 0, { k: 150, c: 10, max: N }, (v, s) => {
+      for (let i = 0; i < N; i++) {
+        const j = p.j[`r${i}`];
+        j.position.y = j.userData.rest.y - H * Math.min(v, i);
+        j.scale.setScalar(Math.max(0.001, clamp(i + 1 - v)));
+        j.rotation.z = s * 0.006 * Math.max(0, i - v);
+        j.position.x = -j.rotation.z * H * Math.max(0, i - v) * 0.5;
+      }
+      const f = p.j.flag;
+      f.position.y = f.userData.rest.y - H * Math.min(v, N);
+      f.rotation.z = s * 0.006 * (N - v);
+    });
+  },
+};
 // Advent wreath: candles 0..4, how many are lit.
 PROPS.advent_wreath = {
   setup(p, o) {
@@ -741,6 +760,8 @@ for (const [id, mow] of Object.entries({
   sandcastle: [[0, 0, 1.0]],
   icecream_cart: [[0, 0.2, 1.5], [0.2, 2.3, 2.3], [-1.9, 1.5, 1.3], [2.0, 1.3, 1.2], [0.6, 4.6, 1.5], [1.0, 6.4, 1.2]], // where the queue stands
   christmas_tree: [[0, 0, 1.4]],
+  chair: [[0, 0, 0.5]],
+  kransekage: [[0, 0, 0.6]],
   gate: [[0, 0, 2.2], [0, 1.6, 1.8], [0, -1.6, 1.8]],
 }))
   (PROPS[id] ??= {}).mow = mow;

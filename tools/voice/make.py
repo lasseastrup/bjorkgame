@@ -35,6 +35,9 @@ CAST = {
     "nisse": dict(id="ThT5KcBeYPX3keUQqHPh", semi=6.0, tempo=1.0, tag="[tiny giggling elf]", stab=0.35, form=1),
 }
 LOUD = -20.0
+# Lines that a whole crowd says together (id begins with): seconds from one word to the next, the first after a quarter
+BEAT = {"tael_": 1.0}
+LEAD = 0.25
 
 ctx = ssl.create_default_context(cafile=os.environ.get("SSL_CERT_FILE") or ("/root/.ccr/ca-bundle.crt" if os.path.exists("/root/.ccr/ca-bundle.crt") else None))
 
@@ -203,6 +206,36 @@ def trim(x):
     return y, a / SR
 
 
+def on_beat(x, words, step):
+    """Cuts between the words and lays them down on a strict beat, so that any number of voices can count together."""
+    k = int(0.012 * SR)
+    env = np.sqrt(np.convolve(x**2, np.ones(k) / k, "same"))
+    cuts = [0]
+    for (a0, a1), (b0, b1) in zip(words[:-1], words[1:]):
+        lo, hi = int((a0 + 0.5 * (a1 - a0)) * SR), int((b0 + 0.3 * (b1 - b0)) * SR)
+        cuts.append(lo + int(np.argmin(env[lo : max(hi, lo + 1)])))
+    cuts.append(len(x))
+    out, times, room = np.zeros(int((LEAD + step * len(words) + 0.6) * SR)), [], int(step * SR)
+    for i, (a, b) in enumerate(zip(cuts[:-1], cuts[1:])):
+        e = env[a:b]
+        on = int(np.argmax(e > e.max() * 0.35))  # here the ear hears it begin, whatever hisses before
+        a0 = a + max(0, on - int(0.2 * SR))
+        p = x[a0 : min(b, a0 + room + int(0.1 * SR))].copy()
+        for side, n in ((0, int(0.006 * SR)), (1, int(0.05 * SR))):
+            n = min(n, len(p) // 3)
+            if side:
+                p[-n:] *= np.linspace(1, 0, n)
+            else:
+                p[:n] *= np.linspace(0, 1, n)
+        at = int((LEAD + i * step) * SR) - (a + on - a0)
+        q = p[max(0, -at) :]
+        out[max(0, at) : max(0, at) + len(q)] += q[: len(out) - max(0, at)]
+        loud = np.where(e > e.max() * 0.06)[0]
+        times.append([round(LEAD + i * step - 0.04, 2), round(LEAD + i * step + min(step - 0.08, (loud[-1] - on) / SR), 2)])
+    end = int((times[-1][1] + 0.2) * SR)
+    return out[:end], times
+
+
 def level(x, extra=0):
     x = x * 10 ** ((LOUD + extra - rms_db(x)) / 20)
     # Soft peak limiter.
@@ -253,7 +286,11 @@ def hear(clips):
     return [o.strip() for o in out]
 
 
-NUM = {"1962": "nittenhundredetoogtres", "1": "en", "2": "to", "3": "tre", "4": "fire", "5": "fem", "24": "fireogtyve", "100": "hundrede", "1000": "tusind", "11": "elleve"}
+NUM = {"1962": "nittenhundredetoogtres", "1": "en", "2": "to", "3": "tre", "4": "fire", "5": "fem", "6": "seks", "7": "syv", "8": "otte", "9": "ni", "10": "ti", "24": "fireogtyve", "100": "hundrede", "1000": "tusind", "11": "elleve"}
+
+
+def beat(i):
+    return next((s for k, s in BEAT.items() if i.startswith(k)), 0)
 
 
 def norm(s):
@@ -276,6 +313,7 @@ def main():
     ap.add_argument("--raw", default=os.path.join(HERE, "raw"))
     ap.add_argument("--takes", type=int, default=3)
     ap.add_argument("--jobs", type=int, default=3)
+    ap.add_argument("--need", type=float, default=0, help="how well Whisper must understand a line, 0..1 (default: 0.86, short lines 0.55)")
     ap.add_argument("--dry", action="store_true")
     ap.add_argument("--fetch", action="store_true", help="only collect the first take of every line")
     ap.add_argument("--again", action="store_true", help="treat again even if nothing changed")
@@ -354,7 +392,7 @@ def main():
         w = word_times(prompt(l), say, meta["al"]) if meta.get("al") else None
         secs = len(x) / SR
         # A line far longer than its text usually holds a sound nobody asked for.
-        slow = secs > 1.8 + 0.17 * len(say) + 1.2 * say.count("…")
+        slow = secs > 1.8 + 0.17 * len(say) + 1.2 * say.count("…") and not beat(i)
         return s - (0.12 if slow else 0) - (0.1 if w is None else 0), s, x, w, meta.get("heard", ""), take, secs
 
     if a.fetch:
@@ -367,10 +405,14 @@ def main():
         tempo = CAST[l[0]]["tempo"]
         y = treat(x, l[0])
         y, cut = trim(y)
+        tok, step = words_of(say), beat(i)
+        if step and w:
+            y, times = on_beat(y, [[max(0, t0 / tempo - cut), t1 / tempo - cut] for _, t0, t1 in w], step)
         y = level(y, CAST[l[0]].get("gain", 0))
         dur = len(y) / SR
-        tok = words_of(say)
-        if w:
+        if step and w:
+            pass
+        elif w:
             times = [[round(max(0, t0 / tempo - cut), 2), round(min(dur, max(0, t1 / tempo - cut)), 2)] for _, t0, t1 in w]
         else:
             # Share the time by length of word.
@@ -398,7 +440,7 @@ def main():
             r = rate(i, l, take)
             if r and (i not in best or r[0] > best[i][0]):
                 best[i] = r
-            need = 0.86 if len(norm(spoken(l))) > 14 else 0.55
+            need = a.need or (0.86 if len(norm(spoken(l))) > 14 else 0.55)
             if i in best and (best[i][0] >= need or take == a.takes - 1):
                 write(i, l, k, best.pop(i), need)
             else:
