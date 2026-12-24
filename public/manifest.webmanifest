@@ -1,0 +1,20 @@
+{
+  "name": "Pote & Magi – Den hemmelige monsterkælder",
+  "short_name": "Pote & Magi",
+  "description": "Giv en hel ø farverne tilbage. Et dansk eventyr om dyr, monstre og en tryllepensel.",
+  "lang": "da",
+  "start_url": ".",
+  "scope": ".",
+  "display": "fullscreen",
+  "display_override": ["fullscreen", "standalone"],
+  "orientation": "any",
+  "background_color": "#f4efe2",
+  "theme_color": "#f4efe2",
+  "categories": ["games", "kids", "entertainment"],
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "icons/maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" },
+    { "src": "favicon.svg", "sizes": "any", "type": "image/svg+xml" }
+  ]
+}

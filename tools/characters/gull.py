@@ -1,0 +1,27 @@
+"""A herring gull: clean white, pearl-grey back, black wing tips, and a face that has seen your ice cream."""
+from sculpt import *
+KIND.update(coat=10, plume=36)  # surfaces drawn by this character's own pattern (GLSL)
+m = Model("gull")
+m.joint("body", None, (0, .175, -.020)).joint("chest", "body", (0, .205, .040)).joint("neck", "chest", (0, .245, .075)).joint("head", "neck", (0, .330, .092)).joint("jaw", "head", (0, .330, .130)).joint("mouth", "head", (0, .325, .195))
+m.pair("wingL", "chest", (.070, .240, .030)).pair("wing2L", "wingL", (.082, .205, -.060)).pair("wing3L", "wing2L", (.070, .185, -.150)).joint("tail1", "body", (0, .195, -.140))
+m.pair("legL", "body", (.034, .130, -.010)).pair("shinL", "legL", (.037, .085, -.020)).pair("pawL", "shinL", (.037, .016, -.008))
+W = "#e9e6de"
+coat = m.part("coat", W, 1150, 66, kind="coat", fur=.007, trans=.25, soft=.03)
+coat.add(ball((0, .182, -.025), (.078, .070, .125)), "body").add(ball((0, .200, .050), (.070, .070, .068)), "chest", k=.05).add(limb((0, .180, -.110), (0, .186, -.215), .046, .016), "tail1", k=.05).add(limb((0, .225, .065), (0, .320, .090), .049, .038), Slide(("chest", .220), ("neck", .258), ("head", .315)), k=.04).add(ball((0, .340, .094), (.046, .042, .050)), "head", k=.015)
+wing = m.part("wing", "#9aa3ad", 760, 92, kind="plume", trans=.25, soft=.018)
+wing.both(ball((.076, .222, .000), (.0120, .036, .058)).turned(rot(rx=-14), (.076, .222, 0)), "wingL").both(ball((.080, .200, -.090), (.0100, .029, .066)).turned(rot(rx=-10), (.080, .200, -.090)), "wing2L", k=.014)
+for y1, z1 in ((.190, -.262), (.180, -.240), (.172, -.214)):
+    t = limb((.074, .194, -.130), (.050, y1, z1), .0170, .0085); w3 = Shape(lambda p, t=t: np.maximum(t.f(p), np.abs(p[..., 0] - .074 - (p[..., 2] + .13) * .17) - .0058), t.lo, t.hi); wing.both(w3, "wing3L", k=.006)
+beak = m.part("beak", "#f0b526", 300, 38, gloss=.45)
+beak.add(tube([(0, .336, .128), (0, .337, .162), (0, .332, .190), (0, .320, .200)], [.0165, .0125, .0100, .0040]), "head").cut(plane((0, 1, 0), .3265).within(box((0, .32, .150), (.03, .0075, .040)), 0), .002)
+b2 = m.part("beak2", "#eaa81f", 160, 34, gloss=.45)
+b2.add(limb((0, .3245, .130), (0, .3190, .184), .0105, .0060), "jaw").paint(ball((0, .312, .180), (.02, .010, .012)), "#d0342a", .004)
+feet = m.part("feet", "#e6988a", 520, 62, gloss=.3, trans=.3, soft=.01)
+feet.both(limb((.036, .120, -.014), (.037, .085, -.020), .0130, .0085), "legL").both(limb((.037, .085, -.020), (.037, .018, -.008), .0080, .0072), "shinL", k=.004)
+web = lambda s: Shape(lambda p: (lambda x, y, z: np.maximum(np.maximum(np.abs(x) - .009 - .42 * np.clip(z + .012, 0, 1), np.abs(y - .0062) - .0050), np.maximum(-z - .018, z - .042 - .004 * np.cos(x * 330))) * .8)(p[..., 0] - s * .037, p[..., 1], p[..., 2]), (s * .037 - .034, 0, -.020), (s * .037 + .034, .013, .047))
+feet.add(web(1), "pawL", k=.005).add(web(-1), "pawR", k=.005)
+br = m.part("brows", W, 120, 30, kind="plain")
+br.both(ball((.0330, .3665, .1090), (.0125, .0038, .0050)).turned(rot(rz=-16), (.0330, .3665, .109)), "head")
+EY = dict(iris="#b8791a", iris2="#ffd45e", ring="#5a2a10", white="#f6f2e8", size=1.02, pupil=.62)
+m.eye("head", (.0330, .3510, .1090), .0168, lid="#d8d4ca", aim=[34, 0], **EY).eye("head", (-.0330, .3510, .1090), .0168, lid="#d8d4ca", aim=[-34, 0], **EY)
+if __name__ == "__main__": m.build("public/models/gull.mdl")

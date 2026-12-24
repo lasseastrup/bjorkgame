@@ -1,0 +1,232 @@
+// When the story is over the island is a playground: fly when you like, find the nisser, light the
+// sky, and in December it is Christmas on Holgers Høj.
+import { want, beat, flat, yawTo, v3, pick, TILE, REGIONS } from "./kit.js";
+import { freeSpot } from "./quest.js";
+import { mount, land } from "./flying.js";
+import { firework, show } from "./fireworks.js";
+import { NISSE_AT } from "./nisser.js";
+import { Rings } from "../game/ride.js";
+
+// Courses in the air that turn up while flying: a tour of all the places they have been
+const TOURS = [
+  [[36, 40, 60], [70, 34, 96], [100, 24, 120], [130, 22, 100], [164, 18, 66], [190, 16, 30], [206, 24, -10]],
+  [[150, 26, -50], [130, 18, -84], [104, 16, -106], [66, 26, -118], [30, 28, -130], [-8, 40, -110]],
+  [[-40, 58, -86], [-72, 70, -104], [-100, 82, -120], [-132, 78, -110], [-146, 60, -70], [-140, 38, -20]],
+  [[-94, 52, -104], [-93, 41, -78], [-86, 27, -56], [-64, 18, -40], [-34, 17, -32]], // over the edge together with the water
+  [[-150, 28, 10], [-128, 24, 40], [-100, 20, 62], [-64, 16, 88], [-34, 12, 102], [0, 26, 90]],
+];
+
+export class After {
+  constructor(story) {
+    this.story = story;
+    this.game = story.game;
+    this.tour = 0;
+  }
+  *run() {
+    const g = this.game,
+      st = this.story;
+    st.apply();
+    st.after = this;
+    g.player.powers.fly = true;
+    g.noDrones = false;
+    st.home.residents();
+    this.neighbours();
+    if (!g.did("after_told")) {
+      yield beat(g, 1.5);
+      yield* g.say("aft_1");
+      yield* g.say("aft_2", { actor: null });
+      g.mark("after_told");
+    }
+    g.on("fly", () => g.sched.run(this.fly()));
+    // The crumbs lead to whoever is still hiding
+    while (true) {
+      yield () => g.space.id === "island" && !g.cutscene && !g.player.ride;
+      const gifts = st.jul?.calls(),
+        n = this.nextNisse();
+      if (n && !gifts) {
+        g.goalLine = "aft_1";
+        g.setGoal({ icon: "hat", x: n.x, z: n.z, count: g.state.nisser.length, total: 1, text: `${g.state.nisser.length} af 24` });
+        want(g, { pos: n, r: 1.4, space: "island", press: "act" });
+      } else if (!gifts) g.setGoal(null);
+      const had = g.state.nisser.length,
+        due = st.jul?.due;
+      let t = 0;
+      yield (dt) => (t += dt) > 20 || g.state.nisser.length !== had || g.player.ride || st.jul?.due !== due;
+      if (g.mood.hour === null && Math.random() < 0.2) this.evening();
+    }
+  }
+  nextNisse() {
+    const g = this.game,
+      p = g.player.pos;
+    let best = null,
+      bd = 1e9;
+    this.story.nisser.list.forEach((b, i) => {
+      if (!b || b.caught) return;
+      const q = b.home ?? { x: NISSE_AT[i][0], z: NISSE_AT[i][1] },
+        d = flat(q, p);
+      if (d < bd) (bd = d), (best = { x: q.x, y: q.y, z: q.z });
+    });
+    return best;
+  }
+  /** Hr. Grå is called Georg now. He vacuums the yard, badly, and the drones paint. */
+  neighbours(again = false) {
+    const g = this.game,
+      b = this.story.graa,
+      at = freeSpot(g, -8, 12, 0.6, { max: 6 });
+    b.always = false;
+    b.held = false;
+    b.solid = true;
+    b.r = 0.35;
+    b.place(at.x, at.z, 0.5, null, "island");
+    b.actor.colour = 1;
+    b.actor.feel("happy");
+    b.wasNear = undefined;
+    if (again) return;
+    g.act({
+      space: "island", pos: b.pos, r: 2, icon: "talk", label: "Georg", when: () => !g.talking,
+      run: function* () {
+        b.actor.facePoint(g.player.pos);
+        g.hero.gesture("wave");
+        b.actor.gesture("wave");
+        yield* g.say("end_9", { mood: "happy" });
+      },
+    });
+  }
+  /** A clear night now and then, with fireworks over the hill. */
+  evening() {
+    const g = this.game;
+    if (g.space.id !== "island" || g.region !== "hill") return;
+    g.mood.hour = 21.8;
+    g.sched.run(
+      function* () {
+        yield 24;
+        for (let i = 0; i < 16; i++) {
+          this.rocket();
+          yield 0.5 + Math.random() * 1.6;
+        }
+        yield 30;
+        if (g.mood.hour === 21.8) g.mood.hour = null;
+      }.call(this),
+    );
+  }
+  rocket() {
+    this.game.sched.run(show(this.game));
+  }
+  allNisser() {
+    for (let i = 0; i < 12; i++) this.game.sched.run(function* () { yield i * 0.45; this.rocket(); }.call(this));
+  }
+  /** Skyggehorn comes when he is called. */
+  *fly() {
+    const g = this.game,
+      st = this.story,
+      p = g.player,
+      b = st.monsters.horn;
+    if (this.flying || st.locked || p.ride) return;
+    this.flying = true;
+    try {
+      if (g.space.id !== "island") yield* g.enter("island", st.home.outside, { yaw: st.home.outside.yaw });
+      // He comes down beyond the child or beside them, out of the sky in front of us, never right before the lens, and on
+      // a hillside as level with them as he can
+      const w = yawTo(g.engine.camera.position, p.pos),
+        steep = (q) => Math.abs(g.world.ground.heightAt(q.x, q.z) - p.pos.y),
+        clear = (q) => Math.min(5.6, flat(q, p.pos)) * Math.sqrt(1.02 + Math.cos(yawTo(p.pos, q) - w)) - 1.4 * Math.max(0, steep(q) - 0.7),
+        s = [0.8, -0.8, 1.4, -1.4, 2, -2].map((k) => freeSpot(g, p.pos.x + Math.sin(w + k) * 5.4, p.pos.z + Math.cos(w + k) * 5.4, 1.6, { max: 5 })).reduce((a, q) => (clear(q) > clear(a) + 0.2 ? q : a));
+      b.brain = null;
+      b.stop();
+      b.held = false;
+      b.place(s.x, s.z, yawTo(s, p.pos), null, "island");
+      b.actor.shown = true;
+      b.actor.sit = b.actor.curl = 0;
+      b.actor.lookAt(null);
+      b.actor.scaleNow = 1;
+      b.actor.offset.set(0, 0, 0);
+      b.wasNear = undefined;
+      b.always = true;
+      // Out of the blue
+      const y = b.pos.y;
+      b.held = true;
+      b.actor.fly = 1;
+      g.audio.sfx("wing_2", { pos: b.pos });
+      let t = 0;
+      yield (dt) => {
+        t = Math.min(1, t + dt / beat(g, 1.6));
+        const k = 1 - (1 - t) ** 3;
+        b.actor.pos.set(s.x + Math.sin(w) * (1 - k) * 20, y + (1 - k) * 22, s.z + Math.cos(w) * (1 - k) * 20);
+        return t >= 1;
+      };
+      b.actor.fly = 0;
+      g.fx.dust(b.pos, 14, "grass", 1.8);
+      const ride = yield* mount(g, b, { quick: true });
+      ride.flap(1.2);
+      g.tell("fly_1", { prio: 1 });
+      g.ui.hint("jump");
+      want(g, { fly: null });
+      // The next course of rings always lies ahead
+      let rings = null,
+        down = false,
+        high = 0;
+      g.rideAct = { icon: "paw", label: "Ned", run: () => (down = true) };
+      while (!down) {
+        if (!rings) {
+          rings = new Rings(g, TOURS[this.tour++ % TOURS.length], { r: 5 });
+          high++;
+        }
+        yield (dt) => {
+          void dt;
+          if (g.time % 60 > 59) g.ui.hint(null);
+          // Free flight: he only helps when nobody steers
+          ride.goal = rings.next;
+          const m = g.input.move;
+          ride.help = Math.hypot(m.x, m.y) > 0.1 ? 0 : 0.8;
+          return down || rings.done;
+        };
+        if (rings.done) {
+          g.stats.rings = (g.stats.rings ?? 0) + rings.got;
+          g.fx.confetti(p.pos, 40, 1, 4);
+          for (let i = 0; i < 3; i++) firework(g, v3(p.pos.x + Math.sin(p.yaw) * 40 + (Math.random() - 0.5) * 30, p.pos.y + 6 + Math.random() * 10, p.pos.z + Math.cos(p.yaw) * 40 + (Math.random() - 0.5) * 30), 1.4);
+          if (high % 2) g.tell("fly_2");
+        }
+        rings.remove();
+        rings = null;
+      }
+      g.rideAct = null;
+      g.ui.hint(null);
+      const L = this.under(ride);
+      yield* land(g, ride, L, ride.yaw);
+      b.solid = true;
+      b.actor.feel("love");
+      b.actor.lookAt(() => p.pos);
+      g.act({ space: "island", pos: b.pos, r: 3, icon: "fly", label: "Flyv!", when: () => !this.flying && b.space === "island" && !p.ride, run: () => g.hook("fly") });
+      // He lies down in the grass and waits
+      const t0 = g.time;
+      g.sched.run(
+        function* () {
+          yield () => this.flying || (g.time - t0 > 20 && flat(b.pos, p.pos) > 60);
+          if (!this.flying) st.home.settle("horn");
+        }.call(this),
+      );
+    } finally {
+      this.flying = false;
+      g.rideAct = null;
+    }
+  }
+  /** Somewhere flat, dry and near under the rider. */
+  under(ride) {
+    const g = this.game,
+      gr = g.world.ground,
+      f = { x: ride.pos.x + Math.sin(ride.yaw) * 14, z: ride.pos.z + Math.cos(ride.yaw) * 14 };
+    let best = null,
+      bs = 1e9;
+    for (let r = 0; r < 120; r += 5)
+      for (let i = 0; i < 12; i++) {
+        const a = (i / 12) * 6.283,
+          x = f.x + Math.cos(a) * r,
+          z = f.z + Math.sin(a) * r;
+        if (gr.waterAt(x, z) > gr.heightAt(x, z) - 0.1 || gr.slopeAt(x, z) > 0.4) continue;
+        const s = r + gr.slopeAt(x, z) * 20;
+        if (s < bs) (bs = s), (best = { x, z });
+      }
+    return freeSpot(g, best?.x ?? 0, best?.z ?? 14, 1.6, { max: 7 });
+  }
+}
+export { pick, REGIONS };

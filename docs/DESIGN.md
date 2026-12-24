@@ -1,0 +1,202 @@
+# Pote & Magi — Den hemmelige monsterkælder
+
+A fully voiced Danish 3D adventure for children who are just learning to read, grown from Bjørk's idea: *help
+the animals in a pet shop, earn magic, catch strange monsters, and keep a secret monster
+cellar safe from drones.* Those four pillars stay at the centre of everything below.
+
+## The one big idea
+
+**The island has become a drawing that nobody has coloured in.** The world is rendered as
+a living pencil sketch on paper. The player carries the only spot of colour with them, and
+every monster friend paints a whole region back to life: grass rises, flowers pop open,
+butterflies hatch, and the lonely piano in the music blooms into a full orchestra.
+
+Three surprises are held back on purpose:
+
+1. **You can touch the drawing.** On the title screen a finger paints colour into the live world.
+2. **The hill is somebody.** The pet shop stands on the head of a sleeping giant. The clues
+   are everywhere from minute one (warm wind from the cave, five round "toe" stones on
+   the beach, a heartbeat in the cellar, "thunder" that sounds like snoring).
+3. **He has to sneeze.** The finale is not a fight. You fly up and tickle a giant's nose.
+
+## Tone
+
+Warm, silly, a little bit spooky, never cruel. Nobody dies, nothing is lost for long, and
+the villain gets a hug. Farts are treated with the seriousness they deserve. Danish
+through and through: thatch, half-timber, beech forest, dunes, a flagpole, Himmelbjerget
+(which is a mountain here, obviously), and a giant called Holger.
+
+## Cast
+
+| Who | Look | Voice and comic idea | Colour | Gift to the player |
+| --- | --- | --- | --- | --- |
+| **Hero** (default Bjørk, editable) | Raincoat, rubber boots, paint-brush on the back | No lines: the player *is* the hero | all | |
+| **Mormor** | Tiny, bun, big glasses, knitted cardigan | Warm narrator, terrible liar ("Det var bare … vinden. Nede i gulvet.") | | Shell phone: repeats the goal |
+| **Muffin** | Pink fluffy ball in a cupcake skirt, one huge eye, antenna lamp | Speaks in very short sentences. Thinks everything is a muffin | pink | Companion, lamp, leads the way |
+| **Mos** | Green, mossy, mushrooms on the head, one tooth | Slow, giggles at himself, cannot hide because he laughs | green | Bouncy mushrooms grow everywhere |
+| **Sol** | Little golden lion with sun-ray mane | Talks far too fast, cannot stand still | yellow | Super-run |
+| **Boble** | Turquoise axolotl-jelly floating in a bubble | Dreamy, trails off mid-sen… | turquoise | Glide in a bubble |
+| **Prut** | Round orange gentleman, bow tie, monocle, tiny wings | Extremely polite. Extremely gassy | orange | Fart double-jump |
+| **Fnug** | Enormous white fluff, tiny shy face | Whispers. Giant body, tiny voice | ice blue | Snowballs that turn drones into snowmen |
+| **Skyggehorn** | Huge dark violet dragon-cat, galaxy inside the wings | Terrifying roar … who is afraid of the dark | violet | Flying |
+| **Hr. Grå** (Georg) | Tall, thin, grey suit, bowler hat | Pompous rule-reader. Lost his monster friend as a boy | none → all | |
+| **Snuserne** | Vacuum drones with one lens | "EN BUSK. KEDELIG." | grey | |
+| **Holger** | The hill | Very slow, very deep, very kind | earth | |
+| **Nisser** | 24 tiny ones hiding around the island | Giggles | red | Hats |
+
+Pets: Nulle (rabbit), Bølle (small dog), Fru Mis (cat), Pip og Pop (guinea pigs), Kaptajn (parrot).
+
+## Story
+
+**Prologue — the drawing.** Mormor reads from the book: the island where colours lived, one
+monster per colour; Hr. Grå who thought colours were *rod*; the drones that sucked it all
+up. Then we are on the hill, the last coloured place. Feed Nulle, learn that happy animals
+sprinkle **stjernestøv**. Something steals the muffins. A trail of crumbs leads under the
+rug to a hatch Mormor would rather not discuss. Down in the dark a single eye opens:
+"Er du … en muffin?" Mormor confesses: this is the secret monster cellar, and it is empty.
+She hands over the **tryllepensel**.
+
+**Act 1 — five friends, any order.** Each region: a title card, an animal that needs help
+(fills the brush), a *playground game* with a monster, the paint bubble, the colour wave,
+a new way to move, and a new resident downstairs.
+
+- **Bøgeskoven / Mos — hide and seek.** He is one of the mossy mounds. The giggling one.
+- **Solmarken / Sol — tag** through sunflowers taller than you.
+- **Stranden / Boble — bounce** from bubble to bubble out to sea.
+- **Mosen / Prut — the fart concert**: repeat his melody on the musical mushrooms.
+- **Himmelbjerget / Fnug — red light, green light** ("1-2-3-stop") up to a monster who only
+  dares to look at you when you stand still.
+
+**The inspection** (after the third friend). Hr. Grå visits the shop. Stand on the rug.
+A loud *PRUT* comes from the floor. Who did it? The player chooses who gets blamed.
+
+**Act 2 — the dark forest.** Five lights open the stone gate. Night. Bring fireflies to the
+moon stones. The scariest monster on the island is hiding from the dark. He sits up, and
+there is a tag on his old collar that one can read for oneself: *Georgs bedste ven.* The child
+walks the last steps to him, and he lays his enormous head in their arms and closes his eyes.
+Then he unfolds his wings, there are stars in them, and we fly home.
+
+**Act 3 — "HVEM HAR SAT ET HUS PÅ MIT HOVED?"** Hr. Grå's factory stands up and comes across
+the sea: Storsugeren, the biggest vacuum cleaner in the world. The colours are torn out
+of the island. The monsters sing Farvesangen together for the first time, the hill opens
+its eyes, and the shop goes *up*. Holger needs to sneeze and cannot. Fly. Tickle. Three
+times. **TJUUUUU.** Every colour in the world at once.
+
+**Epilogue.** Skyggehorn recognises a small grey man sitting in the flowers. "Georg?" He gets a
+hug and a job: "Jeg er faktisk ret god til at støvsuge." Free play with everything unlocked.
+
+## How it plays (the rules of the playground)
+
+- Left thumb walks, right thumb jumps, one big button does whatever makes sense here.
+  Keyboard, mouse and gamepad work the same way. The camera looks after itself.
+- You never need to read: everything is spoken, words light up as they are said (so you
+  *learn* to read), and Mormor's shell repeats what to do.
+- You cannot lose, get stuck, drown or fall off. Water gives you a rubber duck ring. A drone
+  that catches you turns *you* into a drawing until Muffin splashes you back.
+- Hiding means becoming a **bush with feet**. It works anywhere. It is always funny.
+- No meters. Magic is shown by the brush and by how large your circle of colour is.
+
+## Small wonders
+
+Nobody tells you about these. They are there for the child who stands still, turns round, or goes the wrong way.
+
+- **Birds only live in coloured lands.** They fly up when you run. Become a bush and stand still, and they come back one
+  by one, right up to your feet and into the branches. Swallows fly along with anybody who flies.
+- **Ice cream by the sea**, with guf and a flødebolle, and three gulls who know about it. They come closer behind your back
+  and stand quite still when you turn round. No gull has ever stolen from a bush.
+- **The waterfall** in Himmelbjerget can be swum under, jumped from and walked behind. In there is a stone that somebody
+  painted on a very long time ago: a hill with a house on it, and the one who lies underneath. There is room for more hands.
+  The rainbow comes back together with the colours; the moon makes a pale one at night.
+- **The photographs know what is on them** ("Mig og syv gråspurve"), and the best ones hang on Mormor's wall. Call the
+  friends and they all come. The photographer finds the free side, steps back until everybody from Muffin to the horns of
+  the dragon has room, and presses the button when they are highest in the air.
+- **Three old photographs** hang on the one wall of the shop you never see, because you look into the room through it. Walk
+  up to it, and Mormor tells about them. The boy by the lighthouse always played alone, but his shadow has horns, and it waves.
+  "And here is the hill. It doesn't do much." Only Muffin notices the eye. When you know the truth, Mormor sees it too, and
+  from the very first visit of Hr. Grå he has been standing right in front of himself as a boy.
+- **The map is a photograph** of the island as it looks at this moment, with your own brush strokes on it.
+- **Kindness is done by hand.** Feeding, washing, brushing, playing and spoiling are seen from where one would really want to
+  sit: at the edge of the tub, in the straw. Every press, or every rub with a finger, is one stroke. Whoever is washed gets
+  a hat of foam, and then shakes, so that there are drops on the lens. The dog licks the lens. He was supposed to fetch the
+  ball, but Mormor's slipper is better. The parrot says "Velbekomme!" with a biscuit in his beak and takes a seat on the
+  highest head in the room.
+- **Dust bunnies.** What is brushed out of the cat is not gone: it opens two eyes and moves in under the furniture. Only
+  somebody who stands quite still gets to see them, and then they come closer. Each has found something down there and is very
+  proud of it.
+- **The looking glass** on the wardrobe is a real one. After changing clothes the doors close, and there one is, with Muffin
+  hopping behind to be in it too. "Se! Derinde er en MUFFIN!"
+- **How one gets onto a dragon:** he bows, lifts the child on his forehead, and down his neck it goes as on a slide. The
+  first time back to front.
+- **In December** there is snow on the hill, something to shake under the tree and a little steam train around it. On the
+  24th Mormor gives the word. Two hats to wear, and in the biggest present a fountain of light that paints the evening sky,
+  also when the world is still a drawing. It snows, everybody dances round the tree, faster and faster, and then: into the
+  picture, the smallest in front and the two giants at the back.
+- **On the 31st** Mormor has put the chairs out in the grass, for in Denmark one jumps into the new year. First goggles for
+  everybody ("Briller på!"), also for the dragon. Then the sky counts down from ten in figures of fire, the clock strikes,
+  everybody jumps, and up there stands the new year, and one's own name in stars. The goggles may be kept.
+- After three quarters of an hour Mormor thinks that the legs could do with a run too. The island waits.
+
+## World
+
+One island, about 460 m across, seamless. Holgers Høj in the middle (shop on top, visible
+from everywhere). Clockwise from east: Stranden (+x), Solmarken (south-east), Bøgeskoven
+(west), Himmelbjerget (north-west), Mørkeskoven (north), Mosen (north-east). Hr. Grå's factory
+smokes on a rock out in the eastern sea. `src/world/map.js` is the single source of truth
+for height, regions, paths, water, colliders and placement, and is pure (unit-testable).
+
+## Technology
+
+- three.js on WebGL2, Vite, no game engine, no backend. Everything is served locally.
+- **The drawing effect** is a post-process: depth → world position → colour mask texture.
+  Characters write a "protected" flag into alpha so they always keep their colour.
+- One custom story shader (soft ramp light, translucency, rim, cloud shadows, sun-scattering
+  fog, wind, fur shells) shared by everything, plus terrain, grass, water and sky shaders.
+- Characters are sculpted as signed distance fields in Python, meshed, skinned, given
+  baked occlusion and packed into small `.mdl` files (see MODELS.md). Faces are drawn by shaders, so expressions are free.
+- **The camera** has a chapter of its own below.
+- Simulation runs in fixed steps separately from rendering. Cutscenes are generator
+  coroutines on game time, so they can be skipped, and a bot can play the whole game fast.
+- Quality adapts to the device (resolution, grass, fur shells, shadows, MSAA).
+
+## The camera (`src/game/camera.js`)
+
+A scene can begin with the child coming from any side, on a television or on a phone held upright. So nobody writes down
+where the camera stands. A scene says *who* it is about, and the lens finds its own place:
+
+- `close(who)`: a face. `two(a, b)`: two people. `stack(tiny, tall)`: somebody tiny right in front of the lens, with the
+  other one behind. Each tries a couple of dozen places, laid out from the people and never by the compass, and takes the
+  one with the least in the way.
+- **Outdoors** what still stands in between steps aside: leaves, trunks, walls, mushrooms. **Indoors** the lens asks a map
+  of the room made of small cubes (`src/world/stuff.js`), so it also knows about lamps, shelves and garlands. A wall that is
+  lifted off, as in a doll's house, does not count; but then the lens may not look out at the night along it.
+- **Head heights** run from a frog (10 cm) to a dragon (4.5 m). Anybody under 40 cm is filmed with `stack`. Beside somebody
+  as big as a haystack one looks over the small one's shoulder. A cat is two circles, a head in front and a body behind.
+- **Upright** there is no room at the sides. Two people are seen over a shoulder, aimed and opened so that neither is cut off
+  at the edge (`fit`); too far apart, and it becomes a close look at the one who matters most. `tests/lens.test.js` keeps
+  that promise by calculation, for hundreds of pairs in both formats.
+- **People help.** The child steps closer while the picture changes (`closer` in `src/story/kit.js`). Muffin stays put while
+  she is being filmed, and never stands in front of the hero.
+- **Cuts.** If the way from one picture to the next would go through somebody, it is a cut and not a glide; the same when
+  a scene hands back to play from the opposite side.
+- **What now?** When a scene is over and the next thing to do is given, the view turns towards it: the henhouse, the jetty,
+  the dragon. In the shop, a stage seen from the front, the picture slides sideways, waits a moment and comes back. A finger
+  on the screen decides over all of it, and so does a view the scene has chosen itself (the tree with the presents that
+  are left).
+- Focus lies on the real distance to the face. Soft behind, a hint softer in front, and very slowly closer.
+
+The robot child measures it all (`tests/browser/eyes.js`): it reads the depth of the picture and knows when a face cannot be
+seen, and it can save one picture of every shot in the whole story as a storyboard.
+
+## Directories
+
+```
+src/core     loop, input, audio, saves, assets, coroutines, maths
+src/render   shared shader code, materials, post, sky, terrain, grass, trees, water, particles
+src/world    map data, buildings, props, critters, cellar
+src/actors   rigs, hero, monsters, people, drones, giant
+src/game     abilities, quests, cutscenes, mini games
+src/ui       HUD, menus, monster book, subtitles
+src/content  all Danish text
+tools/       asset production (characters, props, music, sfx, voices)
+tests/       unit tests, bot playthrough, screenshots
+```
