@@ -5,7 +5,7 @@ import { G } from "../render/globals.js";
 import { garland } from "../world/props.js";
 import { Train } from "../world/train.js";
 import { makeHat, HATS } from "../content/hats.js";
-import { beat, clamp, damp, dampAngle, ease, lerp, over, pick, smooth, v3, yawTo, TAU, TILE } from "./kit.js";
+import { beat, clamp, damp, dampAngle, ease, lerp, over, pick, smooth, v3, want, yawTo, TAU, TILE } from "./kit.js";
 import { Cue, firework } from "./song.js";
 
 const HALF = Math.PI / 2,
@@ -35,6 +35,19 @@ export class Christmas {
   }
   got(i) {
     return this.game.state.done[`gave_${i + 1}`] === this.year;
+  }
+  /** On Christmas Eve, once Mormor has said so, nothing is as important as what lies under the tree. True while it is the goal. */
+  calls() {
+    const g = this.game,
+      i = this.eve && this.story.giftsTold ? [0, 1, 2].find((n) => this.gifts[n] && !this.got(n)) : undefined;
+    if (i === undefined) return false;
+    if (g.goal?.gift !== i) {
+      const { x, z } = this.gifts[i].root.position;
+      g.goalLine = "jul_4";
+      g.setGoal({ icon: "present", gift: i, x, z, count: i, total: 3 });
+      want(g, { pos: { x, z }, r: 1.25, press: "act", space: "island" });
+    }
+    return true;
   }
   async load() {
     const g = this.game,
@@ -80,7 +93,10 @@ export class Christmas {
   }
   wake() {
     const g = this.game,
-      C = this.tree;
+      C = this.tree,
+      gr = g.world.ground;
+    // The tree stands where the colours of a new game end, and it shall not be half a pencil drawing
+    if (!gr.dabs.some((d) => Math.hypot(d[0] - C.x, d[1] - C.z) < 1.5 && d[2] > 3)) gr.dab(C.x, C.z, 4.4);
     this.glow = 0;
     this.shine = 0;
     for (const [x, y, z, r] of [[1.5, 1.1, -0.6, 8.5], [-0.8, 1.5, 0.9, 7.5]]) this.story.place.lights.add({ pos: v3(C.x + x, C.y + y, C.z + z), color: "#ffb765", r, k: () => this.shine * (1.9 + 0.12 * Math.sin(g.time * 7.3 + x)) });
@@ -139,6 +155,64 @@ export class Christmas {
   }
 
   // --- Christmas Eve ------------------------------------------------------------------------------
+  /** Mormor gives the word, and the presents can hardly wait either. */
+  *invite() {
+    const g = this.game,
+      C = this.tree,
+      p = g.player,
+      m = g.muffin,
+      near = Math.hypot(p.pos.x - C.x, p.pos.z - C.z) < 16;
+    yield* g.scene(
+      function* () {
+        m.mode = "scene";
+        if (near) {
+          // Whoever is at home has already run out on the lawn
+          p.place(C.x + 5.4, C.z - 0.9, yawTo({ x: 5.4, z: -0.9 }, { x: 0, z: 0 }));
+          m.place(C.x + 5.1, C.z + 0.5, yawTo({ x: 5.1, z: 0.5 }, { x: 0, z: 0 }), null, "island");
+        }
+        const see = (k) => {
+          const q = [C.x + 4.7 * k, C.y + 1.45, C.z + 1.5 * k];
+          return [q, g.cam.fit(q, [[C.x, C.y + 4.4, C.z, 0.4], ...this.gifts.map(({ root: { position: o, scale: s } }) => [o.x, C.y + 0.02, o.z, 0.5 * s.x])])];
+        },
+          [a, A] = see(g.cam.portrait ? 1.35 : 1.12),
+          [b, B] = see(g.cam.portrait ? 1.2 : 1);
+        g.cam.cut(a, A.look, A.fov);
+        g.cam.faces = true;
+        g.sched.run(g.cam.move(b, B.look, { time: beat(g, 5), fov: B.fov }));
+        const hop = g.sched.run(
+          function* () {
+            for (let n = 0; ; n++) {
+              const q = this.gifts[n % 3];
+              q.jiggle(1.3);
+              g.audio.sfx(["mos_giggle_1", "mos_giggle_3", "mos_giggle_2"][n % 3], { rate: 1.7, gain: 0.35 });
+              g.fx.burst(q.root.position, 5, { y: 0.5 * q.root.scale.x, spread: 0.2, speed: 1.2, size: 0.12, tile: [TILE.star, TILE.spark], colors: ["#ffe27a", "#ffffff"], life: 0.8 });
+              yield beat(g, 0.62);
+            }
+          }.call(this),
+        );
+        try {
+          yield* g.say("jul_4", { actor: null });
+        } finally {
+          hop.cancel();
+        }
+        g.cam.close(m.actor, { yaw: 0.35, dist: 1.5 });
+        m.actor.feel("joy");
+        g.hero.feel("joy");
+        g.sched.run(
+          (function* () {
+            for (let n = 0; n < 4; n++) {
+              m.hop(3 + n * 0.5);
+              yield beat(g, 0.62);
+            }
+          })(),
+        );
+        yield* g.say("jul_5", { mood: "joy" });
+      }.call(this),
+    );
+    g.cam.faces = false;
+    m.mode = "follow";
+    if (near) this.view();
+  }
   *open(i, off) {
     const g = this.game,
       p = this.gifts[i],
@@ -713,7 +787,8 @@ export function* greeting(story) {
   const g = story.game,
     d = new Date(),
     day = d.getFullYear() * 1e4 + (d.getMonth() + 1) * 100 + d.getDate(); // (only numbers survive in a save)
-  if (!story.place.xmas || (g.state.done.jul === day && !new URLSearchParams(location.search).has("jul"))) return;
+  if (!story.place.xmas) return;
+  if (g.state.done.jul === day && !new URLSearchParams(location.search).has("jul")) return void (story.giftsTold = true);
   yield () => story.jul && g.did("hill") && story.calm();
   const c = story.jul,
     newYear = c.day >= 31 && c.day <= 32;
@@ -740,7 +815,11 @@ export function* greeting(story) {
   c.snow(1, 50);
   yield 0.4;
   if (c.eve && !c.got(2)) {
-    yield* g.say("jul_4");
-    yield* g.say("jul_5", { mood: "joy" });
+    if (g.space.id === "island" && story.calm()) yield* c.invite();
+    else {
+      yield* g.say("jul_4");
+      yield* g.say("jul_5", { mood: "joy" });
+    }
+    story.giftsTold = true;
   } else yield* g.say("jul_2", { actor: null });
 }

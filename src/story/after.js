@@ -41,15 +41,17 @@ export class After {
     // The crumbs lead to whoever is still hiding
     while (true) {
       yield () => g.space.id === "island" && !g.cutscene && !g.player.ride;
-      const n = this.nextNisse();
-      if (n) {
+      const gifts = st.jul?.calls(),
+        n = this.nextNisse();
+      if (n && !gifts) {
         g.goalLine = "aft_1";
         g.setGoal({ icon: "hat", x: n.x, z: n.z, count: g.state.nisser.length, total: 1, text: `${g.state.nisser.length} af 24` });
         want(g, { pos: n, r: 1.4, space: "island", press: "act" });
-      } else g.setGoal(null);
-      const had = g.state.nisser.length;
+      } else if (!gifts) g.setGoal(null);
+      const had = g.state.nisser.length,
+        gift = g.goal?.gift;
       let t = 0;
-      yield (dt) => (t += dt) > 20 || g.state.nisser.length !== had || g.player.ride;
+      yield (dt) => (t += dt) > 20 || g.state.nisser.length !== had || g.player.ride || (gift !== undefined && st.jul.got(gift));
       if (g.mood.hour === null && Math.random() < 0.2) this.evening();
     }
   }

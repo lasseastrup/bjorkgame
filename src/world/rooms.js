@@ -352,7 +352,7 @@ export class ShopRoom extends Room {
   constructor(engine, files, art) {
     super(engine, "shop", new V3(2000, 0, 0), files, art);
     this.half = 7.2;
-    this.camera = { yaw: 0, pitch: 0.42, dist: 7.4, height: 0.9, fov: 40 };
+    this.camera = { yaw: 0, pitch: 0.42, dist: 7.4, height: 0.9, fov: 40, stage: true };
     this.bounds = { minX: 1995.6, maxX: 2004.4, minZ: -3, maxZ: 13, maxY: 7 };
     this.lamp = null; // 0..1, or null: by the clock
     this.k = { sky: 2.6, sun: 1.5, lamps: 1.5, stove: 0.55, fill: 0.2 };
@@ -670,7 +670,7 @@ export class CellarRoom extends Room {
     const { u, origin, meta } = this,
       own = this.uCave;
     this.half = 16;
-    this.camera = { yaw: 0, pitch: 0.24, dist: 8.2, height: 1.2, fov: 48 };
+    this.camera = { yaw: 0, pitch: 0.24, dist: 8.2, height: 1.2, fov: 48, round: true };
     this.bounds = { minX: 2987.6, maxX: 3012.4, minZ: -11, maxZ: 17.5, maxY: 10 };
     this.k = { glow: 1, heart: 1, moon: 1, hall: 1, open: 1, stage: 1, homes: 1 };
     this.cosy = null; // 0..1, null = 1: how cosy it may be; how cosy it is also depends on how many live here

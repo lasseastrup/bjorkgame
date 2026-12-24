@@ -37,7 +37,10 @@ export class CameraRig {
     this.dofNow = 0;
     this.dofAt = 6;
     this.height = 0.95;
-    this.preset = null; // rooms: { yaw, pitch, dist, fov, height }
+    this.preset = null; // rooms: { yaw, pitch, dist, fov, height, stage: seen from the front only, round: worth seeing all the way round }
+    this.turn = null; // the way to what comes next (see toward)
+    this.peek = null; // a glance to the side (see glance)
+    this.aimed = -9;
     this.handheld = 1;
   }
   get portrait() {
@@ -56,6 +59,30 @@ export class CameraRig {
     this.pitch = pitch;
     this.yaw = this.roomy(wrapAngle(yaw + Math.PI));
     this.manual = 0;
+    this.turn = null;
+    this.aimed = this.game.time; // somebody has chosen this view on purpose
+  }
+  /** What comes next belongs in the picture: after a scene the view turns towards it. Whoever turns it themselves decides. */
+  toward(q) {
+    const p = this.game.player,
+      dx = q.x - p.pos.x,
+      dz = q.z - p.pos.z,
+      d = Math.hypot(dx, dz);
+    if (p.ride || this.photo || this.preset?.at || this.manual > 0 || d < 1.4) return;
+    if (this.preset?.stage) return this.glance(dx);
+    let yaw = wrapAngle(Math.atan2(dx, dz) + Math.PI);
+    // Close by it would hide behind the child: a little to the side, whichever is the shorter way round
+    if (d < 6) yaw = wrapAngle(yaw + Math.sign(wrapAngle(this.yaw - yaw) || 1) * Math.min(0.42, Math.abs(wrapAngle(this.yaw - yaw))));
+    if (!this.preset) yaw = this.roomy(yaw);
+    if (this.shot && this.mix > 0.6) this.yaw = yaw; // nobody sees it turn
+    this.turn = { yaw, t: 1.6 };
+  }
+  /** The shop is a stage and is seen from the front: the picture slides sideways until it is there, waits a moment and comes back. */
+  glance(dx) {
+    const p = this.preset,
+      wide = p.dist * Math.cos(p.pitch) * Math.tan((p.fov * Math.PI) / 360) * (this.portrait ? UPRIGHT : 1) * this.cam.aspect,
+      x = Math.max(0, Math.abs(dx) - wide * 0.25) * Math.sign(dx);
+    if (Math.abs(x) > 0.3 && !this.peek) this.peek = { x, t: 0 };
   }
   shake(amount) {
     this.trauma = Math.min(1, this.trauma + amount);
@@ -63,6 +90,7 @@ export class CameraRig {
   // --- Director's tools -----------------------------------------------------------------
   /** Cut to (or, with seconds, glide into) a picture. */
   cut(pos, look, fov = 40, seconds = 0) {
+    this.turn = this.peek = null;
     this.track = null; // whose face the picture follows when it moves up or down
     this.lift = 0;
     this.wide = 0.9; // how much room the picture needs around its middle: leaves give way
@@ -404,6 +432,7 @@ export class CameraRig {
   release(seconds = 1.2) {
     this.glide = null;
     if (this.shot && this.game.space.outside && !this.game.player.ride) this.yaw = this.roomy(this.yaw);
+    else if (this.shot && this.preset && !this.turn && this.mix > 0.9) this.yaw = this.preset.yaw; // nobody sees it turn back
     this.mixGoal = 0;
     this.mixRate = seconds > 0 ? 1 / seconds : 1e9;
     if (seconds <= 0) {
@@ -461,15 +490,24 @@ export class CameraRig {
       this.manual = 2.2;
     }
     this.manual = Math.max(0, this.manual - dt);
+    const turn = this.turn;
+    if (turn) {
+      turn.t -= dt;
+      if (this.manual > 0 || (turn.t <= 0 && !this.preset)) this.turn = null;
+      else this.yaw = dampAngle(this.yaw, turn.yaw, 4, dt);
+    }
     if (this.preset) {
       const p = this.preset;
-      if (this.manual <= 0) {
-        this.yaw = dampAngle(this.yaw, p.yaw, 1.6, dt);
-        this.pitch = damp(this.pitch, p.pitch, 1.6, dt);
-      } else {
-        this.yaw = p.yaw + clamp(wrapAngle(this.yaw - p.yaw), -1.1, 1.1);
+      if (this.manual > 0) {
+        if (p.round) this.turn = { yaw: this.yaw, t: 0 };
+        else this.yaw = p.yaw + clamp(wrapAngle(this.yaw - p.yaw), -1.1, 1.1);
         this.pitch = clamp(this.pitch, 0.1, 0.9);
+      } else {
+        // Once turned, a room stays turned until the next scene, or up on the stick would suddenly be another way
+        if (!this.turn) this.yaw = dampAngle(this.yaw, p.yaw, 1.6, dt);
+        this.pitch = damp(this.pitch, p.pitch, 1.6, dt);
       }
+      this.yaw = wrapAngle(this.yaw);
       return;
     }
     if (this.manual <= 0) {
@@ -515,6 +553,15 @@ export class CameraRig {
     const h = shoot?.height ?? this.preset?.height ?? this.height;
     tmp.set(p.x + pl.vel.x * ahead, p.y + h, p.z + pl.vel.z * ahead);
     if (shoot) (tmp.x += Math.cos(this.yaw) * shoot.side), (tmp.z -= Math.sin(this.yaw) * shoot.side);
+    if (this.peek) {
+      // There and back in three seconds; at once when the child sets off
+      const k = this.peek,
+        T = 3.2;
+      k.t += dt;
+      if (pl.speed > 0.6 || this.manual > 0) k.t = Math.max(k.t, T - 0.8);
+      tmp.x += k.x * smooth(0.5, 1.2, k.t) * (1 - smooth(T - 0.8, T, k.t));
+      if (k.t >= T || !this.preset?.stage) this.peek = null;
+    }
     const stay = shoot ? null : this.preset?.at; // a seat in the front row: the picture belongs to a place, not to the child
     if (stay) {
       const f = this.preset.follow ?? 0.25;

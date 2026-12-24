@@ -39,6 +39,7 @@ export class Game {
     this.time = 0;
     this.paused = false;
     this.cutscene = 0;
+    this.sceneEnd = -9;
     this.fast = false; // tests: lines and waits take no time
     this.rush = 1;
     this.still = 1; // 0 stops everybody in the middle of a jump, as in a photograph
@@ -440,6 +441,8 @@ export class Game {
         this.cam.release(this.fast ? 0 : 1.1);
         this.cam.focusOn(6, 0);
         this.ui.scene?.(false, {});
+        this.sceneEnd = this.time;
+        this.lookAhead();
       }
       this.hero.lookAt(null);
       this.hero.stopGestures();
@@ -513,6 +516,7 @@ export class Game {
     this.space = s;
     this.near = null;
     this.cam.preset = s.room?.camera ?? null;
+    this.cam.turn = this.cam.peek = null;
     if (s.room?.camera) {
       this.cam.pitch = s.room.camera.pitch;
       this.cam.yaw = s.room.camera.yaw;
@@ -551,6 +555,14 @@ export class Game {
     this.goal = o;
     this.crumbs.set(o?.island ?? (o && (o.space ?? "island") === "island" ? { x: o.x, z: o.z } : null));
     this.ui.goal?.(o);
+    this.lookAhead();
+  }
+  /** Just after a scene the view turns towards what comes next, unless the scene has chosen a view itself. */
+  lookAhead() {
+    const o = this.goal,
+      at = o && ((o.space ?? "island") === this.space.id ? o : this.space.id === "island" ? o.island : null);
+    if (!at || this.cutscene || this.time > this.sceneEnd + 1.6 || this.cam.aimed > this.sceneEnd - 0.5) return;
+    this.cam.toward(at);
   }
 
   // --- Magic -----------------------------------------------------------------------------------------

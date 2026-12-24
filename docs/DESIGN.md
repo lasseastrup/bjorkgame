@@ -161,6 +161,10 @@ where the camera stands. A scene says *who* it is about, and the lens finds its 
   she is being filmed, and never stands in front of the hero.
 - **Cuts.** If the way from one picture to the next would go through somebody, it is a cut and not a glide; the same when
   a scene hands back to play from the opposite side.
+- **What now?** When a scene is over and the next thing to do is given, the view turns towards it: the henhouse, the jetty,
+  the dragon. In the shop, a stage seen from the front, the picture slides sideways, waits a moment and comes back. A finger
+  on the screen decides over all of it, and so does a view the scene has chosen itself (the tree with the presents that
+  are left).
 - Focus lies on the real distance to the face. Soft behind, a hint softer in front, and very slowly closer.
 
 The robot child measures it all (`tests/browser/eyes.js`): it reads the depth of the picture and knows when a face cannot be

@@ -417,6 +417,7 @@ export class Story {
   /** Which way the crumbs lead when no adventure has begun. */
   suggest() {
     const g = this.game;
+    if (this.jul?.calls()) return;
     const open = FIVE.filter((r) => !this.quests[r]?.done && !g.state.friends[MONSTER[r]]);
     if (!open.length) {
       if (g.goal) g.setGoal(null);

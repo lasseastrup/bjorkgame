@@ -14,7 +14,9 @@ function studio(aspect, people = []) {
     space: { id: "island", outside: true, floor: () => 0, water: () => -99, solids: { push() {}, wall: () => false } },
     bodies: new Set(people.map((actor) => ({ actor, space: "island" }))),
     hero: people[0],
-    player: { pos: { x: 0, y: 0, z: 0 } },
+    player: { pos: { x: 0, y: 0, z: 0 }, vel: { x: 0, y: 0, z: 0 }, speed: 0, superNow: 0 },
+    world: { ground: { heightAt: () => 0 } },
+    time: 0,
     engine: { post: { u: { uDof: { value: { set() {} } } } } },
   };
   return new CameraRig(game, new THREE.PerspectiveCamera(48, aspect, 0.1, 100));
@@ -74,6 +76,37 @@ for (const [name, aspect] of [["wide", WIDE], ["upright", TALL]]) {
     assert.ok(Math.hypot(l.x * t - tree.pos.x, l.z * t - tree.pos.z) > 0.44, "it looks past, not through");
   });
 }
+
+test("after a scene the view turns towards what comes next, and lets go when the child turns it", () => {
+  const off = (a, b) => Math.abs(Math.atan2(Math.sin(a - b), Math.cos(a - b))),
+    stand = (rig, seconds, look = { x: 0, y: 0 }) => {
+      rig.target.set(0, rig.height, 0);
+      for (let t = 0; t < seconds; t += 1 / 30) rig.steer(1 / 30, { look });
+    };
+  for (const [x, z] of [[0, 30], [12, 0], [-20, -9], [3, 16]]) {
+    const rig = studio(TALL);
+    rig.dist = 6.6;
+    rig.toward({ x, z });
+    stand(rig, 1.7);
+    assert.ok(off(rig.yaw, Math.atan2(x, z) + Math.PI) < 0.05, `it looks towards ${x}, ${z}`);
+  }
+  // Close by, beside the child and not behind it
+  const near = studio(TALL);
+  near.dist = 6.6;
+  near.toward({ x: 3, z: 0 });
+  stand(near, 1.7);
+  const beside = off(near.yaw, Math.PI * 1.5);
+  assert.ok(beside > 0.3 && beside < 0.5, beside.toFixed(2));
+  // A finger on the picture decides
+  const own = studio(TALL);
+  own.dist = 6.6;
+  own.toward({ x: 0, z: 30 });
+  stand(own, 0.1);
+  stand(own, 0.04, { x: 0.02, y: 0 });
+  const chosen = own.yaw;
+  stand(own, 1);
+  assert.ok(off(own.yaw, chosen) < 0.01, "it stays where the child has turned it");
+});
 
 test("a room knows what stands in it, and what has been taken away", () => {
   // A wall of two triangles, from the floor to 2 m, right across at z = 1; and a floor to give the room its size
