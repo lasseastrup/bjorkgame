@@ -42,8 +42,9 @@ Things worth knowing:
 - **The camera** (pause → *Foto*) lets the hero pose with the friends. The best pictures hang on Mormor's wall.
 - **There are things nobody tells you about.** Stand still as a bush where the birds are. Buy an ice cream by the sea, and
   keep an eye on the gulls. Walk behind the waterfall. Ask what hangs on the wall of the shop that you never see.
-- **In December** the island celebrates Christmas, and on the 24th there is a present under the tree. Curious
-  grown-ups can try `?jul=24` at the end of the address.
+- **In December** the island celebrates Christmas, and on the 24th there are three presents under the tree. In a new
+  story Mormor says when they may be opened: as soon as the hill has its colours back. Curious grown-ups can try `?jul=24`
+  at the end of the address.
 
 ### For the grown-ups
 
@@ -68,8 +69,8 @@ in any order and reload in the middle: `npm run test:play -- --order beach,fores
 Safari's engine instead (how to start one is at the top of `tests/browser/webkit.mjs`). With `--slow --wander --eyes pictures`
 it lets everybody finish what they are saying, walks up to them from any side, and keeps a picture of every moment when
 something stands between the lens and the hero or the one who speaks. `--board` adds a picture of every shot in every scene,
-so the whole story can be looked through as a storyboard; `--tall` holds the phone upright, and with `--jul` it is Christmas
-Eve and the presents come first.
+so the whole story can be looked through as a storyboard; `--tall` holds the phone upright, and with `--jul` it is
+Christmas Eve.
 
 Pushes to `main` are tested, built and published by GitHub Actions (Settings → Pages → *GitHub Actions*).
 

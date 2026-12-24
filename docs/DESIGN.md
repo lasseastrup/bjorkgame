@@ -115,8 +115,12 @@ Nobody tells you about these. They are there for the child who stands still, tur
   "And here is the hill. It doesn't do much." Only Muffin notices the eye. When you know the truth, Mormor sees it too, and
   from the very first visit of Hr. Grå he has been standing right in front of himself as a boy.
 - **The map is a photograph** of the island as it looks at this moment, with your own brush strokes on it.
-- **In December** there is snow on the hill, something to shake under the tree and a little steam train around it, and on the
-  24th everybody dances.
+- **How one gets onto a dragon:** he bows, lifts the child on his forehead, and down his neck it goes as on a slide. The
+  first time back to front.
+- **In December** there is snow on the hill, something to shake under the tree and a little steam train around it. On the
+  24th Mormor gives the word. Two hats to wear, and in the biggest present a fountain of light that paints the evening sky,
+  also when the world is still a drawing. It snows, everybody dances round the tree, faster and faster, and then: into the
+  picture, the smallest in front and the two giants at the back.
 - After three quarters of an hour Mormor thinks that the legs could do with a run too. The island waits.
 
 ## World
