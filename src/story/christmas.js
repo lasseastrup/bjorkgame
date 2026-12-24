@@ -36,10 +36,14 @@ export class Christmas {
   got(i) {
     return this.game.state.done[`gave_${i + 1}`] === this.year;
   }
-  /** On Christmas Eve, once Mormor has said so, nothing is as important as what lies under the tree. True while it is the goal. */
+  /** The next present to open, once Mormor has said that it is time. */
+  get due() {
+    return this.eve && this.story.giftsTold ? [0, 1, 2].find((n) => this.gifts[n] && !this.got(n)) : undefined;
+  }
+  /** On Christmas Eve nothing is as important as what lies under the tree. True while it is the goal. */
   calls() {
     const g = this.game,
-      i = this.eve && this.story.giftsTold ? [0, 1, 2].find((n) => this.gifts[n] && !this.got(n)) : undefined;
+      i = this.due;
     if (i === undefined) return false;
     if (g.goal?.gift !== i) {
       const { x, z } = this.gifts[i].root.position;

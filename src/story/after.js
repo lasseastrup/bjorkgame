@@ -49,9 +49,9 @@ export class After {
         want(g, { pos: n, r: 1.4, space: "island", press: "act" });
       } else if (!gifts) g.setGoal(null);
       const had = g.state.nisser.length,
-        gift = g.goal?.gift;
+        due = st.jul?.due;
       let t = 0;
-      yield (dt) => (t += dt) > 20 || g.state.nisser.length !== had || g.player.ride || (gift !== undefined && st.jul.got(gift));
+      yield (dt) => (t += dt) > 20 || g.state.nisser.length !== had || g.player.ride || st.jul?.due !== due;
       if (g.mood.hour === null && Math.random() < 0.2) this.evening();
     }
   }

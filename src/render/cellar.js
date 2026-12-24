@@ -255,6 +255,60 @@ export function makeNight(u, at, r) {
   return m;
 }
 
+/** The light that falls through the hatch: a soft column seen from any side, a pool on the floor, and the dust that dances in it. */
+export function makeShaft(u, own, [x, z], top, n = 36) {
+  const p = new THREE.PlaneGeometry(1, 1),
+    g = new THREE.InstancedBufferGeometry(),
+    k = new Float32Array((n + 2) * 4); // the first is the column, the second the pool
+  g.index = p.index;
+  g.setAttribute("position", p.attributes.position);
+  k[7] = 1;
+  for (let i = 2; i < n + 2; i++) k.set([(i * 0.618) % 1, (i * 0.755) % 1, (i * 0.57) % 1, 2], i * 4);
+  g.setAttribute("aK", new THREE.InstancedBufferAttribute(k, 4));
+  g.instanceCount = n + 2;
+  const m = new THREE.Mesh(
+    g,
+    new THREE.ShaderMaterial({
+      uniforms: { ...u, ...own, uShaft: { value: new THREE.Vector3(x, z, top) } },
+      defines: { ...DEFINES },
+      vertexShader:
+        GLSL_COMMON +
+        /* glsl */ `uniform vec3 uOrigin, uShaft; uniform float uOpen; attribute vec4 aK; varying vec2 vQ; varying vec3 vK; varying float vA;
+      void main(){
+        vec3 o = uOrigin + vec3(uShaft.x, 0.0, uShaft.y), f = cameraPosition - o, r = normalize(vec3(f.z, 0.0, -f.x)), p; vQ = position.xy * 2.0;
+        vA = (1.0 - uOpen) * smoothstep(1.2, 3.6, length(f.xz)); // not when the lens stands in it, nor when the roof is off
+        if (aK.w < 0.5) { float y = position.y + 0.5; vK = vec3(y, 0.0, 0.0); p = o + r * position.x * mix(2.2, 1.0, y); p.y += y * uShaft.z; }
+        else if (aK.w < 1.5) { vK = vec3(0.0, 1.0, 0.0); p = o + vec3(position.x, 0.0, -position.y) * 3.4; p.y += 0.05; }
+        else {
+          float t = fract(aK.y - uTime * (0.005 + 0.008 * aK.z)), a = aK.x * 6.2831 + uTime * 0.13 * (aK.z - 0.5), q = 0.66 * sqrt(aK.z);
+          vK = vec3(t, 2.0, (0.35 + 0.65 * sin(uTime * (0.7 + aK.x) + aK.y * 40.0)) * smoothstep(0.0, 0.1, t) * smoothstep(1.0, 0.8, t));
+          vec4 c = viewMatrix * vec4(o + vec3(cos(a) * q, t * 4.4, sin(a) * q), 1.0); c.xy += position.xy * (0.022 + 0.026 * aK.x); gl_Position = projectionMatrix * c; return;
+        }
+        gl_Position = projectionMatrix * viewMatrix * vec4(p, 1.0);
+      }`,
+      fragmentShader:
+        GLSL_COMMON +
+        GLSL_LIGHT +
+        /* glsl */ `varying vec2 vQ; varying vec3 vK; varying float vA;
+      void main(){
+        vec3 c = vec3(1.0, 0.66, 0.27) * vA; float d = 1.0 - min(1.0, length(vQ));
+        if (vK.y > 1.5) c *= d * d * max(0.0, vK.z) * 1.7;
+        else if (vK.y > 0.5) c *= d * d * 0.6;
+        else {
+          float s = 1.0 - vQ.x * vQ.x, n = texture2D(uNoise, vec2(vQ.x * 0.35 + uTime * 0.004, vK.x * 0.10 - uTime * 0.003)).r;
+          c *= s * s * (0.35 + 0.9 * smoothstep(0.25, 0.8, n)) * smoothstep(0.0, 0.1, vK.x) * smoothstep(1.0, 0.94, vK.x) * mix(0.17, 0.48, vK.x);
+        }
+        gl_FragColor = vec4(c, 0.0);
+      }`,
+      ...ADD,
+    }),
+  );
+  m.frustumCulled = false;
+  m.matrixAutoUpdate = false;
+  m.renderOrder = 66;
+  return m;
+}
+
 /** The sky over the hill, for the moment when the roof opens. Until then only darkness lies out there. */
 export function makeDome(u, own) {
   const m = new THREE.Mesh(

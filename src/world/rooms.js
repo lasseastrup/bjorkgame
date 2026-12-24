@@ -702,7 +702,7 @@ export class CellarRoom extends Room {
     this.fall = CAVE.makeFall(u, this.uShake);
     this.snow = CAVE.makeSnow(u, this.uSnow);
     this.wake.visible = this.fall.visible = this.snow.visible = false;
-    this.group.add(this.halos, this.candles, CAVE.makeNight(u, [0, 5.35, -15.9], 1.55), CAVE.makeThreads(u, meta.threads), CAVE.makeFlies(u, this.uFlies), this.wake, this.fall, this.snow, makeBeams(u, [16]), makeDust(u, engine.q.shafts ? 150 : 70, [-3.5, 3.5, 0.1, 6.5, -13, 4]), CAVE.makeDome(u, this.uSky), makeBlind(5.35, -14.5, 1.5));
+    this.group.add(this.halos, this.candles, CAVE.makeNight(u, [0, 5.35, -15.9], 1.55), CAVE.makeThreads(u, meta.threads), CAVE.makeFlies(u, this.uFlies), this.wake, this.fall, this.snow, makeBeams(u, [16]), makeDust(u, engine.q.shafts ? 150 : 70, [-3.5, 3.5, 0.1, 6.5, -13, 4]), CAVE.makeDome(u, this.uSky), CAVE.makeShaft(u, this.uSky, [6.45, 9.08], 9.2), makeBlind(5.35, -14.5, 1.5));
     this.group.updateMatrixWorld(true);
     this.slide = new THREE.CatmullRomCurve3(meta.slide.map((p) => new V3(...p).add(origin)), false, "centripetal");
     // Seven homes: where their waves start, what pops up, what swings
