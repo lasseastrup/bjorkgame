@@ -530,30 +530,48 @@ export class Fx {
     return r;
   }
 }
-const UP = new THREE.Vector3(0, 1, 0);
+const UP = new THREE.Vector3(0, 1, 0),
+  eye = new THREE.Vector3(),
+  NEAR = 0.05;
 
+/**
+ * A stroke of paint in the air, after something that moves: round and wet where it is new, with a streak for every hair of
+ * the brush, and dry and ragged where it ends. `solid` paint covers what is behind it; without it a little shines through.
+ * `eye` (a function) says where the lens is: then the stroke always shows its broad side.
+ */
 class Ribbon {
-  constructor(scene, { points = 36, width = 0.5, life = 0.6, rainbow = true, color = "#ffffff", order = 69, even = false } = {}) {
-    this.even = even; // as strong at the tail as at the head
+  constructor(scene, { points = 36, width = 0.5, life = 0.6, rainbow = true, color = "#ffffff", order = 69, solid = false, eye = null } = {}) {
+    this.eye = eye;
     this.n = points;
     this.width = width;
     this.life = life;
-    this.on = 0;
+    this.gap = NEAR; // how far it is between two points: finds its own size, so that the whole stroke has room
     this.trail = [];
     const g = (this.geo = new THREE.BufferGeometry());
     this.pos = new Float32Array(points * 2 * 3);
-    this.uv = new Float32Array(points * 2 * 3);
+    this.uv = new Float32Array(points * 2 * 4);
     g.setAttribute("position", new THREE.BufferAttribute(this.pos, 3).setUsage(THREE.DynamicDrawUsage));
-    g.setAttribute("aUv", new THREE.BufferAttribute(this.uv, 3).setUsage(THREE.DynamicDrawUsage));
+    g.setAttribute("aUv", new THREE.BufferAttribute(this.uv, 4).setUsage(THREE.DynamicDrawUsage));
     const idx = [];
     for (let i = 0; i < points - 1; i++) idx.push(i * 2, i * 2 + 1, i * 2 + 2, i * 2 + 1, i * 2 + 3, i * 2 + 2);
     g.setIndex(idx);
     this.mat = shader({
-      uniforms: { uColor: { value: new THREE.Color(color) }, uRain: { value: rainbow ? 1 : 0 }, uSolid: { value: even ? 1 : 0 } },
-      vertex: `attribute vec3 aUv; varying vec3 vU; void main(){ vU = aUv; gl_Position = projectionMatrix * viewMatrix * vec4(position, 1.0); }`,
-      fragment: `varying vec3 vU; uniform vec3 uColor; uniform float uRain, uSolid;
+      uniforms: { uColor: { value: new THREE.Color(color) }, uRain: { value: rainbow ? 1 : 0 }, uSolid: { value: solid ? 1 : 0 }, uEnds: { value: new THREE.Vector2() }, uWide: { value: width } },
+      vertex: `attribute vec4 aUv; varying vec4 vU; void main(){ vU = aUv; gl_Position = projectionMatrix * viewMatrix * vec4(position, 1.0); }`,
+      fragment: `varying vec4 vU; uniform vec3 uColor; uniform vec2 uEnds; uniform float uRain, uSolid, uWide;
         vec3 band(float x){ x = clamp(x, 0.0, 0.999) * 6.0; vec3 c[6]; c[0]=vec3(1.0,0.12,0.22); c[1]=vec3(1.0,0.42,0.06); c[2]=vec3(1.0,0.82,0.12); c[3]=vec3(0.22,0.78,0.22); c[4]=vec3(0.10,0.55,0.95); c[5]=vec3(0.52,0.22,0.92); int i = int(x); return c[i]; }
-        void main(){ vec3 c = uRain > 0.5 ? band(vU.y) : uColor; float e = smoothstep(0.0, 0.06, vU.y) * smoothstep(1.0, 0.94, vU.y); float a = vU.z * e * (0.75 + 0.25 * sin(vU.x * 14.0 - uTime * 9.0)); gl_FragColor = mix(vec4(c * 1.25 * a, a * 0.8), vec4(c * a, a), uSolid); }`,
+        float hairs(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(hash12(i), hash12(i + vec2(1.0, 0.0)), f.x), mix(hash12(i + vec2(0.0, 1.0)), hash12(i + 1.0), f.x), f.y); }
+        float tip(float d, float v, float h){ vec2 q = vec2(max(0.0, 1.0 - d / uWide * 1.7), v * 2.0 - 1.0); return smoothstep(1.0, 0.84, dot(q, q) + 0.16 * (h - 0.5)); }
+        void main(){
+          float s = vU.x / uWide, v = vU.y; // along the stroke, counted in brush widths, and across it
+          float h = 0.55 * hairs(vec2(s * 0.5, v * 12.0)) + 0.45 * hairs(vec2(s * 1.7 + 7.0, v * 29.0));
+          float dry = 1.0 - smoothstep(0.0, 0.72, vU.z) * vU.w, a = smoothstep(dry - 0.16, dry + 0.02, h);
+          a *= smoothstep(0.0, 0.045, min(v, 1.0 - v) - 0.07 * hairs(vec2(s * 2.3, v < 0.5 ? 3.5 : 9.5)));
+          a *= tip(uEnds.x - vU.x, v, h) * tip(vU.x - uEnds.y, v, h); // round where the brush was set down, and where it is now
+          vec3 c = (uRain > 0.5 ? band(v + (h - 0.5) * 0.10) : uColor) * (0.78 + 0.46 * h);
+          c += 0.20 * smoothstep(0.70, 0.92, hairs(vec2(s * 0.7 + 20.0, v * 17.0 + 31.0))); // still wet
+          gl_FragColor = mix(vec4(c * 1.2 * a, a * 0.84), vec4(c * a, a), uSolid);
+        }`,
       side: THREE.DoubleSide,
       ...FX_BLEND,
     });
@@ -563,40 +581,45 @@ class Ribbon {
     this.mesh.visible = false;
     scene.add(this.mesh);
   }
-  /** Add the newest point; amount 0..1 sets how visible it is. */
+  /** Here is the brush now. `amount` 0..1: how much paint is on it. `dir`: which way it is wide (a vector; upright without one). */
   push(x, y, z, amount = 1, dir = null) {
-    const l = this.trail[0];
-    if (l && Math.hypot(l.x - x, l.y - y, l.z - z) < 0.07) {
-      l.a = Math.max(l.a, amount);
-      return;
-    }
-    if (l && Math.hypot(l.x - x, l.y - y, l.z - z) > 8) this.trail.length = 0;
-    this.trail.unshift({ x, y, z, a: amount, t: 0, d: dir });
-    if (this.trail.length > this.n) this.trail.pop();
+    const T = this.trail,
+      far = (p) => Math.hypot(p.x - x, p.y - y, p.z - z);
+    if (T.length && far(T[0]) > 8) T.length = 0;
+    if (!T.length) this.gap = NEAR;
+    const [l, q] = T;
+    if (this.eye && !dir && l) dir = this.broad(far(l) > 0.01 ? l : (q ?? l), l.d, x, y, z);
+    if (q && far(q) < this.gap) return void Object.assign(l, { x, y, z, a: amount, t: 0, d: dir, s: q.s + far(q) });
+    T.unshift({ x, y, z, a: amount, t: 0, d: dir, s: l ? l.s + far(l) : 0 });
+    if (T.length <= this.n) return;
+    if (T.pop().t < this.life * 0.95) this.gap *= 1.2;
+  }
+  /** Across the way it goes and across the way we look, and never turning over at once. */
+  broad(from, last, x, y, z) {
+    const e = this.eye(),
+      d = new THREE.Vector3(x - from.x, y - from.y, z - from.z).cross(eye.set(x - e.x, y - e.y, z - e.z));
+    if (d.lengthSq() < 1e-6) return last;
+    d.normalize();
+    if (last ? d.dot(last) < 0 : d.y < 0) d.negate(); // a rainbow begins with the red side up
+    if (!last) return d;
+    return d.lerp(last, 0.6).normalize();
   }
   update(dt) {
-    for (const p of this.trail) p.t += dt;
-    while (this.trail.length && this.trail.at(-1).t > this.life) this.trail.pop();
-    const T = this.trail,
-      m = T.length;
+    const T = this.trail;
+    for (const p of T) p.t += dt;
+    while (T.length && T.at(-1).t > this.life) T.pop();
+    const m = T.length;
     this.mesh.visible = m > 1;
     if (m < 2) return;
+    this.mat.uniforms.uEnds.value.set(T[0].s, T[m - 1].s);
+    this.mat.uniforms.uWide.value = this.width;
     for (let i = 0; i < this.n; i++) {
       const p = T[Math.min(i, m - 1)],
+        d = p.d ?? UP,
         k = clamp(1 - p.t / this.life),
-        w = this.width * (0.35 + 0.65 * k);
-      const o = i * 6;
-      const dx = p.d ? p.d.x : 0,
-        dy = p.d ? p.d.y : 1,
-        dz = p.d ? p.d.z : 0;
-      this.pos[o] = p.x - dx * w * 0.5;
-      this.pos[o + 1] = p.y - dy * w * 0.5;
-      this.pos[o + 2] = p.z - dz * w * 0.5;
-      this.pos[o + 3] = p.x + dx * w * 0.5;
-      this.pos[o + 4] = p.y + dy * w * 0.5;
-      this.pos[o + 5] = p.z + dz * w * 0.5;
-      const a = i < m ? p.a * (this.even ? smooth(0, 0.3, k) : k) * smooth(0, 3, i) : 0;
-      this.uv.set([i / this.n, 1, a, i / this.n, 0, a], o);
+        w = this.width * (0.36 + 0.14 * k);
+      this.pos.set([p.x - d.x * w, p.y - d.y * w, p.z - d.z * w, p.x + d.x * w, p.y + d.y * w, p.z + d.z * w], i * 6);
+      this.uv.set([p.s, 1, k, p.a, p.s, 0, k, p.a], i * 8);
     }
     this.geo.attributes.position.needsUpdate = true;
     this.geo.attributes.aUv.needsUpdate = true;

@@ -62,7 +62,7 @@ export function* prologue(home) {
         d = v3(),
         up = v3(),
         right = v3();
-      ribbons = FRIENDS.map((color) => g.fx.ribbon({ points: 46, width: 1.4, life: 0.55, rainbow: false, color, even: true }));
+      ribbons = FRIENDS.map((color) => g.fx.ribbon({ points: 90, width: 1.5, life: 1, rainbow: false, color, solid: true }));
       const fly = beat(g, 7.6);
       const trail = over(fly, (t) => {
         const k = t * (5 / 6) + 0.085,
@@ -119,13 +119,24 @@ export function* prologue(home) {
   g.engine.post.u.uFade.value = 1;
   g.mark("prologue");
 
-  /** A ribbon spirals down and dives into the place where its owner lives. */
-  function* dive(i, x, h, z, time = 0.42) {
-    const r = ribbons[i];
+  /** A stroke of paint comes down out of the sky, once round the place where its owner lives, and in. */
+  function* dive(i, x, h, z, time = 0.6) {
+    const r = ribbons[i],
+      { pos, look } = cam.shot,
+      f = v3(look.x - pos.x, 0, look.z - pos.z).normalize(); // away from us; to our right is (-f.z, f.x)
+    let last = 0;
+    r.width = 0.55;
+    r.trail.length = 0;
+    r.eye = () => g.engine.camera.position;
     yield* over(beat(g, time), (t) => {
-      const a = 5 + t * 8,
-        R = 1.5 * (1 - t);
-      r.push(x + Math.cos(a) * R + 1.2 * (1 - t), h + 4.2 * (1 - t) ** 1.5, z + Math.sin(a) * R, 1);
+      for (let k = 1; k <= 3; k++) {
+        const u = 1 - lerp(last, t, k / 3),
+          a = 1.1 + (1 - u) * TAU * 1.15,
+          side = Math.cos(a) * 2.6 * u ** 1.1,
+          deep = Math.sin(a) * 2.3 * u ** 1.1 + 1.2 * u;
+        r.push(x - f.z * side + f.x * deep, h + 3.2 * u ** 1.7, z + f.x * side + f.z * deep, 1);
+      }
+      last = t;
     });
   }
   function* green() {
@@ -160,8 +171,10 @@ export function* prologue(home) {
     a.feel("joy");
     a.lookAt(null);
     cam.cut([244.2, sea + 0.8, 34.6], [249, sea + 0.8, 29], 40);
-    g.sched.run(dive(1, A.x - 0.4, sea, A.z + 0.2, 0.3));
-    yield beat(g, 0.22);
+    const shot = cam.shot;
+    g.sched.run(dive(1, A.x - 0.4, sea, A.z + 0.2, 0.5));
+    yield beat(g, 0.42);
+    ribbons[1].width = 0.8;
     const splash = (q) => {
       const s = v3(q.x, sea, q.z);
       g.fx.splash?.(s, 1.5);
@@ -172,10 +185,10 @@ export function* prologue(home) {
     g.audio.sfx("boble_blub_2", { gain: 0.8 });
     g.sched.run(
       (function* () {
-        yield* over(beat(g, 1.75), (t) => {
+        yield* over(beat(g, 1.55), (t) => {
           boble.pos.set(lerp(A.x, B.x, t), sea - 1.5 + 4.1 * 4 * t * (1 - t) * 0.92, lerp(A.z, B.z, t));
           a.tilt.x = lerp(-0.6, 0.6, t);
-          if (cam.shot) cam.shot.look.set(boble.pos.x, Math.max(sea + 0.5, boble.pos.y * 0.7 + (sea + 1) * 0.3 + 0.2), boble.pos.z);
+          if (cam.shot === shot) shot.look.set(boble.pos.x, Math.max(sea + 0.5, boble.pos.y * 0.7 + (sea + 1) * 0.3 + 0.2), boble.pos.z);
           ribbons[1].push(boble.pos.x, boble.pos.y + 0.3, boble.pos.z, 0.8);
           if (Math.random() < 0.6) g.fx.add({ x: boble.pos.x + Math.random() - 0.5, y: boble.pos.y + 0.2, z: boble.pos.z + Math.random() - 0.5, g: 5, vy: 0.6, life: 0.9, size: 0.14, tile: TILE.drop, color: "#bff0ff", add: 0.5 });
         });
@@ -190,6 +203,8 @@ export function* prologue(home) {
     cam.cut([C.x, h + 1.02, C.z], [C.x + 14.3, h + 1.02, C.z + 10], 40);
     cam.wide = 0;
     if (!sol) return;
+    ribbons[2].width = 0.8;
+    ribbons[2].eye = () => g.engine.camera.position;
     const a = sol.actor,
       u = v3(14.3, 0, 10).normalize(),
       go = (far, side = 0) => {
@@ -215,7 +230,7 @@ export function* prologue(home) {
       };
     a.lookAt(() => g.engine.camera.position);
     g.audio.sfx("sol_dash_1", { gain: 0.9 });
-    yield* run(30, 3.1, 1.45, 0.7);
+    yield* run(30, 3.1, 1.55, 1.7);
     // Stops, sits down, really tries ...
     a.yaw = Math.atan2(-u.x, -u.z);
     a.hopStretch(1.2);

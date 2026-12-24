@@ -67,7 +67,7 @@ export class Ride {
     b.actor.curl = 0;
     b.actor.tremble = 0;
     this.wind = g.audio.sfx("glide_loop", { loop: true, gain: 0.5 });
-    this.ribbons ||= [-1, 1].map((s) => ({ s, r: g.fx.ribbon({ points: 60, width: 0.5, life: 1.1, rainbow: true }) }));
+    this.ribbons ||= [-1, 1].map((s) => ({ s, r: g.fx.ribbon({ points: 80, width: 0.55, life: 1.2, eye: () => g.engine.camera.position }) }));
     this.ribbonsOn = true;
     g.engine.farDirty = true;
     return this;
