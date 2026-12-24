@@ -115,40 +115,47 @@ const VERT = /* glsl */ `
 const FRAG = /* glsl */ `
   uniform sampler2D uLeaves, uDetB; varying vec3 vCol; varying vec4 vUvK; varying vec3 vW; varying vec3 vN; varying vec4 vM; varying vec3 vP;
   uniform vec4 uPeek;
-  // What is in the way breaks off along the needles and the bark (grain), so there is no veil and no circle.
-  bool inTheWay(float grain){
+  // How much a branch is in the way here (it is torn off, see tear)
+  float inTheWay(){
     vec3 a = uPeek.xyz - cameraPosition, d = vW - cameraPosition; float aa = max(dot(a, a), 0.01), hh = dot(a.xz, a.xz), t = hh > aa * 0.3 ? dot(d.xz, a.xz) / hh : dot(d, a) / aa; // how far along the way, over the ground
     vec3 o = d - a * t; o.y = max(o.y, 0.0); // what hangs over the line of sight stays
     float k = smoothstep(uPeek.w * 1.55, uPeek.w * 0.75, length(o)) * step(0.0, t) * smoothstep(0.995, 0.92, t);
-    return max(k, smoothstep(2.6, 1.1, length(d))) > 0.12 + 0.76 * grain;
+    return max(k, smoothstep(2.6, 1.1, length(d)));
   }
+  #ifndef DEPTH_ONLY
+  // A trunk goes as a whole (gone: 0 .. 1). The hole opens where one looks through it, and runs up and down until nothing is left.
+  float trunkHole(float gone){
+    vec2 a = uPeek.xz - cameraPosition.xz; float t = sat(dot(vW.xz - cameraPosition.xz, a) / max(dot(a, a), 0.01));
+    return hole(vP, 1.2 * gone / max(1.0 - gone, 0.01) - 0.4 - abs(vW.y - mix(cameraPosition.y, uPeek.y, t)));
+  }
+  #endif
   void main(){
     float tile = vUvK.z;
     #ifdef DEPTH_ONLY
       if (tile > -0.5 && texture2D(uLeaves, vUvK.xy).g < 0.42) discard;
       gl_FragColor = vec4(1.0);
     #else
-    float a = 1.0, gloss = vM.z; vec3 c; bool gone = false, close = gloss > 1.5; if (close) gloss -= 2.0;
+    float a = 1.0, gloss = vM.z; vec3 c; bool close = gloss > 1.5; if (close) gloss -= 2.0;
+    float e = tile > -0.5 ? tear(vP + vUvK.w * 7.0, close ? inTheWay() : 0.0) : tile < -1.5 && tile > -3.5 ? trunkHole(vM.y) : -1.0, left = sat(0.5 - e / max(fwidth(e), 1e-4));
     if (tile > -0.5) {
       vec4 t = texture2D(uLeaves, vUvK.xy);
-      if (close) gone = inTheWay(t.r);
       a = t.g;
       // Keep coverage constant as the texture shrinks in the distance.
       vec2 tx = vUvK.xy * vec2(2048.0, 1024.0); float lod = max(0.0, 0.5 * log2(max(dot(dFdx(tx), dFdx(tx)), dot(dFdy(tx), dFdy(tx)))));
       a *= 1.0 + lod * 0.28;
       #ifdef A2C
-        a = sat((a - 0.42) / max(fwidth(a), 0.02) + 0.5); if (a < 0.02) discard;
+        a = sat((a - 0.42) / max(fwidth(a), 0.02) + 0.5);
       #else
-        if (a < 0.45) discard; a = 1.0;
+        a = step(0.45, a);
       #endif
       float hue = (t.b - 0.5) + (vM.y - 0.5) * 0.5;
       c = vCol * mix(0.42, 1.42, t.r * t.r * 0.45 + t.r * 0.62) * vec3(1.0 + hue * 0.42, 1.0 + hue * 0.05, 1.0 - hue * 0.45);
     } else {
       vec3 n = normalize(vN), alb = vCol;
       if (tile < -4.5) { // Seeds sit in spirals, thirteen one way and twenty-one the other
-        vec2 q = vUvK.xy * 2.0 - 1.0; float r = length(q), an = atan(q.y, q.x), s = sqrt(r);
-        float seeds = sin(an * 13.0 + s * 25.0) * sin(an * 21.0 - s * 31.0), clear = sat(1.4 - 9.0 * max(fwidth(q.x), fwidth(q.y)));
-        seeds = mix(0.45, smoothstep(-0.35, 0.55, seeds), clear * smoothstep(0.03, 0.2, r));
+        vec2 q = vUvK.xy * 2.0 - 1.0; float r = length(q), an = atan(q.y, q.x), s = sqrt(r), px = max(length(dFdx(q)), length(dFdy(q)));
+        float seeds = sin(an * 13.0 + s * 25.0) * sin(an * 21.0 - s * 31.0), clear = smoothstep(1.9, 0.8, px * length(vec2(21.0 / max(r, 0.01), 15.5 / max(s, 0.1)))); // seeds that are smaller than a pixel would only flicker
+        seeds = mix(0.45, smoothstep(-0.35, 0.55, seeds), clear);
         vec3 dark = vec3(0.030, 0.013, 0.006), seed = mix(vec3(0.19, 0.17, 0.035), alb * 1.25, smoothstep(0.12, 0.42, r));
         seed = mix(seed, vec3(0.78, 0.36, 0.035), smoothstep(0.66, 0.92, r));
         alb = mix(dark, seed, seeds); n = normalize(n + vec3(dFdx(seeds), dFdy(seeds), 0.0) * -0.6 * clear);
@@ -156,7 +163,6 @@ const FRAG = /* glsl */ `
         float an = atan(vP.z, vP.x);
         vec2 q = vec2(an * 0.32, vP.y * 0.16) + vUvK.w;
         float d = texture2D(uDetB, tile < -3.5 ? vW.xz * 0.21 + vW.y * 0.17 : q * vec2(2.0, 0.8)).g;
-        gone = tile > -3.5 && vM.y > 0.12 + 0.76 * d;
         if (tile > -2.5) alb *= 0.55 + 0.85 * d;
         else if (tile > -3.5) {
           float m = texture2D(uNoise, vec2(an * 0.10, vP.y * 0.9) + vUvK.w).r, m2 = texture2D(uNoise, vec2(an * 0.3, vP.y * 0.22) + vUvK.w * 3.0).a;
@@ -177,7 +183,11 @@ const FRAG = /* glsl */ `
         c = alb * (uSunCol * sh * (0.34 + 0.66 * smoothstep(-0.05, 0.7, abs(d)) + 0.45 * back) + amb * (0.45 + 0.75 * vM.x) + pointLights(vW, n));
       } else c = storyLight(alb, n, v, vW, vM.x, sh, gloss, vec3(vM.w), 0.3);
     }
-    if (gone) discard;
+    #ifdef A2C
+      a *= left; if (a < 0.02) discard;
+    #else
+      if (a * left < 0.5) discard;
+    #endif
     gl_FragColor = vec4(applyFog(c, vW), a);
     #endif
   }`;
@@ -190,6 +200,8 @@ export const KEEP_ALPHA = {
   blendSrcAlpha: THREE.ZeroFactor,
   blendDstAlpha: THREE.OneFactor,
 };
+/** For small things that move by themselves (birds, butterflies): no colour flag either, but a minus, and the steady picture leaves them alone. */
+export const FLUTTERS = { ...KEEP_ALPHA, blendEquationAlpha: THREE.ReverseSubtractEquation, blendSrcAlpha: THREE.OneFactor, blendDstAlpha: THREE.ZeroFactor };
 
 export function floraMaterial(tex, { bend = 0.0012, pushed = false, sprout = null, a2c = false, pop = 0.35 } = {}) {
   const defines = { ...DEFINES, BEND: bend.toFixed(5), LEAF_SHADE: "0.30" };

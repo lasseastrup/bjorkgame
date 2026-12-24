@@ -34,10 +34,10 @@ export const HEAD = /* glsl */ `
     float ac = ((j + 0.5) / n - 0.5 - o) * 6.28318; return vec4(min(min(g, 1.0 - g) * T, min(f, 1.0 - f) * 6.28318 * rr / n), hash12(vec2(i + seed, mod(j, n))), rr * sin(ac), -rr * cos(ac));
   }
 `;
-/** Doll's house: whatever stands between the lens and the hero melts away, and whatever touches the lens. */
+/** Doll's house: whatever stands between the lens and the hero is torn away, and whatever touches the lens. */
 export const MELT = /* glsl */ `
-  if (id == 66 && vP.z > 0.5) { vec3 lens = cameraPosition - vW + vP; if (dot(lens.xz, lens.xz) > 150.0 && ign(gl_FragCoord.xy) > smoothstep(0.24, 0.52, dot(n, v))) discard; } // the rock ends softly where the house is open
-  { vec3 a = uSee.xyz - cameraPosition, d = vW - cameraPosition; float t = dot(d, a) / dot(a, a), off = length(d - a * t), k = smoothstep(uSee.w, uSee.w * 0.55, off + 0.001) * smoothstep(0.93, 0.82, t) * step(0.0, t) * step(0.1, uSee.w) * smoothstep(-0.35, 0.05, vW.y - uSee.y) * (1.0 - step(4.4, vP.y) * step(length(vP.xz - vec2(0.0, 0.5)), 1.9)); /* the big lamp stays whole */ k = max(k, smoothstep(1.25, 0.65, length(d))); if (k > 0.02 && ign(gl_FragCoord.xy) < k) discard; }
+  if (id == 66 && vP.z > 0.5) { vec3 lens = cameraPosition - vW + vP; if (dot(lens.xz, lens.xz) > 150.0 && tear(vP, smoothstep(0.52, 0.24, dot(n, v))) > 0.0) discard; } // the rock ends softly where the house is open
+  { vec3 a = uSee.xyz - cameraPosition, d = vW - cameraPosition; float t = dot(d, a) / dot(a, a), off = length(d - a * t), k = smoothstep(uSee.w, uSee.w * 0.55, off + 0.001) * smoothstep(0.93, 0.82, t) * step(0.0, t) * step(0.1, uSee.w) * smoothstep(-0.35, 0.05, vW.y - uSee.y) * (1.0 - step(4.4, vP.y) * step(length(vP.xz - vec2(0.0, 0.5)), 1.9)); /* the big lamp stays whole */ k = max(k, smoothstep(1.25, 0.65, length(d))); if (tear(vP, k) > 0.0) discard; }
 `;
 export const DUST = /* glsl */ `
   vec3 ringC; float dust = dustAt(vP, ringC);
@@ -93,7 +93,7 @@ export const WATER = /* glsl */ `
       alb = mix(vec3(0.10, 0.34, 0.42), vec3(0.80, 0.94, 1.0), smoothstep(0.52, 0.80, a)); emit += (light * 1.6 + irr * 0.25) * smoothstep(0.50, 0.85, a); gloss = 0.7; h = a; bump = 0.05;
     } else {
       vec2 f = w == 0 ? vec2(q.x - t * 0.62, q.y) : q + 0.10 * vec2(sin(t * 0.31), cos(t * 0.27)); float n1 = Nr(f * vec2(0.22, 0.42) + 0.02 * t), n2 = Nr(f.yx * vec2(0.31, 0.19) - 0.017 * t + 0.4), n3 = Na(f * vec2(0.6, 1.1) + n1), c0 = pow(1.0 - abs(n1 - n2) * 2.0, 9.0);
-      if (w == 0 && (dot(vP.xz, vP.xz) > 189.0 || (q.x < 0.24 && ign(gl_FragCoord.xy) * 0.24 > q.x))) discard; // grows out of the pool and ends in the rock
+      if (w == 0 && (dot(vP.xz, vP.xz) > 189.0 || q.x < 0.24 * n3)) discard; // grows out of the pool and ends in the rock
       float bank = w == 0 ? max(smoothstep(0.30, 0.50, abs(q.y) + 0.10 * (n3 - 0.5)), 1.1 * exp(-pow((q.x - 1.02) / 0.30, 2.0))) : smoothstep(1.62, 1.84, length(q) + 0.12 * (n3 - 0.5)); float px = 0.5 * (length(dFdx(vP)) + length(dFdy(vP))), e = max(0.03, 2.0 * px), s0 = swell(q, w, t); n = slope(n, q, vec2(swell(q + vec2(e, 0.0), w, t) - s0, swell(q + vec2(0.0, e), w, t) - s0) / e, 0.55); h = n3 * 0.008; bump = 0.55 * smoothstep(0.007, 0.002, px);
       if (w == 1) { float d = length(q - vec2(-0.35, -1.0)); bank = max(bank, smoothstep(0.62, 0.30, d + 0.25 * (n3 - 0.5))); }
       alb = mix(deep, deep * 1.8 + vec3(0.0, 0.03, 0.02), n2); emit += light * (0.35 + 2.2 * c0) + irr * c0 * 0.35; alb = mix(alb, vec3(0.72, 0.86, 0.90), bank * smoothstep(0.42, 0.62, n3) * 0.75); pool = 1.0;
@@ -109,20 +109,26 @@ export const HEART = /* glsl */ `
 `;
 /** Sheets on their way out: billow, rise, whirl, gone. */
 export const FLY = /* glsl */ `
-  uniform float uFly[${SHEETS}]; uniform vec4 uSheetAt[${SHEETS}]; varying float vFly;
+  uniform float uFly[${SHEETS}]; uniform vec4 uSheetAt[${SHEETS}]; varying vec2 vFly; // how far on its way, how near the hem
+  #ifdef DEPTH_ONLY
+    uniform vec3 uSunDir;
+  #endif
   void move(inout vec3 p, inout vec3 n){
-    int i = int(aMat.z + 0.5); float k = uFly[i], rim = aMat.y / 255.0, t = uTime; vec4 c = uSheetAt[i]; vec3 l = p - c.xyz; vFly = k;
+    int i = int(aMat.z + 0.5); float k = uFly[i], rim = aMat.y / 255.0, t = uTime; vec4 c = uSheetAt[i]; vec3 l = p - c.xyz; vFly = vec2(k, rim);
     if (k > 0.995) { p = c.xyz; return; }
     l.y += (1.0 - rim) * 0.012 * sin(t * 1.3 + float(i) * 1.7) * c.w; // something is breathing under there
     float up = max(0.0, k * 1.35 - rim * 0.35), a = up * up; vec2 o = normalize(l.xz + 1e-4);
     float puff = smoothstep(0.0, 0.22, k) * smoothstep(0.62, 0.22, k); l.xz *= 1.0 + 0.22 * puff * rim; l.y += puff * 0.55 * (1.0 - rim * rim);
     float s = mix(1.0, 0.10, smoothstep(0.08, 0.95, up)), w = a * 5.2, cs = cos(w), sn = sin(w); l.xz = mat2(cs, sn, -sn, cs) * l.xz * s; l.y = l.y * mix(1.0, 0.75, a) + a * 6.4;
     float fl = smoothstep(0.02, 0.35, k); l.xz += o * fl * 0.10 * sin(rim * 15.0 - t * 11.0 + l.y); l.y += fl * 0.13 * sin(rim * 11.0 - t * 9.0 + atan(l.x, l.z) * 3.0); l.xz += -normalize(c.xz) * a * 2.6; n = normalize(n + 0.6 * fl * vec3(cos(rim * 15.0 - t * 11.0) * o.x, 0.2, cos(rim * 15.0 - t * 11.0) * o.y)); p = c.xyz + l;
+    #ifdef DEPTH_ONLY
+      p -= uSunDir * 0.7 * smoothstep(0.0, 0.08, k); // the shadow falls in the same place, but no longer on the folds of the cloth itself
+    #endif
   }
 `;
 /** Old linen. */
 export const LINEN = /* glsl */ `
-  { float f = Na(q * 2.6), g = Nr(q * 0.35), w = Nr(vec2(q.x * 0.10, q.y * 0.62)) + 0.55 * Nr(vec2(q.x * 0.17 + 0.3, q.y * 1.35)); alb *= 1.12 + 0.14 * f + 0.22 * (g - 0.4); alb *= mix(vec3(1.0), vec3(0.88, 0.85, 0.86), smoothstep(0.45, 0.7, Nr(vP.xz * 0.23 + vP.y * 0.1))) * (0.80 + 0.28 * smoothstep(0.55, 1.0, w)); gloss = 0.0; trans = 0.45; fuzz = 0.7; h = w * 0.055 + f * 0.0015; bump = 1.0; if (vFly > 0.72 && ign(gl_FragCoord.xy) > (1.0 - vFly) / 0.28) discard; }
+  { n = normalize(vN); float f = Na(q * 2.6), g = Nr(q * 0.35), w = Nr(vec2(q.x * 0.10, q.y * 0.62)) + 0.55 * Nr(vec2(q.x * 0.17 + 0.3, q.y * 1.35)); alb *= 1.12 + 0.14 * f + 0.22 * (g - 0.4); alb *= mix(vec3(1.0), vec3(0.88, 0.85, 0.86), smoothstep(0.45, 0.7, Nr(vP.xz * 0.23 + vP.y * 0.1))) * (0.80 + 0.28 * smoothstep(0.55, 1.0, w)); gloss = 0.0; trans = 0.45; fuzz = 0.7; h = w * 0.055 + f * 0.0015; bump = 1.0 - smoothstep(0.0, 0.25, vFly.x); if (vFly.x > 0.72 && vFly.y + 0.3 * (g - 0.5) > (1.0 - vFly.x) / 0.28 * 1.3 - 0.15) discard; } // it frays away from the hem inwards
 `;
 
 // --- In the air ---------------------------------------------------------------------------------
@@ -240,7 +246,7 @@ export function makeNight(u, at, r) {
         GLSL_COMMON +
         GLSL_LIGHT +
         /* glsl */ `uniform vec3 uOrigin, uSkyAt; varying vec3 vW;
-      float star(vec2 p, float n, float s){ vec2 q = p * n, f = fract(q) - 0.5; float r = hash12(floor(q) + s); vec2 o = (vec2(r, fract(r * 17.0)) - 0.5) * 0.7; float d = length(f - o); return step(0.62, r) * smoothstep(0.10 * r, 0.0, d) * (0.6 + 0.4 * sin(uTime * (0.6 + r * 1.8) + r * 90.0)); }
+      float star(vec2 p, float n, float s){ vec2 q = p * n, f = fract(q) - 0.5; float r = hash12(floor(q) + s); vec2 o = (vec2(r, fract(r * 17.0)) - 0.5) * 0.7; float d = length(f - o), px = max(length(dFdx(q)), length(dFdy(q))); return step(0.62, r) * spark(d, 0.10 * r, px) * (0.6 + 0.4 * sin(uTime * (0.6 + r * 1.8) + r * 90.0)); }
       void main(){
         vec3 d = normalize(vW - cameraPosition); vec2 p = d.xy / -d.z; p.y -= 0.12; float m = texture2D(uNoise, vec2(p.x * 0.5 + p.y * 0.35, p.y * 0.8 - p.x * 0.2)).r, band = exp(-pow((p.y - p.x * 0.55 - 0.06) * 5.5, 2.0));
         vec3 c = mix(vec3(0.030, 0.035, 0.13), vec3(0.10, 0.06, 0.24), smoothstep(-0.2, 0.3, p.y + p.x * 0.3)); c += vec3(0.32, 0.22, 0.55) * band * smoothstep(0.35, 0.8, m); c += vec3(0.05, 0.16, 0.24) * smoothstep(0.55, 0.85, texture2D(uNoise, p * 0.7 + 0.3).r);
@@ -321,11 +327,11 @@ export function makeDome(u, own) {
         GLSL_COMMON +
         GLSL_LIGHT +
         /* glsl */ `uniform float uOpen; varying vec3 vD;
-      float star(vec2 p, float n, float s){ vec2 q = p * n, f = fract(q) - 0.5; float r = hash12(floor(q) + s); vec2 o = (vec2(r, fract(r * 17.0)) - 0.5) * 0.7; return step(0.66, r) * smoothstep(0.09 * r, 0.0, length(f - o)) * (0.6 + 0.4 * sin(uTime * (0.6 + r * 1.8) + r * 90.0)); }
+      float star(vec2 p, float n, float s){ vec2 q = p * n, f = fract(q) - 0.5; float r = hash12(floor(q) + s); vec2 o = (vec2(r, fract(r * 17.0)) - 0.5) * 0.7; return step(0.66, r) * spark(length(f - o), 0.09 * r, max(length(dFdx(q)), length(dFdy(q)))) * (0.6 + 0.4 * sin(uTime * (0.6 + r * 1.8) + r * 90.0)); }
       void main(){
         vec3 d = normalize(vD); float up = smoothstep(0.0, 0.35, d.y); vec2 p = d.xz / (0.35 + abs(d.y)); vec3 dark = mix(vec3(0.006, 0.007, 0.016), vec3(0.010, 0.007, 0.014), smoothstep(0.15, -0.55, d.y));
         float n = texture2D(uNoise, p * 0.35 + 0.1).r, band = exp(-pow((p.y - p.x * 0.6 + 0.2 * (n - 0.5)) * 2.2, 2.0)); vec3 sky = mix(vec3(0.05, 0.06, 0.17), vec3(0.018, 0.020, 0.085), smoothstep(0.1, 0.9, d.y)); sky += vec3(0.22, 0.17, 0.42) * band * smoothstep(0.3, 0.75, n) + vec3(1.0, 0.96, 0.88) * (star(p, 14.0, 1.0) * 1.3 + star(p + 0.4, 27.0, 5.0) * 0.8 + star(p + 0.2, 46.0, 9.0) * (0.25 + 0.6 * band));
-        vec3 c = mix(dark, sky, up * smoothstep(0.0, 0.25, uOpen)); c += (ign(gl_FragCoord.xy) - 0.5) * 0.004; gl_FragColor = vec4(max(c, 0.0), 1.0);
+        vec3 c = mix(dark, sky, up * smoothstep(0.0, 0.25, uOpen)); gl_FragColor = vec4(max(c, 0.0), 1.0);
       }`,
       side: THREE.BackSide,
     }),

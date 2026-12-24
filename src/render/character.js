@@ -105,7 +105,7 @@ export const FACE_GLSL = /* glsl */ `
 `;
 
 const BODY_F = /* glsl */ `
-  uniform vec3 uOutfit, uHair, uSkin, uAccent, uGlow; uniform float uGrey, uDrawn, uFill, uHurt, uScale;
+  uniform vec3 uOutfit, uHair, uSkin, uAccent, uGlow; uniform float uGrey, uDrawn, uFill, uHurt, uScale, uScalp;
   uniform vec3 uZenith, uHorizon;
   varying vec3 vBind, vBindN, vW, vN; varying vec4 vCol, vMat;
   float tri(sampler2D t, vec3 p, vec3 n){ vec3 w = pow(abs(n), vec3(4.0)); w /= w.x + w.y + w.z; return texture2D(t, p.zy).a * w.x + texture2D(t, p.xz).a * w.y + texture2D(t, p.xy).a * w.z; }
@@ -117,7 +117,7 @@ const BODY_F = /* glsl */ `
     for (int i = 0; i < 3; i++) {
       float f = 26.0 + float(i) * 24.0; vec2 q = (s + off * (0.4 + float(i) * 0.25)) * f; vec2 g = floor(q), h = hash22(g + float(i) * 17.0);
       float d = length(fract(q) - 0.2 - h * 0.6); float tw = 0.55 + 0.45 * sin(uTime * (2.0 + h.x * 4.0) + h.y * 40.0);
-      c += mix(vec3(1.0, 0.85, 0.6), vec3(0.7, 0.85, 1.0), h.x) * smoothstep(0.13, 0.0, d) * step(0.62, hash12(g + 3.1)) * tw * (2.4 - float(i) * 0.5);
+      c += mix(vec3(1.0, 0.85, 0.6), vec3(0.7, 0.85, 1.0), h.x) * spark(d, 0.13, f / uResolution.y) * step(0.62, hash12(g + 3.1)) * tw * (2.4 - float(i) * 0.5);
     }
     return c;
   }
@@ -137,6 +137,8 @@ const BODY_F = /* glsl */ `
     if (id == 13) alb = mix(alb, alb * vec3(1.5, 1.35, 0.7), smoothstep(-0.05, 0.25, d));
     if (id == 14) alb *= 0.8 + 0.9 * (d + 0.25);
     if (id == 1) alb = drawFace(alb, vBind, vBindN);
+    // Under the hero's hair the head has the colour of the hair: a seam lets a pixel through now and then, and skin in there would glitter
+    if (id == 1) alb = mix(alb, uHair * 0.9, uScalp * smoothstep(0.645, 0.665, vBind.y * 0.772 - vBind.z * 0.637) * smoothstep(0.785, 0.80, vBind.y));
     #ifdef PATTERN
       alb = pattern(alb, vBind, vBindN, id);
     #endif
@@ -186,6 +188,8 @@ const FUR_F = /* glsl */ `
     if (vFur < 0.03) discard;
     vec3 w = pow(abs(vBindN), vec3(6.0)); w /= w.x + w.y + w.z;
     vec2 s = strand(vBind.zy + 0.31) * w.x + strand(vBind.xz) * w.y + strand(vBind.xy + 0.17) * w.z;
+    // Hairs thinner than a pixel melt together; one by one they would glitter with every step the camera takes
+    float px = max(length(dFdx(vBind)), length(dFdy(vBind))) * uFurDense * 256.0; s.x = mix(s.x, 0.5, smoothstep(0.40, 1.30, px));
     float clump = 1.0 - s.y; float len = mix(0.45, 1.05, clump) ;
     float h = vH / len; if (h > 1.0) discard;
     if (s.x < 0.16 + 0.62 * h * h) discard;
@@ -274,6 +278,7 @@ export function characterMaterials(data, { pattern = "", colours = {}, shells = 
     uGlow: { value: new THREE.Color(1.6, 1.5, 1.2) },
     uGrey: { value: 0 },
     uDrawn: { value: 0 },
+    uScalp: { value: 0 }, // 1 = a head with hair on it: under the hair it has the colour of the hair
     uFill: { value: 0.03 },
     uHurt: { value: 0 },
     uFace: { value: new THREE.Vector4(0, 0, 1, 0.1) },

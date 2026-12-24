@@ -92,7 +92,7 @@ with m.at(0, .14, Z - .07, joint="door", ao=.45):
     # Letters for the cat: a brass paw above its own little door
     for q in paw(.13): m.add(prism(q, .010, 0, back=False).move(0, .70, .034), "metal", "#d0a040", gloss=.6)
     m.add(block(.40, .04, .03, .006).move(0, .40, .04) + block(.04, .38, .03, .006).move(-.18, .21, .04) + block(.04, .38, .03, .006).move(.18, .21, .04), "paint", CREAM)
-    m.add(prism(rrect(.30, .32, .04), .022, .005).move(0, .215, 0), "paint", "#7a4a2a", joint="flap")
+    m.add(prism(rrect(.326, .328, .014), .022, .005).move(0, .216, 0), "paint", "#7a4a2a", joint="flap")
 with m.at(0, .1, Z - .15):
     m.add(grid(lambda u, v: np.stack([(u - .5) * 1.9, 0 * u + .035, -v * 1.7], -1), 2, 2), "inner", "#9a7248"); m.add(grid(lambda u, v: np.stack([(u - .5) * 1.9, v * 2.3, 0 * u - 1.7], -1), 3, 3), "inner", "#b08a5c")
     for s in (-1, 1): m.add(grid(lambda u, v: np.stack([0 * u + s * .95, v * 2.3, -u * 1.7], -1), 2, 2), "inner", "#a07c50")
@@ -223,5 +223,12 @@ m.solid(0, 0, X + .06, Z + .04, 0, 6)
 def crooked(p):
     """Nothing in this house has been straight since it was built."""
     x, y, z = p.T; g = np.clip(y, 0, 1.2) / 1.2; return np.stack([x + (.085 * np.sin(.62 * y) + .020 * y) * g, y + .065 * np.sin(x * .8 + .5) * smooth(.3, 2.6, y), z + .05 * np.sin(.8 * y + .5 * x) * g], 1)
+# A dark board behind the planks of the door, but not behind the flap: nobody shall look into the house through the joints
+with m.at(0, .14, Z - .07, joint="door", ao=.45):
+    for x, w, y0 in ((-.33, .33, .01), (.33, .33, .01), (0, .335, .39)): m.add(block(w, 1.975 - y0, .012, 0).move(x, (y0 + 1.975) / 2, -.010), "paint", "#6f5312")
+# The door hangs in a frame of its own, with a sill
+with m.at(0, 0, Z - .04):
+    for x in (-1, 1): m.add(block(.090, 2.12, .11, .010).move(x * .543, 1.10, 0), "paint", BLUE)
+    m.add(block(1.17, .06, .11, .010).move(0, 2.160, 0), "paint", BLUE); m.add(block(1.13, .06, .30, .010).move(0, .112, -.02), "wood", "#8a6a45")
 m.warp(crooked)
 m.build()

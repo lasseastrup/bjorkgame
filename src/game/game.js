@@ -505,12 +505,16 @@ export class Game {
   setSpace(id) {
     const s = this.spaces[id];
     if (!s) throw new Error(`No such place: ${id}`);
+    // First out of the one, then into the other: a room gives back the light and the shadows it has borrowed
     for (const k in this.spaces) {
       const r = this.spaces[k].room;
-      if (!r) continue;
-      if (r.group.visible && k !== id) r.leave?.();
-      r.group.visible = k === id;
-      if (k === id) r.enter?.();
+      if (!r || k === id) continue;
+      if (r.group.visible) r.leave?.();
+      r.group.visible = false;
+    }
+    if (s.room) {
+      s.room.group.visible = true;
+      s.room.enter?.();
     }
     this.world.shown = !!s.outside;
     this.space = s;

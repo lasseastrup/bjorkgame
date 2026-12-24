@@ -687,7 +687,7 @@ function shroomMaterial(color, stem = false) {
     uniforms: { uTint: { value: new THREE.Color(color) }, uGlowA: { value: 0 } },
     vertex: `varying vec3 vN, vW, vO; void main(){ vO = position; vec4 w = modelMatrix * vec4(position, 1.0); vW = w.xyz; vN = normalize(mat3(modelMatrix) * normal); gl_Position = projectionMatrix * viewMatrix * w; }`,
     fragment: `varying vec3 vN, vW, vO; uniform vec3 uTint; uniform float uGlowA; ${GLSL_ASIDE}
-      void main(){ stepAside(vW); vec3 n = normalize(vN), v = normalize(cameraPosition - vW); if (!gl_FrontFacing) n = -n; vec3 c = uTint;
+      void main(){ if (stepAside(vW) < 0.5) discard; vec3 n = normalize(vN), v = normalize(cameraPosition - vW); if (!gl_FrontFacing) n = -n; vec3 c = uTint;
         ${stem ? `c *= 0.86 + 0.14 * smoothstep(0.0, 0.6, vO.y); c *= 0.95 + 0.05 * sin(atan(vO.z, vO.x) * 16.0);` : `vec2 q = vec2(atan(vO.z, vO.x), vO.y); float a = q.x / 6.2831 * 7.0, row = floor(vO.y * 4.2); vec2 f = vec2(fract(a + row * 0.5) - 0.5, fract(vO.y * 4.2) - 0.5); float R = max(0.12, length(vO.xz)); float d = length(vec2(f.x * R * 0.9, f.y * 0.22)); c = mix(c, vec3(1.0, 0.96, 0.88), smoothstep(0.115, 0.09, d + 0.02 * sin(row * 7.0))); if (!gl_FrontFacing) c = vec3(0.98, 0.9, 0.78) * (0.85 + 0.15 * sin(atan(vO.z, vO.x) * 60.0));`}
         vec3 o = storyLight(c, n, v, vW, ${stem ? "0.8" : "1.0"}, sunShadow(vW, n), 0.4, c * 0.12, 0.4); o += c * uGlowA * 1.6; gl_FragColor = vec4(applyFog(o, vW), uGlowA > 0.05 ? min(1.0, uGlowA * 2.0) : 0.0); }`,
     side: THREE.DoubleSide,

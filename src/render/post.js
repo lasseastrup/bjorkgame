@@ -2,20 +2,25 @@
 //
 // Alpha in the HDR target means "always in colour": characters and magic write 1, the world
 // writes 0. Whatever is not protected is drawn as pencil on paper unless the colour mask at
-// that spot of the island says it has been painted.
+// that spot of the island says it has been painted. Birds and butterflies write -1: they are
+// drawn too, but the steady picture (steady.js) has to know that they move by themselves.
 import * as THREE from "three";
 import { G, GLSL_COMMON } from "./globals.js";
 import { makeHatch, HATCH_GLSL } from "./hatch.js";
 import { Lens } from "./lens.js";
+import { Steady } from "./steady.js";
 
 const tri = new THREE.BufferGeometry();
 tri.setAttribute("position", new THREE.Float32BufferAttribute([-1, -1, 0, 3, -1, 0, -1, 3, 0], 3));
 tri.setAttribute("uv", new THREE.Float32BufferAttribute([0, 0, 2, 0, 0, 2], 2));
 const cam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
+/** Noise of half a step, for the last pass before the screen: it hides the steps in a soft sky. */
+const HALF_STEP = "(fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715)))) - 0.5) / 255.0";
 const VS = `varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }`;
 
 function pass(fragment, uniforms, defines = {}) {
-  return new THREE.ShaderMaterial({ uniforms, defines, vertexShader: VS, fragmentShader: fragment, depthTest: false, depthWrite: false });
+  const common = fragment.startsWith(GLSL_COMMON) ? GLSL_COMMON : ""; // both halves must agree about what `varying` means
+  return new THREE.ShaderMaterial({ uniforms, defines, vertexShader: common + VS, fragmentShader: fragment, depthTest: false, depthWrite: false });
 }
 
 export class Post {
@@ -30,6 +35,7 @@ export class Post {
     this.shafts = true;
     this.fxaa = false;
     this.lens = new Lens(VS);
+    this.steady = new Steady(pass);
     this.bloomLevels = 5;
     this.exposure = 1;
     this.dim = 1; // what a scene wants on top of that: right in front of a bright window the lens is closed a little …
@@ -111,6 +117,7 @@ export class Post {
       uInv: { value: new THREE.Matrix4() },
       uCam: { value: new THREE.Vector3() },
       uPx: { value: new THREE.Vector2() },
+      uStep: { value: 1 / 255 }, // the smallest difference that the target can hold
       uExposure: { value: 1 },
       uBloom: { value: 0.34 },
       uHaze: { value: 1 },
@@ -136,7 +143,7 @@ export class Post {
       GLSL_COMMON +
         HATCH_GLSL +
         /* glsl */ `
-      uniform sampler2D tCol, tDepth, tBloom, tShaft, tPaint; uniform mat4 uInv; uniform vec3 uCam, uShaftCol, uFadeCol; uniform vec2 uPx;
+      uniform sampler2D tCol, tDepth, tBloom, tShaft, tPaint; uniform mat4 uInv; uniform vec3 uCam, uShaftCol, uFadeCol; uniform vec2 uPx; uniform float uStep;
       uniform float uExposure, uBloom, uHaze, uVignette, uSat, uDeep, uAllColour, uDraw, uFade, uAspect, uSkyMask, uWarm, uFlash, uInk;
       uniform vec4 uIris, uDof;
       varying vec2 vUv;
@@ -229,7 +236,11 @@ export class Post {
           }
         }
         vec3 bloom = texture2D(tBloom, uv).rgb;
-        vec3 shaft = texture2D(tShaft, uv).rgb * uShaftCol * mix(0.10, 1.0, smoothstep(5.0, 48.0, dist)); // light gathers in deep air, not in front of a face
+        vec3 shaft = vec3(0.0);
+        if (uShaftCol.r > 0.0) { // four looks, or the grain they were made with would lie on the screen like dust
+          vec4 q = vec4(uPx, -uPx) * 4.0; shaft = 0.25 * (texture2D(tShaft, uv + q.xy).rgb + texture2D(tShaft, uv + q.zw).rgb + texture2D(tShaft, uv + q.xw).rgb + texture2D(tShaft, uv + q.zy).rgb);
+          shaft *= uShaftCol * mix(0.10, 1.0, smoothstep(5.0, 48.0, dist)); // light gathers in deep air, not in front of a face
+        }
         float protectedA = sat(hdr.a) * (1.0 - uDraw);
 
         // How much colour belongs here?
@@ -309,10 +320,11 @@ export class Post {
           o = mix(uFadeCol, o, k);
         }
         o = mix(o, uFadeCol, uFade);
-        o += (hash12(gl_FragCoord.xy + fract(uTime) * 61.0) - 0.5) / 255.0;
         // Encoded here and not by three.js, which leaves it out when the picture takes the way round by the smoothing pass
         o = clamp(o, 0.0, 1.0);
-        gl_FragColor = vec4(mix(o * 12.92, 1.055 * pow(o, vec3(1.0 / 2.4)) - 0.055, step(0.0031308, o)), 1.0);
+        o = mix(o * 12.92, 1.055 * pow(o, vec3(1.0 / 2.4)) - 0.055, step(0.0031308, o));
+        // Half a step of noise hides the steps in a soft sky. It comes last: any earlier and the dark would sparkle with it
+        gl_FragColor = vec4(o + (hash12(gl_FragCoord.xy + fract(uTime) * 61.0) - 0.5) * uStep, 1.0);
       }`.replaceAll("uFogSunColP()", "vec3(1.0, 0.86, 0.55)"),
       this.u,
     );
@@ -329,16 +341,17 @@ export class Post {
         dir = clamp(dir / (min(abs(dir.x), abs(dir.y)) + r), -8.0, 8.0) * px;
         vec3 A = 0.5*(texture2D(t, vUv + dir*(1.0/3.0-0.5)).rgb + texture2D(t, vUv + dir*(2.0/3.0-0.5)).rgb);
         vec3 B = A*0.5 + 0.25*(texture2D(t, vUv - dir*0.5).rgb + texture2D(t, vUv + dir*0.5).rgb);
-        float lb = l(B); gl_FragColor = vec4((lb < mn || lb > mx) ? A : B, 1.0);
+        float lb = l(B); gl_FragColor = vec4(((lb < mn || lb > mx) ? A : B) + ${HALF_STEP}, 1.0);
       }`,
       { t: { value: null }, px: { value: new THREE.Vector2() } },
     );
+    this.show = pass(`uniform sampler2D t; varying vec2 vUv; void main(){ gl_FragColor = vec4(texture2D(t, vUv).rgb + ${HALF_STEP}, 1.0); }`, { t: { value: null } });
   }
 
   setSize(w, h) {
     this.w = w;
     this.h = h;
-    for (const t of ["hdr", "ldr", "shaftT"]) this[t]?.dispose();
+    for (const t of ["hdr", "shaftT"]) this[t]?.dispose();
     this.mips?.forEach((m) => m.forEach((t) => t.dispose()));
     this.hdr?.depthTexture?.dispose();
     this.hdr = new THREE.WebGLRenderTarget(w, h, {
@@ -355,13 +368,13 @@ export class Post {
       this.mips.push([rt(w / s, h / s), rt(w / s, h / s)]);
     }
     this.shaftT = rt(w / 4, h / 4);
-    this.ldr = this.fxaa ? new THREE.WebGLRenderTarget(w, h, { depthBuffer: false }) : null;
+    this.steady.setSize(w, h);
     this.u.uPx.value.set(1 / w, 1 / h);
     this.u.uAspect.value = w / h;
   }
   /** Every pass and where it is drawn to, for warm.js. */
   passes() {
-    return [[this.down, this.mips[0][0]], [this.up, this.mips[0][0]], [this.shaft, this.shaftT], [this.paintPass, this.paint[0]], [this.composite, this.ldr], ...(this.ldr ? [[this.fx, null]] : []), [this.lens.mat, null]];
+    return [[this.down, this.mips[0][0]], [this.up, this.mips[0][0]], [this.shaft, this.shaftT], [this.paintPass, this.paint[0]], [this.composite, null], [this.composite, this.steady.now], [this.steady.mat, this.steady.now], [this.fxaa ? this.fx : this.show, null], [this.lens.mat, null]];
   }
   blit(mat, target) {
     this.quad.material = mat;
@@ -464,11 +477,16 @@ export class Post {
     u.uExposure.value = this.exposure * this.dim;
     u.uHaze.value = this.haze;
     const wet = this.lens.step(dt, this.w, this.h);
-    if (this.ldr) {
-      this.blit(this.composite, this.ldr);
-      this.fx.uniforms.t.value = this.ldr.texture;
-      this.fx.uniforms.px.value.set(1 / this.w, 1 / this.h);
-      this.blit(this.fx, wet);
+    const moving = this.steady.look(camera, dt);
+    u.uStep.value = moving || this.fxaa ? 1 / 1023 : 1 / 255;
+    if (moving || this.fxaa) {
+      let now = this.steady.now;
+      this.blit(this.composite, now);
+      if (moving) now = this.steady.run(this, dt);
+      const last = this.fxaa ? this.fx : this.show;
+      last.uniforms.t.value = now.texture;
+      last.uniforms.px?.value.set(1 / this.w, 1 / this.h);
+      this.blit(last, wet);
     } else this.blit(this.composite, wet);
     if (wet) this.blit(this.lens.mat, null);
   }

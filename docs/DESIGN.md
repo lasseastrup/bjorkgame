@@ -158,6 +158,23 @@ for height, regions, paths, water, colliders and placement, and is pure (unit-te
   coroutines on game time, so they can be skipped, and a bot can play the whole game fast.
 - Quality adapts to the device (resolution, grass, fur shells, shadows, MSAA).
 
+## A picture that does not glitter (`src/render/steady.js`)
+
+Anything thinner than a pixel is there in one picture and gone in the next, and as soon as the camera moves it glitters.
+What keeps the island calm:
+
+- **Nothing gives way in dots.** What stands in front of the hero is torn away along one wavy edge that belongs to the
+  thing itself (`tear`, `hole` in `globals.js`), never with a pattern that belongs to the screen.
+- **Nothing is drawn thinner than a pixel.** A star, a strand of fur or a glint on the sea stays as wide as the picture
+  can show and becomes fainter instead (`spark` in `globals.js`). A highlight widens where the surface turns within one pixel.
+- **Every `varying` is `centroid`** (set at the top of `GLSL_COMMON`), or the edges of things are lit with light from
+  outside them. Vertex and fragment shader must agree; a unit test keeps an eye on it.
+- **Shadows are soft without grain**, and the noise that hides the steps in a soft sky is half a step, added last.
+- **The rest is held still.** While the camera moves, each picture is compared with the one before, moved to where the camera
+  is now, and whatever flashes up for a single frame is held back. When the camera stands still nothing is done at all.
+  Alpha tells who is left alone: 1 those who are always in colour, -1 (`FLUTTERS` in `flora.js`) small things that move
+  by themselves, like birds and butterflies.
+
 ## The camera (`src/game/camera.js`)
 
 A scene can begin with the child coming from any side, on a television or on a phone held upright. So nobody writes down

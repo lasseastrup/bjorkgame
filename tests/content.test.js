@@ -81,3 +81,20 @@ test("everybody in the book has a portrait", () => {
   for (const id of [...who, "georg", "nisse"]) assert.ok(existsSync(at(`public/img/${id}.webp`)), id);
   for (const id of who) assert.ok(LINES[`book_${id}`], `Mormor cannot read about ${id}`);
 });
+
+test("both halves of every shader mean the same by `varying`", () => {
+  // The common header reads what lies between the corners inside the triangle. A strict driver refuses a shader of which only one half does.
+  let n = 0;
+  for (const [file, text] of src)
+    for (const m of text.matchAll(/vertexShader:([\s\S]{1,6000}?)fragmentShader:\s*([\s\S]{0,400})/g)) {
+      const common = (code) => /^\s*(common|vert|main\.fragmentShader|GLSL_COMMON)\b/.test(code), // these all begin with it
+        [, v, f] = m;
+      if (!/^\s*[A-Za-z_"`(]/.test(v) || /^\s*[`"]void main\(\)\{ gl_FragColor = vec4\(1\.0\)/.test(f)) continue; // a shadow reads nothing
+      if (/^\s*fragment\b/.test(f)) continue; // handed in from outside: see pass() and shader()
+      n++;
+      assert.equal(common(v), common(f), `${file}: ${v.trim().slice(0, 60)} … ${f.trim().slice(0, 60)}`);
+    }
+  assert.ok(n > 12, `only ${n} shaders found`);
+  assert.match(src.find(([f]) => f.endsWith("prop.js"))[1], /const vert = GLSL_COMMON \+/);
+  assert.match(src.find(([f]) => f.endsWith("post.js"))[1], /const common = fragment\.startsWith\(GLSL_COMMON\)/);
+});

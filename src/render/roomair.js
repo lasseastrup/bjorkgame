@@ -197,8 +197,8 @@ export function makeVoid(u, own, radius = 32) {
         GLSL_LIGHT +
         /* glsl */ `uniform vec3 uVoid, uVoid2; varying vec3 vD;
       void main(){ vec3 d = normalize(vD); float n = texture2D(uNoise, d.xz * 0.35 / (0.6 + abs(d.y)) + uTime * 0.0015).r; vec3 c = mix(uVoid, uVoid2, smoothstep(0.15, -0.55, d.y)) * (0.75 + 0.6 * n);
-        vec2 q = vec2(atan(d.x, d.z) * 9.0, d.y * 14.0), f = fract(q) - 0.5; float h = hash12(floor(q) + 3.0); c += (uVoid2 * 2.2 + 0.02) * smoothstep(0.10 * h, 0.0, length(f - (h - 0.5) * 0.5)) * step(0.72, h) * (0.5 + 0.5 * sin(uTime * (0.3 + h) + h * 60.0));
-        c += (ign(gl_FragCoord.xy) - 0.5) * 0.004; gl_FragColor = vec4(max(c, 0.0), 1.0); }`,
+        vec2 q = vec2(atan(d.x, d.z) * 9.0, d.y * 14.0), f = fract(q) - 0.5; float h = hash12(floor(q) + 3.0); c += (uVoid2 * 2.2 + 0.02) * spark(length(f - (h - 0.5) * 0.5), 0.10 * h, max(length(dFdx(q)), length(dFdy(q)))) * step(0.72, h) * (0.5 + 0.5 * sin(uTime * (0.3 + h) + h * 60.0));
+        gl_FragColor = vec4(max(c, 0.0), 1.0); }`,
       side: THREE.BackSide,
     }),
   );
@@ -222,11 +222,11 @@ export function makeView(u, own) {
       float N(vec2 p){ return texture2D(uNoise, p).r; }
       bool open(vec2 q){ return (q.x > -2.5 && q.x < 0.3 && q.y < 2.62) || (q.x > 0.5 && q.x < 1.75 && q.y < 2.3); }
       void main(){
-        vec3 e = cameraPosition - uOrigin, p = vW - uOrigin, d0 = p - e; vec2 q = e.xy + d0.xy * ((-3.75 - e.z) / d0.z); if (!open(q)) discard; // only through the openings
+        vec3 e = cameraPosition - uOrigin, p = vW - uOrigin, d0 = p - e; vec2 q = e.xy + d0.xy * ((-3.75 - e.z) / d0.z), sl = d0.xy / d0.z; float px = max(length(dFdx(sl)), length(dFdy(sl))); if (!open(q)) discard; // only through the openings
         e.y = 1.55 + (e.y - 1.55) * 0.30; vec3 d = normalize(p - e); float day = uDay.w, h = d.y / -d.z, sx = d.x / -d.z;
         vec3 sky = mix(uDay.rgb * 1.25, uDay.rgb * vec3(0.62, 0.78, 1.0), smoothstep(-0.02, 0.45, h)); float cl = smoothstep(0.46, 0.72, N(vec2(sx * 0.32 + uTime * 0.0012, h * 0.9)) * 0.75 + N(vec2(sx * 0.9 - uTime * 0.002, h * 2.4)) * 0.3); sky = mix(sky, mix(uDay.rgb, vec3(1.0), 0.6) * (0.35 + 1.05 * day) + uSunC * 0.10, cl * (0.25 + 0.6 * day));
         float sd = sat(dot(d, uSunDir)); sky += uSunC * (0.10 * pow(sd, 6.0) + 0.5 * pow(sd, 60.0));
-        if (day < 0.75) { vec2 s = vec2(sx, h) * 34.0, f = fract(s) - 0.5; float r = hash12(floor(s) + 8.0); sky += vec3(0.9, 0.95, 1.0) * (1.0 - day) * step(0.8, r) * smoothstep(0.13, 0.02, length(f - (r - 0.9) * 2.0)) * (0.55 + 0.45 * sin(uTime * (1.0 + r) + r * 80.0)); vec2 m = vec2(sx + 0.10, h - 0.17); sky += (1.0 - day) * vec3(1.0, 0.93, 0.74) * (1.6 * smoothstep(0.050, 0.044, length(m)) * smoothstep(0.038, 0.050, length(m - vec2(0.022, 0.012))) + 0.10 * smoothstep(0.35, 0.0, length(m))); }
+        if (day < 0.75) { vec2 s = vec2(sx, h) * 34.0, f = fract(s) - 0.5; float r = hash12(floor(s) + 8.0); sky += vec3(0.9, 0.95, 1.0) * (1.0 - day) * step(0.8, r) * spark(length(f - (r - 0.9) * 2.0), 0.15, px * 34.0) * (0.55 + 0.45 * sin(uTime * (1.0 + r) + r * 80.0)); vec2 m = vec2(sx + 0.10, h - 0.17); sky += (1.0 - day) * vec3(1.0, 0.93, 0.74) * (1.6 * smoothstep(0.050, 0.044, length(m)) * smoothstep(0.038, 0.050, length(m - vec2(0.022, 0.012))) + 0.10 * smoothstep(0.35, 0.0, length(m))); }
         vec3 c = sky, light = uDay.rgb * (0.25 + 0.75 * day) + uSunC * 0.35; vec3 grass = mix(vec3(0.20, 0.36, 0.09), vec3(0.75, 0.82, 0.92), uSnow);
         float z0 = e.z, x = e.x + sx * (z0 + 90.0), y = e.y + h * (z0 + 90.0), hill = 3.0 + 7.0 * N(vec2(x * 0.004, 0.3)) + 1.5 * N(vec2(x * 0.02, 0.7)); float hz = smoothstep(0.5, -0.5, y - hill); c = mix(c, mix(grass * vec3(0.7, 0.95, 1.2), uDay.rgb, 0.45) * light * 0.9, hz);
         x = e.x + sx * (z0 + 34.0); y = e.y + h * (z0 + 34.0); float tr = N(vec2(x * 0.045, 0.1)) * 7.0 + N(vec2(x * 0.17, 0.5)) * 2.6 - 1.6 + 0.5 * N(vec2(x * 0.6, y * 0.6)); float tz = smoothstep(0.25, -0.25, y - tr); c = mix(c, grass * vec3(0.55, 0.7, 0.75) * light * (0.65 + 0.7 * N(vec2(x, y) * 0.22)), tz);

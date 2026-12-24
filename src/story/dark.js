@@ -561,7 +561,7 @@ class Eyes {
       q,
       new THREE.ShaderMaterial({
         uniforms: this.u,
-        vertexShader: `varying vec2 vQ; void main(){ vQ = position.xy; vec4 c = modelMatrix * vec4(0.0, 0.0, 0.0, 1.0); vec3 r = vec3(viewMatrix[0][0], viewMatrix[1][0], viewMatrix[2][0]); gl_Position = projectionMatrix * viewMatrix * vec4(c.xyz + r * position.x + vec3(0.0, position.y, 0.0), 1.0); }`,
+        vertexShader: GLSL_COMMON + `varying vec2 vQ; void main(){ vQ = position.xy; vec4 c = modelMatrix * vec4(0.0, 0.0, 0.0, 1.0); vec3 r = vec3(viewMatrix[0][0], viewMatrix[1][0], viewMatrix[2][0]); gl_Position = projectionMatrix * viewMatrix * vec4(c.xyz + r * position.x + vec3(0.0, position.y, 0.0), 1.0); }`,
         fragmentShader: GLSL_COMMON + `varying vec2 vQ; uniform float uK, uBlink; void main(){ vec2 p = vec2(abs(vQ.x) - 2.7, vQ.y); p = mat2(0.94, 0.34, -0.34, 0.94) * p; p.y /= max(0.04, uBlink); float d = length(p * vec2(0.72, 1.25)); float e = smoothstep(1.12, 1.0, d); float pup = smoothstep(0.24, 0.3, length(p * vec2(1.5, 0.62))); float g = exp(-d * d * 0.7) * 0.4; vec3 c = mix(vec3(0.72, 0.5, 1.0), vec3(1.0, 0.92, 0.6), e); float a = (e * pup + g) * uK; if (a < 0.004) discard; gl_FragColor = vec4(c * (e * pup * 1.7 + g * 0.8) * uK, a); }`,
         ...FX_BLEND,
       }),

@@ -11,7 +11,7 @@
 // has no colour yet butterflies and bees sit still, and they wake when the colours arrive.
 import * as THREE from "three";
 import { G, GLSL_COMMON, GLSL_LIGHT, DEFINES } from "./globals.js";
-import { KEEP_ALPHA } from "./flora.js";
+import { FLUTTERS } from "./flora.js";
 import { FX_BLEND } from "./fx.js";
 import { damp, rng, TAU } from "../core/math.js";
 
@@ -238,7 +238,7 @@ export class Butterflies extends Swarm {
       }
       return ground ? { x: p.x, y: ground.heightAt(p.x, p.z), z: p.z, h: 0.36 } : { x: p.x, y: p.y, z: p.z, h: 0 };
     });
-    super(scene, butterfly(), n, { aHome: spots.flatMap((p) => home(p, R())), aKind: ringOf(n, (i) => [kinds[i % kinds.length], size * (0.82 + 0.4 * R()), spots[i].h, R() * TAU]) }, { vertex: BUTTERFLY_VERT, fragment: BUTTERFLY_FRAG, ...KEEP_ALPHA });
+    super(scene, butterfly(), n, { aHome: spots.flatMap((p) => home(p, R())), aKind: ringOf(n, (i) => [kinds[i % kinds.length], size * (0.82 + 0.4 * R()), spots[i].h, R() * TAU]) }, { vertex: BUTTERFLY_VERT, fragment: BUTTERFLY_FRAG, ...FLUTTERS });
     this.spots = spots;
   }
 }
@@ -289,7 +289,7 @@ export class Bees extends Swarm {
   constructor(scene, points, { range = 1.1, size = 0.075, seed = 3 } = {}) {
     const R = rng(seed + points.length),
       n = points.length;
-    super(scene, bee(), n, { aHome: points.flatMap((p) => home(p, R())), aKind: ringOf(n, () => [0, size * (0.85 + 0.35 * R()), 0, 0]) }, { vertex: BEE_VERT, fragment: BEE_FRAG, uniforms: { uRange: { value: range } }, ...KEEP_ALPHA });
+    super(scene, bee(), n, { aHome: points.flatMap((p) => home(p, R())), aKind: ringOf(n, () => [0, size * (0.85 + 0.35 * R()), 0, 0]) }, { vertex: BEE_VERT, fragment: BEE_FRAG, uniforms: { uRange: { value: range } }, ...FLUTTERS });
   }
 }
 
@@ -496,7 +496,7 @@ export class Birds extends Swarm {
       bird(sw),
       count,
       { aHome: ringOf(count, () => home(centre, R())), aKind: ringOf(count, () => [0, size * (0.88 + 0.24 * R()), 0, 0]) },
-      { vertex: BIRD_VERT, fragment: BIRD_FRAG, uniforms: { uPath: { value: new THREE.Vector4(radius, height, speed, R() < 0.5 ? 1 : -1) }, uSwallow: { value: sw ? 1 : 0 } }, ...KEEP_ALPHA },
+      { vertex: BIRD_VERT, fragment: BIRD_FRAG, uniforms: { uPath: { value: new THREE.Vector4(radius, height, speed, R() < 0.5 ? 1 : -1) }, uSwallow: { value: sw ? 1 : 0 } }, ...FLUTTERS },
     );
     this.centre = centre;
   }

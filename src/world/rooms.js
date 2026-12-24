@@ -289,6 +289,7 @@ export class Room {
     this.saved ??= { half: e.near.userData.half, fogY: G.uFog.value.y, fogZ: G.uFog.value.z, fogW: G.uFog.value.w, exposure: p.exposure, all: p.u.uAllColour.value, bloom: p.u.uBloom.value, vig: p.u.uVignette.value, sat: p.u.uSat.value, warm: p.u.uWarm.value };
     this.shadowArea(this.half);
     p.u.uAllColour.value = 1;
+    p.steady.free = 0.4; // in here everything is always in colour, the walls too
     if (this.mirror) e.mirrors.add(this.mirror);
     return this;
   }
@@ -304,6 +305,7 @@ export class Room {
     G.uFog.value.w = s.fogW;
     p.exposure = s.exposure;
     p.u.uAllColour.value = s.all;
+    p.steady.free = 1;
     p.u.uBloom.value = s.bloom;
     p.u.uVignette.value = s.vig;
     p.u.uSat.value = s.sat;
@@ -771,7 +773,7 @@ export class CellarRoom extends Room {
     if (name === "floor") return { ...base, key: "floor", detail: CAVE.FLOOR + CAVE.DUST };
     if (name === "heart") return { ...base, key: "heart", detail: CAVE.HEART, after: "" };
     if (name === "water") return { ...base, key: "water", head: CAVE.HEAD + CAVE.SWELL, detail: CAVE.WATER, after: "" };
-    if (name === "sheets") return { ...base, key: "sheets", head: CAVE.HEAD + "varying float vFly;", detail: CAVE.LINEN, after: "", move: CAVE.FLY, culled: false };
+    if (name === "sheets") return { ...base, key: "sheets", head: CAVE.HEAD + "varying vec2 vFly;", detail: CAVE.LINEN, after: "", move: CAVE.FLY, culled: false };
     return { ...base, key: "cave", detail: CAVE.MELT + CAVE.ROCK + CAVE.DUST, shadow: name === "horn" };
   }
   enter() {

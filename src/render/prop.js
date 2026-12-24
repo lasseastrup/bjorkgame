@@ -190,7 +190,7 @@ const FRAG = /* glsl */ `
   ${GLSL_ASIDE}
   void main(){
     int id = int(vMat.w * 255.0 + 0.5);
-    stepAside(vW);
+    float left = stepAside(vW); if (left < 0.02) discard;
     vec3 n = normalize(vN), v = normalize(cameraPosition - vW);
     if (!gl_FrontFacing && (id == 26 || id == 34 || id == 36 || id == 12)) n = -n;
     vec3 alb = pow(vCol.rgb, vec3(2.2)); float ao = vCol.a, gloss = vMat.y, rim = 0.30, shine = 0.0; vec3 trans = vec3(vMat.z), emit = vec3(0.0);
@@ -320,7 +320,7 @@ const FRAG = /* glsl */ `
       gl_FragColor = vec4(c, 1.0);
     #else
       vec3 seen = applyFog(c, vW); if (id == 28) seen = mix(seen, c, 0.6 * shine); // lamps are seen through mist
-      gl_FragColor = vec4(seen, 1.0);
+      gl_FragColor = vec4(seen, left);
     #endif
   }`;
 
@@ -388,10 +388,10 @@ export function propMaterials(data, { inside = false, instanced = false, accent 
   if (vertexHook) defines.VERTEX_HOOK = 1;
   const vert = GLSL_COMMON + VERT.replace("VERTEX_HOOK_CODE", vertexHook);
   const blend = inside ? { blending: THREE.NoBlending } : KEEP_ALPHA;
-  const main = new THREE.ShaderMaterial({ uniforms: u, defines, vertexShader: vert, fragmentShader: GLSL_COMMON + GLSL_LIGHT + SURFACE_GLSL + FRAG.replace("// PATTERN", pattern), side, ...blend });
+  const main = new THREE.ShaderMaterial({ uniforms: u, defines, vertexShader: vert, fragmentShader: GLSL_COMMON + GLSL_LIGHT + SURFACE_GLSL + FRAG.replace("// PATTERN", pattern), side, alphaToCoverage: !inside, ...blend });
   const depth = new THREE.ShaderMaterial({ uniforms: u, defines: { ...defines, DEPTH_ONLY: 1 }, vertexShader: vert, fragmentShader: `void main(){ gl_FragColor = vec4(1.0); }`, side });
   const glass = () => new THREE.ShaderMaterial({ uniforms: u, defines, vertexShader: vert, fragmentShader: GLSL_COMMON + GLSL_LIGHT + SURFACE_GLSL + GLASS_F, side, ...GLASS_BLEND });
   /** The same surface, but never turned into pencil. */
-  const bright = () => new THREE.ShaderMaterial({ uniforms: u, defines, vertexShader: vert, fragmentShader: main.fragmentShader, side, blending: THREE.NoBlending });
+  const bright = () => new THREE.ShaderMaterial({ uniforms: u, defines, vertexShader: vert, fragmentShader: main.fragmentShader, side, alphaToCoverage: !inside, blending: THREE.NoBlending });
   return { u, main, depth, glass, bright };
 }

@@ -57,6 +57,15 @@ export const WORLD_SIZE = 512;
 export const HILL_R = 27.5; // the piece of ground that rides on the giant's head
 
 export const GLSL_COMMON = /* glsl */ `
+// A triangle that only just touches a pixel is asked for its colour in the middle of that pixel, outside
+// itself, and answers with a guess: whiter than white, or darker than nothing. Seen from a moving camera
+// that is glitter. So everything that is handed from corner to corner is read inside the triangle.
+#undef varying
+#ifdef attribute
+  #define varying centroid out
+#else
+  #define varying centroid in
+#endif
 #define SIZE 512.0
 #define HILL_R ${HILL_R.toFixed(1)}
 uniform float uTime; uniform vec4 uWind; uniform sampler2D uNoise;
@@ -73,6 +82,9 @@ vec3 grassAlbedo(vec3 c){ c = pow(c, vec3(2.1)); float l = dot(c, vec3(0.3, 0.6,
 // How awake the ground is here: painted for good, or inside the hero's circle of colour.
 float aliveAt(vec2 xz){ return max(restoreAt(xz), smoothstep(uPlayer.w * 1.02, uPlayer.w * 0.62, distance(xz, uPlayer.xz)) * step(0.01, uPlayer.w)); }
 float hash12(vec2 p){ vec3 p3 = fract(vec3(p.xyx) * 0.1031); p3 += dot(p3, p3.yzx + 33.33); return fract((p3.x + p3.y) * p3.z); }
+// A point of light, never smaller than the picture can show: it would jump from pixel to pixel as soon as the camera
+// turns. It gets dimmer instead. px: how big a pixel is, in the same measure as r and size.
+float spark(float r, float size, float px){ float w = max(size, 1.7 * px); return smoothstep(w, 0.0, r) * pow(size / w, 1.4); }
 vec2 hash22(vec2 p){ vec3 p3 = fract(vec3(p.xyx) * vec3(.1031,.1030,.0973)); p3 += dot(p3, p3.yzx+33.33); return fract((p3.xx+p3.yz)*p3.zy); }
 // Rides the top of the hill along with the giant.
 void hillLift(vec2 anchor, inout vec3 p, inout vec3 n){
@@ -86,14 +98,17 @@ float gustAt(vec2 xz){
 }
 `;
 
-/** What stands between the camera and the one it is looking at dissolves. For fragments of solid things, after GLSL_LIGHT. */
+/**
+ * What stands between the camera and the one it is looking at is torn away. For fragments of solid things,
+ * after GLSL_LIGHT. What is left goes into alpha, for materials with alphaToCoverage; the others cut in the middle.
+ */
 export const GLSL_ASIDE = /* glsl */ `
 uniform vec4 uPeek; uniform float uThrough;
-void stepAside(vec3 p){
-  if (uThrough < 0.01) return;
+float stepAside(vec3 p){
+  if (uThrough < 0.01) return 1.0;
   vec3 a = uPeek.xyz - cameraPosition, d = p - cameraPosition; float t = dot(d, a) / max(dot(a, a), 0.01), off = length(d - a * t), r = uPeek.w * 0.85;
-  float k = smoothstep(r, r * 0.5, off + 0.001) * smoothstep(0.90, 0.78, t) * step(0.0, t) * smoothstep(-0.75, -0.35, p.y - uPeek.y);
-  k = max(k, smoothstep(1.0, 0.5, length(d))) * uThrough; if (k > 0.02 && ign(gl_FragCoord.xy) < k) discard;
+  float inside = min(min(r * 0.75 - off, (0.84 - t) * length(a)), p.y - uPeek.y + 0.55); if (t < 0.0) inside = -1.0;
+  float e = hole(p, max(inside, 0.75 - length(d))); return sat(0.5 - e / max(fwidth(e), 1e-4));
 }
 `;
 
@@ -103,14 +118,41 @@ uniform highp sampler2DShadow uShadowN; uniform highp sampler2DShadow uShadowF;
 uniform mat4 uShadowMatN, uShadowMatF; uniform vec4 uShadowInfo; uniform float uCloudShade;
 uniform vec4 uPointPos[${POINT_LIGHTS}]; uniform vec3 uPointCol[${POINT_LIGHTS}];
 #ifndef IN_VERTEX
-float ign(vec2 p){ return fract(52.9829189 * fract(dot(p, vec2(0.06711056, 0.00583715)))); }
-float shadowTap(highp sampler2DShadow m, vec3 c, float r, float phi){
-  float s = 0.0;
-  for (int i = 0; i < SHADOW_TAPS; i++) {
-    float a = float(i) * 2.399963 + phi, d = sqrt((float(i) + 0.5) / float(SHADOW_TAPS));
-    s += texture(m, vec3(c.xy + vec2(cos(a), sin(a)) * d * r, c.z));
-  }
-  return s / float(SHADOW_TAPS);
+// A soft, even edge from a few taps placed between the texels, after Ignacio Castaño. There is no noise in
+// it, so a shadow lies still on the ground when the camera moves instead of crawling with grain.
+float shadowTap(highp sampler2DShadow m, vec3 c, float texel){
+  vec2 uv = c.xy / texel, b = floor(uv + 0.5), s = uv + 0.5 - b; b = (b - 0.5) * texel;
+  #define TAP(x, y) texture(m, vec3(x, y, c.z))
+  #if SHADOW_TAPS > 9
+    vec2 w0 = 6.0 - 5.0 * s, w1 = 28.0 - 11.0 * s, w2 = 17.0 + 11.0 * s, w3 = 1.0 + 5.0 * s;
+    vec2 a0 = b + ((5.0 - 4.0 * s) / w0 - 3.0) * texel, a1 = b + ((16.0 - 4.0 * s) / w1 - 1.0) * texel, a2 = b + ((5.0 + 7.0 * s) / w2 + 1.0) * texel, a3 = b + (s / w3 + 3.0) * texel;
+    #define ROW(y) (w0.x * TAP(a0.x, y) + w1.x * TAP(a1.x, y) + w2.x * TAP(a2.x, y) + w3.x * TAP(a3.x, y))
+    return (w0.y * ROW(a0.y) + w1.y * ROW(a1.y) + w2.y * ROW(a2.y) + w3.y * ROW(a3.y)) / 2704.0;
+  #elif SHADOW_TAPS > 4
+    vec2 w0 = 4.0 - 3.0 * s, w2 = 1.0 + 3.0 * s, a0 = b + ((3.0 - 2.0 * s) / w0 - 2.0) * texel, a1 = b + (3.0 + s) / 7.0 * texel, a2 = b + (s / w2 + 2.0) * texel;
+    #define ROW(y) (w0.x * TAP(a0.x, y) + 7.0 * TAP(a1.x, y) + w2.x * TAP(a2.x, y))
+    return (w0.y * ROW(a0.y) + 7.0 * ROW(a1.y) + w2.y * ROW(a2.y)) / 144.0;
+  #else
+    vec2 w0 = 3.0 - 2.0 * s, w1 = 1.0 + 2.0 * s, a0 = b + ((2.0 - s) / w0 - 1.0) * texel, a1 = b + (s / w1 + 1.0) * texel;
+    #define ROW(y) (w0.x * TAP(a0.x, y) + w1.x * TAP(a1.x, y))
+    return (w0.y * ROW(a0.y) + w1.y * ROW(a1.y)) / 16.0;
+  #endif
+  #undef ROW
+  #undef TAP
+}
+// Whatever has to give way is torn off like paper, along one clean and wavy edge that belongs to the thing
+// itself. Dots that belong to the screen would glitter as soon as anybody moves.
+// k: 0 whole .. 1 gone. Above zero is torn away.
+float tear(vec3 p, float k){
+  float w = 0.5; if (k > 0.05 && k < 0.95) { vec3 q = p * 0.42; w = 0.5 * (textureLod(uNoise, q.xy + q.z * 0.63, 1.0).r + textureLod(uNoise, q.zy + q.x * 0.57 + 0.4, 1.0).r); }
+  return k - 0.5 + (w - 0.5) * 0.9;
+}
+// The same for something smooth that gets a hole. inside: metres from the edge of the hole, above zero is gone. The
+// waves are never steeper than the hole itself, so there is one edge and no loose scraps in the air.
+float hole(vec3 p, float inside){
+  if (abs(inside) > 0.45) return inside;
+  vec3 q = p * 0.14; vec2 a = q.xy + q.z * 0.63, b = q.zy + q.x * 0.57 + 0.4;
+  return inside + (textureLod(uNoise, a, 0.0).r + textureLod(uNoise, b, 0.0).r - 1.0) * 0.30 + (textureLod(uNoise, (a + b) * 3.0, 0.0).r - 0.5) * 0.05;
 }
 #endif
 float cloudShadow(vec2 xz){
@@ -137,19 +179,18 @@ float sunShadowV(vec3 wp){
 #else
 float sunShadow(vec3 wp, vec3 n){
   float ndl = dot(n, uSunDir);
-  float phi = ign(gl_FragCoord.xy) * 6.2831;
   float s = 1.0;
   vec3 off = n * (0.02 + 0.05 * (1.0 - sat(ndl)));
   vec4 c = uShadowMatN * vec4(wp + off, 1.0);
   vec2 e = abs(c.xy - 0.5) * 2.0; float edge = max(e.x, e.y);
   if (edge < 1.0 && c.z < 1.0) {
-    s = shadowTap(uShadowN, vec3(c.xy, c.z - 0.00022), uShadowInfo.x * 2.2, phi);
+    s = shadowTap(uShadowN, vec3(c.xy, c.z - 0.00022), uShadowInfo.x);
   }
   if (edge > 0.86) {
     vec4 f = uShadowMatF * vec4(wp + off * 5.0, 1.0);
     vec2 e2 = abs(f.xy - 0.5) * 2.0; float edge2 = max(e2.x, e2.y);
     float sf = 1.0;
-    if (edge2 < 1.0 && f.z < 1.0) sf = mix(shadowTap(uShadowF, vec3(f.xy, f.z - 0.0009), uShadowInfo.y * 1.6, phi), 1.0, smoothstep(0.8, 1.0, edge2));
+    if (edge2 < 1.0 && f.z < 1.0) sf = mix(shadowTap(uShadowF, vec3(f.xy, f.z - 0.0009), uShadowInfo.y), 1.0, smoothstep(0.8, 1.0, edge2));
     s = mix(s, sf, smoothstep(0.86, 1.0, edge));
   }
   return mix(1.0, s, uShadowInfo.z);

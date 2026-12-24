@@ -97,7 +97,9 @@ export class Water {
           // Glitter
           vec3 h = normalize(uSunDir + v);
           vec2 gg = slope(xz + vec2(t * 0.5, -t * 0.37), 0.31) * 0.5 + g; vec3 n2 = normalize(vec3(gg.x * 0.9, 1.0, gg.y * 0.9));
-          float sp = pow(sat(dot(n2, h)), 420.0); c += uSunCol * smoothstep(0.25, 0.9, sp) * 5.0 * sh * (kind > 2.5 ? 0.25 : 1.0);
+          // Waves smaller than a pixel spread their glints into a soft sheen; else single pixels flash on and off when the camera moves
+          vec2 gx = dFdx(gg), gy = dFdy(gg); float pw = 2.0 / (0.00474 + min(0.5 * (dot(gx, gx) + dot(gy, gy)), 0.18)) - 2.0;
+          float sp = pow(sat(dot(n2, h)), pw); c += uSunCol * smoothstep(0.25, 0.9, sp) * 5.0 * (pw / 420.0) * sh * (kind > 2.5 ? 0.25 : 1.0);
           c += uSunCol * pow(sat(dot(n, h)), 60.0) * 0.30 * sh;
           // Foam: a clean lip at the edge and two lines wandering in
           float foam = 0.0;

@@ -55,11 +55,11 @@ export class Sky {
           uniform vec3 uZenith, uHorizon, uMid, uMoonDir, uTrueSun; uniform float uStars, uAurora, uRainbow, uSunDisc, uCirrus;
           varying vec3 vDir;
           vec3 spectrum(float x){ return sat(vec3(1.5 - abs(4.0*x - 0.6), 1.4 - abs(4.0*x - 1.9), 1.5 - abs(4.0*x - 3.2)) + vec3(0.0, 0.0, 0.0)) ; }
-          float starField(vec3 d, float s){
+          float starField(vec3 d, float s, float px){
             vec3 p = d * s; vec3 c = floor(p); vec3 f = p - c - 0.5;
             float h = hash12(c.xy + c.z * 57.3); vec2 o = hash22(c.yz + c.x * 13.1) - 0.5;
             float r = length(f - vec3(o, h - 0.5) * 0.6);
-            return step(0.86, h) * smoothstep(0.14, 0.0, r) * (0.65 + 0.35 * sin(uTime * (1.5 + h * 4.0) + h * 40.0)) * (0.4 + h);
+            return step(0.86, h) * spark(r, 0.14, px * s) * smoothstep(0.24, 0.14, px * s) * (0.65 + 0.35 * sin(uTime * (1.5 + h * 4.0) + h * 40.0)) * (0.4 + h);
           }
           void main(){
             vec3 d = normalize(vDir); float h = d.y;
@@ -67,7 +67,7 @@ export class Sky {
             float sd = max(dot(d, uSunDir), 0.0);
             c += uFogSunCol * (0.16 * pow(sd, 6.0) + 0.35 * pow(sd, 64.0)) * uSunDisc;
             if (uStars > 0.01) {
-              float s = starField(d, 90.0) + 0.6 * starField(d.zxy, 170.0);
+              float px = max(length(dFdx(vDir)), length(dFdy(vDir))), s = starField(d, 90.0, px) + 0.6 * starField(d.zxy, 170.0, px);
               float band = texture2D(uNoise, d.xz * 0.6 + d.y * 0.3).r * smoothstep(0.55, 0.0, abs(dot(d, normalize(vec3(0.6, 0.5, -0.6)))));
               c += uStars * (vec3(0.9, 0.95, 1.0) * s * 1.6 + vec3(0.35, 0.32, 0.6) * band * band * 0.9) * smoothstep(-0.02, 0.25, h);
               float md = dot(d, uMoonDir);

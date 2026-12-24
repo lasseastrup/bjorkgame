@@ -28,6 +28,7 @@ export class Hero extends Humanoid {
       headHeight: 0.86,
     });
     this.look = look;
+    this.puppet.u.uScalp.value = 1;
     this.jiggle("hood", { tip: [0, 0.02, -0.12], k: 260, c: 12, max: 0.5 });
     if (look.style === "buns") this.jiggle("hairL", { tip: [0.05, 0.1, 0], k: 420, c: 13, max: 0.3 }).jiggle("hairR", { tip: [-0.05, 0.1, 0], k: 420, c: 13, max: 0.3 });
     if (look.style === "long") this.jiggle("hairB", { tip: [0, -0.24, -0.03], k: 90, c: 7, max: 0.7 });

@@ -309,7 +309,10 @@ const FRAG = /* glsl */ `
     #endif
     vec3 alb = pow(vCol.rgb, vec3(2.2)), emit = vec3(0.0), irr = vIrr; float ao = vCol.a, h = 0.0, bump = 0.0, fuzz = 0.0, metal = 0.0, trans = 0.0; vec2 q = vUv;
     // Edges of boards and stones catch the light: found by how fast the normal turns.
-    float curl = length(fwidth(vN)) / max(length(fwidth(vP)), 1e-4), edge = smoothstep(14.0, 60.0, curl);
+    // (From so far away that an edge is thinner than a pixel, it would only be a row of glittering dots.)
+    float size = length(fwidth(vP)), curl = length(fwidth(vN)) / max(size, 1e-4), edge = smoothstep(14.0, 60.0, curl) * smoothstep(0.014, 0.006, size);
+    // And where a surface turns a long way within one pixel, its highlight is wider and weaker.
+    vec3 nx = dFdx(vN), ny = dFdy(vN); float bend = min(dot(nx, nx) + dot(ny, ny), 1.0);
     if (id == 16) { vec4 g = grainAt(q, 0.0); alb *= mix(g.rgb, vec3(0.94), par) * (1.0 + edge * 0.30); h = g.a; bump = 1.0; gloss *= 0.4 + 0.8 * Na(q * vec2(0.1, 0.6)); // bare wood; par: how quiet its grain is
     } else if (id == 17) { vec4 g = planksAt(q, 0.0); alb *= g.rgb; h = g.a; bump = 1.0;
     } else if (id == 22) { // painted wood: brush marks, and bare wood where hands have been
@@ -370,16 +373,16 @@ const FRAG = /* glsl */ `
     float ndv = sat(dot(nb, v)); vec3 c;
     vec3 r = reflect(-v, nb);
     if (metal > 0.5 && gloss > 0.985) c = lookingGlass(r);
-    else if (metal > 0.5) { vec3 env = roomEnv(r, 0.25) + irr * 0.35; c = alb * (env * (0.35 + 0.65 * ao) + key * 0.4) + alb * irr * 2.6 * pow(sat(dot(r, L)), 18.0) * ll + uSunCol * pow(sat(dot(r, uSunDir)), 40.0) * 1.6 * sh; }
+    else if (metal > 0.5) { vec3 env = roomEnv(r, 0.25) + irr * 0.35; float a = 1.0 / (1.0 + 18.0 * bend), b = 1.0 / (1.0 + 40.0 * bend); c = alb * (env * (0.35 + 0.65 * ao) + key * 0.4) + alb * irr * 2.6 * a * pow(sat(dot(r, L)), 18.0 * a) * ll + uSunCol * b * pow(sat(dot(r, uSunDir)), 40.0 * b) * 1.6 * sh; }
     else {
       c = alb * light;
       c += alb * trans * (irr * 0.55 + uSunCol * sh * (0.30 + 0.70 * pow(sat(dot(v, -uSunDir)), 2.0)));
       if (fuzz > 0.0) c += (alb * 0.75 + 0.06) * fuzz * pow(1.0 - ndv, 2.6) * (irr * 1.2 + key * 0.7);
       if (gloss > 0.01) {
-        float rough = 1.0 - gloss, fr = 0.035 + 0.965 * pow(1.0 - ndv, 5.0), p = mix(6.0, 260.0, gloss * gloss);
+        float rough = 1.0 - gloss, fr = 0.035 + 0.965 * pow(1.0 - ndv, 5.0), p = mix(6.0, 260.0, gloss * gloss), w = 1.0 / (1.0 + p * bend); p *= w;
         c += roomEnv(r, rough) * fr * (0.25 + 0.75 * gloss) * (0.3 + 0.7 * ao);
-        c += irr * pow(sat(dot(r, L)), p) * gloss * (0.25 + 1.1 * gloss) * ll * 1.3;
-        c += uSunCol * pow(sat(dot(r, uSunDir)), p) * gloss * (0.4 + gloss * 1.6) * sh;
+        c += irr * w * pow(sat(dot(r, L)), p) * gloss * (0.25 + 1.1 * gloss) * ll * 1.3;
+        c += uSunCol * w * pow(sat(dot(r, uSunDir)), p) * gloss * (0.4 + gloss * 1.6) * sh;
       }
     }
     c += emit;

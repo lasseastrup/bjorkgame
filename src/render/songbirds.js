@@ -5,7 +5,7 @@
 //          9 snespurv 10 svale
 import * as THREE from "three";
 import { G, GLSL_COMMON, GLSL_LIGHT, DEFINES } from "./globals.js";
-import { KEEP_ALPHA } from "./flora.js";
+import { FLUTTERS } from "./flora.js";
 import { TAU } from "../core/math.js";
 
 const BODY = 0.44; // the middle of the body above its feet; a bird of size 1 is about one unit tall
@@ -205,7 +205,7 @@ export class Songbirds {
     g.instanceCount = 0;
     this.room = room;
     const base = { uniforms: { ...G }, side: THREE.DoubleSide };
-    this.mesh = new THREE.Mesh(g, new THREE.ShaderMaterial({ ...base, defines: { ...DEFINES }, vertexShader: GLSL_COMMON + "#define IN_VERTEX\n" + GLSL_LIGHT + POSE + VERT, fragmentShader: GLSL_COMMON + GLSL_LIGHT + FRAG, ...KEEP_ALPHA }));
+    this.mesh = new THREE.Mesh(g, new THREE.ShaderMaterial({ ...base, defines: { ...DEFINES }, vertexShader: GLSL_COMMON + "#define IN_VERTEX\n" + GLSL_LIGHT + POSE + VERT, fragmentShader: GLSL_COMMON + GLSL_LIGHT + FRAG, ...FLUTTERS }));
     this.mesh.customDepthMaterial = new THREE.ShaderMaterial({ ...base, defines: { ...DEFINES }, vertexShader: GLSL_COMMON + POSE + `void main(){ vec3 p, n; perch(p, n); gl_Position = projectionMatrix * viewMatrix * vec4(p, 1.0); }`, fragmentShader: "void main(){ gl_FragColor = vec4(1.0); }" });
     this.mesh.castShadow = true;
     this.mesh.layers.enable(2); // the shadows near the child
