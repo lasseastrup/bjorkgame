@@ -5,6 +5,7 @@ import { ease, lerp, clamp, damp, dampAngle, smooth, wrapAngle, TAU } from "../c
 import { TILE } from "../render/fx.js";
 import { makeBubble } from "../game/brush.js";
 import { REGIONS } from "../world/map.js";
+import { G } from "../render/globals.js";
 
 export const V = THREE.Vector3;
 export const v3 = (x, y, z) => new V(x, y, z);
@@ -328,6 +329,18 @@ export function* reward(g, from, amount = 1, n = 26) {
     yield 0.4;
     yield* g.say("brush_full");
   }
+}
+/**
+ * Right in front of a bright window, or a looking glass with one in it: the lens is closed a little, and the haze is left out.
+ * The darker it is outside, the less. The function it returns puts everything back.
+ */
+export function against(g, k, haze = 0.4) {
+  const post = g.engine.post,
+    sun = G.uSunCol.value,
+    day = clamp((sun.r + sun.g + sun.b) / 4);
+  post.dim = lerp(1, k, day);
+  post.haze = lerp(1, haze, day);
+  return () => (post.dim = post.haze = 1);
 }
 export { all, race, over, until, Task, ease, lerp, clamp, damp, dampAngle, smooth, wrapAngle, TAU, TILE, REGIONS, THREE };
 /** Wait until a certain word of the present line is being said. */

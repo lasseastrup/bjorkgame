@@ -2,8 +2,7 @@
 // sit: at the edge of the tub, on the window seat, in the straw. Every stroke is the child's own.
 import { item, hold, toss } from "../game/items.js";
 import { foam } from "../game/foam.js";
-import { G } from "../render/globals.js";
-import { want, beat, yawTo, over, until, v3, V, THREE, TILE, ease, damp, lerp, clamp } from "./kit.js";
+import { against, want, beat, yawTo, over, until, v3, V, THREE, TILE, ease, damp, lerp, clamp } from "./kit.js";
 
 const QUIET = { icon: "", solo: true }; // a picture without any buttons
 const MUNCH = ["rabbit_munch_1", "rabbit_munch_2", "rabbit_munch_3"];
@@ -161,14 +160,8 @@ export class Care {
       free();
     }
   }
-  /** Right in front of a bright window: the lens is closed a little, and the haze is left out. */
   against(k) {
-    const post = this.g.engine.post,
-      sun = G.uSunCol.value,
-      day = clamp((sun.r + sun.g + sun.b) / 4);
-    post.dim = lerp(1, k, day);
-    post.haze = lerp(1, 0.4, day);
-    this.off.push(() => (post.dim = post.haze = 1));
+    this.off.push(against(this.g, k));
   }
   /** Something that happens in every picture until the scene is over (or the returned function is called). */
   each(fn) {

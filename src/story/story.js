@@ -20,7 +20,7 @@ import { ROUTES } from "./routes.js";
 import { makeHat, onHead, HATS } from "../content/hats.js";
 import { Goggles } from "../content/goggles.js";
 import { REGIONS } from "../world/map.js";
-import { Task, all, over, until, beat, flat, want, clamp, ease, v3, TILE } from "./kit.js";
+import { Task, against, all, over, until, beat, flat, want, clamp, ease, v3, TILE } from "./kit.js";
 
 const FIVE = ["forest", "beach", "meadow", "bog", "mountain"];
 export const MONSTER = { forest: "mos", beach: "boble", meadow: "sol", bog: "prut", mountain: "fnug", dark: "horn" };
@@ -154,7 +154,7 @@ export class Story {
           this.title.dress(() => (done = true));
           yield () => done;
           if (g.space.id === "shop") yield* this.inTheGlass();
-          g.cam.behind();
+          else g.cam.behind();
         }.call(this),
         { frame: false, skip: false },
       ),
@@ -173,6 +173,7 @@ export class Story {
     p.place(at(-3.46, 0, 0)[0], at(0, 0, 2.02)[2], -1.9);
     if (m.on) m.place(at(-2.45, 0, 0)[0], at(0, 0, 2.3)[2], -1.6, null, "shop"), (m.mode = "stay");
     g.cam.cut(cam, look, 31);
+    const back = against(g, 0.92, 0.12); // the big window is in there as well
     g.hero.lookAt(() => us);
     m.actor?.lookAt(() => us);
     try {
@@ -188,9 +189,12 @@ export class Story {
         yield beat(g, 0.9);
       } else yield beat(g, 0.8);
     } finally {
+      back();
       g.hero.lookAt(null);
       m.actor?.lookAt(null);
-      if (m.on) m.mode = "follow";
+      // … and out from behind the bathtub
+      p.place(at(-2.95, 0, 0)[0], at(0, 0, 1.15)[2], 0.9);
+      if (m.on) m.place(at(-2.3, 0, 0)[0], at(0, 0, 1.35)[2], -0.4, null, "shop"), (m.mode = "follow");
     }
   }
   /** Let go of everything a scene may have been holding. */

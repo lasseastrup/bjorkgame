@@ -442,11 +442,12 @@ export class CameraRig {
     this.dof = 0;
     return this;
   }
-  /** Does the picture look the other way than the child will? A swing right through everybody's heads makes one dizzy, a cut does not. */
+  /** Does the picture look the other way than the child will? A swing right through everybody's heads makes one dizzy, a cut
+   *  does not. On a stage that begins sooner: out past the corner of the doll's house there is only the night. */
   opposite() {
     const f = tmp.set(0, 0, -1).applyQuaternion(this.quat),
       d = tmp2.subVectors(this.shot.look, this.shot.pos);
-    return f.x * d.x + f.z * d.z < -0.35 * Math.hypot(f.x, f.z) * Math.hypot(d.x, d.z);
+    return f.x * d.x + f.z * d.z < (this.preset?.stage ? 0.25 : -0.35) * Math.hypot(f.x, f.z) * Math.hypot(d.x, d.z);
   }
   focusOn(distance, amount = 1) {
     this.dofAt = distance;
