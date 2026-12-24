@@ -66,7 +66,7 @@ export class Bot {
     }
     if (g.cutscene) return;
     if (p.ride) return this.fly(dt);
-    const w = g.want;
+    const w = (this.jul && this.present()) || g.want;
     if (!w) return;
     if (!p.free && !(w.press === "act" && (w.song || w.tickle))) return;
     if (w.trick) return this.trick(w.trick);
@@ -97,6 +97,14 @@ export class Bot {
     if (w.hopOn) return this.hopOn(q, d);
     if (w.pier && p.pos.x > w.pier.x - 3) return this.leap(q, d);
     this.go(q, d, dt);
+  }
+  /** On Christmas Eve nothing is as important as what lies under the tree. */
+  present() {
+    const st = this.dev.story,
+      j = st.jul;
+    if (!j?.eve || !this.g.did("hill") || !st.calm() || this.g.space.id !== "island") return null;
+    const i = [0, 1, 2].find((n) => !j.got(n));
+    return i === undefined ? null : { pos: j.gifts[i].root.position, r: 1.25, press: "act" };
   }
   /** Children come from every side: first a few steps round whatever the game is pointing at. */
   roundabout(w, q, d, dt) {

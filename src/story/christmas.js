@@ -499,6 +499,7 @@ export class Christmas {
       w = 0,
       last = -1,
       follow = null,
+      cut = false, // a new picture: everybody has already turned round
       photo = null; // seconds since everybody jumped
     const pos = v3(),
       look = v3();
@@ -545,17 +546,18 @@ export class Christmas {
               const p = g.player;
               p.pos.set(x, y, z);
               p.vel.set(0, 0, 0);
-              p.yaw = dampAngle(p.yaw, yaw, 9, dt);
+              p.yaw = dampAngle(p.yaw, yaw, cut ? 1e9 : 9, dt);
               p.lastSafe.copy(p.pos);
             } else {
               b.pos.set(x, y, z);
-              a.yaw = dampAngle(a.yaw, yaw, 9, dt);
+              a.yaw = dampAngle(a.yaw, yaw, cut ? 1e9 : 9, dt);
               a.yawGoal = null;
             }
             if (n !== last && (n + m.i) % 2 === 0) a.hopStretch?.(0.35);
           }
           if (n !== last && n % 2 === 0) g.audio.sfx("step_snow_" + (1 + (n % 5)), { gain: 0.25 });
           last = n;
+          cut = false;
           if (follow) {
             const m = M[follow.i],
               an = m.a + phi + follow.dir * follow.lead;
@@ -574,6 +576,7 @@ export class Christmas {
       follow = { i: Math.max(0, M.findIndex(f)), dir: -1, lead: 0.74, r: 4.2, h: 0.95, y: 0.72, fov: 40, fresh: true, ...o };
       w = (o.still ? 0 : 0.66) * follow.dir;
       phi = 1.72 - follow.dir * follow.lead - 0.5 * w * bars * BAR - M[follow.i].a;
+      cut = true;
       for (const m of M) m.b.actor.fresh = true;
     };
     const orbit = (r, h, a0, a1, y, time, fov = 46) => {

@@ -6,9 +6,9 @@ import { Ride } from "../game/ride.js";
 
 /**
  * Up on a cat as big as a house: he bows until his chin is almost on the ground, one hop onto his head, up in the air, and
- * down his neck as on a slide. The first time she lands back to front.
+ * down his neck as on a slide. The first time she lands back to front. `yaw`: the way he takes off, if not straight ahead.
  */
-export function* mount(g, b, { quick = false } = {}) {
+export function* mount(g, b, { quick = false, yaw = null } = {}) {
   const p = g.player,
     a = b.actor,
     cam = g.cam,
@@ -18,11 +18,15 @@ export function* mount(g, b, { quick = false } = {}) {
       meet(g, a);
       a.feel("happy");
       a.nuzzle = 1;
-      // She stands in front of his nose, whatever they are standing on
+      // She stands in front of his nose, whatever they are standing on: a meadow, a hillside, or the head of a giant
       const w = yawTo(b.pos, p.pos),
-        y = p.pos.y,
-        at = (ahead, side, up) => v3(b.pos.x + Math.sin(w) * ahead + Math.cos(w) * side, y + up, b.pos.z + Math.cos(w) * ahead - Math.sin(w) * side);
-      p.pos.copy(at(clamp(Math.hypot(p.pos.x - b.pos.x, p.pos.z - b.pos.z), 2.3, 2.9), 0, 0));
+        ground = (q) => g.world.ground.heightAt(q.x, q.z),
+        up0 = p.pos.y - ground(p.pos),
+        y = b.pos.y,
+        at = (ahead, side, up) => v3(b.pos.x + Math.sin(w) * ahead + Math.cos(w) * side, y + up, b.pos.z + Math.cos(w) * ahead - Math.sin(w) * side),
+        feet = at(clamp(Math.hypot(p.pos.x - b.pos.x, p.pos.z - b.pos.z), 2.3, 2.9), 0, 0);
+      feet.y = Math.abs(up0) < 0.4 ? ground(feet) + up0 : p.pos.y;
+      p.pos.copy(feet);
       p.rail = { speed: 0, v: 0, t: 0, curve: { getLength: () => 1, getPointAt: () => p.pos, getTangentAt: () => v3(-Math.sin(w), 0, -Math.cos(w)) } };
       // From the side and low: his big head comes down into the picture. Then the picture goes up with her
       const mid = at(1, 0, 0),
@@ -31,7 +35,7 @@ export function* mount(g, b, { quick = false } = {}) {
         head = (q, r = 0.4) => [q.x, q.y, q.z, r];
       const low = cam.best(
         [1, -1].flatMap((s, i) => [1.42, 1.1, 1.8].map((t, n) => [from(s * t, D, 1.15), n * 0.4 + i * 0.1])),
-        [at(2.6, 0, 0.8), at(0.7, 0, 2.2), at(1.5, 0, 5.2)],
+        [v3(feet.x, feet.y + 0.8, feet.z), at(0.7, 0, 2.2), at(1.5, 0, 5.2)],
         [g.hero, a],
       );
       const one = cam.fit(low, [head(p.pos), head(at(2.5, 0, 1.1)), head(at(1, 0, 3.3)), head(at(-0.2, 0, 2.6))]);
@@ -100,8 +104,13 @@ export function* mount(g, b, { quick = false } = {}) {
     { skip: false },
   );
   ride.auto = null;
-  ride.yaw = b.actor.yaw;
-  g.cam.release(0.9);
+  ride.yaw = b.actor.yaw = yaw ?? b.actor.yaw;
+  if (quick) {
+    // Seen from the side he would be out of the picture before the lens is behind him: cut on the first beat of his wings
+    g.cam.release(0);
+    g.cam.behind(ride.yaw);
+    g.cam.snap();
+  } else g.cam.release(0.9);
   return ride;
 }
 /** Down again: a wide curve and four soft paws. */

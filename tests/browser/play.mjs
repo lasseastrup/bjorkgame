@@ -7,6 +7,7 @@
 //   --reload  game seconds between reloads   --slow    everybody finishes what they are saying
 //   --wander  come to people from any side   --tall    hold the phone upright
 //   --save    begin from this saved game     --webkit  play in Safari's engine (see webkit.mjs)
+//   --jul     it is Christmas Eve, and the presents come first
 //   --eyes    a folder for pictures of every moment when something hides the hero or the one who speaks (use with --slow)
 //   --board   … and one of every shot in every scene: the whole story as a storyboard
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
@@ -25,6 +26,7 @@ const order = String(arg("order", "")).split(",").filter(Boolean),
   wander = arg("wander", false) ? 6 : 0,
   eyes = arg("eyes", null),
   board = arg("board", false),
+  jul = arg("jul", false),
   size = [[640, 360], [426, 240], [360, 780], [220, 476]][(arg("tall", false) ? 2 : 0) + (eyes ? 1 : 0)],
   KEY = "bjorkgame.pote-og-magi.v2";
 
@@ -58,17 +60,18 @@ const keep = (e) => {
 };
 try {
   while (!ok) {
-    await page.goto(`${url}?still&q=low&play`);
+    await page.goto(`${url}?still&q=low&play${jul ? "&jul=24" : ""}`);
     await page.waitForFunction(() => window.dev?.story?.rest, null, { timeout: 60000 });
-    await page.evaluate(async ([fast, wander, eyes, board]) => {
+    await page.evaluate(async ([fast, wander, eyes, board, jul]) => {
       await dev.story.rest;
       const { Bot } = await import("/tests/browser/bot.js");
       dev.game.fast = fast;
       dev.game.said ??= [];
       window.bot = new Bot(dev);
       window.bot.wander = wander;
+      window.bot.jul = jul;
       if (eyes) window.bot.eyes = new (await import("/tests/browser/eyes.js")).Eyes(dev, { board });
-    }, [fast, wander, !!eyes, !!board]);
+    }, [fast, wander, !!eyes, !!board, !!jul]);
     for (let round = 0; round < every && !ok; ) {
       const r = await page.evaluate(
         async ([goal, order, seconds]) => {

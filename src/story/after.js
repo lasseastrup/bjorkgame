@@ -135,9 +135,11 @@ export class After {
     this.flying = true;
     try {
       if (g.space.id !== "island") yield* g.enter("island", st.home.outside, { yaw: st.home.outside.yaw });
-      // He comes down beyond the child or beside them, out of the sky in front of us, never right before the lens
+      // He comes down beyond the child or beside them, out of the sky in front of us, never right before the lens, and on
+      // a hillside as level with them as he can
       const w = yawTo(g.engine.camera.position, p.pos),
-        clear = (q) => Math.min(5.6, flat(q, p.pos)) * Math.sqrt(1.02 + Math.cos(yawTo(p.pos, q) - w)),
+        steep = (q) => Math.abs(g.world.ground.heightAt(q.x, q.z) - p.pos.y),
+        clear = (q) => Math.min(5.6, flat(q, p.pos)) * Math.sqrt(1.02 + Math.cos(yawTo(p.pos, q) - w)) - 1.4 * Math.max(0, steep(q) - 0.7),
         s = [0.8, -0.8, 1.4, -1.4, 2, -2].map((k) => freeSpot(g, p.pos.x + Math.sin(w + k) * 5.4, p.pos.z + Math.cos(w + k) * 5.4, 1.6, { max: 5 })).reduce((a, q) => (clear(q) > clear(a) + 0.2 ? q : a));
       b.brain = null;
       b.stop();

@@ -784,9 +784,8 @@ export class Finale {
     p.pos.copy(H.point(7.6, 24, 1.2));
     b.held = true;
     b.actor.pos.copy(H.point(9.6, 24, -1.4));
-    const ride = yield* mount(g, b, { quick: true });
+    const ride = yield* mount(g, b, { quick: true, yaw: EAST });
     ride.pos.copy(b.actor.pos);
-    ride.yaw = EAST;
     ride.v = 9;
     ride.vy = 6;
     ride.border = 200;
