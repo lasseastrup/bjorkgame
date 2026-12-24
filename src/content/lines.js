@@ -354,6 +354,7 @@ export const LINES = {
   jul_8: ["muffin", "Vi danser! Rundt om træet!", "[overjoyed]"],
   jul_9: ["muffin", "Det sner! Med … muffin-mel!", "[amazed, giggling]"],
   jul_10: ["holger", "HO HO HO! GLÆDELIG JUL!", "[deep jolly laughter]"],
+  jul_11: ["mormor", "Men se dog! Der ligger stadig gaver under træet. Dem må I gerne åbne!", "[festive, delighted]"],
   nyt_1: ["mormor", "Godt nytår, min skat!", "[festive, happy]"],
 
   // --- The garden round the shop gets a little more colour for every friend -------------------------------------------------

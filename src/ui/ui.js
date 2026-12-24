@@ -3,7 +3,7 @@
 import { icon, blob, HAIR, PICK } from "./icons.js";
 import { LOOK } from "../actors/cast.js";
 import { cleanName } from "../core/save.js";
-import { clamp } from "../core/math.js";
+import { clamp, smooth } from "../core/math.js";
 import { Book } from "./book.js";
 import { Photo } from "./photo.js";
 import { Album } from "../core/album.js";
@@ -140,6 +140,27 @@ export class UI {
     this.shown.set(k, value);
     fn(value);
   }
+  /** How far up a sign must move to float over the child's head and not cover it: there may be a new hat on it. x, y: the middle of its lower edge, in pixels. */
+  overHead(x, y) {
+    const g = this.game,
+      p = g.player;
+    if (!g.hero.shown || p.bush) return 0;
+    const cam = g.engine.camera,
+      v = (this._h ||= g.focus.clone()).set(p.pos.x, p.pos.y + (g.story.hat ? 1.38 : 1.16), p.pos.z),
+      metre = (innerHeight * cam.projectionMatrix.elements[5]) / 2 / Math.max(0.5, v.distanceTo(cam.position)),
+      half = this.signSize() / 2;
+    v.project(cam);
+    const top = (0.5 - v.y * 0.5) * innerHeight,
+      beside = Math.abs(x - (v.x * 0.5 + 0.5) * innerWidth) / (half + 0.26 * metre),
+      under = (y - half * 2 - top) / (0.6 * metre); // over 1: the sign lies lower than the face
+    return Math.max(0, y - top) * smooth(1, 0.72, beside) * smooth(1, 0.6, under);
+  }
+  /** Reading it asks the browser to lay out the page: once for every size of the window is enough. */
+  signSize() {
+    const k = `${innerWidth}x${innerHeight}`;
+    if (this._sign?.k !== k) this._sign = { k, w: this.e.spot.firstElementChild.offsetWidth };
+    return this._sign.w;
+  }
   update(dt, g) {
     this.set(document.body, "cursor", !!this.paper || !g.input.locked, () => {});
     if (!this.playing) return;
@@ -181,8 +202,10 @@ export class UI {
       const v = (this._v ||= g.focus.clone()).set(q.x, (q.y ?? p.pos.y) + (a.h ?? 1), q.z).project(g.engine.camera);
       if (v.z < 1 && Math.abs(v.x) < 0.95 && Math.abs(v.y) < 0.9) {
         show = true;
-        const bob = Math.sin(g.time * 4) * 4;
-        e.spot.style.transform = `translate(${((v.x * 0.5 + 0.5) * innerWidth).toFixed(1)}px, ${((0.5 - v.y * 0.5) * innerHeight + bob).toFixed(1)}px)`;
+        const bob = Math.sin(g.time * 4) * 4,
+          x = (v.x * 0.5 + 0.5) * innerWidth,
+          y = (0.5 - v.y * 0.5) * innerHeight;
+        e.spot.style.transform = `translate(${x.toFixed(1)}px, ${(y - this.overHead(x, y) + bob).toFixed(1)}px)`;
         this.set(e.spot, "ic", a.icon, (n) => (e.spotIn.innerHTML = icon(n)));
       }
     }

@@ -36,6 +36,10 @@ export class Christmas {
   got(i) {
     return this.game.state.done[`gave_${i + 1}`] === this.year;
   }
+  /** Mormor's word that they may be opened: it is only Christmas Eve on Christmas Eve. */
+  get word() {
+    return this.day > 24 ? "jul_11" : "jul_4";
+  }
   /** The next present to open, once Mormor has said that it is time. */
   get due() {
     return this.eve && this.story.giftsTold ? [0, 1, 2].find((n) => this.gifts[n] && !this.got(n)) : undefined;
@@ -47,7 +51,7 @@ export class Christmas {
     if (i === undefined) return false;
     if (g.goal?.gift !== i) {
       const { x, z } = this.gifts[i].root.position;
-      g.goalLine = "jul_4";
+      g.goalLine = this.word;
       g.setGoal({ icon: "present", gift: i, x, z, count: i, total: 3 });
       want(g, { pos: { x, z }, r: 1.25, press: "act", space: "island" });
     }
@@ -183,7 +187,7 @@ export class Christmas {
           [b, B] = see(g.cam.portrait ? 1.2 : 1);
         g.cam.cut(a, A.look, A.fov);
         g.cam.faces = true;
-        g.sched.run(g.cam.move(b, B.look, { time: beat(g, 5), fov: B.fov }));
+        g.sched.run(g.cam.move(b, B.look, { time: beat(g, 6), fov: B.fov }));
         const hop = g.sched.run(
           function* () {
             for (let n = 0; ; n++) {
@@ -196,7 +200,7 @@ export class Christmas {
           }.call(this),
         );
         try {
-          yield* g.say("jul_4", { actor: null });
+          yield* g.say(this.word, { actor: null });
         } finally {
           hop.cancel();
         }
@@ -828,7 +832,7 @@ export function* greeting(story) {
   if (c.eve && !c.got(2)) {
     if (g.space.id === "island" && story.calm()) yield* c.invite();
     else {
-      yield* g.say("jul_4");
+      yield* g.say(c.word);
       yield* g.say("jul_5", { mood: "joy" });
     }
     story.giftsTold = true;
