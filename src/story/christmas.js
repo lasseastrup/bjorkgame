@@ -436,7 +436,7 @@ export class Christmas {
       let far, side;
       m.pup = m.up ?? 0;
       if (tall) [far, side, m.pup] = tall.at(m);
-      else if (m.big) [far, side] = m.b === lives.fnug?.b ? [11.6, -6.6] : [13.6, 0.3];
+      else if (m.big) [far, side] = m.b === lives.fnug?.b ? [11, -2.45] : [14.4, 0.3]; // the snow giant between the tree and the dragon
       else if (m.b === this.story.graa) [far, side] = [5.9, 0.1]; // he is so tall that he has to stand at the back
       else {
         const row = m.low ? 0 : 1,
@@ -453,7 +453,10 @@ export class Christmas {
       m.b.actor.tilt?.set?.(0, 0, 0);
       m.b.actor.lookAt?.(() => eye);
     }
-    return { eye, look: tall?.look ?? v3(eye.x + f.x * 4, C.y + 1.12, eye.z + f.z * 4), f, fov: tall ? 56 : 52 };
+    // The picture of a tablet is narrower: a wider lens, for one step back hangs the garland
+    const wide = clamp((Math.atan(0.84 / this.game.cam.cam.aspect) * 360) / Math.PI, 52, 66);
+    const up = M.some((m) => m.big) ? 1.28 : 1.12; // room for the horns
+    return { eye, look: tall?.look ?? v3(eye.x + f.x * 4, C.y + up, eye.z + f.z * 4), f, fov: tall ? 56 : wide };
   }
   /** On an upright phone they stand as if on stairs, from the smallest to the two giants, and above it all the star. */
   steps(M) {

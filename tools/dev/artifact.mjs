@@ -38,6 +38,7 @@ async function first() {
   page.on("request", (r) => list.push(decodeURI(new URL(r.url()).pathname.slice(1))));
   await page.goto(`${url}?q=low`);
   await page.waitForSelector(".front button", { timeout: 100000 });
+  await page.waitForLoadState("networkidle"); // the last ones too, so that two builds make the same packs
   await browser.close();
   await server.close();
   return list;
