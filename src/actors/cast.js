@@ -1,9 +1,10 @@
 // The cast list: which model, which kind of body, which face.
+import { Vector3 } from "three";
 import { loadModel } from "./rig.js";
 import { Humanoid, Hopper } from "./actor.js";
 import { damp } from "../core/math.js";
 import { MONSTERS } from "./monsters.js";
-import { PEOPLE } from "./people.js";
+import { PEOPLE, reach } from "./people.js";
 import { ANIMALS } from "./animals.js";
 
 export const LOOK = {
@@ -13,6 +14,8 @@ export const LOOK = {
   styles: ["buns", "short", "long"],
 };
 const irisFor = { "#6a4632": "#5a3820", "#2c2523": "#3a2416", "#c9964a": "#3f7f9c", "#e2cd9a": "#3b83b5", "#b4603a": "#3f8a5a" };
+
+const tmp = new Vector3();
 
 export class Hero extends Humanoid {
   constructor(data, look, opts = {}) {
@@ -40,7 +43,19 @@ export class Hero extends Humanoid {
     u.uIris.value.set(irisFor[look.hair] ?? "#4a2f1c");
     this.puppet.show(["base", look.style], this.opts);
   }
-  dress() {
+  /** A hand on something in the world, a back to stroke or a foamy head: `at` says where it is; null lets go. */
+  hand(side, at) {
+    ((this.hands ??= { L: { w: 0, p: new Vector3() }, R: { w: 0, p: new Vector3() } })[side]).at = at;
+    return this;
+  }
+  dress(dt) {
+    for (const s in this.hands) {
+      const h = this.hands[s],
+        chest = this.j.chest;
+      h.w = damp(h.w, h.at ? 1 : 0, 12, dt);
+      if (h.at) h.p.copy(h.at());
+      if (h.w > 0.003) reach(this, s, chest.worldToLocal(tmp.copy(h.p)).add(chest.userData.bind), h.w, { pole: [s === "L" ? 0.8 : -0.8, -0.7, -0.35] });
+    }
     // The coat skirt opens for the legs when running.
     const h = this.j.hem,
       a = Math.max(Math.abs(this.j.legL.rotation.x), Math.abs(this.j.legR.rotation.x));

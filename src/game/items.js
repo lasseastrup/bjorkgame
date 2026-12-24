@@ -27,7 +27,20 @@ const ice = (left) => [
   ...(left > 2 ? [P(sph(0.04, 0, 0.199, 0, 1, 1.12, 1), "#4b2a1b", 0.05), P(cyl(0.041, 0.043, 0.012, 0.176), "#d99a50"), ...[0.3, 1.5, 2.6, 3.7, 5.1].map((a, i) => P(sph(0.0055, Math.cos(a) * 0.028, 0.224 + (i % 2) * 0.008, Math.sin(a) * 0.028, 1, 0.6, 1, 6), "#fff6ea"))] : []),
 ];
 
+/** Foam: many small bubbles, none of them quite the same white. */
+const foam = (list) => list.map(([x, y, z, r], i) => P(sph(r, x, y, z, 1, 0.94, 1, 10), ["#f3f6f8", "#e9f1f6", "#f7f1f4", "#eef6f3"][i % 4]));
+const heap = (n, R, H, r) => foam(Array.from({ length: n }, (_, i) => { const e = Math.sqrt((i + 0.5) / n), a = i * 2.4; return [Math.sin(a) * e * R, (1 - e * e) * H, Math.cos(a) * e * R, r * (1.15 - 0.35 * e) * (0.85 + 0.3 * ((i * 0.618) % 1))]; })); // prettier-ignore
+/** Three rounds and a tip, like a flødebolle that is still wet. */
+const swirl = () => foam(Array.from({ length: 34 }, (_, i) => { const t = i / 33, a = t * TAU * 3.2, R = 0.052 * (1 - t) ** 0.8; return [Math.sin(a) * R, t * 0.13, Math.cos(a) * R, 0.026 * (1 - 0.62 * t)]; })); // prettier-ignore
+const crown = () => foam([...Array.from({ length: 12 }, (_, i) => [Math.sin((i / 12) * TAU) * 0.05, 0.008, Math.cos((i / 12) * TAU) * 0.05, 0.02]), ...Array.from({ length: 6 }, (_, i) => [0.042, 0.066, 0.086].map((y, k) => [Math.sin((i / 6) * TAU) * 0.054, y - 0.01, Math.cos((i / 6) * TAU) * 0.054, 0.017 - k * 0.004])).flat()]);
+const horned = () => foam([...Array.from({ length: 9 }, (_, i) => [Math.sin((i / 9) * TAU) * 0.034, 0.006, Math.cos((i / 9) * TAU) * 0.034, 0.024]), ...[-1, 1].flatMap((s) => Array.from({ length: 7 }, (_, i) => [s * (0.03 + 0.045 * Math.sin((i / 6) * 1.5)), 0.02 + i * 0.017, 0.004, 0.021 - i * 0.0022]))]);
+
 const MAKE = {
+  suds: () => heap(30, 0.17, 0.07, 0.052),
+  swirl,
+  crown,
+  horned,
+  jug: () => [P(lathe([[0.001, -0.1], [0.05, -0.1], [0.078, -0.04], [0.074, 0.02], [0.05, 0.07], [0.062, 0.11], [0.054, 0.11], [0.044, 0.07], [0.001, 0.06]]), "#3f74a8"), P(new THREE.TorusGeometry(0.042, 0.009, 7, 16, Math.PI).rotateZ(-Math.PI / 2).translate(0.064, 0.025, 0), "#3f74a8"), P(ring(0.057, 0.007, 0.11), "#f4efe2")],
   ice3: () => ice(3),
   ice2: () => ice(2),
   ice1: () => ice(1),

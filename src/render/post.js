@@ -6,6 +6,7 @@
 import * as THREE from "three";
 import { G, GLSL_COMMON } from "./globals.js";
 import { makeHatch, HATCH_GLSL } from "./hatch.js";
+import { Lens } from "./lens.js";
 
 const tri = new THREE.BufferGeometry();
 tri.setAttribute("position", new THREE.Float32BufferAttribute([-1, -1, 0, 3, -1, 0, -1, 3, 0], 3));
@@ -28,6 +29,7 @@ export class Post {
     this.samples = 4;
     this.shafts = true;
     this.fxaa = false;
+    this.lens = new Lens(VS);
     this.bloomLevels = 5;
     this.exposure = 1;
 
@@ -356,7 +358,7 @@ export class Post {
   }
   /** Every pass and where it is drawn to, for warm.js. */
   passes() {
-    return [[this.down, this.mips[0][0]], [this.up, this.mips[0][0]], [this.shaft, this.shaftT], [this.paintPass, this.paint[0]], [this.composite, this.ldr], ...(this.ldr ? [[this.fx, null]] : [])];
+    return [[this.down, this.mips[0][0]], [this.up, this.mips[0][0]], [this.shaft, this.shaftT], [this.paintPass, this.paint[0]], [this.composite, this.ldr], ...(this.ldr ? [[this.fx, null]] : []), [this.lens.mat, null]];
   }
   blit(mat, target) {
     this.quad.material = mat;
@@ -457,11 +459,13 @@ export class Post {
     u.uCam.value.copy(camera.position);
     u.uPencil.value.set(this.h * camera.projectionMatrix.elements[5] * 0.5, Math.max(4.6, (this.h / 720) * 6.4));
     u.uExposure.value = this.exposure;
+    const wet = this.lens.step(dt, this.w, this.h);
     if (this.ldr) {
       this.blit(this.composite, this.ldr);
       this.fx.uniforms.t.value = this.ldr.texture;
       this.fx.uniforms.px.value.set(1 / this.w, 1 / this.h);
-      this.blit(this.fx, null);
-    } else this.blit(this.composite, null);
+      this.blit(this.fx, wet);
+    } else this.blit(this.composite, wet);
+    if (wet) this.blit(this.lens.mat, null);
   }
 }

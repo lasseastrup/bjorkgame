@@ -1115,6 +1115,50 @@ export class Marsvin extends Scurry {
   }
 }
 
+/** The dust under the wardrobe. It keeps what it finds: a button, a coin or a bit of wool. */
+const NULLERMAND_PATTERN = COAT_GLSL + /* glsl */ `
+  vec3 pattern(vec3 alb, vec3 p, vec3 n, int id){
+    if (id != 10) return alb;
+    float a = texture2D(uNoise, p.xy * 3.1 + p.z * 2.3).a, b = texture2D(uNoise, p.zy * 9.0 + p.x * 6.0).a, c = texture2D(uNoise, p.xy * 7.0 - p.z * 5.0).r;
+    alb *= 0.80 + 0.42 * a;
+    alb = mix(alb, vec3(0.46, 0.40, 0.33), smoothstep(0.60, 0.66, b) * 0.6); // hair from the cat
+    alb = mix(alb, vec3(0.60, 0.13, 0.12), smoothstep(0.80, 0.82, c) * 0.8); // lint from everybody's clothes
+    alb = mix(alb, vec3(0.10, 0.36, 0.42), smoothstep(0.215, 0.20, c) * 0.8);
+    return alb;
+  }
+`;
+const FOUND = ["thingA", "thingB", "thingC"];
+export class Nullermand extends Scurry {
+  constructor(data, opts = {}) {
+    super(data, { name: "nullermand", pattern: NULLERMAND_PATTERN, furDense: 0.72, furClump: 1.15, furRoot: 0.5, groups: [FOUND[(opts.found ?? 0) % 3]], pace: { stride: 0.06, hz: 11, hop: 0.012, waggle: 0.17, breath: 7, look: 16 }, ...opts });
+    this.lids("#8d84a0");
+    this.headHeight = 0.16;
+    this.radius = 0.09;
+    this.tricks = ["roll"];
+    this.awake = 1; // 0 = still only a ball of fluff, without feet and tufts
+    this.up = 1;
+    for (const s of TWO) this.jiggle(`ear${s}`, { tip: [sgn(s) * 0.05, 0.04, 0.01], k: 260, c: 7, max: 0.9 });
+  }
+  /** Head over heels, once round. */
+  perform(f, b) {
+    const u = clamp((f.t - 0.06) / 0.52);
+    if (f.t > 0.8) this.trick = null;
+    b.rotation.x += u * TAU;
+    b.position.y += Math.sin(u * Math.PI) * 0.03 - 0.012 * bell(f.t, 0.8, 0.1, 0.2);
+    b.position.z += 0.03 * Math.sin(u * TAU);
+    if (u >= 1 && !f.l) (f.l = true), this.squash.kick(-3);
+    return Math.sin(u * Math.PI);
+  }
+  act(dt) {
+    const w = (this.up = damp(this.up, this.awake, 9, dt)),
+      j = this.j;
+    for (const s of TWO) j[`ear${s}`].scale.setScalar(Math.max(0.01, w)), (j[`ear${s}`].position.y -= (1 - w) * 0.04);
+    for (const k of ["FL", "FR", "BL", "BR"]) j[`leg${k}`].scale.setScalar(Math.max(0.01, w));
+    j.thing.scale.setScalar(Math.max(0.01, w));
+    j.body.position.y -= (1 - w) * 0.012;
+  }
+}
+
 // ==============================================================================================
 // Birds
 // ==============================================================================================
@@ -2162,4 +2206,5 @@ export const ANIMALS = {
   hedgehog: { file: "hedgehog", make: (d, o) => new Hedgehog(d, o), fur: true },
   squirrel: { file: "squirrel", make: (d, o) => new Squirrel(d, o), fur: true },
   crab: { file: "crab", make: (d, o) => new Crab(d, o), fur: false },
+  nullermand: { file: "nullermand", make: (d, o) => new Nullermand(d, o), fur: true },
 };
