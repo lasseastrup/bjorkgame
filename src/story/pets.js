@@ -255,7 +255,7 @@ export class Pets {
   *wash() {
     const g = this.g,
       p = g.player,
-      tub = this.shop.spot("wash"),
+      tub = this.shop.spot("washIn"),
       two = [this.b.pip, this.b.pop],
       brains = two.map((b) => b.brain),
       home = two.map((b) => b.pos.clone());

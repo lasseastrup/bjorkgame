@@ -169,6 +169,13 @@ export class NewYear {
   count0() {
     return this.seats(this.jul.cast()).length;
   }
+  /** The middle of the row, and from how far away all of it is in the picture, with the bubble at the end. */
+  row(fov) {
+    const xs = this.M.filter((m) => m.seat !== undefined || m.who === "boble").map((m) => m.x),
+      a = Math.min(...xs) - 0.45,
+      b = Math.max(...xs) + 0.45;
+    return [(a + b) / 2, clamp((b - a) / 2 / (Math.tan((fov * Math.PI) / 360) * this.game.engine.camera.aspect), 3.6, 9.5)];
+  }
   static x(i) {
     return (i % 2 ? 1 : -1) * (0.5 + (i >> 1));
   }
@@ -320,7 +327,7 @@ export class NewYear {
     let n = 0;
     for (const m of M) {
       if (on.has(m)) continue;
-      if (m.who === "boble") (m.x = (half % 1 ? 1 : -1) * (half + 0.8)), (m.z = Z + 0.1), (m.up = 0.42);
+      if (m.who === "boble") (m.x = (half % 1 ? 1 : -1) * (half + 0.55)), (m.z = Z - 0.1), (m.up = 0.42);
       else (m.x = (n % 2 ? 1 : -1) * (half + 0.1 + 0.55 * (n >> 1))), (m.z = Z + 0.75), n++; // the animals in front, at both ends
     }
     for (const m of J.giants()) M.push(m), (m.x = m.who === "fnug" ? half + 3.4 : -half - 4.4), (m.z = m.who === "fnug" ? Z - 0.6 : Z - 1.6);
@@ -403,10 +410,10 @@ export class NewYear {
       y = this.y,
       tall = g.cam.portrait,
       L = this.M.filter((m) => m.seat !== undefined).sort((a, b) => Math.abs(b.x) - Math.abs(a.x) || b.x - a.x),
-      wide = clamp(this.set.count * 0.5 + 0.9, 3.2, 5.6);
-    g.cam.cut(tall ? [1.5, y + 0.85, Z + 5.6] : [wide * 0.5, y + 0.75, Z + 2 + wide * 0.95], [0, y + (tall ? 1.15 : 0.95), Z], tall ? 52 : 46);
+      [mid, far] = this.row(46);
+    g.cam.cut(tall ? [1.5, y + 0.85, Z + 5.6] : [mid + far * 0.4, y + 0.75, Z + far + 0.9], [tall ? 0 : mid, y + (tall ? 1.15 : 0.95), Z], tall ? 52 : 46);
     g.cam.faces = true;
-    g.sched.run(g.cam.move(tall ? [0.6, y + 0.9, Z + 5.2] : [wide * 0.15, y + 0.85, Z + 1.7 + wide * 0.95], [0, y + (tall ? 1.35 : 1.15), Z], { time: beat(g, 3.6), fov: tall ? 52 : 46 }));
+    g.sched.run(g.cam.move(tall ? [0.6, y + 0.9, Z + 5.2] : [mid + far * 0.1, y + 0.85, Z + far + 0.6], [tall ? 0 : mid, y + (tall ? 1.35 : 1.15), Z], { time: beat(g, 3.6), fov: tall ? 52 : 46 }));
     yield beat(g, 0.45);
     let left = L.length;
     for (const m of L) {
@@ -436,10 +443,12 @@ export class NewYear {
       line = L.sort((a, b) => Math.abs(a.x) - Math.abs(b.x)).concat(this.M.filter((m) => m.seat === undefined)),
       say = !again && mo;
     if (say) {
-      const at = tall ? [0.1, y + 1.0, Z + 4.4] : [-0.1, y + 0.95, Z + 3.0];
-      g.cam.cut(at, [tall ? 0 : -0.35, y + (tall ? 1.05 : 1.0), Z], tall ? 40 : 46);
+      const at = tall ? [-0.35, y + 1.0, Z + 5.4] : [-0.1, y + 0.95, Z + 3.0],
+        to = tall ? [-0.55, y + 1.15, Z] : [-0.35, y + 1.0, Z],
+        fov = tall ? 42 : 46;
+      g.cam.cut(at, to, fov);
       g.cam.faces = true;
-      g.sched.run(g.cam.move([at[0], at[1], at[2] - 0.35], [tall ? 0 : -0.35, y + (tall ? 1.05 : 1.0), Z], { time: beat(g, 4), fov: tall ? 40 : 46 }));
+      g.sched.run(g.cam.move([at[0], at[1], at[2] - 0.35], to, { time: beat(g, 4), fov }));
       for (const m of this.M) if (m !== mo) m.b.actor.lookAt?.(() => mo.b.actor);
       g.sched.run(g.say("nyt_5", { actor: mo.b.actor, mood: "joy" }));
       yield beat(g, 0.75);
@@ -532,11 +541,11 @@ export class NewYear {
       y = this.y,
       tall = g.cam.portrait,
       cue = (this.cue = new Cue(g, "nytaar")),
-      wide = clamp(this.set.count * 0.5 + 0.9, 3.2, 5.4);
+      [mid, far] = this.row(52);
     g.talking?.stop();
-    g.cam.cut(tall ? [0.5, y + 0.42, Z + 6.6] : [0.9, y + 0.36, Z + 2.4 + wide * 0.95], [0, y + (tall ? 1.75 : 1.5), Z + 0.4], tall ? 54 : 52);
+    g.cam.cut(tall ? [0.5, y + 0.42, Z + 6.6] : [mid + 0.9, y + 0.36, Z + far + 2.1], [tall ? 0 : mid, y + (tall ? 1.75 : 1.5), Z + 0.4], tall ? 54 : 52);
     g.cam.faces = true;
-    g.sched.run(g.cam.move(tall ? [0.1, y + 0.4, Z + 6.2] : [0.1, y + 0.34, Z + 2.2 + wide * 0.95], [0, y + (tall ? 1.6 : 1.35), Z + 1.2], { time: beat(g, 3), fov: tall ? 54 : 50 }));
+    g.sched.run(g.cam.move(tall ? [0.1, y + 0.4, Z + 6.2] : [mid + 0.1, y + 0.34, Z + far + 1.9], [tall ? 0 : mid, y + (tall ? 1.6 : 1.35), Z + 1.2], { time: beat(g, 3), fov: tall ? 54 : 50 }));
     for (const m of this.M) {
       const far = m.big ? 1 : FAR + (Math.random() - 0.5) * 0.3 + (m.hero ? 0.25 : 0);
       m.from = { ...m.at, y: m.at.y + m.h };

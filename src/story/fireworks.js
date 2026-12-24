@@ -11,8 +11,11 @@ export function firework(g, at, size = 1.4) {
   const c = g.fx.next().clone?.() ?? g.fx.next(),
     c2 = g.fx.next();
   bang(g);
+  // A heart is flat, and turns its face to whoever is looking
   const heart = Math.random() < 0.25,
-    n = 64;
+    n = 64,
+    eye = g.engine.camera.position,
+    a0 = Math.atan2(eye.x - at.x, eye.z - at.z);
   for (let i = 0; i < n; i++) {
     let x, y, z;
     if (heart) {
@@ -28,6 +31,7 @@ export function firework(g, at, size = 1.4) {
       y = u;
       z = Math.sin(a) * s;
     }
+    if (heart) (z = -x * Math.sin(a0)), (x *= Math.cos(a0));
     const v = (heart ? 13 : 11 + Math.random() * 3) * size,
       k = i % 3 ? c : c2;
     g.fx.add({ x: at.x, y: at.y, z: at.z, vx: x * v, vy: y * v, vz: z * v, drag: 1.5, g: 1.6, life: 1.9 + Math.random() * 0.7, size: 0.9 * size, tile: i % 4 ? TILE.spark : TILE.star, r: k.r, gg: k.g, b: k.b, add: 1, twinkle: 7, out: 0.9 });
@@ -186,9 +190,9 @@ export function* rocket(g, from, to, { time = 0.95, size = 1, gain = 0.4 } = {})
 /** One of them where the child is looking while playing: low over the edge of the world. */
 export function* show(g, { far = 58 + Math.random() * 16 } = {}) {
   const B = board(g, far),
-    at = B.at((Math.random() - 0.5) * 1.5, 0.74 + Math.random() * 0.14),
+    at = B.at((Math.random() - 0.5) * 1.4, 0.58 + Math.random() * 0.18),
     y = Math.max(g.world.ground.heightAt(at.x, at.z), 0);
   at.y = Math.max(at.y, y + 7);
   yield* rocket(g, v3(at.x, y, at.z), at, { size: 1.2 });
-  firework(g, at, 0.5 + Math.random() * 0.2);
+  firework(g, at, 0.85 + Math.random() * 0.35);
 }
