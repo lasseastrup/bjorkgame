@@ -62,12 +62,13 @@ class Show {
     return a;
   }
   /** A camera seen from the one it is about. `at` −1..1 is where in the picture he stands. */
-  shoot(a, { yaw = 0.3, dist = 3, h = 0, at = -0.32, fov = 34, look = 0.62, push = 0.12, turn = 0.1, time = 6 } = {}) {
+  shoot(a, { yaw = 0.3, dist = 3, h = 0, at = -0.32, fov = 34, look = 0.62, push = 0.12, turn = 0.1, time = 6, pal = null } = {}) {
     const g = this.g,
-      p = a.pos,
       H = a.headHeight ?? 0.8,
       cam = g.cam,
-      tall = cam.portrait;
+      tall = cam.portrait,
+      p = pal && tall ? a.pos.clone().lerp(pal.pos, 0.5) : a.pos; // on an upright phone two of them share the middle
+    if (pal && tall) dist *= 1.35;
     const view = (k, w) => {
       const q = a.yaw + w,
         D = dist * k * (tall ? 1.5 : 1),
@@ -473,7 +474,10 @@ function* pictures(S, k, end) {
       if (b === G2) (a.colour = 1), (a.holding = null);
       const pair = [a];
       if (b === pets.pip) pair.push(S.put(pets.pop, at[0] - 0.42, at[1] + 0.34, at[2] + 0.3));
-      S.shoot(a, { yaw: i % 2 ? -0.24 : 0.24, dist: Math.max(1.5, (a.headHeight ?? 0.6) * 2.9), at: i % 2 ? 0.3 : -0.3, h: 0.02, time: 2, look: 0.6, fov: 36 });
+      // They hop on every beat: from the floor to the top of the hop, with a little air
+      const H = a.headHeight ?? 0.6,
+        top = Math.min(H * 1.45, H + 0.38) + (b === pets.kaptajn ? 0.1 : b === G2 ? 0.16 : 0.32);
+      S.shoot(a, { yaw: i % 2 ? -0.24 : 0.24, dist: Math.max(1.5, H * 2.9, (top + 0.26) / 0.65), at: i % 2 ? 0.3 : -0.3, h: 0.02, time: 2, look: top / 2 / H, fov: 36, pal: pair[1] });
       a.feel("joy");
       if (b === M || b === G2) a.gesture(b === M ? "cheer" : "laugh");
       if (b === pets.kaptajn) a.squawk?.();
