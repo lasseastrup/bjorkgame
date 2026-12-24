@@ -2,7 +2,8 @@
 import * as THREE from "three";
 import { want, beat, flat, yawTo, until, over, v3, TILE, lerp, clamp, damp, smooth, ease, all, race, meet, TAU, pick, wrapAngle, atWord } from "./kit.js";
 import { item } from "../game/items.js";
-import { Cue, ORDER, COLOUR, firework } from "./song.js";
+import { Cue, ORDER, COLOUR } from "./song.js";
+import { firework } from "./fireworks.js";
 import { credits } from "./credits.js";
 import { freeSpot } from "./quest.js";
 import { mount, land } from "./flying.js";

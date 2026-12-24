@@ -6,7 +6,9 @@ import { garland } from "../world/props.js";
 import { Train } from "../world/train.js";
 import { makeHat, HATS } from "../content/hats.js";
 import { beat, clamp, damp, dampAngle, ease, lerp, over, pick, smooth, v3, want, yawTo, TAU, TILE } from "./kit.js";
-import { Cue, firework } from "./song.js";
+import { Cue } from "./song.js";
+import { firework } from "./fireworks.js";
+import { NewYear } from "./newyear.js";
 
 const HALF = Math.PI / 2,
   EVENING = 20.42; // the sun has gone down, the lamps are lit
@@ -30,6 +32,7 @@ export class Christmas {
     this.day = day || (jan ? 31 + d.getDate() : d.getDate());
     this.year = d.getFullYear() - (jan ? 1 : 0);
     this.eve = this.day >= 24;
+    if (this.day === 31 || this.day === 32) this.nyt = new NewYear(this); // the last evening of the year, and the first day of the next
     this.gifts = [];
     this.flakes = 0;
   }
@@ -41,13 +44,18 @@ export class Christmas {
     return this.day > 24 ? "jul_11" : "jul_4";
   }
   /** The next present to open, once Mormor has said that it is time. */
-  get due() {
+  get next() {
     return this.eve && this.story.giftsTold ? [0, 1, 2].find((n) => this.gifts[n] && !this.got(n)) : undefined;
+  }
+  /** What December wants just now; undefined when it can wait. */
+  get due() {
+    return this.nyt?.due ? "nyt" : this.next;
   }
   /** On Christmas Eve nothing is as important as what lies under the tree. True while it is the goal. */
   calls() {
+    if (this.nyt?.due) return this.nyt.calls();
     const g = this.game,
-      i = this.due;
+      i = this.next;
     if (i === undefined) return false;
     if (g.goal?.gift !== i) {
       const { x, z } = this.gifts[i].root.position;
@@ -77,12 +85,17 @@ export class Christmas {
       return r;
     });
     if (this.eve) this.crowd = await Promise.all([0, 1, 2, 3].map((i) => g.bring(`julenisse${i}`, { model: "nisse", actor: { groups: [i % 2 ? "braids" : "beard"], tint: i * 5 }, space: "none", radius: 0.18, solid: false, always: true })));
-    if (this.got(2)) {
+    await this.nyt?.load();
+    if (this.got(2)) this.white(1);
+    if (this.wide) {
       const gr = g.world.ground;
-      this.white(1);
       gr.yard = gr.yardTo = 64;
       gr.rebuild();
     }
+  }
+  /** The colours have already run out over the fields: with the snow on Christmas Eve, or when everybody landed in the new year. */
+  get wide() {
+    return this.got(2) || !!this.nyt?.done;
   }
   /** Snow on everything round the house, and the whole garden in colour under it. */
   white(k, radius = 64) {
@@ -103,6 +116,7 @@ export class Christmas {
     const g = this.game,
       C = this.tree,
       gr = g.world.ground;
+    this.nyt?.wake();
     // The tree stands where the colours of a new game end, and it shall not be half a pencil drawing
     if (!gr.dabs.some((d) => Math.hypot(d[0] - C.x, d[1] - C.z) < 1.5 && d[2] > 3)) gr.dab(C.x, C.z, 4.4);
     this.glow = 0;
@@ -451,46 +465,59 @@ export class Christmas {
   }
 
   // --- The dance ------------------------------------------------------------------------------------
-  /** Whoever is there: the small ones in the ring, the two big ones behind the fence. */
-  *gather() {
+  /** Whoever is there today; `who` is also the last part of the names of their lines. */
+  cast() {
     const g = this.game,
       st = this.story,
-      home = st.home,
       M = [],
-      C = this.tree,
-      yard = home.pets.b;
-    const friend = (id) => home.lives?.[id]?.b;
-    const add = (b, o = {}) => b && M.push({ b, a: 0, ...o });
-    add({ actor: g.hero, pos: g.player.pos }, { hero: true });
-    add(g.muffin, { muffin: true });
-    add(this.crowd?.[0]);
-    add(home.mormor);
-    add(friend("mos"));
-    add(yard.nulle);
-    add(this.crowd?.[1]);
-    add(friend("sol"));
-    add(friend("prut"));
-    add(this.crowd?.[2]);
-    if (g.did("epilogue")) add(st.graa);
-    add(friend("boble"), { up: 0.12 });
-    add(this.crowd?.[3]);
+      yard = st.home.pets.b,
+      add = (who, b, o = {}) => b && M.push({ who, b, a: 0, low: o.hero || o.muffin || who === "nisse" || who === "dyr", ...o });
+    add("hero", { actor: g.hero, pos: g.player.pos }, { hero: true });
+    add("muffin", g.muffin, { muffin: true });
+    add("nisse", this.crowd?.[0]);
+    add("mormor", st.home.mormor);
+    add("mos", this.friend("mos"));
+    add("dyr", yard.nulle);
+    add("nisse", this.crowd?.[1]);
+    add("sol", this.friend("sol"));
+    add("prut", this.friend("prut"));
+    add("nisse", this.crowd?.[2]);
+    if (g.did("epilogue")) add("graa", st.graa);
+    add("boble", this.friend("boble"), { up: 0.12 });
+    add("nisse", this.crowd?.[3]);
     // On the very first Christmas there are not many friends yet, but the animals would love to
-    for (const n of ["boelle", "frumis"]) if (M.length < 11) add(yard[n]);
+    for (const n of ["boelle", "frumis"]) if (M.length < 11) add("dyr", yard[n]);
+    return M;
+  }
+  friend(id) {
+    return this.story.home.lives?.[id]?.b;
+  }
+  /** The two who are too big for a ring or a chair. */
+  giants() {
+    return ["fnug", "horn"].filter((id) => this.friend(id)).map((who) => ({ who, b: this.friend(who), big: true, late: 0.05 }));
+  }
+  /** Out of their everyday life for a while: they stand where the story puts them. */
+  hold(b, x, z, yaw) {
+    b.stop();
+    b.wasHeld = b.brain;
+    b.brain = null;
+    b.held = true;
+    b.always = true;
+    b.place(x, z, yaw, null, "island");
+    b.actor.shown = true;
+    b.actor.hide = b.actor.knitting = b.actor.lying = 0;
+    if (b === this.friend("horn")) b.actor.curl = b.actor.sit = 0;
+  }
+  /** The small ones in the ring, the two big ones behind the fence. */
+  *gather() {
+    const g = this.game,
+      M = this.cast(),
+      C = this.tree;
     M.forEach((m, i) => {
       m.a = 2.2 - (i / M.length) * TAU;
       m.i = i;
       const b = m.b;
-      if (!m.hero && !m.muffin) {
-        b.stop();
-        b.wasHeld = b.brain;
-        b.brain = null;
-        b.held = true;
-        b.always = true;
-        b.place(C.x + Math.sin(m.a) * R, C.z + Math.cos(m.a) * R, m.a + Math.PI, null, "island");
-        b.actor.shown = true;
-        b.actor.hide = b.actor.knitting = b.actor.lying = 0;
-      }
-      m.low = m.hero || m.muffin || !!this.crowd?.includes(b) || Object.values(yard).includes(b);
+      if (!m.hero && !m.muffin) this.hold(b, C.x + Math.sin(m.a) * R, C.z + Math.cos(m.a) * R, m.a + Math.PI);
       m.late = Math.random() * 0.09;
       b.actor.feel?.("joy");
       b.actor.gesture?.("hands", { hold: true });
@@ -498,18 +525,11 @@ export class Christmas {
     g.muffin.mode = "scene";
     g.muffin.held = true;
     g.muffin.place(C.x, C.z + R, 0, null, "island");
-    for (const [id, x, z] of [["fnug", -10.3, 11.4], g.cam.portrait ? ["horn", -6.7, 13.2] : ["horn", -4.1, 12.6]]) {
-      const b = friend(id);
-      if (!b) continue;
-      b.stop();
-      b.brain = null;
-      b.held = true;
-      b.always = true;
-      b.place(x, z, yawTo({ x, z }, C), null, "island");
-      b.actor.shown = true;
-      if (id === "horn") b.actor.curl = b.actor.sit = 0;
-      b.actor.feel("joy");
-      M.push({ b, big: true, i: M.length, x, z, late: 0.05 });
+    for (const m of this.giants()) {
+      const [x, z] = m.who === "fnug" ? [-10.3, 11.4] : g.cam.portrait ? [-6.7, 13.2] : [-4.1, 12.6];
+      this.hold(m.b, x, z, yawTo({ x, z }, C));
+      m.b.actor.feel("joy");
+      M.push({ ...m, i: M.length, x, z });
     }
     return M;
   }
@@ -757,7 +777,7 @@ export class Christmas {
     }
   }
   /** Everybody goes in for rice pudding. */
-  off(M) {
+  off(M, view = true) {
     const g = this.game,
       home = this.story.home;
     for (const m of M) {
@@ -781,7 +801,7 @@ export class Christmas {
     g.muffin.held = false;
     g.muffin.mode = "follow";
     g.muffin.beside();
-    this.view();
+    if (view) this.view();
   }
   /** It lasts until the child walks away. */
   evening() {
@@ -803,26 +823,18 @@ export function* greeting(story) {
     d = new Date(),
     day = d.getFullYear() * 1e4 + (d.getMonth() + 1) * 100 + d.getDate(); // (only numbers survive in a save)
   if (!story.place.xmas) return;
-  if (g.state.done.jul === day && !new URLSearchParams(location.search).has("jul")) return void (story.giftsTold = true);
+  const again = g.state.done.jul === day && !new URLSearchParams(location.search).has("jul");
+  if (again) story.giftsTold = true;
+  if (again && !(story.jul?.nyt && !story.jul.nyt.done)) return;
   yield () => story.jul && g.did("hill") && story.calm();
-  const c = story.jul,
-    newYear = c.day >= 31 && c.day <= 32;
+  const c = story.jul;
   g.mark("jul", day);
   yield beat(g, 3);
   yield () => story.calm();
-  if (newYear) {
-    yield* g.say("nyt_1");
-    g.mood.hour = 21.8;
-    yield beat(g, 5);
-    for (let i = 0; i < 14; i++) {
-      const p = g.player.pos,
-        d = g.engine.camera.getWorldDirection(v3()),
-        a = Math.atan2(d.z, d.x) + (Math.random() - 0.5) * 1.3; // where the child is looking
-      if (g.space.id === "island") firework(g, { x: p.x + Math.cos(a) * 34, y: p.y + 20 + Math.random() * 10, z: p.z + Math.sin(a) * 34 }, 1.4);
-      yield 0.5 + Math.random() * 1.2;
-    }
-    yield 12;
-    if (g.mood.hour === 21.8) g.mood.hour = null;
+  if (c.nyt) {
+    story.giftsTold = true; // a present that nobody has opened yet waits until everybody has jumped
+    if (c.nyt.done) yield* g.say("nyt_1");
+    else yield* c.nyt.invite();
     return;
   }
   yield* g.say("jul_1");

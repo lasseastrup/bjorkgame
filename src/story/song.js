@@ -1,5 +1,4 @@
 // What the end of the story shares with its closing song: who is who, the clock of the music, the words.
-import { v3, pick, TILE, TAU } from "./kit.js";
 
 export const ORDER = ["muffin", "boble", "mos", "sol", "fnug", "prut", "horn"];
 export const COLOUR = { muffin: "#ff8fc4", boble: "#58d8e8", mos: "#8fdc4a", sol: "#ffd23c", fnug: "#cfe8ff", prut: "#ff9a3c", horn: "#a98cff" };
@@ -44,29 +43,3 @@ export const VERSES = [
     [12, 4, "verden er større, end nogen tror.", "#ffe9a8"],
   ],
 ];
-export function firework(g, at, size = 1.4) {
-  const c = g.fx.next().clone?.() ?? g.fx.next(),
-    c2 = g.fx.next();
-  g.audio.sfx(pick(["firework_burst_1", "firework_burst_2", "firework_burst_3"]), { pos: null, gain: 0.35, delay: 0.1 });
-  const heart = Math.random() < 0.25,
-    n = 64;
-  for (let i = 0; i < n; i++) {
-    let x, y, z;
-    if (heart) {
-      const t = (i / n) * TAU;
-      x = 0.062 * 16 * Math.sin(t) ** 3;
-      y = 0.062 * (13 * Math.cos(t) - 5 * Math.cos(2 * t) - 2 * Math.cos(3 * t) - Math.cos(4 * t));
-      z = 0;
-    } else {
-      const u = Math.random() * 2 - 1,
-        a = Math.random() * TAU,
-        s = Math.sqrt(1 - u * u);
-      x = Math.cos(a) * s;
-      y = u;
-      z = Math.sin(a) * s;
-    }
-    const v = (heart ? 13 : 11 + Math.random() * 3) * size,
-      k = i % 3 ? c : c2;
-    g.fx.add({ x: at.x, y: at.y, z: at.z, vx: x * v, vy: y * v, vz: z * v, drag: 1.5, g: 1.6, life: 1.9 + Math.random() * 0.7, size: 0.9 * size, tile: i % 4 ? TILE.spark : TILE.star, r: k.r, gg: k.g, b: k.b, add: 1, twinkle: 7, out: 0.9 });
-  }
-}

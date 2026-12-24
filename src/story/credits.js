@@ -1,7 +1,8 @@
 // The closing song, played as a music video: every line gets a picture with the one it is about, a
 // name for every new bar of the dance, and at the very end somebody who is not quite asleep.
 import { beat, yawTo, over, v3, TILE, ease, race, pick } from "./kit.js";
-import { Cue, VERSES, ORDER, COLOUR, BAR, firework } from "./song.js";
+import { Cue, VERSES, ORDER, COLOUR, BAR } from "./song.js";
+import { firework } from "./fireworks.js";
 import { item, toss } from "../game/items.js";
 import { Ride } from "../game/ride.js";
 

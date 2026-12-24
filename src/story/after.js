@@ -3,7 +3,7 @@
 import { want, beat, flat, yawTo, v3, pick, TILE, REGIONS } from "./kit.js";
 import { freeSpot } from "./quest.js";
 import { mount, land } from "./flying.js";
-import { firework } from "./song.js";
+import { firework, show } from "./fireworks.js";
 import { NISSE_AT } from "./nisser.js";
 import { Rings } from "../game/ride.js";
 
@@ -110,19 +110,7 @@ export class After {
     );
   }
   rocket() {
-    const g = this.game,
-      a = Math.random() * 6.28,
-      x = g.player.pos.x + Math.cos(a) * (30 + Math.random() * 30),
-      z = g.player.pos.z + Math.sin(a) * (30 + Math.random() * 30),
-      y = g.world.ground.heightAt(x, z);
-    g.audio.sfx("firework_up", { gain: 0.4 });
-    g.fx.add({ x, y, z, vy: 34, drag: 0.5, life: 1.2, size: 0.9, tile: TILE.spark, color: "#ffe9b0", add: 1, stretch: 0.2 });
-    g.sched.run(
-      (function* () {
-        yield 1.15;
-        firework(g, v3(x, y + 32 + Math.random() * 6, z), 1.3 + Math.random() * 0.5);
-      })(),
-    );
+    this.game.sched.run(show(this.game));
   }
   allNisser() {
     for (let i = 0; i < 12; i++) this.game.sched.run(function* () { yield i * 0.45; this.rocket(); }.call(this));

@@ -58,5 +58,24 @@ def kransekage():
             for s in (-1, 1): m.add(lathe([(.017, 0), (.006, .014), (.020, .044), (.019, .046), (.005, .016)], 10, crease=30).rot(0, 0, -90 * s).move(s * .046, 0, 0), "plain", c, gloss=.6); m.add(tube([(s * .036, 0, 0), (s * .044, 0, 0)], .0195, 10), "metal", GOLD, gloss=.9, shade=False)
     m.circle(0, 0, .30, 0, T); m.spot("cake", 0, T + .1, 0).spot("stand", 0, 0, .72, pi); m.build(near=.05, far=.35)
 
-ALL = dict(chair=chair, kransekage=kransekage)
+def rockets():
+    """A bucket of sand with six rockets in it. Spot top: where they start."""
+    m = Build("rockets"); iron = "#8fa6b4"; B = .30
+    m.add(lathe([(0, .004), (.118, 0), (.126, .010), (.160, B - .03), (.170, B - .02), (.170, B), (.152, B), (.146, B - .05), (0, B - .045)], 26, crease=40), "metal", iron, gloss=.6)
+    for y in (.07, .20): m.add(lathe([(.120 + .13 * y + .004, y - .012), (.120 + .13 * y + .011, y), (.120 + .13 * y + .006, y + .012)], 26), "metal", "#7c93a2", gloss=.6)
+    m.add(lathe([(0, B - .036), (.09, B - .040), (.150, B - .052)], 18), "plain", "#e2cf9c")
+    h = np.linspace(0, pi, 15); m.add(tube(np.c_[np.cos(h) * .172, B - .02 - np.sin(h) * .05, np.sin(h) * .172 + .01], .006, 6), "metal", "#6c8290", gloss=.7)
+    for s in (-1, 1): m.add(ball((.016, .020, .010), 8, 6).move(s * .172, B - .02, 0), "metal", "#6c8290", gloss=.7)
+    for i, (x, z, H, r, c, d) in enumerate(((0, .01, .74, .034, "#e2453c", "#ffd23c"), (-.085, .03, .62, .028, "#3f8fd0", "#f4efe4"), (.085, .035, .60, .028, "#4fae5c", "#ffd23c"), (-.055, -.075, .68, .026, "#f0b430", "#e2453c"), (.06, -.07, .70, .030, "#a06cd0", "#f4efe4"), (.012, .100, .52, .024, "#f4efe4", "#e2453c"))):
+        lean = 7 + 3 * (i % 3); a = degrees(atan2(x, z)) if i else 20
+        with m.at(x, .16, z, ry=a, rx=lean if i else 2):
+            L = H - .16; T = .15 + 2.2 * (r - .024); m.add(tube([(0, 0, 0), (0, L - .02, 0)], .0065, 6), "wood", "#d6b27a")
+            with m.at(r * .72, L - T, 0):
+                m.add(lathe([(0, 0), (r * .8, 0), (r, .006), (r, T)], 14, crease=40), "paint", c, gloss=.4)
+                for q in (.22, .44, .66): m.add(lathe([(r + .0016, T * q), (r + .0016, T * q + T * .11)], 14), "paint", d, gloss=.4, shade=False)
+                m.add(lathe([(r * 1.32, T - .004), (r * 1.34, T + .004), (0, T + r * 2.5)], 14, crease=40), "paint", d, gloss=.5)
+                m.add(tube([(0, .004, 0), (.004, -.022, .006), (-.004, -.045, .012)], .0032, 5), "cloth", "#6fae5c", shade=False)
+    m.circle(0, 0, .19, 0, B); m.spot("top", 0, .80, 0).spot("stand", 0, 0, .75, pi); m.build(near=.05, far=.35)
+
+ALL = dict(chair=chair, kransekage=kransekage, rockets=rockets)
 if __name__ == "__main__": [ALL[k]() for k in (sys.argv[1:] or ALL)]

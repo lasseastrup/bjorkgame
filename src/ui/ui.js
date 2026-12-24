@@ -168,6 +168,7 @@ export class UI {
       p = g.player,
       cut = !!g.cutscene;
     this.set(e.hud, "cut", cut || !!this.paper, (v) => e.hud.classList.toggle("away", v));
+    this.set(e.hud, "solo", !!g.button?.solo, (v) => e.hud.classList.toggle("solo", v)); // one button, and nothing else to look at
     this.set(e.hud, "mode", g.input.mode, (v) => {
       this.root.dataset.mode = v;
       this.keyLabels(v);

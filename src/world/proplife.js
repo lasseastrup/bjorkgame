@@ -707,6 +707,20 @@ PROPS.kransekage = {
     });
   },
 };
+// A bucket of rockets: jiggle(v) when one of them leaves.
+PROPS.rockets = {
+  setup(p) {
+    p.shaking = 0;
+    p.jiggle = (v = 1) => (p.shaking = v);
+  },
+  update(p, dt, t) {
+    if (!p.shaking) return false;
+    p.shaking = Math.max(0, p.shaking - dt * 1.8);
+    p.j.root.rotation.z = Math.sin(t * 41) * 0.05 * p.shaking;
+    p.j.root.rotation.x = Math.sin(t * 33) * 0.04 * p.shaking;
+    return true;
+  },
+};
 // Advent wreath: candles 0..4, how many are lit.
 PROPS.advent_wreath = {
   setup(p, o) {
@@ -762,6 +776,7 @@ for (const [id, mow] of Object.entries({
   christmas_tree: [[0, 0, 1.4]],
   chair: [[0, 0, 0.5]],
   kransekage: [[0, 0, 0.6]],
+  rockets: [[0, 0, 0.35]],
   gate: [[0, 0, 2.2], [0, 1.6, 1.8], [0, -1.6, 1.8]],
 }))
   (PROPS[id] ??= {}).mow = mow;

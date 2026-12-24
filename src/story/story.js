@@ -96,7 +96,7 @@ export class Story {
     const own = g.world.ground.owned;
     for (const r of [...FIVE, "dark"]) own[Object.keys(REGIONS).indexOf(r)] = g.state.friends[MONSTER[r]] ? 1 : 0;
     own[0] = g.did("sneeze") ? 1 : 0;
-    g.world.ground.yard = g.world.ground.yardTo = this.jul?.got(2) ? 64 : (YARD[g.tally("yard")] ?? 0);
+    g.world.ground.yard = g.world.ground.yardTo = this.jul?.wide ? 64 : (YARD[g.tally("yard")] ?? 0);
     g.world.ground.dabs = (g.state.dabs ?? []).map((d) => [...d]);
     g.world.ground.rebuild();
     this.home.setup();
