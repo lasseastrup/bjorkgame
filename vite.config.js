@@ -25,6 +25,7 @@ const offline = (files) => ({
       spare = /\.(map|woff)$|-(cyrillic|vietnamese|greek)/, // old browsers and other alphabets
       list = Object.values(bundle).filter((o) => o.fileName.startsWith("assets/") && !spare.test(o.fileName)).map((o) => [o.fileName, size(o)]);
     for (const p in files) list.push([`${p}?v=${files[p]}`, statSync(join(PUBLIC, p)).size]);
+    list.unshift(["", statSync(new URL("./index.html", import.meta.url)).size]); // the page itself
     this.emitFile({ type: "asset", fileName: "offline.json", source: JSON.stringify(list) });
   },
 });
@@ -34,6 +35,12 @@ export default defineConfig(({ command }) => {
   return {
     define: { __FILES__: JSON.stringify(files) },
     plugins: [offline(files)],
-    build: { target: "es2022", assetsInlineLimit: 0, chunkSizeWarningLimit: 4000 },
+    build: {
+      target: "es2022",
+      assetsInlineLimit: 0,
+      chunkSizeWarningLimit: 4000,
+      // One file with everything in it: a new version takes the old files away, and somebody may be in the middle of the story
+      rolldownOptions: { output: { codeSplitting: false } },
+    },
   };
 });

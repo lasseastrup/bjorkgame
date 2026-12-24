@@ -52,9 +52,12 @@ Things worth knowing:
 ### For the grown-ups
 
 No adverts, no purchases, no accounts and no tracking. The game talks to no server: progress, photographs and settings
-stay in the browser on that device. A whole story takes an hour or two, and it is saved all the time. After
-three quarters of an hour Mormor suggests a break. *Pause → Til de
-voksne* has the graphics setting (choose *Let* on an old tablet) and shows how long somebody has been playing.
+stay in the browser on that device. A whole story takes an hour or two, and it is saved all the time. After three
+quarters of an hour Mormor suggests a break.
+
+*Pause → Til de voksne* has the graphics setting (choose *Let* on an old tablet) and shows how long somebody has been
+playing. *Hent hele spillet* in the same place takes all of it home, about 62 MB. After that it opens without a net as
+well: in the car, on a plane, in a summer house. When a new version comes out, it fetches what has changed by itself.
 
 ## Development
 
@@ -64,6 +67,7 @@ Node 22 and `npm ci`.
 npm run dev                                   # http://localhost:5173
 npm test                                      # rules, saves, content, the lens and the island itself, a few seconds
 npm run test:play                             # a robot child plays the whole story in a real browser
+npm run test:offline                          # a family downloads the game and drives off, and a new version comes out
 npm run build -- --base=/bjorkgame/           # what GitHub Pages serves
 ```
 
@@ -75,7 +79,9 @@ something stands between the lens and the hero or the one who speaks. `--board` 
 so the whole story can be looked through as a storyboard; `--tall` holds the phone upright, with `--jul` it is
 Christmas Eve, and with `--jul 31` New Year's Eve.
 
-Pushes to `main` are tested, built and published by GitHub Actions (Settings → Pages → *GitHub Actions*).
+Pushes to `main` are tested, built and published by GitHub Actions (Settings → Pages → *GitHub Actions*). Somebody who is
+in the middle of the story plays on undisturbed, and gets the new version the next time. Both browser tests can try what
+was published, just as everybody else gets it: `npm run test:play -- --at https://lasseastrup.github.io/bjorkgame/`.
 
 Useful at the end of the address: `?q=low|medium|high|ultra` (graphics), `?jul`, `?jul=24` or `?jul=31` (Christmas, its
 presents, New Year's Eve, any time of year),

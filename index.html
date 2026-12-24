@@ -18,6 +18,18 @@
     <meta property="og:image" content="/icons/cover.jpg" />
     <meta property="og:locale" content="da_DK" />
     <link rel="stylesheet" href="/src/style.css" />
+    <script>
+      // A tab that has been asleep since an older version asks for a game that is gone: fetch the page anew, but only once
+      addEventListener(
+        "error",
+        (e) => {
+          if (e.target?.type !== "module" || Date.now() - (sessionStorage.anew ?? 0) < 60000) return;
+          sessionStorage.anew = Date.now();
+          fetch(location.href, { cache: "reload" }).then(() => location.reload());
+        },
+        true,
+      );
+    </script>
   </head>
   <body>
     <canvas id="world" tabindex="-1" aria-label="Øen"></canvas>

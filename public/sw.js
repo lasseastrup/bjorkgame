@@ -23,14 +23,14 @@ async function once(e) {
   return r;
 }
 async function latest(e, key) {
-  const drawer = await caches.open(DRAWER);
-  try {
-    const r = await Promise.race([fetch(e.request), new Promise((_, no) => setTimeout(no, 5000, new Error("slow")))]);
-    if (r.status === 200) e.waitUntil(drawer.put(key, r.clone()).catch(() => {}));
+  const drawer = await caches.open(DRAWER),
+    slow = new Promise((ok) => setTimeout(ok, 5000)),
+    r = await Promise.race([fetch(e.request), slow]).catch(() => {});
+  if (r?.status === 200) {
+    e.waitUntil(drawer.put(key, r.clone()).catch(() => {}));
     return r;
-  } catch (err) {
-    const hit = await drawer.match(key);
-    if (hit) return hit;
-    return fetch(e.request);
   }
+  // The page has only one place in the drawer, whatever was written after its address
+  const hit = (await drawer.match(key)) ?? (e.request.mode === "navigate" ? await drawer.match(self.registration.scope) : null);
+  return hit ?? r ?? fetch(e.request);
 }

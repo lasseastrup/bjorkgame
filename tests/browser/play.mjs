@@ -10,6 +10,7 @@
 //   --jul     it is Christmas Eve, and the presents come first (--jul 31: New Year's Eve, and everybody jumps)
 //   --eyes    a folder for pictures of every moment when something hides the hero or the one who speaks (use with --slow)
 //   --board   … and one of every shot in every scene: the whole story as a storyboard
+//   --at      play the game that lies at this address, as everybody else gets it, and not the one in this folder
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { createServer } from "vite";
 import { chromium } from "playwright";
@@ -28,12 +29,15 @@ const order = String(arg("order", "")).split(",").filter(Boolean),
   board = arg("board", false),
   day = arg("jul", false),
   jul = day === true ? 24 : +day,
+  at = arg("at", null),
   size = [[640, 360], [426, 240], [360, 780], [220, 476]][(arg("tall", false) ? 2 : 0) + (eyes ? 1 : 0)],
   KEY = "bjorkgame.pote-og-magi.v2";
 
-const server = await createServer({ server: { port: +arg("port", 5310), host: "127.0.0.1", hmr: false, watch: null }, logLevel: "error" });
-await server.listen();
-const url = `http://127.0.0.1:${server.config.server.port}/`;
+const server = at ? null : await createServer({ server: { port: +arg("port", 5310), host: "127.0.0.1", hmr: false, watch: null }, logLevel: "error" });
+await server?.listen();
+const url = at ?? `http://127.0.0.1:${server.config.server.port}/`;
+// A game out in the world has no robot lying next to it: it brings itself along
+const robot = at ? `data:text/javascript;base64,${readFileSync(new URL("./bot.js", import.meta.url)).toString("base64")}` : "/tests/browser/bot.js";
 const driver = arg("webkit", null);
 const browser = driver ? null : await chromium.launch({ executablePath: process.env.CHROMIUM || undefined, args: ["--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist"] });
 const page = driver ? await webkit(driver) : await (await browser.newContext({ viewport: { width: size[0], height: size[1] } })).newPage();
@@ -63,15 +67,15 @@ try {
   while (!ok) {
     await page.goto(`${url}?still&q=low&play${jul ? `&jul=${jul}` : ""}`);
     await page.waitForFunction(() => window.dev?.story?.rest, null, { timeout: 60000 });
-    await page.evaluate(async ([fast, wander, eyes, board]) => {
+    await page.evaluate(async ([robot, fast, wander, eyes, board]) => {
       await dev.story.rest;
-      const { Bot } = await import("/tests/browser/bot.js");
+      const { Bot } = await import(robot);
       dev.game.fast = fast;
       dev.game.said ??= [];
       window.bot = new Bot(dev);
       window.bot.wander = wander;
       if (eyes) window.bot.eyes = new (await import("/tests/browser/eyes.js")).Eyes(dev, { board });
-    }, [fast, wander, !!eyes, !!board]);
+    }, [robot, fast, wander, !!eyes, !!board]);
     for (let round = 0; round < every && !ok; ) {
       const r = await page.evaluate(
         async ([goal, order, seconds]) => {
@@ -110,5 +114,5 @@ try {
   if (state) console.error(`\nThe saved game:\n${state}`);
 } finally {
   await (browser ?? page).close();
-  await server.close();
+  await server?.close();
 }
