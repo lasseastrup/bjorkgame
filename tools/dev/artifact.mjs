@@ -134,7 +134,8 @@ const about = "Pote & Magi: a 3D adventure game in Danish for children, played i
   esc = (s) => s.replaceAll("&", "&amp;").replaceAll('"', "&quot;"),
   html = readFileSync(join(DIST, "index.html"), "utf8")
     .replace(/\s*<link rel="(manifest|apple-touch-icon)"[^>]*>/g, "")
-    .replace(/\s*<meta property="og:image"[^>]*>/, "")
+    .replace(/\s*<!-- The full address[^>]*-->/, "")
+    .replace(/\s*<meta property="og:(image|url)[^>]*>/g, "")
     .replace("</title>", `</title>\n    <meta name="claude:search" content="${esc(about)}" />`)
     .replace(/(\s*)(<script type="module")/, (_, s, t) => `${s}<style>claude-share{position:fixed;left:max(12px,env(safe-area-inset-left));top:max(12px,env(safe-area-inset-top));z-index:90}body:not(:has(.front)) claude-share{display:none}</style>${s}<script>(${shim})(${JSON.stringify(packs)});</script>${s}${t}`)
     .replace("</body>", "  <claude-share></claude-share>\n  </body>");
