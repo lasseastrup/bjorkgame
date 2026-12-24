@@ -17,6 +17,7 @@ cleaner, twenty-four hidden nisser, and something about the hill that Mormor wou
 | ![The secret monster cellar](docs/pictures/cellar.jpg)<br>*The secret monster cellar. Everybody has a room.* | ![The map in the book](docs/pictures/map.jpg)<br>*The map is a photograph of the island as it looks right now.* |
 | ![The sunflower field](docs/pictures/meadow.jpg)<br>*Solmarken. Somebody in there is not a sunflower.* | ![The waterfall in Himmelbjerget](docs/pictures/waterfall.jpg)<br>*Himmelbjerget. There is room to walk behind the water.* |
 | ![An ice cream on the beach, and two gulls](docs/pictures/icecream.jpg)<br>*Stranden. Do not turn your back on them.* | ![Christmas on Holgers Høj](docs/pictures/christmas.jpg)<br>*Holgers Høj on the 24th of December.* |
+| ![Everybody jumps off the chairs and into the new year](docs/pictures/newyear.jpg)<br>*New Year's Eve. On Danish chairs, and into the new year in one jump.* | ![Two guinea pigs in the bath, with hats made of foam](docs/pictures/shop.jpg)<br>*The pet shop. Everybody who is washed gets a hat.* |
 | ![Everybody comes when the photographer calls](docs/pictures/friends.jpg)<br>*The camera. Call your friends, and they all want to be in the picture.* | ![The dark forest, drawn with white chalk](docs/pictures/dark.jpg)<br>*Mørkeskoven. At night the paper is blue and the pencil is white.* |
 
 ## How to play
@@ -41,10 +42,12 @@ Things worth knowing:
 - **The five lands can be visited in any order.** Tap a sign on the map to have crumbs show the way.
 - **The camera** (pause → *Foto*) lets the hero pose with the friends. The best pictures hang on Mormor's wall.
 - **There are things nobody tells you about.** Stand still as a bush where the birds are. Buy an ice cream by the sea, and
-  keep an eye on the gulls. Walk behind the waterfall. Ask what hangs on the wall of the shop that you never see.
+  keep an eye on the gulls. Walk behind the waterfall. Ask what hangs on the wall of the shop that you never see. Brush the
+  cat, and then look under the furniture.
 - **In December** the island celebrates Christmas, and on the 24th there are three presents under the tree. In a new
-  story Mormor says when they may be opened: as soon as the hill has its colours back. Curious grown-ups can try `?jul=24`
-  at the end of the address.
+  story Mormor says when they may be opened: as soon as the hill has its colours back. On the 31st there are chairs in the
+  grass outside, because in Denmark one jumps into the new year. Curious grown-ups can try `?jul=24` and `?jul=31` at the
+  end of the address.
 
 ### For the grown-ups
 
@@ -69,12 +72,13 @@ in any order and reload in the middle: `npm run test:play -- --order beach,fores
 Safari's engine instead (how to start one is at the top of `tests/browser/webkit.mjs`). With `--slow --wander --eyes pictures`
 it lets everybody finish what they are saying, walks up to them from any side, and keeps a picture of every moment when
 something stands between the lens and the hero or the one who speaks. `--board` adds a picture of every shot in every scene,
-so the whole story can be looked through as a storyboard; `--tall` holds the phone upright, and with `--jul` it is
-Christmas Eve.
+so the whole story can be looked through as a storyboard; `--tall` holds the phone upright, with `--jul` it is
+Christmas Eve, and with `--jul 31` New Year's Eve.
 
 Pushes to `main` are tested, built and published by GitHub Actions (Settings → Pages → *GitHub Actions*).
 
-Useful at the end of the address: `?q=low|medium|high|ultra` (graphics), `?jul` or `?jul=24` (Christmas, any time of year),
+Useful at the end of the address: `?q=low|medium|high|ultra` (graphics), `?jul`, `?jul=24` or `?jul=31` (Christmas, its
+presents, New Year's Eve, any time of year),
 `?still` (nothing moves by itself; `dev.sim(seconds)` in the console steps the world).
 
 ### Where things are

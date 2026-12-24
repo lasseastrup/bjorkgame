@@ -612,29 +612,15 @@ export class Home {
     nulle.actor.lookAt(() => p.pos);
     yield* use(g, { pos: () => nulle.pos, icon: "carrot", label: "Giv", r: 1.5, h: 0.8 });
     drop();
-    // Nibble, nibble
-    const free = p.lock();
-    meet(g, nulle.actor);
-    g.hero.gesture("give");
-    yield 0.5;
-    const mouth = v3(nulle.pos.x, nulle.pos.y + 0.22, nulle.pos.z).lerp(p.pos, 0.28);
-    mouth.y = nulle.pos.y + 0.24;
-    carrot.rotation.set(1.5, 0, yawTo(p.pos, nulle.pos));
-    g.sched.run(toss(g, carrot, p.pos.clone().add(v3(0, 0.5, 0)), mouth, { time: 0.4, height: 0.15, spin: 0, keep: true }));
-    nulle.actor.eat = 1;
-    for (let i = 0; i < 4; i++) {
-      yield beat(g, 0.42);
-      g.audio.sfx(["rabbit_munch_1", "rabbit_munch_2", "rabbit_munch_3"], { pos: nulle.pos });
-      carrot.scale.multiplyScalar(0.78);
-      g.fx.burst(mouth, 4, { y: 0, tile: TILE.crumb, color: "#ff8a2b", size: 0.06, speed: 1, g: 6, add: 0 });
-    }
-    carrot.removeFromParent();
-    nulle.actor.eat = 0;
-    free();
-    g.tell("shop_3", { prio: 2 });
-    g.goalLine = "shop_3";
-    // Behind the ear: three times
-    yield* this.pets.strokes("nulle", 3);
+    // Bite by bite, and then behind the ear: three times
+    const care = this.pets.care;
+    yield* care.feed({
+      then: function* () {
+        g.tell("shop_3", { prio: 2 });
+        yield beat(g, 0.4);
+        yield* care.scratch(3);
+      },
+    });
     // Dust that knows where it wants to go
     yield* g.scene(
       function* () {

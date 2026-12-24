@@ -292,6 +292,11 @@ export const LINES = {
   muf_12: ["muffin", "Bakken snorker.", "[puzzled whisper]"],
   muf_13: ["muffin", "Sov godt.", "[whispers, tender]"],
   muf_14: ["muffin", "Mmm. Smager af gulerod. Ikke muffin.", "[munching, disappointed]"],
+  muf_15: ["muffin", "De ligner flødeboller!", "[giggling with delight]"],
+  muf_16: ["muffin", "Velbekomme!", "[polite, cheerful]"],
+  muf_17: ["muffin", "Adr! Han slikkede dig i hovedet!", "[disgusted, then giggling]"],
+  muf_18: ["muffin", "Se! Derinde er en MUFFIN!", "[gasps, overjoyed, tiny cute voice]"],
+  muf_19: ["muffin", "Der er to af dig!", "[amazed, giggling]"],
   // Ice cream by the sea, and those who would like some of it
   ice_1: ["muffin", "Is! Med guf! Og flødebolle!", "[gasps with delight, excited, tiny cute voice]"],
   ice_2: ["muffin", "Hov! Den måge tog din is!", "[shocked, then giggling]"],
@@ -307,10 +312,13 @@ export const LINES = {
   pet_3: ["mormor", "Pip og Pop har rullet sig i mudder igen. I karret med dem!", "[laughing]"],
   pet_4: ["mormor", "Kaptajn vil have en kiks. Og du skal klappe af ham.", "[amused]"],
   pet_5: ["mormor", "Du er så god ved dyrene.", "[loving]"],
+  pet_6: ["mormor", "Nå. Så fik vi en nullermand mere.", "[dry, amused]"],
+  pet_7: ["mormor", "Hov! Det er jo min hjemmesko!", "[surprised, laughing]"],
   kap_1: ["kaptajn", "Skib ohøj!", "[squawking parrot pirate]"],
   kap_2: ["kaptajn", "Kaptajn vil have kiks!", "[squawking parrot, demanding]"],
   kap_3: ["kaptajn", "Hvem er en smuk fugl? DET er JEG!", "[squawking parrot, vain]"],
   kap_4: ["kaptajn", "Hvem pruttede? Hvem pruttede?", "[squawking parrot, laughing]"],
+  kap_5: ["kaptajn", "Sikke en udsigt!", "[squawking parrot, delighted]"],
 
   // --- Grandmother over tea -------------------------------------------------------------------------------------------
   mor_1: ["mormor", "Jeg strikker et halstørklæde. Det skulle have været en sok.", "[amused at herself]"],

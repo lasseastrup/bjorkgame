@@ -84,19 +84,23 @@ export class Dangle {
  * Two-bone reach: puts hand `side` at `target` (a point in bind space, seen from the chest), blended by w.
  * pole: where the elbow points. twist: turns the hand around the forearm. bend: tips the wrist [x, y, z].
  */
-export function reach(actor, side, target, w = 1, { pole, twist = 0, bend = null, from = "chest" } = {}) {
+export function reach(actor, side, target, w = 1, { pole, twist = 0, bend = null, from = "chest", stretch = 1 } = {}) {
   if (w < 0.002) return;
   const j = actor.j,
     arm = j[`arm${side}`],
     fore = j[`fore${side}`],
     hand = j[`hand${side}`],
     sg = side === "L" ? 1 : -1;
-  const La = v0.copy(fore.userData.rest).length(),
+  let La = v0.copy(fore.userData.rest).length(),
     Lb = v1.copy(hand.userData.rest).length();
   v0.normalize();
   v1.normalize();
   const t = Array.isArray(target) ? v2.set(...target) : v2.copy(target);
   t.sub(j[from].userData.bind).sub(arm.position);
+  // Short arms and a long way: then they grow, as arms in a drawing do
+  const k = Math.max(1, Math.min(stretch, t.length() / (La + Lb)));
+  La *= k;
+  Lb *= k;
   const d = clamp(t.length(), Math.abs(La - Lb) + 1e-3, (La + Lb) * 0.999);
   t.normalize();
   const p = pole ? v3.set(pole[0], pole[1], pole[2]) : v3.set(sg * 0.5, -1, -0.35);
@@ -114,6 +118,29 @@ export function reach(actor, side, target, w = 1, { pole, twist = 0, bend = null
     if (bend) q2.multiply(q0.setFromEuler(new THREE.Euler(bend[0], bend[1], bend[2])));
     hand.quaternion.slerp(q2, w);
   }
+  if (stretch > 1) lengthen([arm, fore, hand], 1 + (k - 1) * w);
+}
+const long = Array.from({ length: 5 }, () => new THREE.Matrix4());
+/** Stretch along a line: the identity, and a little more of itself in that one direction. */
+function along(m, v, k) {
+  const l = v.lengthSq(),
+    f = (a, b) => ((k - 1) * a * b) / l,
+    { x, y, z } = v;
+  return m.set(1 + f(x, x), f(x, y), f(x, z), 0, f(y, x), 1 + f(y, y), f(y, z), 0, f(z, x), f(z, y), 1 + f(z, z), 0, 0, 0, 0, 1);
+}
+/** An arm that is longer than it is. Sleeve and hand stay together, and the hand keeps its size. */
+function lengthen(list, k) {
+  const on = k > 1.01,
+    [arm, fore, hand] = list;
+  for (const o of list) o.matrixAutoUpdate = !on;
+  if (!on) return;
+  const [up, upBack, low, lowBack, turn] = long,
+    a = fore.userData.rest,
+    b = hand.userData.rest;
+  arm.updateMatrix();
+  arm.matrix.multiply(along(up, a, k));
+  fore.matrix.makeTranslation(fore.position).multiply(along(upBack, a, 1 / k)).multiply(turn.makeRotationFromQuaternion(fore.quaternion)).multiply(along(low, b, k));
+  hand.matrix.makeTranslation(hand.position).multiply(along(lowBack, b, 1 / k)).multiply(turn.makeRotationFromQuaternion(hand.quaternion));
 }
 /** How far a sitting (or other) gesture has come, 0..1. */
 const sitting = (a) => (a.active.some((g) => g.name === "sit") ? clamp(-(a.pose.legL?.[0] ?? 0) / 1.5) : 0);

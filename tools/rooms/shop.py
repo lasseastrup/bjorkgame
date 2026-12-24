@@ -200,7 +200,7 @@ P("comb", (X0 + .07, 1.32, BZ - .37), 90, 1.2, None, "left", turn=(0, 90, 0)); [
 s.add(table(.52, .86, .40, "#a8743f"), "left", (-4.60, 0, BZ)); s.add(cushion(.46, .09, .74, "#c9667a", DOTS, seg=7, piping="#e6dcc4"), "left", (-4.60, .40, BZ)); solid(-4.60, BZ, hx=.27, hz=.44, y1=.45); s.spot("brush", -3.98, 0, BZ - .05, -90)
 
 # --- Wash tub, towels ---------------------------------------------------------------------------
-UX, UZ = -3.30, 3.02; s.add(tub(), "front_low", (UX, 0, UZ)); solid(UX, UZ, .48, y1=.42); s.spot("wash", -3.10, 0, 2.18, -14); s.spot("washIn", UX, .38, UZ, 0); P("duck", (UX + .20, .50, UZ + .22), -40, 1.3, None, "front_low"); s.add(towelrack(), "front_low", (-4.28, 0, 3.32), yaw=28); solid(-4.28, 3.32, .28, y1=.7); s.add(jug(.10, .26, "#3f74a8"), "front_low", (-2.66, 0, 3.32), yaw=30); s.add(box(.09, .035, .055, .014, c="#e8a0b0", kind="icing", gloss=.5, base=True), "front_low", (-3.70, .425, 2.80), yaw=30)
+UX, UZ = -3.30, 3.02; s.add(tub(), "front_low", (UX, 0, UZ)); solid(UX, UZ, .48, y1=.42); s.spot("wash", -3.10, 0, 2.18, -14); s.spot("washIn", UX, .38, UZ, 0); s.add(towelrack(), "front_low", (-4.28, 0, 3.32), yaw=28); solid(-4.28, 3.32, .28, y1=.7); s.add(jug(.10, .26, "#3f74a8"), "front_low", (-2.66, 0, 3.32), yaw=30); s.add(box(.09, .035, .055, .014, c="#e8a0b0", kind="icing", gloss=.5, base=True), "front_low", (-3.70, .425, 2.80), yaw=30)
 s.add(cloth([[(x, .008 + .005 * sin(x * 11 + z * 5), z) for x in np.linspace(-.42, .42, 7)] for z in np.linspace(.27, -.27, 5)], "#5fa8b8", STRIPE), "floor", (-3.08, 0, 2.30), yaw=-12)
 
 # --- Toy box --------------------------------------------------------------------------------------

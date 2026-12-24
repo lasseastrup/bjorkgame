@@ -49,12 +49,19 @@ export class Hero extends Humanoid {
     return this;
   }
   dress(dt) {
+    const chest = this.j.chest,
+      b = (this.bent = damp(this.bent ?? 0, this.stoop ?? 0, 8, dt)); // `stoop`: how far it bends down over something, in radians
+    if (Math.abs(b) > 0.002) {
+      this.j.spine.rotation.x += b * 0.62;
+      chest.rotation.x += b * 0.38;
+      this.j.head.rotation.x -= b * 0.62;
+      if (this.hands) chest.updateWorldMatrix(true, false);
+    }
     for (const s in this.hands) {
-      const h = this.hands[s],
-        chest = this.j.chest;
+      const h = this.hands[s];
       h.w = damp(h.w, h.at ? 1 : 0, 12, dt);
       if (h.at) h.p.copy(h.at());
-      if (h.w > 0.003) reach(this, s, chest.worldToLocal(tmp.copy(h.p)).add(chest.userData.bind), h.w, { pole: [s === "L" ? 0.8 : -0.8, -0.7, -0.35] });
+      if (h.w > 0.003) reach(this, s, chest.worldToLocal(tmp.copy(h.p)).add(chest.userData.bind), h.w, { pole: [s === "L" ? 0.8 : -0.8, -0.7, -0.35], stretch: 1.75 });
     }
     // The coat skirt opens for the legs when running.
     const h = this.j.hem,
@@ -88,8 +95,18 @@ export class Muffin extends Hopper {
   }
 }
 
+/** Under the coat the trousers have the colour of the coat: a sleeve that reaches far pulls the coat along, and then one
+ *  would see them through it. */
+function tuckedIn(data) {
+  const { position, color, aMat } = data.geometry.attributes;
+  if (data.tuckedIn) return data;
+  data.tuckedIn = true;
+  for (let i = 0; i < position.count; i++)
+    if (Math.round(aMat.getW(i) * 255) === 12 && position.getY(i) > 0.285) color.setXYZW(i, 1, 1, 1, 0.8), aMat.setW(i, 2 / 255);
+  return data;
+}
 export const CAST = {
-  hero: { file: "hero", make: (d, o) => new Hero(d, o.look ?? { style: "buns", outfit: LOOK.outfits[0], hair: LOOK.hairs[0], skin: LOOK.skins[1] }, o) },
+  hero: { file: "hero", make: (d, o) => new Hero(tuckedIn(d), o.look ?? { style: "buns", outfit: LOOK.outfits[0], hair: LOOK.hairs[0], skin: LOOK.skins[1] }, o) },
   muffin: { file: "muffin", make: (d, o) => new Muffin(d, o), fur: true },
   ...MONSTERS,
   ...PEOPLE,

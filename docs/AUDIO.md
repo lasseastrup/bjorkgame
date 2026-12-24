@@ -75,6 +75,7 @@ contrabass, horns, timpani.
 | `reunion` | one-shot ≈ 64 s | Hr. Grå and his monster. Upright piano, solo violin, then strings. His motif turns round. Restrained and heartfelt. |
 | `credits` | one-shot ≈ 110 s | Farvesangen as a song arrangement, 132 bpm: 4 bars intro, verse 1, verse 2, 8 bars of instrumental dance, verse 1 again at full power, tag. Leaves room for voices in the middle register; list the verse start times as markers. |
 | `jul` | one-shot ≈ 41 s | Christmas Eve. The dance round the tree: 220 bpm, 4/4, fiddle and accordion-like winds, faster and faster. Markers: `chorus`, `second`, `verse`, `last`, `end`. |
+| `nytaar` | one-shot ≈ 50 s | Midnight on New Year's Eve: "Skuld gammel venskab", hand in hand. 108 bpm, 4/4. The clock strikes twelve while a fiddle begins, everybody joins in a fourth higher, and the call of colour has the last word. Markers: `verse`, `chorus`, `tag`, `end`. |
 | `sting_friend` ≈ 5 s, `sting_wave` ≈ 6 s, `sting_nisse` ≈ 2.5 s, `sting_quest` ≈ 2.5 s, `sting_seen` ≈ 1.5 s, `sting_power` ≈ 4 s, `sting_title` ≈ 4 s | one-shots | Caught a friend; the colour wave; found a nisse; new goal; spotted by a drone; learned a new power; region title card. |
 
 ## Sound effects
@@ -89,7 +90,7 @@ Delivered as single files in `public/audio/sfx/<id>.mp3` with `public/audio/sfx/
 - **UI**: ui_tap, ui_back, ui_open (storybook opens), ui_close, ui_page_1..3, ui_star, ui_paint (soft brush stroke), shutter (an old instant camera and its little motor)
 - **Movement**: step_grass_1..5, step_wood_1..5, step_stone_1..4, step_sand_1..4, step_snow_1..5, step_water_1..4, jump_1..2, land_soft_1..2, land_hard, splash_big, swim_loop, superrun_loop, glide_loop, bounce_1..3 (rubbery boing), slide_loop, cloth_flap
 - **Magic**: brush_swing_1..3, paint_splash_1..4, bubble_shoot, bubble_wobble, bubble_pop_1..3, capture (bubble closes round a monster, joyful), stardust_1..8 (one sparkle per note of a D major pentatonic, rising), brush_full, color_wave (3.5 s whoosh with shimmer and paint), sketch_wipe (colour being sucked away), glow_loop
-- **Pets**: rabbit_munch_1..3, rabbit_squeak, cat_meow_1..2, cat_purr_loop, dog_bark_1..3, dog_pant_loop, guinea_wheek_1..3, parrot_squawk_1..2, scrub_1..3, water_pour, ball_bounce, heart_pop, lick_1..2, cone (the last bite of an ice cream)
+- **Pets**: rabbit_munch_1..3, rabbit_squeak, cat_meow_1..2, cat_purr_loop, dog_bark_1..3, dog_pant_loop, guinea_wheek_1..3, parrot_squawk_1..2, scrub_1..3, water_pour, ball_bounce, heart_pop, lick_1..2, cone (the last bite of an ice cream), burp (a very small one), sniff, rummage (a dog with his head in a toy box), rubber_duck, fluff_1..3 (a dust bunny wakes, is surprised, is happy)
 - **Animals**: sheep_1..3, hen_1..3, duck_1..3, frog_1..3, gull_1..3, owl, bee_loop, cricket_loop, bird_a..f (six different small songbirds), squirrel
 - **Ambience loops (≈ 24 s, stereo)**: amb_hill, amb_forest, amb_meadow, amb_beach (waves), amb_bog, amb_mountain (wind), amb_dark, amb_cellar (drips, warm hum, an extremely slow heartbeat you notice only later), amb_high (wind while flying)
 - **Drones**: drone_loop, drone_scan, drone_alert, drone_suck_loop, drone_confused, drone_freeze, drone_pop, drone_beep_1..4

@@ -263,7 +263,7 @@ const VERT = /* glsl */ `
   }`;
 
 export const SURFACE = /* glsl */ `
-  uniform vec3 uGlows[${GLOWS}]; uniform sampler2D uArt; uniform vec3 uEnvUp, uEnvMid, uEnvDown, uWinCol; uniform vec4 uWin, uWinIn; uniform vec4 uX[3]; uniform vec3 uXCol[3]; uniform float uWake, uTwinkle;
+  uniform vec3 uGlows[${GLOWS}]; uniform sampler2D uArt; uniform vec3 uEnvUp, uEnvMid, uEnvDown, uWinCol; uniform vec4 uWin, uWinIn; uniform vec4 uX[3]; uniform vec3 uXCol[3]; uniform float uWake, uTwinkle; uniform sampler2D tGlass; uniform vec4 uGlassO; uniform vec3 uGlassX;
   varying vec3 vP, vW, vN, vIrr, vFrom; varying vec4 vCol; varying vec2 vUv; flat varying vec3 vMat;
   float tri(vec3 p, vec3 n){ vec3 w = pow(abs(n), vec3(4.0)); w /= w.x + w.y + w.z; return texture2D(uNoise, p.zy).a * w.x + texture2D(uNoise, p.xz).a * w.y + texture2D(uNoise, p.xy).a * w.z; }
   float triR(vec3 p, vec3 n){ vec3 w = pow(abs(n), vec3(4.0)); w /= w.x + w.y + w.z; return texture2D(uNoise, p.zy).r * w.x + texture2D(uNoise, p.xz).r * w.y + texture2D(uNoise, p.xy).r * w.z; }
@@ -285,6 +285,21 @@ export const SURFACE = /* glsl */ `
   }
 `;
 
+// What a looking glass shows from afar: the shop, softly. From nearby it is a real picture (see mirror.js).
+const GLASS_IN = /* glsl */ `
+  vec3 lookingGlass(vec3 r){
+    vec3 lo = vec3(-4.95, 0.0, -4.35), hi = vec3(4.75, 2.75, 3.85), k = (mix(lo, hi, step(0.0, r)) - vP) / (r + sign(r + 1e-6) * 1e-4), h = vP + r * min(k.x, min(k.y, k.z));
+    vec3 l = uEnvMid * 2.6, c = vec3(0.62, 0.50, 0.34) * (0.72 + 0.28 * smoothstep(0.0, 1.6, h.y)); // limewashed walls
+    c = mix(c, vec3(0.04, 0.12, 0.20), smoothstep(0.09, 0.06, abs(abs(h.z) - 2.0)) + smoothstep(0.14, 0.04, h.y)); // posts and skirting
+    vec2 q = abs(vec2(h.z + 0.4, h.y - 1.55)); c = mix(c, vec3(0.36, 0.10, 0.05), step(4.7, h.x) * smoothstep(1.2, 1.1, q.x) * smoothstep(0.10, 0.04, q.y)); // a shelf with bowls
+    c = mix(c, vec3(0.34, 0.15, 0.06), smoothstep(0.03, 0.01, h.y)); c = mix(c, vec3(0.30, 0.18, 0.09) * (0.6 + 0.5 * smoothstep(0.25, 0.32, abs(fract(h.x * 0.8) - 0.5))), smoothstep(2.70, 2.73, h.y)); // floor and beams
+    if (h.z < -4.3) { vec2 w = abs(h.xy - uWin.xy) / uWinIn.xy; c = mix(c, vec3(0.62, 0.40, 0.08), smoothstep(1.5, 1.4, w.x) * step(w.y, 1.25)); c = mix(c * l, uWinCol, smoothstep(1.06, 0.98, max(w.x, w.y))); } else c *= l;
+    if (uGlassO.w > 0.0) { vec2 g = vec2(dot(vP - uGlassO.xyz, vec3(uGlassX.x, 0.0, uGlassX.z)), (vP.y - uGlassO.y) / uGlassX.y); c = mix(c, texture2D(tGlass, g).rgb, uGlassO.w); }
+    float s = vP.y * 0.62 + (vP.z + vP.x) * 0.78; s = fract(s * 0.75 + dot(cameraPosition.xz, vec2(0.04))); // a glint that wanders when we do
+    float glint = smoothstep(0.10, 0.12, s) * smoothstep(0.30, 0.28, s) + 0.7 * smoothstep(0.34, 0.355, s) * smoothstep(0.40, 0.385, s);
+    return c * vec3(0.92, 0.97, 0.96) + (uEnvMid * 0.6 + vIrr * 0.10) * (0.10 + 0.55 * glint * (1.0 - 0.75 * uGlassO.w));
+  }
+`;
 const FRAG = /* glsl */ `
   void main(){
     int id = int(vMat.x + 0.5); float gloss = vMat.y, par = vMat.z;
@@ -328,7 +343,7 @@ const FRAG = /* glsl */ `
     } else if (id == 33) { vec4 g = wickerAt(q); alb *= g.rgb; h = g.a; bump = 1.0; // basket
     } else if (id == 14 || id == 65) { // stone
       float a = triR(vP * 0.42, n), b = tri(vP * 1.3, n); alb *= 0.66 + 0.50 * a + 0.30 * (b - 0.4); alb *= mix(vec3(0.92, 0.96, 1.05), vec3(1.05, 1.0, 0.93), smoothstep(0.35, 0.65, b)) * (1.0 + edge * 0.2); h = a * 0.03 + b * 0.012; bump = 1.0;
-    } else if (id == 6) { metal = 1.0; float f = tri(vP * 3.0, n); alb *= 0.86 + 0.24 * f; h = tri(vP * 0.8, n); bump = 0.003;
+    } else if (id == 6) { metal = 1.0; float f = tri(vP * 3.0, n); alb *= 0.86 + 0.24 * f; h = tri(vP * 0.8, n); bump = gloss > 0.985 ? 0.0 : 0.003;
     } else if (id == 60) { vec4 t = texture2D(uArt, q); alb *= pow(t.rgb, vec3(2.2)); // painted pictures
     } else if (id == 36) { alb *= 0.92 + 0.13 * tri(vP * 2.0, n); trans = 0.3; // paper
     } else if (id == 27 || id == 70 || id == 35 || id == 13) { float f = tri(vP * 1.7, n); alb *= 0.74 + 0.5 * f; trans = 0.55; fuzz = id == 13 || id == 35 ? 0.8 : 0.0; if (fuzz > 0.0) { h = tri(vP * 2.6, n); bump = 0.02; } // leaves, moss
@@ -354,7 +369,8 @@ const FRAG = /* glsl */ `
     vec3 key = uSunCol * lit; vec3 light = irr + key + extra(vP, nb) * (0.4 + 0.6 * ao);
     float ndv = sat(dot(nb, v)); vec3 c;
     vec3 r = reflect(-v, nb);
-    if (metal > 0.5) { vec3 env = roomEnv(r, 0.25) + irr * 0.35; c = alb * (env * (0.35 + 0.65 * ao) + key * 0.4) + alb * irr * 2.6 * pow(sat(dot(r, L)), 18.0) * ll + uSunCol * pow(sat(dot(r, uSunDir)), 40.0) * 1.6 * sh; }
+    if (metal > 0.5 && gloss > 0.985) c = lookingGlass(r);
+    else if (metal > 0.5) { vec3 env = roomEnv(r, 0.25) + irr * 0.35; c = alb * (env * (0.35 + 0.65 * ao) + key * 0.4) + alb * irr * 2.6 * pow(sat(dot(r, L)), 18.0) * ll + uSunCol * pow(sat(dot(r, uSunDir)), 40.0) * 1.6 * sh; }
     else {
       c = alb * light;
       c += alb * trans * (irr * 0.55 + uSunCol * sh * (0.30 + 0.70 * pow(sat(dot(v, -uSunDir)), 2.0)));
@@ -383,6 +399,8 @@ const GLASS = /* glsl */ `
     float near = smoothstep(uLens.x, uLens.y, distance(cameraPosition, vW)); gl_FragColor = vec4(applyFog(c, vW), sat(a)) * near;
   }`;
 
+const NOTHING = new THREE.DataTexture(new Uint8Array([0, 0, 0, 255]), 1, 1);
+NOTHING.needsUpdate = true;
 /** Uniforms shared by everything in one room. */
 export function roomUniforms(origin, joints, art) {
   const vec = (n, T) => Array.from({ length: n }, () => new T());
@@ -402,6 +420,9 @@ export function roomUniforms(origin, joints, art) {
     uWinCol: { value: new THREE.Vector3() },
     uX: { value: vec(3, THREE.Vector4) }, // lamps that were not baked: place (room space), reach
     uXCol: { value: vec(3, THREE.Vector3) },
+    tGlass: { value: NOTHING }, // the picture in the looking glass
+    uGlassO: { value: new THREE.Vector4() }, // its lower corner, and how much of the picture is to be seen
+    uGlassX: { value: new THREE.Vector3(1, 1, 0) }, // along it (x, z), one over its width; its height
     uLens: { value: new THREE.Vector2(0.4, 1.4) }, // glass and glow this close to the camera fade away
     uWake: { value: 1 },
     uTwinkle: { value: 1 },
@@ -414,7 +435,7 @@ export function roomMaterial(u, { two = false, move = "", head = "", detail = ""
   if (two) defines.TWO = 1;
   if (depth) defines.DEPTH_ONLY = 1;
   let vs = VERT,
-    fs = depth ? `void main(){ gl_FragColor = vec4(1.0); }` : SURFACE_GLSL + SURFACE + head + (glass ? GLASS : FRAG);
+    fs = depth ? `void main(){ gl_FragColor = vec4(1.0); }` : SURFACE_GLSL + SURFACE + head + (glass ? GLASS : GLASS_IN + FRAG);
   if (move) {
     defines.MOVE = "";
     vs = vs.replace(/#ifdef MOVE\s+MOVE\s+#endif/, move);

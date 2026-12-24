@@ -25,9 +25,9 @@ export class Lens {
         p.y += run * smoothstep(0.35 + lane, 3.4 + lane, uWet.x) * (0.4 + 1.6 * lane) * step(0.35, lane);
         vec2 id = floor(p), f = fract(p) - 0.5; vec3 h = h33(id + seed * 17.0);
         float T = uWet.x - h.z * 0.20, life = 1.6 + 2.6 * h.y;
-        float R = big * (0.10 + 0.30 * h.x * h.x * h.x) * smoothstep(0.0, 0.05, T) * (1.0 + 0.25 * exp(-9.0 * max(T, 0.0)) * sin(T * 50.0)) * (1.0 - smoothstep(life, life + 0.9, uWet.x));
+        float R = big * (0.10 + 0.21 * h.x * h.x * h.x) * smoothstep(0.0, 0.05, T) * (1.0 + 0.25 * exp(-9.0 * max(T, 0.0)) * sin(T * 50.0)) * (1.0 - smoothstep(life, life + 0.9, uWet.x));
         if (h.y > uWet.y || R < 0.012) return vec4(0.0);
-        vec2 d = f - (h.xz - 0.5) * (1.0 - 2.0 * R); d.x *= 1.0 + 0.10 * sin(d.y * 5.0 / R + h.y * 6.3) + 0.22 * d.y / R; d.y *= 0.86; // no two alike, and all of them hang a little
+        vec2 d = f - (h.xz - 0.5) * max(0.0, 1.0 - 2.9 * R); d.x *= 1.0 + 0.10 * sin(d.y * 5.0 / R + h.y * 6.3) + 0.22 * d.y / R; d.y *= 0.86; // no two alike, and all of them hang a little
         float r = length(d) / R;
         if (r >= 1.0) return vec4(0.0, 0.0, -0.16 * smoothstep(1.25, 1.0, length(d + vec2(-0.02, 0.05) * R) / R), 0.0); // a little shade below it
         float z = sqrt(1.0 - r * r); vec3 N = normalize(vec3(d / R, z + 0.25));

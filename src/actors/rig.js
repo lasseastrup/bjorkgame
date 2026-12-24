@@ -132,6 +132,7 @@ export class Puppet {
     this.vel = new THREE.Vector3();
     this.bend = new THREE.Vector3();
     this.visible = true;
+    this.eyeSize = 1; // 0 = has none (yet)
     this.worn = new Set(); // things that sit on a joint and follow it
   }
   show(groups, opts = {}) {
@@ -211,6 +212,10 @@ export class Puppet {
   jointWorld(name, out = new THREE.Vector3()) {
     return out.setFromMatrixPosition(this.j[name].matrixWorld);
   }
+  /** So many layers of fur, for somebody who is going to be seen from very near. */
+  dense(n) {
+    this.shells = n;
+  }
   /** Fewer layers of fur when far away. */
   detail(distance) {
     if (!this.furGeo) return;
@@ -240,7 +245,7 @@ export class Puppet {
       const { e, joint, sq } = m.userData,
         b = joint.userData.bind;
       M.makeTranslation(e.pos[0] - b.x, e.pos[1] - b.y, e.pos[2] - b.z);
-      M2.makeScale(e.r * sq[0], e.r * sq[1], e.r * sq[2]);
+      M2.makeScale(e.r * sq[0], e.r * sq[1], e.r * sq[2]).scale(v1.setScalar(this.eyeSize));
       if (e.turn) M.multiply(new THREE.Matrix4().makeRotationFromEuler(new THREE.Euler(...e.turn.map((x) => (x * Math.PI) / 180))));
       m.material.uniforms.uM.value.copy(joint.matrixWorld).multiply(M).multiply(M2);
     }

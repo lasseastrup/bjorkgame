@@ -35,6 +35,7 @@ export class Engine {
     r.autoClear = false;
     r.info.autoReset = false;
     this.scene = new THREE.Scene();
+    this.mirrors = new Set(); // see render/mirror.js
     this.camera = new THREE.PerspectiveCamera(50, 1, 0.12, 2400);
     this.camera.layers.set(0);
     const guess = guessTier(r);
@@ -139,6 +140,7 @@ export class Engine {
     this.renderer.info.reset();
     this.camera.updateMatrixWorld();
     const first = !G.uShadowN.value;
+    if (!first) for (const m of this.mirrors) m.draw(this);
     this.post.render(this.scene, this.camera, dt);
     if (first) this.updateShadows();
     this.frame++;

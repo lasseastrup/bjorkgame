@@ -201,7 +201,7 @@ export class Game {
     G.uPortraitDir.value.set(e[8] * 0.62 + e[4] * 0.55 - e[0] * 0.6, e[9] * 0.62 + e[5] * 0.55 - e[1] * 0.6, e[10] * 0.62 + e[6] * 0.55 - e[2] * 0.6).normalize();
     const have = (lum(G.uSkyCol.value) + lum(G.uGroundCol.value)) * 0.5 + lum(G.uSunCol.value) * (this.space.outside ? 0.35 : 0.1),
       scene = this.cam.shot ? this.cam.mix : 0,
-      k = clamp((lerp(0.36, 0.72, scene) - have * this.engine.post.exposure) * 1.15, 0, 0.75);
+      k = clamp((lerp(0.36, 0.72, scene) - have * this.engine.post.exposure * this.engine.post.dim) * 1.15, 0, 0.75);
     this.lamp = damp(this.lamp ?? k, k, 5, dt);
     G.uPortrait.value.setRGB(this.lamp, this.lamp * 0.88, this.lamp * 0.76);
     // Leaves make way for whoever the camera is looking at
@@ -297,7 +297,7 @@ export class Game {
       p = this.player;
     this.findAction();
     if (this.cutscene || p.locked) {
-      if (i.pressed.has("act") || i.pressed.has("jump")) this.skipLine();
+      if (!this.button && (i.pressed.has("act") || i.pressed.has("jump"))) this.skipLine(); // with a button of its own in the picture, a press is for that
       return;
     }
     if (p.ride) {

@@ -151,10 +151,10 @@ def hutch():
     q.append(tube(curve([(-w / 2 - .12, h + .375, 0), (0, h + .385, .0), (w / 2 + .12, h + .375, 0)], .12), .045, 8, "#b98c42", "straw", bump=lambda u, a: 1 + .1 * np.sin(u * 60))); q += [tuft(40, .2, .05, .13, "#d6b25e").move(0, .05, .1), tuft(26, .16, .02, .12, "#dcbb66").move(.05, .03, .42)]; return join(q)
 def cabbage(r=.08): return orb(r * .72, 9, 6, "#a9c47a", "leaf", at=(0, r * .7, 0), lump=.1) + join([leaf(r * 1.5, r * 1.6, -.9, .35, vary("#7fae58", .1), "#b9d48c", 3, wavy=.004).turn(25, k * 72, 0).move(0, .01, 0) for k in range(5)])
 def tub(r=.46, h=.42):
-    """Wash tub with a mountain of foam."""
+    """Wash tub, full of water."""
     m = turned([(r * .82, 0), (r * .92, h * .5), (r, h), (r * .95, h), (r * .9, h * .75)], 26, c="#a97445", kind="wood", gloss=.2, cap=False); a = np.arctan2(m.v[:, 0], m.v[:, 2]); m.dim(1 - .28 * (np.abs(((a / (2 * pi) * 13) % 1) - .5) > .43)); q = [m] + [turned([(R, y - .016), (R + .003, y), (R + .003, y + .016)], 26, c=BRASS, kind="metal", cap=False) for y, R in ((h * .2, r * .867), (h * .72, r * .963))]
     q += [box(.05, .20, .10, .012, c="#a97445", at=(s * r * .98, h * .9, 0), base=False) for s in (-1, 1)] + [turned([(r * .92, h * .80), (0, h * .80)], 20, c="#7fbccb", gloss=.9, cap=False)]
-    for k in range(26): a = k * 2.4; e = r * .82 * ((k + .5) / 26) ** .55; R = rnd(.06, .12) * (1.25 - e / r * .5); q.append(orb(R, 8, 5, "#f0f2ee", "icing", .25, at=(sin(a) * e, h * .83 + R * .35 + .10 * (1 - e / r), cos(a) * e), lump=.12, freq=2.4))
+    for _ in range(78): rnd()  # the foam is made in the game (src/game/foam.js); the dice roll on as if it were here
     return join(q)
 def towelrack():
     q = [beam((s * .30, 0, z), (s * .30, .74, 0), .024, .024, .006, 2, c="#c98f4a") for s in (-1, 1) for z in (-.14, .14)] + [tube([(-.32, y, z), (.32, y, z)], .012, 6, "#c98f4a", "wood") for y, z in ((.74, 0), (.45, .06), (.45, -.06))]
@@ -202,7 +202,7 @@ def wardrobe(w=1.16, h=1.98, d=.52):
     for s in (-1, 1):
         x = s * dw / 2; m = [box(dw, dh, .03, .008, (2, 4, 1), at=(x, y0 + .04, d / 2 + .014), base=True, **o)]; fw = dw - .13
         if s < 0:
-            a = np.linspace(0, pi, 13); fh = dh - .22; m += [cutout([(-fw / 2, 0), (fw / 2, 0)] + [(cos(t) * fw / 2, fh - fw / 2 + sin(t) * fw / 2) for t in a], .008, .002, c="#dfe8ea", kind="metal", gloss=1, par=1).move(x, y0 + .13, d / 2 + .031), tube([(p[0] + x, p[1] + y0 + .13, d / 2 + .034) for p in [(-fw / 2, 0), (fw / 2, 0)] + [(cos(t) * fw / 2, fh - fw / 2 + sin(t) * fw / 2) for t in a]], .017, 7, T, "metal", closed=True)]
+            a = np.linspace(0, pi, 13); fh = dh - .22; m += [cutout([(-fw / 2, 0), (fw / 2, 0)] + [(cos(t) * fw / 2, fh - fw / 2 + sin(t) * fw / 2) for t in a], .008, .002, c="#dfe8ea", kind="metal", gloss=1, par=1).move(x, y0 + .13, d / 2 + .038), tube([(p[0] + x, p[1] + y0 + .13, d / 2 + .040) for p in [(-fw / 2, 0), (fw / 2, 0)] + [(cos(t) * fw / 2, fh - fw / 2 + sin(t) * fw / 2) for t in a]], .017, 7, T, "metal", closed=True)]
         else: m += [framed("rose", fw, dh * .52, T, .026).move(x, y0 + .13 + dh * .36, d / 2 + .03), framed("tulip", fw, dh * .27, T, .026).move(x, y0 + .11, d / 2 + .03)]
         m += [orb(.02, 9, 6, BRASS, "metal", at=(x + (dw / 2 - .035) * (1 if s < 0 else -1), y0 + dh * .47, d / 2 + .05))]; door = join(m).move(-w / 2 + .01 + dw if s < 0 else w / 2 - .01 - dw, 0, 0); doors.append((door, (s * (w / 2 - .01), y0, d / 2 + .014)))
     return body, doors

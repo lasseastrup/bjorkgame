@@ -27,19 +27,7 @@ const ice = (left) => [
   ...(left > 2 ? [P(sph(0.04, 0, 0.199, 0, 1, 1.12, 1), "#4b2a1b", 0.05), P(cyl(0.041, 0.043, 0.012, 0.176), "#d99a50"), ...[0.3, 1.5, 2.6, 3.7, 5.1].map((a, i) => P(sph(0.0055, Math.cos(a) * 0.028, 0.224 + (i % 2) * 0.008, Math.sin(a) * 0.028, 1, 0.6, 1, 6), "#fff6ea"))] : []),
 ];
 
-/** Foam: many small bubbles, none of them quite the same white. */
-const foam = (list) => list.map(([x, y, z, r], i) => P(sph(r, x, y, z, 1, 0.94, 1, 10), ["#f3f6f8", "#e9f1f6", "#f7f1f4", "#eef6f3"][i % 4]));
-const heap = (n, R, H, r) => foam(Array.from({ length: n }, (_, i) => { const e = Math.sqrt((i + 0.5) / n), a = i * 2.4; return [Math.sin(a) * e * R, (1 - e * e) * H, Math.cos(a) * e * R, r * (1.15 - 0.35 * e) * (0.85 + 0.3 * ((i * 0.618) % 1))]; })); // prettier-ignore
-/** Three rounds and a tip, like a flødebolle that is still wet. */
-const swirl = () => foam(Array.from({ length: 34 }, (_, i) => { const t = i / 33, a = t * TAU * 3.2, R = 0.052 * (1 - t) ** 0.8; return [Math.sin(a) * R, t * 0.13, Math.cos(a) * R, 0.026 * (1 - 0.62 * t)]; })); // prettier-ignore
-const crown = () => foam([...Array.from({ length: 12 }, (_, i) => [Math.sin((i / 12) * TAU) * 0.05, 0.008, Math.cos((i / 12) * TAU) * 0.05, 0.02]), ...Array.from({ length: 6 }, (_, i) => [0.042, 0.066, 0.086].map((y, k) => [Math.sin((i / 6) * TAU) * 0.054, y - 0.01, Math.cos((i / 6) * TAU) * 0.054, 0.017 - k * 0.004])).flat()]);
-const horned = () => foam([...Array.from({ length: 9 }, (_, i) => [Math.sin((i / 9) * TAU) * 0.034, 0.006, Math.cos((i / 9) * TAU) * 0.034, 0.024]), ...[-1, 1].flatMap((s) => Array.from({ length: 7 }, (_, i) => [s * (0.03 + 0.045 * Math.sin((i / 6) * 1.5)), 0.02 + i * 0.017, 0.004, 0.021 - i * 0.0022]))]);
-
 const MAKE = {
-  suds: () => heap(30, 0.17, 0.07, 0.052),
-  swirl,
-  crown,
-  horned,
   jug: () => [P(lathe([[0.001, -0.1], [0.05, -0.1], [0.078, -0.04], [0.074, 0.02], [0.05, 0.07], [0.062, 0.11], [0.054, 0.11], [0.044, 0.07], [0.001, 0.06]]), "#3f74a8"), P(new THREE.TorusGeometry(0.042, 0.009, 7, 16, Math.PI).rotateZ(-Math.PI / 2).translate(0.064, 0.025, 0), "#3f74a8"), P(ring(0.057, 0.007, 0.11), "#f4efe2")],
   ice3: () => ice(3),
   ice2: () => ice(2),
@@ -63,7 +51,43 @@ const MAKE = {
     g.setAttribute("aCol", new THREE.BufferAttribute(c, 4));
     return [g];
   },
-  comb: () => [P(sph(0.075, 0, 0, 0, 1, 0.42, 1.5), "#c9834a"), P(cyl(0.02, 0.024, 0.16, 0).rotateX(Math.PI / 2).translate(0, 0.005, -0.17), "#a8683a"), P(new THREE.BoxGeometry(0.1, 0.05, 0.17).translate(0, -0.045, 0), "#fff2d8")],
+  /** A brush for fur, bristles down, with a strap for the hand. */
+  comb: () => [
+    P(sph(0.066, 0, 0.004, 0, 1, 0.34, 1.4), "#c8503f"),
+    P(sph(0.061, 0, -0.008, 0, 1, 0.22, 1.4), "#e8b06a"),
+    P(new THREE.TorusGeometry(0.05, 0.011, 6, 18, Math.PI).scale(1, 0.62, 1.7).translate(0, 0.012, 0), "#7a4c26"),
+    ...Array.from({ length: 46 }, (_, i) => {
+      const e = Math.sqrt((i + 0.5) / 46),
+        a = i * 2.39996;
+      return P(new THREE.CylinderGeometry(0.0045, 0.0028, 0.034, 5).translate(Math.cos(a) * e * 0.05, -0.032, Math.sin(a) * e * 0.074), i % 3 ? "#fff2d8" : "#ffe0b0");
+    }),
+  ],
+  /** Mormor's. The other one is still on her foot. */
+  slipper: () => [
+    P(sph(0.052, 0, -0.03, 0, 1, 0.26, 2.05), "#7a4c26"),
+    P(sph(0.052, 0, -0.012, 0.012, 1.02, 0.42, 1.95), "#d6486a"),
+    P(sph(0.053, 0, 0.004, 0.052, 1.0, 0.82, 1.12), "#e2577a"),
+    P(sph(0.036, 0, 0.008, -0.034, 1.0, 0.42, 1.55), "#5a2436"),
+    P(ring(0.045, 0.012, 0.012).scale(1, 1, 1.35).translate(0, 0, -0.03), "#fff2e4"),
+    ...[[0, 0.052, 0.062, 0.021], [0.013, 0.057, 0.05, 0.014], [-0.013, 0.056, 0.053, 0.014], [0.004, 0.062, 0.072, 0.013], [-0.006, 0.064, 0.055, 0.012]].map(([x, y, z, r]) => P(sph(r, x, y, z, 1, 1, 1, 8), "#fff6ea")),
+  ],
+  /** Three legs, and just high enough. */
+  stool: () => [
+    P(cyl(0.165, 0.155, 0.045, 0.4375, 26), "#d9483f"),
+    P(ring(0.16, 0.014, 0.458), "#f0c04a"),
+    P(ring(0.118, 0.009, 0.17), "#c98a4c"),
+    ...[0.5, 2.6, 4.7].map((a) => P(new THREE.CylinderGeometry(0.02, 0.026, 0.43, 9).rotateX(0.13).translate(0, 0.21, 0.118).rotateY(a), "#c98a4c")),
+  ],
+  /** Lives in the wash tub. */
+  duck: () => [
+    P(sph(0.066, 0, 0.034, -0.006, 0.86, 0.68, 1.12, 18), "#ffcb2b"),
+    P(sph(0.026, 0, 0.056, -0.072, 0.9, 1.0, 0.8, 10).rotateX(-0.25), "#ffcb2b"),
+    ...[-1, 1].map((s) => P(sph(0.03, s * 0.05, 0.042, -0.012, 0.42, 0.72, 1.12, 10), "#f7b51e")),
+    P(sph(0.04, 0, 0.102, 0.03, 1, 0.96, 1, 16), "#ffcb2b"),
+    P(sph(0.021, 0, 0.096, 0.07, 1.05, 0.36, 0.95, 10), "#ff7a22"),
+    ...[-1, 1].map((s) => P(sph(0.0085, s * 0.021, 0.114, 0.061, 1, 1.15, 0.7, 8), "#1e1a26")),
+    ...[-1, 1].map((s) => P(sph(0.0028, s * 0.019, 0.118, 0.0665, 1, 1, 1, 6), "#ffffff", 0.6)),
+  ],
   cookie: () => [P(cyl(0.062, 0.066, 0.026, 0, 18), "#d99a50"), ...[[0.025, 0.02], [-0.03, 0.01], [0.004, -0.034], [-0.012, 0.038], [0.04, -0.018]].map(([x, z]) => P(sph(0.011, x, 0.013, z, 1, 0.7, 1, 8), "#5c3420"))],
   muffin: () => [P(lathe([[0.001, -0.08], [0.052, -0.08], [0.072, 0.0], [0.001, 0.0]]), "#d9483f"), P(sph(0.085, 0, 0.02, 0, 1, 0.72, 1), "#c98a4c"), P(sph(0.06, 0, 0.068, 0, 1, 0.55, 1), "#ff9ccd"), P(sph(0.02, 0, 0.108, 0), "#e8303c")],
   apple: () => [P(sph(0.075, 0, 0, 0, 1.04, 0.94, 1.04), "#e2322f"), P(sph(0.022, 0, 0.066, 0, 1, 0.4, 1, 8), "#a81f22"), P(cyl(0.006, 0.008, 0.05, 0.09, 6), "#6a4526"), P(sph(0.026, 0.03, 0.1, 0, 1.3, 0.3, 0.7, 8), "#7fc04a")],
@@ -115,7 +139,7 @@ export function hold(g, mesh, { joint = "handR", at = [0, -0.02, 0.06], rot = [1
   };
   g.props.add(p);
   return () => {
-    g.props.delete(p);
+    if (!g.props.delete(p)) return; // let go already: by now it may lie somewhere else
     mesh.matrix.decompose(mesh.position, mesh.quaternion, mesh.scale);
     mesh.matrixAutoUpdate = true;
     g.root.remove(mesh);

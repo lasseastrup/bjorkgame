@@ -1155,6 +1155,7 @@ export class Nullermand extends Scurry {
     for (const s of TWO) j[`ear${s}`].scale.setScalar(Math.max(0.01, w)), (j[`ear${s}`].position.y -= (1 - w) * 0.04);
     for (const k of ["FL", "FR", "BL", "BR"]) j[`leg${k}`].scale.setScalar(Math.max(0.01, w));
     j.thing.scale.setScalar(Math.max(0.01, w));
+    this.puppet.eyeSize = Math.max(0.01, w);
     j.body.position.y -= (1 - w) * 0.012;
   }
 }

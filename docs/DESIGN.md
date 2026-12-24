@@ -115,12 +115,25 @@ Nobody tells you about these. They are there for the child who stands still, tur
   "And here is the hill. It doesn't do much." Only Muffin notices the eye. When you know the truth, Mormor sees it too, and
   from the very first visit of Hr. Grå he has been standing right in front of himself as a boy.
 - **The map is a photograph** of the island as it looks at this moment, with your own brush strokes on it.
+- **Kindness is done by hand.** Feeding, washing, brushing, playing and spoiling are seen from where one would really want to
+  sit: at the edge of the tub, in the straw. Every press, or every rub with a finger, is one stroke. Whoever is washed gets
+  a hat of foam, and then shakes, so that there are drops on the lens. The dog licks the lens. He was supposed to fetch the
+  ball, but Mormor's slipper is better. The parrot says "Velbekomme!" with a biscuit in his beak and takes a seat on the
+  highest head in the room.
+- **Dust bunnies.** What is brushed out of the cat is not gone: it opens two eyes and moves in under the furniture. Only
+  somebody who stands quite still gets to see them, and then they come closer. Each has found something down there and is very
+  proud of it.
+- **The looking glass** on the wardrobe is a real one. After changing clothes the doors close, and there one is, with Muffin
+  hopping behind to be in it too. "Se! Derinde er en MUFFIN!"
 - **How one gets onto a dragon:** he bows, lifts the child on his forehead, and down his neck it goes as on a slide. The
   first time back to front.
 - **In December** there is snow on the hill, something to shake under the tree and a little steam train around it. On the
   24th Mormor gives the word. Two hats to wear, and in the biggest present a fountain of light that paints the evening sky,
   also when the world is still a drawing. It snows, everybody dances round the tree, faster and faster, and then: into the
   picture, the smallest in front and the two giants at the back.
+- **On the 31st** Mormor has put the chairs out in the grass, for in Denmark one jumps into the new year. First goggles for
+  everybody ("Briller på!"), also for the dragon. Then the sky counts down from ten in figures of fire, the clock strikes,
+  everybody jumps, and up there stands the new year, and one's own name in stars. The goggles may be kept.
 - After three quarters of an hour Mormor thinks that the legs could do with a run too. The island waits.
 
 ## World

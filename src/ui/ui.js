@@ -397,6 +397,7 @@ export class UI {
       act: m === "touch" ? "" : `<kbd>${m === "pad" ? "X" : "E"}</kbd>`,
       bush: m === "touch" ? "" : `<kbd>${m === "pad" ? "Y" : "C"}</kbd>`,
       shell: m === "touch" ? "" : `<kbd>H</kbd>`,
+      rub: `<div class="rub">${icon("hand")}</div>`,
     }[what];
     if (this.e[what]) this.e[what].classList.add("nudge");
     h.hidden = false;

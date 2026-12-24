@@ -15,7 +15,7 @@ export function toyMaterial(extra = {}) {
     vertex: `attribute vec4 aCol; varying vec4 vC; varying vec3 vN, vW, vO; void main(){ vC = aCol; vO = position; vec4 w = modelMatrix * vec4(position, 1.0); vW = w.xyz; vN = normalize(mat3(modelMatrix) * normal); gl_Position = projectionMatrix * viewMatrix * w; }`,
     fragment: `varying vec4 vC; varying vec3 vN, vW, vO; uniform float uGlowA, uDrawnT, uBright;
       void main(){ vec3 n = normalize(vN), v = normalize(cameraPosition - vW);
-        vec3 o = storyLight(vC.rgb, n, v, vW, 1.0, sunShadow(vW, n), 0.35 * (1.0 - vC.a), vec3(0.0), 0.35) + vC.rgb * uBright * (0.55 + 0.45 * n.y);
+        vec3 o = storyLight(vC.rgb, n, v, vW, 1.0, sunShadow(vW, n), 0.35 * (1.0 - vC.a), vec3(0.0), 0.35) + vC.rgb * (0.8 * kindShade(n) + uBright * (0.55 + 0.45 * n.y)); // in a hand it gets the light of the hand
         vec3 rb = 0.5 + 0.5 * cos(6.2831 * (vO.y * 3.0 - uTime * 0.6 + vec3(0.0, 0.33, 0.67))); o = mix(o, rb * 1.9, vC.a * uGlowA);
         gl_FragColor = vec4(applyFog(o, vW), 1.0 - uDrawnT); }`,
     ...extra,
@@ -69,6 +69,7 @@ export class Brush {
   constructor(game) {
     this.game = game;
     this.owned = false;
+    this.away = false; // put down for a while
     this.mat = toyMaterial();
     this.mesh = new THREE.Mesh(brushGeo(), this.mat);
     this.mesh.renderOrder = 30;
@@ -139,7 +140,7 @@ export class Brush {
       h = g.hero,
       p = g.player,
       m = this.mesh;
-    m.visible = this.owned && h.shown && !p.bush;
+    m.visible = this.owned && h.shown && !p.bush && !this.away;
     if (m.visible) {
       const hand = this.t < 0.62 || this.inHand;
       const j = hand ? h.j.handR : (h.j.back ?? h.j.chest);

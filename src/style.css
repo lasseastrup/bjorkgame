@@ -141,6 +141,9 @@ h1, h2, .logo, .card, kbd, .go, .play { font-family: Grandstander, "Trebuchet MS
 .hint:is(.for-jump, .for-act, .for-bush, .for-shell) { left: auto; right: calc(var(--safe-r) + var(--u) * 17); transform: none; animation-name: riseBeside; }
 @media (max-aspect-ratio: 1/1) { .hint:is(.for-jump, .for-act, .for-bush, .for-shell) { right: calc(var(--safe-r) + var(--u) * 14.5); } }
 .watching .hint { visibility: hidden; }
+.hint .rub { width: calc(var(--u) * 9); }
+.hint .rub .ic { animation: rub 0.55s ease-in-out infinite alternate; }
+@keyframes rub { from { transform: translateX(0) rotate(-14deg); } to { transform: translateX(calc(var(--u) * 5.6)) rotate(14deg); } }
 .hint .ic { width: calc(var(--u) * 3.4); height: calc(var(--u) * 3.4); }
 kbd { display: inline-grid; place-items: center; min-width: 2.1em; height: 2.1em; padding: 0 0.6em; background: #fff; border: 3px solid var(--ink); border-bottom-width: 6px; border-radius: 0.6em; font-weight: 800; font-size: calc(var(--u) * 1.6); }
 .keys { display: grid; grid-template-columns: repeat(3, auto); gap: 3px; }

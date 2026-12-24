@@ -153,11 +153,45 @@ export class Story {
           g.hush();
           this.title.dress(() => (done = true));
           yield () => done;
+          if (g.space.id === "shop") yield* this.inTheGlass();
           g.cam.behind();
         }.call(this),
         { frame: false, skip: false },
       ),
     );
+  }
+  /** New clothes on, the doors of the wardrobe close, and in the looking glass stands … oneself. And behind oneself somebody hops. */
+  *inTheGlass() {
+    const g = this.game,
+      p = g.player,
+      m = g.muffin,
+      n = (this.glasses = (this.glasses ?? 0) + 1),
+      at = (x, y, z) => [this.home.shop.origin.x + x, this.home.shop.origin.y + y, this.home.shop.origin.z + z],
+      look = at(-4.36, 0.98, 1.69),
+      cam = g.cam.back(at(-2.76, 1.25, 1.1), look, 1.25),
+      us = { x: 2 * look[0] - cam[0], y: cam[1], z: cam[2] }; // where the lens is, as seen in the glass
+    p.place(at(-3.46, 0, 0)[0], at(0, 0, 2.02)[2], -1.9);
+    if (m.on) m.place(at(-2.45, 0, 0)[0], at(0, 0, 2.3)[2], -1.6, null, "shop"), (m.mode = "stay");
+    g.cam.cut(cam, look, 31);
+    g.hero.lookAt(() => us);
+    m.actor?.lookAt(() => us);
+    try {
+      yield beat(g, 0.7);
+      g.hero.gesture(["wave", "cheer", "bow"][n % 3]);
+      g.hero.feel("joy");
+      yield beat(g, 0.7);
+      if (m.on && n < 3) {
+        for (let i = 0; i < 2; i++) m.hop(6.3), yield beat(g, 0.95);
+        m.hop(6.3);
+        yield* g.say(n === 1 ? "muf_18" : "muf_19", { mood: "joy", actor: m.actor });
+        g.hero.gesture("laugh");
+        yield beat(g, 0.9);
+      } else yield beat(g, 0.8);
+    } finally {
+      g.hero.lookAt(null);
+      m.actor?.lookAt(null);
+      if (m.on) m.mode = "follow";
+    }
   }
   /** Let go of everything a scene may have been holding. */
   tidyUp() {

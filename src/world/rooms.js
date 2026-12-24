@@ -13,6 +13,9 @@ import { gateUniforms, makeBeams, makeBubbles, makeDust, makeHalos, makeView, ma
 import * as CAVE from "../render/cellar.js";
 import { clamp, damp, ease, lerp, smooth, Spring } from "../core/math.js";
 import { insist, shared } from "../core/load.js";
+import { Mirror } from "../render/mirror.js";
+import { foam } from "../game/foam.js";
+import { item } from "../game/items.js";
 import { Stuff } from "./stuff.js";
 
 const V3 = THREE.Vector3,
@@ -173,9 +176,8 @@ export class Room {
   }
   /** Leaves out what the lens does not see. three.js knows one ball around each piece, and a piece that runs along the
    *  walls has one as big as the room; here every piece is many small ones. Call it when the camera is in place. */
-  cull() {
-    const cam = this.engine.camera,
-      { x, y, z } = this.origin;
+  cull(cam = this.engine.camera) {
+    const { x, y, z } = this.origin;
     cam.updateMatrixWorld();
     const P = VIEW.setFromProjectionMatrix(PV.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse)).planes;
     for (const c of this.list) {
@@ -190,6 +192,11 @@ export class Room {
       c.near = hit;
       for (const m of c.meshes) if (m !== c.cast) m.visible = hit && c.shown;
     }
+  }
+  /** For a looking glass: the room with all its walls, as that eye sees it; and afterwards as it was. */
+  whole(cam, on) {
+    for (const c of this.list) if (on ? !c.shown && this.walls?.includes(c.name) : c.lent) (c.lent = on), this.show(c.name, on);
+    this.cull(cam);
   }
   /** Is this piece of the room to be seen from here (in room space)? */
   there(name) {
@@ -282,6 +289,7 @@ export class Room {
     this.saved ??= { half: e.near.userData.half, fogY: G.uFog.value.y, fogZ: G.uFog.value.z, fogW: G.uFog.value.w, exposure: p.exposure, all: p.u.uAllColour.value, bloom: p.u.uBloom.value, vig: p.u.uVignette.value, sat: p.u.uSat.value, warm: p.u.uWarm.value };
     this.shadowArea(this.half);
     p.u.uAllColour.value = 1;
+    if (this.mirror) e.mirrors.add(this.mirror);
     return this;
   }
   leave() {
@@ -289,6 +297,7 @@ export class Room {
       p = this.engine.post;
     if (!s) return;
     this.saved = null;
+    this.engine.mirrors.delete(this.mirror);
     this.shadowArea(s.half);
     G.uFog.value.y = s.fogY;
     G.uFog.value.z = s.fogZ;
@@ -375,6 +384,13 @@ export class ShopRoom extends Room {
     this.uWell = { uWell: { value: new THREE.Vector4(-0.35, 0.75, 0.5, 0) } };
     const [wx, wy, wz] = this.meta.spots.washIn;
     this.uTub = { uTub: { value: new THREE.Vector4(wx, wy + 0.12, wz, 1) }, uSpread: { value: new THREE.Vector2(0.42, 1.5) } };
+    this.walls = ["front", "roof"]; // not there for the lens, but in the looking glass they are
+    this.mirror = new Mirror(this, { at: [-4.358, 1.04, 1.71], w: 0.43, h: 1.58, door: this.j.wardrobeL });
+    this.bath = foam("bath", 1, true); // the tub is always full
+    this.bath.position.set(wx, wy, wz);
+    this.duck = item("duck", 0.95);
+    this.duckAt = new V3(wx - 0.27, wy + 0.1, wz + 0.15);
+    this.group.add(this.bath, this.duck);
     const F = this.meta.fairy;
     const fixed = [[...this.meta.pendant, 0, 0, 0.75], [...this.meta.reading, 0, 0, 0.62], [-3.86, 0.53, -2.52, 1, 0, 0.55], ...this.meta.flames.map((p) => [...p, 3, 0, 0.2])];
     this.candles = makeHalos(u, this.meta.xmasFlames.map((p) => [...p, 3, 0, 0.17]), 0.15);
@@ -630,6 +646,9 @@ export class ShopRoom extends Room {
     const fa = time * 0.7;
     j.fish.rotation.y = -fa;
     j.fish.position.y = j.fish.userData.rest.y + 0.012 * Math.sin(time * 1.3);
+    const wob = this.bath.material.uniforms.uWob.value;
+    this.duck.position.copy(this.duckAt).y += 0.004 * Math.sin(time * 1.3) + 0.03 * wob * Math.abs(Math.sin(time * 9));
+    this.duck.rotation.set(0.05 * Math.sin(time * 1.1) + 0.25 * wob * Math.sin(time * 11), 0.35 + 0.16 * Math.sin(time * 0.37), 0.05 * Math.sin(time * 0.9) + 0.3 * wob * Math.sin(time * 8));
     this.joints.dirty = true;
     this.lamps.update(dt, l.x, l.y + 0.7, l.z);
     this.joints.update();

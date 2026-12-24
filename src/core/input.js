@@ -3,6 +3,8 @@
 //   move   {x, y}  -1..1, y forward (relative to the camera)
 //   look   {x, y}  radians to turn the camera by this frame
 //   down / pressed / released  sets of: jump, act, bush, book, shell, pause
+//   rub                 how far fingers, mouse, stick and arrow keys have been moved in all (1 = across the screen):
+//                       whoever strokes a cat may do it with whatever is at hand
 //
 // The left half of a touch screen is a joystick that appears under the thumb; the right half
 // turns the camera. Buttons are DOM elements that call press()/release().
@@ -21,6 +23,8 @@ export class Input {
     this.surface = surface;
     this.move = { x: 0, y: 0 };
     this.look = { x: 0, y: 0 };
+    this.rub = 0;
+    this.seen = new Map(); // where each pointer was last
     this.down = new Set();
     this.pressed = new Set();
     this.released = new Set();
@@ -69,6 +73,7 @@ export class Input {
     addEventListener("blur", () => this.clear());
     document.addEventListener("visibilitychange", () => document.hidden && this.clear());
     const end = (e) => {
+      if (e.pointerType !== "mouse") this.seen.delete(e.pointerId);
       if (this.stick.id === e.pointerId) {
         this.stick.id = null;
         this.stick.active = false;
@@ -83,6 +88,7 @@ export class Input {
     s.addEventListener("pointerdown", (e) => {
       if (e.pointerType === "touch") this.setMode("touch");
       else this.setMode("keys");
+      this.seen.set(e.pointerId, [e.clientX, e.clientY]);
       try {
         s.setPointerCapture(e.pointerId);
       } catch {
@@ -95,6 +101,9 @@ export class Input {
       this.drag.set(e.pointerId, { x: e.clientX, y: e.clientY, travel: 0, t: performance.now() });
     });
     s.addEventListener("pointermove", (e) => {
+      const was = this.seen.get(e.pointerId);
+      if (was) this.rub += Math.hypot(e.clientX - was[0], e.clientY - was[1]) / Math.min(innerWidth, innerHeight);
+      this.seen.set(e.pointerId, [e.clientX, e.clientY]);
       if (this.stick.id === e.pointerId) {
         const R = this.stickRadius;
         let dx = e.clientX - this.stick.x0,
@@ -191,6 +200,8 @@ export class Input {
       x = this.bot.move?.x ?? 0;
       y = this.bot.move?.y ?? 0;
     }
+    if (!this.stick.active) this.rub += Math.hypot(x - (this.was?.x ?? 0), y - (this.was?.y ?? 0)) * 0.1;
+    this.was = { x, y };
     this.move.x = this.enabled ? x : 0;
     this.move.y = this.enabled ? y : 0;
   }

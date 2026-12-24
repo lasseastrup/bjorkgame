@@ -32,6 +32,8 @@ export class Post {
     this.lens = new Lens(VS);
     this.bloomLevels = 5;
     this.exposure = 1;
+    this.dim = 1; // what a scene wants on top of that: right in front of a bright window the lens is closed a little …
+    this.haze = 1; // … and there is less of a glow around everything
 
     this.down = pass(
       /* glsl */ `
@@ -111,6 +113,7 @@ export class Post {
       uPx: { value: new THREE.Vector2() },
       uExposure: { value: 1 },
       uBloom: { value: 0.34 },
+      uHaze: { value: 1 },
       uDeep: { value: 0 }, // how much more contrast than the tone curve gives
       uShaftCol: { value: new THREE.Color() },
       uVignette: { value: 0.28 },
@@ -134,7 +137,7 @@ export class Post {
         HATCH_GLSL +
         /* glsl */ `
       uniform sampler2D tCol, tDepth, tBloom, tShaft, tPaint; uniform mat4 uInv; uniform vec3 uCam, uShaftCol, uFadeCol; uniform vec2 uPx;
-      uniform float uExposure, uBloom, uVignette, uSat, uDeep, uAllColour, uDraw, uFade, uAspect, uSkyMask, uWarm, uFlash, uInk;
+      uniform float uExposure, uBloom, uHaze, uVignette, uSat, uDeep, uAllColour, uDraw, uFade, uAspect, uSkyMask, uWarm, uFlash, uInk;
       uniform vec4 uIris, uDof;
       varying vec2 vUv;
       float lum(vec3 c){ return dot(c, vec3(0.30, 0.59, 0.11)); }
@@ -281,7 +284,7 @@ export class Post {
         }
         // White paper does not glow, so there is less veil where the world is still a drawing
         float air = max(uAllColour, sky > 0.5 ? m : max(restoreAt(wp.xz), 0.0));
-        vec3 lit = (col + bloom * uBloom * mix(0.3, 1.0, air) + shaft) * uExposure;
+        vec3 lit = (col + (bloom * uBloom * mix(0.3, 1.0, air) + shaft) * uHaze) * uExposure;
         vec3 ldr = grade(tone(lit));
         // Daylight has depth: full colours, and shade one can feel (see Mood).
         vec3 deep = pow(max(ldr, 0.0), vec3(1.0 + uDeep));
@@ -458,7 +461,8 @@ export class Post {
     u.uInv.value.copy(camera.projectionMatrixInverse).premultiply(camera.matrixWorld);
     u.uCam.value.copy(camera.position);
     u.uPencil.value.set(this.h * camera.projectionMatrix.elements[5] * 0.5, Math.max(4.6, (this.h / 720) * 6.4));
-    u.uExposure.value = this.exposure;
+    u.uExposure.value = this.exposure * this.dim;
+    u.uHaze.value = this.haze;
     const wet = this.lens.step(dt, this.w, this.h);
     if (this.ldr) {
       this.blit(this.composite, this.ldr);

@@ -33,6 +33,44 @@ def rabbit_squeak(r):
     return space(y.x, 'near', -16)
 
 
+@sound('burp', 'voice', offset=-3)
+def burp(r):
+    """A whole carrot in a small rabbit: "bøp". It surprises the rabbit most of all."""
+    y = Tape(.5)
+    d = .20
+    x = voice(glide(d, (0, 190), (.05, 250), (d, 150)), [(0, 'ø'), (.10, 'å'), (d, 'ø')], r, 1.7,
+              curve(d, (0, 0), (.008, 1), (.12, .85), (d, 0)), .30, 3400, .10, .04, .22, .35, growl=.55, growl_hz=38)
+    y.add(rms1(x), 0, 1).add(click(r, 700, .004), 0, .5)
+    y.add(breathe(.12, [(0, 'ø'), (.12, 'u')], r, 1.7, hit(.12, .02, .08)), .19, .10)
+    return space(y.x, 'near', -16)
+
+
+@sound('sniff', 'voice', offset=-4)
+def sniff(r):
+    """A dog's nose, much too close to the microphone."""
+    y = Tape(1.2)
+    for at, d, a in ((0, .085, .8), (.14, .08, .9), (.27, .10, 1), (.62, .09, .9), (.76, .15, 1)):
+        y.add(breathe(d, [(0, 'i'), (d, 'e')], r, 1.1, swell(d, .3), -.6), at, a)
+        y.add(thump(r.uniform(120, 150), .05, .3, .03), at, .25 * a)
+    return space(y.x, 'near', -14)
+
+
+@sound('fluff', 'voice', 3, offset=-5)
+def fluff(r, i):
+    """A dust bunny: a very small voice inside a lot of wool."""
+    y = Tape(.5)
+    kw = dict(scale=2.3, oq=.8, tilt=2200, breath=.30, jitter=.012, shimmer=.05)
+    notes = (((0, .10, 1150, .7, 1.35),),                                                   # "mip!"
+             ((0, .20, 720, .8, 1.5),),                                                     # "mu?"
+             ((0, .09, 880, .7, 1.1), (.12, .09, 988, .8, 1.1), (.24, .22, 1175, 1, .92)))[i - 1]  # "mi-mi-miii"
+    for at, d, f, a, to in notes:
+        x = voice(glide(d, (0, f * .9), (d * .4, f), (d, f * to)), [(0, 'm'), (d * .35, 'y'), (d, 'i' if i != 2 else 'u')], r,
+                  amp=curve(d, (0, 0), (.015, .8), (d * .5, 1), (d, 0)), **kw)
+        y.add(rms1(x), at, a)
+        y.add(breathe(d, [(0, 'y')], r, 2.2, swell(d, .4)), at, .12 * a)
+    return space(shelf(y.x, 5200, -7), 'near', -15)
+
+
 @sound('cat_meow', 'voice', 2)
 def cat_meow(r, i):
     kw = dict(scale=1.5, oq=.58, tilt=4200, breath=.05, jitter=.007, shimmer=.04, extra=.04)
@@ -187,6 +225,37 @@ def ball_bounce(r):
     air = ring(d, [612, 968, 1490], [.20, .12, .06], [.42, .22, .10], 1 + .03 * np.exp(-T(d) / .04))
     slap = puff(.09, r, (2200, 400), .001)
     return space(mix((skin, 1), (air, .8), (slap, .28), (thump(86, .2, .6, .11), .55)), 'near', -14)
+
+
+@sound('rummage', 'foley', offset=1)
+def rummage(r):
+    """A dog looking for a ball where the pots and pans live. A lid takes its time to lie down."""
+    y = Tape(2.2)
+    for k in range(11):
+        at = .02 + .068 * k + r.uniform(-.02, .02)
+        kind, f, q = (('plank', 310, 1), ('can', 520, .5), ('box', 420, 1), ('plank', 470, 1), ('can', 830, .4))[k % 5]
+        y.add(strike(kind, f * r.uniform(.85, 1.2), .3, r, .0008, q), at, r.uniform(.4, 1))
+        y.add(thump(r.uniform(95, 150), .12, .5, .07), at, r.uniform(.3, .7))
+        if k % 3 == 1:
+            y.add(crunch(.10, r, 900, 500, 3000), at + .02, .16)
+    at, gap = .80, .15
+    while gap > .016:
+        y.add(strike('plate', 640, .35, r, .0006, .16, 1.0), at, .30 + gap)
+        at, gap = at + gap, gap * .87
+    y.add(strike('plate', 640, .5, r, .001, .3, 1.2), at + .02, .35)
+    return space(y.x, 'near', -15)
+
+
+@sound('rubber_duck', 'voice', offset=-3)
+def rubber_duck(r):
+    """Pressed: "kvi-iik". Air through a small reed, and the reed again when the air comes back."""
+    y = Tape(.5)
+    for at, d, f, a in ((0, .11, (980, 1480, 1300), 1), (.15, .13, (760, 1050, 880), .55)):
+        x = voice(glide(d, (0, f[0]), (d * .35, f[1]), (d, f[2])), [(0, 'i'), (d, 'e')], r, 2.2,
+                  hit(d, .006, .5) * curve(d, (0, 1), (d * .8, .9), (d, 0)), .22, 5200, .12, .01, .04, extra=.3)
+        y.add(rms1(x), at, a)
+        y.add(breathe(d, [(0, 'i'), (d, 'e')], r, 2.2, swell(d, .3)), at, .18 * a)
+    return space(y.x, 'near', -16)
 
 
 @sound('heart_pop', 'magic', offset=-1)
