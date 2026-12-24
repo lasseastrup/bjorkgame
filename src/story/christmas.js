@@ -171,8 +171,9 @@ export class Christmas {
         m.mode = "scene";
         if (near) {
           // Whoever is at home has already run out on the lawn
-          p.place(C.x + 5.4, C.z - 0.9, yawTo({ x: 5.4, z: -0.9 }, { x: 0, z: 0 }));
-          m.place(C.x + 5.1, C.z + 0.5, yawTo({ x: 5.1, z: 0.5 }, { x: 0, z: 0 }), null, "island");
+          const by = g.cam.portrait ? 0.4 : 0.6;
+          p.place(C.x + 5.4, C.z - 0.2 - by, yawTo({ x: 5.4, z: -0.2 - by }, { x: 0, z: 0 }));
+          m.place(C.x + 5.1, C.z - 0.2 + by, yawTo({ x: 5.1, z: by - 0.2 }, { x: 0, z: 0 }), null, "island");
         }
         const see = (k) => {
           const q = [C.x + 4.7 * k, C.y + 1.45, C.z + 1.5 * k];
@@ -199,7 +200,13 @@ export class Christmas {
         } finally {
           hop.cancel();
         }
-        g.cam.close(m.actor, { yaw: 0.35, dist: 1.5 });
+        if (near) {
+          // The two of them, as the tree sees them, with air for the hops
+          const e = [C.x + 2.75, C.y + 0.8, C.z - 0.1],
+            { look, fov } = g.cam.fit(e, [[p.pos.x, C.y + 1.05, p.pos.z, 0.36], [p.pos.x, C.y + 0.05, p.pos.z, 0.3], [m.pos.x, C.y + 1.15, m.pos.z, 0.36]]);
+          g.cam.cut(e, look, fov);
+          g.sched.run(g.cam.move([e[0] + 0.18, e[1], e[2] + 0.05], look, { time: beat(g, 3), fov }));
+        } else g.cam.close(m.actor, { yaw: 0.35, dist: 1.5 });
         m.actor.feel("joy");
         g.hero.feel("joy");
         g.sched.run(
