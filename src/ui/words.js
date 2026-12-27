@@ -25,6 +25,7 @@ const BIRD = [["en gråspurv", "gråspurve"], ["en solsort", "solsorte"], ["en m
 const SIGHT = { lighthouse: "fyrtårnet", windmill: "møllen", snowman: "snemanden", christmas_tree: "juletræet", scarecrow: "fugleskræmslet", sandcastle: "sandslottet", toes: "Holgers tæer", swing: "gyngen", seesaw: "vippen", rowboat: "båden", icecream_cart: "isvognen", bell: "klokken", well: "brønden", farm: "bondegården" };
 const NUMBER = ["nul", "en", "to", "tre", "fire", "fem", "seks", "syv", "otte", "ni", "ti", "elleve", "tolv"];
 const AT = { hill: "på Holgers Høj", forest: "i Bøgeskoven", meadow: "på Solmarken", beach: "på Stranden", bog: "i Mosen", mountain: "på Himmelbjerget", dark: "i Mørkeskoven" };
+const INSIDE = { cellar: "i kælderen", grey: "i Gråriget" };
 
 /** "a", "a og b", "a, b og c", with a big first letter. */
 export function sentence(list) {
@@ -99,5 +100,5 @@ export function whoIsOnIt(g, aspect) {
   const h = g.hero.headHeight ?? 1,
     me = size(g.player.pos, h * 0.6, h) > 0.03;
   if (me && g.story.place.gulls?.ice?.owner === "hero") list.push({ name: "en is", s: 99 });
-  return words(list.sort((p, q) => q.s - p.s), me, out ? AT[g.region] : g.space.id === "cellar" ? "i kælderen" : "i butikken");
+  return words(list.sort((p, q) => q.s - p.s), me, out ? AT[g.region] : (INSIDE[g.space.id] ?? "i butikken"));
 }

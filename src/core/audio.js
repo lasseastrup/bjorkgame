@@ -105,7 +105,7 @@ export class Audio {
   setRoom(kind) {
     if (!this.ctx || this.room === kind) return;
     this.room = kind;
-    const [len, decay, wet, damping] = { outside: [0.9, 3.2, 0.1, 0.5], forest: [1.4, 3, 0.2, 0.45], shop: [0.5, 4, 0.14, 0.6], cellar: [2.8, 2.2, 0.42, 0.35], high: [1.2, 3, 0.05, 0.5] }[kind] ?? [0.9, 3, 0.1, 0.5];
+    const [len, decay, wet, damping] = { outside: [0.9, 3.2, 0.1, 0.5], forest: [1.4, 3, 0.2, 0.45], shop: [0.5, 4, 0.14, 0.6], cellar: [2.8, 2.2, 0.42, 0.35], high: [1.2, 3, 0.05, 0.5], grey: [3.4, 2.4, 0.3, 0.3] }[kind] ?? [0.9, 3, 0.1, 0.5];
     const c = this.ctx,
       n = (len * c.sampleRate) | 0,
       b = c.createBuffer(2, n, c.sampleRate);
@@ -379,7 +379,7 @@ export class Audio {
       const out = p ?? g;
       out.connect(this.voiceBus);
       const send = c.createGain();
-      send.gain.value = this.room === "cellar" ? 0.55 : 0.3;
+      send.gain.value = { cellar: 0.55, grey: 0.44 }[this.room] ?? 0.3;
       out.connect(send).connect(this.verbIn);
       s.start();
       h.started = true;

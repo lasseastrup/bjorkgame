@@ -364,10 +364,11 @@ export class Drone extends Body {
     g.muffin.startle();
     g.hook("seen", this);
   }
-  /** Caught: the colours are sucked off the hero, who becomes a drawing for a while. */
+  /** Caught: the colours are sucked off the hero, who becomes a drawing for a while. (See src/story/captive.js for the long way.) */
   suck() {
     const g = this.game,
       p = g.player;
+    if (g.capture?.(this)) return; // … or taken all the way to Gråriget
     p.drawn = 6.5;
     p.noControl = 0.7;
     p.vel.set((p.pos.x - this.pos.x) * 3, 3.4, (p.pos.z - this.pos.z) * 3);
@@ -420,7 +421,7 @@ export class Drone extends Body {
     this.spoke = Math.max(0, this.spoke - dt);
     if (d < 4.5 && !this.spoke) {
       this.spoke = 40;
-      this.say(Math.random() < 0.5 ? "dro_13" : "dro_14");
+      this.say(this.invite?.() ? "rig_tur" : Math.random() < 0.5 ? "dro_13" : "dro_14");
       this.beep();
     }
     if (d < 40 && Math.random() < dt * 1.6) {
@@ -473,6 +474,7 @@ export class Drones {
     const a = await cast("snuser", this.game.engine.q, {}, this.game.base);
     const d = new Drone(this.game, a, { path: route, region, id: this.list.length, speed: 1.4 + (this.list.length % 3) * 0.15 });
     this.list.push(d);
+    this.born?.(d);
     return d;
   }
   near(p, r) {

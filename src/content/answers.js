@@ -281,6 +281,11 @@ export const ANSWERS = {
     ["present", "surprised", "Er det til mig?", "[hopeful]", "Det ved man først, når man har kigget.", "[playful]", { act: "point" }],
     ["heart", "happy", "Hvem er det fra?", "[curious]", "En, der holder af dig. Og dem er der mange af!", "[loving]", { act: "think" }],
   ],
+  rig_hjem: [
+    ["graa", "joy", "Vi drillede Hr. Grå!", "[giggling, proud]", "Det kan han kun have godt af. Grinede han?", "[laughing, curious]", { act: "laugh" }],
+    ["fly", "proud", "Jeg fløj ud af en skorsten!", "[thrilled]", "Nå, det er derfor, du har sod på næsen!", "[laughing]", { act: "cheer", rm: "surprised" }],
+    ["heart", "sad", "Han var helt alene.", "[quiet, thoughtful]", "Et helt kongerige … og ingen at lege med. Stakkels mand.", "[tender, sad]", { act: "nod", rm: "sad" }],
+  ],
   nis_hat: [
     ["hat", "joy", "Jeg vil have den på NU!", "[impatient]", "Så løb hjem til spejlet!", "[laughing]", { act: "stamp" }],
     ["mirror", "happy", "Er jeg pæn i den?", "[curious]", "Du er pæn med alt på hovedet. Også en spand!", "[loving, amused]", { act: "bow" }],

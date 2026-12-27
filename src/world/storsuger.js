@@ -137,6 +137,7 @@ export class Storsuger extends Prop {
     this.feet = HIP.map(() => ({ p: V(), from: V(), to: V(), s: 1, mode: "home", h: 0, squash: new Spring(0, 120, 9) }));
     this.curve = new Curve();
     this.look = new THREE.Vector2();
+    this.hold = false; // it holds its breath: somebody is on the way down its chimney, or up
     this.vel = V();
     this.last = V();
     this.walked = 0;
@@ -664,6 +665,7 @@ class Smoke {
     if (this.tick) return;
     dt = this.left;
     this.left = 0;
+    this.clear = o.hold ? 0 : Math.min(1, (this.clear ?? 1) + dt / 4);
     for (let i = 0; i < this.n; i++) {
       const p = this.list[i];
       p.age += (dt / life) * (1 + 0.8 * s);
@@ -679,7 +681,7 @@ class Smoke {
       const u = p.age,
         rise = 17 * u ** 0.8,
         away = 17 * u ** 1.5,
-        r = p.on ? p.big * (0.95 + 3.3 * u ** 0.7) * smooth(0, 0.06, u) * smooth(1, 0.72, u) * o.root.scale.x : 0;
+        r = p.on ? p.big * (0.95 + 3.3 * u ** 0.7) * smooth(0, 0.06, u) * smooth(1, 0.72, u) * o.root.scale.x * this.clear : 0;
       A0.setXYZW(i, p.x + wind.x * away + Math.sin(u * 7 + i) * 0.7, p.y + rise, p.z + wind.y * away + Math.cos(u * 6 + i) * 0.7, r);
       A1.setXYZW(i, Math.cos(i * 2.4 + u * 1.5), Math.sin(i * 2.4 + u * 1.5), p.seed, -1);
     }

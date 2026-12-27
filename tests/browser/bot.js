@@ -64,7 +64,7 @@ export class Bot {
       c.children[0].click();
       return;
     }
-    if (g.cutscene) return;
+    if (g.cutscene || this.caught()) return;
     if (p.ride) return this.fly(dt);
     const w = g.want;
     if (!w) return;
@@ -97,6 +97,15 @@ export class Bot {
     if (w.hopOn) return this.hopOn(q, d);
     if (w.pier && p.pos.x > w.pier.x - 3) return this.leap(q, d);
     this.go(q, d, dt);
+  }
+  /** Once in every story it lets itself be carried off, or it might never get to see Gråriget. */
+  caught() {
+    const g = this.g,
+      st = this.dev.story,
+      d = !g.stats.captured && st.roaming && g.friendCount > 1 && st.captive?.may && g.drones.list.find((d) => !d.friend);
+    if (!d) return false;
+    d.pos.copy(g.player.pos).add({ x: 2, y: 2, z: 2 });
+    return st.captive.take(d);
   }
   /** Children come from every side: first a few steps round whatever the game is pointing at. */
   roundabout(w, q, d, dt) {

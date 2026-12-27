@@ -92,7 +92,8 @@ hug and a job: "Jeg er faktisk ret god til at støvsuge." Free play with everyth
 - You never need to read: everything is spoken, words light up as they are said (so you
   *learn* to read), and Mormor's shell repeats what to do.
 - You cannot lose, get stuck, drown or fall off. Water gives you a rubber duck ring. A drone
-  that catches you turns *you* into a drawing until Muffin splashes you back.
+  that catches you turns *you* into a drawing until Muffin splashes you back, or, once the whole
+  island lies open, takes you along to Gråriget. That is no punishment. It is the best thing that can happen.
 - Hiding means becoming a **bush with feet**. It works anywhere. It is always funny.
 - No meters. Magic is shown by the brush and by how large your circle of colour is.
 
@@ -134,6 +135,19 @@ Nobody tells you about these. They are there for the child who stands still, tur
   can smell, snow. Skyggehorn's letter grows until Mormor is wrapped in it, the one from the nisser is as small as a stamp, and what
   Hr. Grå forbids is folded into a paper plane that lands on the parrot. Parcels are larger than the box and have to be pulled out. In them
   are capes. When everything has been read there are postcards for ever after, with the child's own photographs on them.
+- **Gråriget** (the journey: `src/story/captive.js`, what one can do there: `src/story/pranks.js`, the hall: `src/world/greyroom.js`).
+  "BARN FANGET!" A vacuum cleaner takes the child by the hood, Muffin gets hold of a boot, and off they go across the sea to
+  Storsugeren, down the chimney and into a mountain of waste paper. Hr. Grå, who believed himself alone, takes off his crown. In his
+  kingdom everything is grey and everything is forbidden: there is a sign for it. So Muffin asks whether they should not tease him a
+  little. Whoever teases him three times is thrown out, and that is the only way home. There are six things to do, all of them with one's
+  own hands: jump on the big red button until all the colours he has collected burst out of the pipes, pull tickets until the paper has
+  found him and gone three times round, race through the hall on the royal office chair, be a bush in a flower pot, paint a more cheerful
+  portrait, and the sixth is for those who are friends with Prut. For each of them a new sign is nailed to his bench afterwards, and
+  there it stays. The needle above his head climbs, steam comes out of the pipes, "UD! UD! UUUUD!", and the child flies out of the
+  chimney like a cork and lands on a soft pink friend, just where it all began. When nobody is looking he takes the chair for a ride
+  himself. He knows the child the next time ("Åh nej. Ikke det barn!"), and then all of it goes faster. After the end of the story it is a
+  game that everybody plays together: one asks a friendly vacuum cleaner, and Georg puts on his cross face first.
+  Whoever hangs from something is a `Swing` (`src/game/swing.js`): the hood in the hose, and the small hand round the boot.
 - **The garden gate** swings away from whoever opens it, can be shut again, and does not trap a small round friend who is in the way.
 - **Ice cream by the sea**, with guf and a flødebolle, and three gulls who know about it. They come closer behind your back
   and stand quite still when you turn round. No gull has ever stolen from a bush.

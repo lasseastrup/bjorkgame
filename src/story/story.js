@@ -20,6 +20,7 @@ import { Talk } from "./talk.js";
 import { Nisser } from "./nisser.js";
 import { Gate } from "./gate.js";
 import { Fruit } from "./fruit.js";
+import { Captive } from "./captive.js";
 import { Weather } from "../game/weather.js";
 import { ROUTES } from "./routes.js";
 import { makeHat, onHead, HATS } from "../content/hats.js";
@@ -81,7 +82,8 @@ export class Story {
   addDrones() {
     if (this.dronesIn) return [];
     this.dronesIn = true;
-    const out = [];
+    this.captive = new Captive(this);
+    const out = [this.captive.load()];
     for (const r in this.routes)
       for (const path of this.routes[r])
         if (r !== "hill" && r !== "dark")
@@ -230,9 +232,13 @@ export class Story {
   tidyUp() {
     const g = this.game,
       p = g.player;
+    this.captive?.on?.cancel();
     g.hush();
     p.locked = 0;
     p.rail = p.ride = null;
+    p.aloft = false;
+    g.hero.hang = 0;
+    g.hero.tilt.set(0, 0, 0);
     p.noControl = 0;
     g.cutscene = 0;
     g.rush = 1;

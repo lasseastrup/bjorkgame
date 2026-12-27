@@ -267,6 +267,30 @@ def slow_heart(r, f, d):
     return (np.sin(p) + .75 * np.sin(2 * p + .3) + .42 * np.sin(3 * p + .9)) * e
 
 
+@sound('amb_grey', 'ambience', loop=True)
+def amb_grey(r):
+    """The hall of Gråriget. A clock that is always right, lamps that hum, and behind the wall the factory. The only thing
+    alive is what gurgles in the glass pipes, to the right."""
+    t = T(D)
+    lamps = sum(a * np.sin(2 * np.pi * round(f * D) / D * t + f) for f, a in ((87.3, 1), (110, .8), (174.6, .4), (220, .3), (440, .05)))
+    air = pair(r, lambda q, c: breeze(q, gusts(q, .06), 130, 420, .8, -3.2))
+    clock = np.zeros((n, 2))
+    for k in range(int(D)):                                                                  # tick, tock
+        x = Tape(D, loop=True)
+        x.add(strike('plank', (1250, 1040)[k % 2], .06, r, .0009, .4), k + r.normal(0, .002), .8)
+        x.add(strike('can', (2300, 1900)[k % 2], .05, r, .0005, .3), k, .35)
+        clock += np.column_stack([x.x * .5, x.x])
+    clock = np.column_stack([space(clock[:, c], 'hall', -9, loop=True) for c in (0, 1)])
+    far = Tape(D, loop=True)
+    for k in range(20):                                                                      # dunk ... tsss
+        far.add(strike('box', 84, .5, r, .006, .8), k * D / 20, 1).add(thump(62, .4, .7, .16), k * D / 20, 1)
+        far.add(norm(puff(.4, r, (1800, 500), .03)), k * D / 20 + .6, .18)
+    far = lp(np.tile(space(far.x, 'hall', -2, loop=True), 2), 460, 2)[n:]
+    pipes = bubbles(D, 5, r, 240, 900, rise=.25, big=.7, heavy=.6, loop=True)
+    pipes = space(pipes, 'room', -6, loop=True)
+    return put((lamps, .42), (air, .32), (clock, .26), (far, .45), (np.column_stack([pipes * .35, pipes]), .22))
+
+
 @sound('amb_high', 'ambience', loop=True)
 def amb_high(r):
     """Flying: the whole sky goes past the ears."""

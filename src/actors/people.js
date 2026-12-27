@@ -159,6 +159,19 @@ function lengthen(list, k) {
   fore.matrix.makeTranslation(fore.position).multiply(along(upBack, a, 1 / k)).multiply(turn.makeRotationFromQuaternion(fore.quaternion)).multiply(along(low, b, k));
   hand.matrix.makeTranslation(hand.position).multiply(along(lowBack, b, 1 / k)).multiply(turn.makeRotationFromQuaternion(hand.quaternion));
 }
+/** An arm without an elbow: it points at `to`, a point in the bind space of the body that it sits on, and grows until it gets there. */
+export function pull(arm, hand, to, w) {
+  const on = w > 0.01,
+    a = hand.userData.rest;
+  arm.matrixAutoUpdate = hand.matrixAutoUpdate = !on;
+  if (!on) return;
+  const way = v0.copy(to).sub(arm.parent.userData.bind).sub(arm.position),
+    k = 1 + Math.max(0, way.length() / a.length() - 1) * w;
+  arm.quaternion.slerp(q0.setFromUnitVectors(v1.copy(a).normalize(), way.normalize()), w);
+  arm.updateMatrix();
+  arm.matrix.multiply(along(long[0], a, k));
+  hand.matrix.makeTranslation(hand.position).multiply(along(long[1], a, 1 / k)).multiply(long[4].makeRotationFromQuaternion(hand.quaternion));
+}
 /** How far a sitting (or other) gesture has come, 0..1. */
 const sitting = (a) => (a.active.some((g) => g.name === "sit") ? clamp(-(a.pose.legL?.[0] ?? 0) / 1.5) : 0);
 

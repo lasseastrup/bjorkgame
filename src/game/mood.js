@@ -100,6 +100,7 @@ export class Mood {
       amb.amb_mountain = Math.max(amb.amb_mountain ?? 0, 0.24 * (1 - c));
       if (g.player.ride) amb.amb_high = 0.9;
     } else if (g.space.id === "cellar") amb.amb_cellar = 0.8;
+    else if (g.space.id === "grey") amb.amb_grey = 0.8;
     g.audio.ambience(this.quietAmb ? {} : amb);
   }
 }

@@ -40,6 +40,8 @@ test("every answer has a picture, for those who cannot read yet", () => {
 
 test("what the child says is a voice of its own, and all of it is in the script", () => {
   for (const [id, line] of Object.entries(SPOKEN)) assert.equal(LINES[id], line, id);
-  const said = Object.values(LINES).filter(([who]) => who === "hero");
-  assert.equal(said.length, Object.keys(ANSWERS).length * 3);
+  const said = Object.keys(LINES).filter((id) => LINES[id][0] === "hero");
+  assert.equal(Object.keys(SPOKEN).filter((id) => LINES[id][0] === "hero").length, Object.keys(ANSWERS).length * 3);
+  // Otherwise the child is silent, because the child is whoever plays. But out of a bush one must say BØH
+  assert.deepEqual(said.filter((id) => !SPOKEN[id]), ["rig_boeh"]);
 });

@@ -1,10 +1,10 @@
 // The cast list: which model, which kind of body, which face.
-import { Color } from "three";
+import { Color, Vector3 } from "three";
 import { loadModel } from "./rig.js";
 import { Humanoid, Hopper } from "./actor.js";
 import { clamp, damp } from "../core/math.js";
 import { MONSTERS } from "./monsters.js";
-import { PEOPLE, hand, hands } from "./people.js";
+import { PEOPLE, hand, hands, pull } from "./people.js";
 import { ANIMALS } from "./animals.js";
 
 export const LOOK = {
@@ -89,6 +89,10 @@ export class Hero extends Humanoid {
   }
 }
 
+/** Where Muffin's hand is, seen from his own feet, when he hangs from somebody's boot by one arm. */
+export const GRIP = [-0.27, 0.66, 0.08];
+const grip = new Vector3(...GRIP);
+
 export class Muffin extends Hopper {
   constructor(data, opts = {}) {
     super(data, {
@@ -108,6 +112,14 @@ export class Muffin extends Hopper {
     this.glowNow = damp(this.glowNow ?? 1, this.glow, 5, dt);
     const g = this.glowNow * (1 + 0.08 * Math.sin(this.t * 3.1));
     this.puppet.u.uGlow.value.setRGB(2.1 * g, 1.75 * g, 1.1 * g);
+    // `cling`: one arm up, holding on for dear life. The other one waves
+    const w = (this.clingNow = damp(this.clingNow ?? 0, this.cling ? 1 : 0, 16, dt)),
+      { j } = this;
+    if (w < 0.002 && j.armR.matrixAutoUpdate) return;
+    j.body.rotation.x *= 1 - w;
+    j.body.rotation.z *= 1 - w;
+    j.armL.rotation.z += w * (0.5 + 0.45 * Math.sin(this.t * 9));
+    pull(j.armR, j.handR, grip, w);
   }
 }
 

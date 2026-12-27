@@ -37,6 +37,7 @@ export class Player {
     this.auto = null; // { x, z, speed, near, done } cutscenes and helpers can walk the hero
     this.rail = null;
     this.ride = null;
+    this.aloft = false; // somebody else moves the hero: hanging from a vacuum cleaner, or ("still") on an office chair
     this.swingT = 0;
     this.stepPhase = 0;
     this.stillT = 0;
@@ -53,7 +54,7 @@ export class Player {
     return this.game.space;
   }
   get free() {
-    return !this.locked && !this.rail && !this.ride && this.noControl <= 0;
+    return !this.locked && !this.rail && !this.ride && !this.aloft && this.noControl <= 0;
   }
   get speed() {
     return Math.hypot(this.vel.x, this.vel.z);
@@ -109,6 +110,12 @@ export class Player {
     this.bushT += dt;
     if (this.ride) return this.ride.step(dt, input);
     if (this.rail) return this.stepRail(dt);
+    if (this.aloft) {
+      this.grounded = this.aloft === "still";
+      this.airTime = this.stillT = this.superT = this.superNow = 0;
+      this.vel.set(0, 0, 0);
+      return;
+    }
     const g = this.game,
       sp = this.space,
       p = this.pos,

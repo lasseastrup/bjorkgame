@@ -86,10 +86,9 @@ class Lamps {
 }
 
 export class Room {
-  static async load(name, engine, base = import.meta.env?.BASE_URL ?? "/") {
-    const T = { shop: ShopRoom, cellar: CellarRoom }[name];
+  static async load(name, engine, base = import.meta.env?.BASE_URL ?? "/", T = { shop: ShopRoom, cellar: CellarRoom }[name]) {
     if (!T) throw new Error(`Unknown room: ${name}`);
-    const [files, art] = await Promise.all([Promise.all(T.files.map((f) => fetchRoom(`${base}models/${f}.mdl`))), picture(`${base}tex/room_art.webp`).catch(() => null)]);
+    const [files, art] = await Promise.all([Promise.all(T.files.map((f) => fetchRoom(`${base}models/${f}.mdl`))), picture(`${base}tex/${T.art ?? "room_art"}.webp`).catch(() => null)]);
     const room = new T(engine, files, art ?? blank());
     room.base = base;
     await room.ready?.();

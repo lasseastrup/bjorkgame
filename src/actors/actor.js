@@ -78,6 +78,8 @@ const G = {
   carry: { len: 1.2, loop: [0.25, 0.95], keys: [[0, {}], [0.25, { armL: [-1.2, 0, -0.35], foreL: [-0.55, 0, 0], armR: [-1.2, 0, 0.35], foreR: [-0.55, 0, 0] }], [0.95, { armL: [-1.2, 0, -0.35], foreL: [-0.55, 0, 0], armR: [-1.2, 0, 0.35], foreR: [-0.55, 0, 0] }], [1.2, {}]] },
   sit: { len: 1.4, loop: [0.4, 1.0], keys: [[0, {}], [0.4, { legL: [-1.5, 0, 0.12], legR: [-1.5, 0, -0.12], shinL: [0.35, 0, 0], shinR: [0.35, 0, 0], armL: [-0.45, 0, -0.1], armR: [-0.45, 0, 0.1] }, -0.24], [1.0, { legL: [-1.5, 0, 0.12], legR: [-1.5, 0, -0.12], shinL: [0.35, 0, 0], shinR: [0.35, 0, 0], armL: [-0.45, 0, -0.1], armR: [-0.45, 0, 0.1] }, -0.24], [1.4, {}]] },
   ride: { len: 1.0, loop: [0.3, 0.7], keys: [[0, {}], [0.3, { legL: [-1.05, 0, 0.75], legR: [-1.05, 0, -0.75], shinL: [1.0, 0, 0], shinR: [1.0, 0, 0], armL: [-0.95, 0, -0.1], armR: [-0.95, 0, 0.1], foreL: [-0.35, 0, 0], foreR: [-0.35, 0, 0], spine: [0.12, 0, 0] }], [0.7, { legL: [-1.05, 0, 0.75], legR: [-1.05, 0, -0.75], shinL: [1.0, 0, 0], shinR: [1.0, 0, 0], armL: [-0.95, 0, -0.1], armR: [-0.95, 0, 0.1], foreL: [-0.35, 0, 0], foreR: [-0.35, 0, 0], spine: [0.12, 0, 0] }], [1.0, {}]] },
+  // On an office chair at full speed
+  whee: { len: 1.3, loop: [0.3, 1.0], keys: [[0, {}], [0.3, { legL: [-1.45, 0, 0.16], legR: [-1.55, 0, -0.16], shinL: [0.05, 0, 0], shinR: [0.3, 0, 0], armL: [-0.2, 0, 2.3], armR: [-0.2, 0, -2.1], spine: [-0.1, 0, 0.05], head: [-0.12, 0, 0] }, -0.24], [0.65, { legL: [-1.55, 0, 0.16], legR: [-1.45, 0, -0.16], shinL: [0.3, 0, 0], shinR: [0.05, 0, 0], armL: [-0.2, 0, 2.1], armR: [-0.2, 0, -2.4], spine: [-0.1, 0, -0.05], head: [-0.12, 0, 0] }, -0.24], [1.0, { legL: [-1.45, 0, 0.16], legR: [-1.55, 0, -0.16], shinL: [0.05, 0, 0], shinR: [0.3, 0, 0], armL: [-0.2, 0, 2.3], armR: [-0.2, 0, -2.1], spine: [-0.1, 0, 0.05], head: [-0.12, 0, 0] }, -0.24], [1.3, {}]] },
   // On the knees, sitting on the heels: the hands are free
   kneel: { len: 1.3, loop: [0.35, 0.95], keys: [[0, {}], [0.35, { legL: [-1.42, 0, 0.2], legR: [-1.42, 0, -0.2], shinL: [2.5, 0, 0], shinR: [2.5, 0, 0], footL: [0.5, 0, 0], footR: [0.5, 0, 0] }, -0.2], [0.95, { legL: [-1.42, 0, 0.2], legR: [-1.42, 0, -0.2], shinL: [2.5, 0, 0], shinR: [2.5, 0, 0], footL: [0.5, 0, 0], footR: [0.5, 0, 0] }, -0.2], [1.3, {}]] },
   // Both hands on a trunk, and then to and fro
@@ -176,7 +178,8 @@ export class Actor {
   }
   findLook() {
     const s = this.lookSource,
-      p = typeof s === "function" ? s() : s;
+      q = typeof s === "function" ? s() : s,
+      p = q?.pos ?? q; // a point, or somebody who stands there
     if (!p) this.lookPoint = null;
     else {
       const o = p.owner;
@@ -327,6 +330,8 @@ export class Humanoid extends Actor {
     this.air = 0;
     this.swim = 0;
     this.swimming = false;
+    this.hang = 0; // 1 = somebody holds it by the hood: arms and legs dangle
+    this.hangNow = 0;
     this.run = 0;
     this.move = 0;
   }
@@ -335,9 +340,10 @@ export class Humanoid extends Actor {
       g = this.gait,
       t = this.t;
     this.rest();
-    this.air = damp(this.air, this.grounded || this.swimming ? 0 : 1, 14, dt);
+    this.air = damp(this.air, this.grounded || this.swimming || this.hang ? 0 : 1, 14, dt);
     this.swim = damp(this.swim, this.swimming ? 1 : 0, 9, dt);
-    const speed = this.speed / this.size;
+    this.hangNow = damp(this.hangNow, this.hang, 11, dt);
+    const speed = this.hang ? 0 : this.speed / this.size;
     const move = (this.move = damp(this.move, smooth(0.08, 0.9, speed), 14, dt)),
       run = (this.run = damp(this.run, smooth(g.walk * 0.9, g.run, speed), 9, dt)),
       fast = smooth(g.run * 1.2, g.run * 1.9, speed);
@@ -412,6 +418,26 @@ export class Humanoid extends Actor {
       j.foreL.rotation.x = j.foreR.rotation.x = -0.35 * w;
       j.hips.position.y += w * (0.03 * Math.sin(t * 2.2));
       j.hips.rotation.z += w * 0.05 * Math.sin(t * 1.7);
+    }
+    if (this.hangNow > 0.01) {
+      // Kicking for a while, and then only dangling
+      const w = this.hangNow,
+        q = t * 9.5,
+        k = 0.22 + 0.78 * smooth(-0.35, 0.5, Math.sin(t * 1.25)),
+        a = Math.sin(q),
+        b = Math.cos(q);
+      j.legL.rotation.x += w * (-0.3 + a * 0.75 * k);
+      j.legR.rotation.x += w * (-0.3 - a * 0.75 * k);
+      j.shinL.rotation.x += w * (0.5 + b * 0.5 * k);
+      j.shinR.rotation.x += w * (0.5 - b * 0.5 * k);
+      j.footL.rotation.x += w * 0.35;
+      j.footR.rotation.x += w * 0.35;
+      j.armL.rotation.z += w * (0.95 + Math.sin(q * 0.62) * 0.34 * k);
+      j.armR.rotation.z -= w * (0.95 + Math.sin(q * 0.62 + 2.2) * 0.34 * k);
+      j.foreL.rotation.x -= w * 0.25;
+      j.foreR.rotation.x -= w * 0.25;
+      j.hips.rotation.y += w * 0.12 * Math.sin(q * 0.5) * k;
+      j.head.rotation.x += w * 0.1;
     }
     this.addPose();
     this.dress?.(dt);
