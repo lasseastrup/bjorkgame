@@ -107,6 +107,9 @@ Nobody tells you about these. They are there for the child who stands still, tur
   even where the land is still a drawing. Then it is picked up and eaten, a bite for every press, down to the core. The core goes over the
   shoulder, and where it lands a very small tree comes up. Cherry stones can be spat (the record is kept). Plums are plums. Whoever has
   tasted all six kinds gets a strawberry to wear.
+- **Songs that cannot be sucked up.** Birds sing now and then wherever the child walks, loud enough to be heard over the music, which makes
+  room for them. In the drawing too: while a bird sings it has its colours. Where nobody lives near by, a small guest comes down out of
+  the sky, sits in front of the child, sings twice and has to be on its way. Sparrows talk to each other on their fences.
 - **The garden gate** swings away from whoever opens it, can be shut again, and does not trap a small round friend who is in the way.
 - **Ice cream by the sea**, with guf and a flødebolle, and three gulls who know about it. They come closer behind your back
   and stand quite still when you turn round. No gull has ever stolen from a bush.

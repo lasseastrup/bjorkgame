@@ -63,6 +63,8 @@ EXPECT = [
     ('owl', 'an owl hooting', 'Owl|Hoot|Bird|Wild animals'),
     ('bee_loop', 'a bumblebee buzzing', 'Bee, wasp, etc.|Buzz|Insect|Fly, housefly'),
     ('cricket_loop', 'crickets chirping', 'Cricket|Insect'),
+    ('chirp_*', 'sparrows chirping', 'Bird vocalization, bird call, bird song|Chirp, tweet|Bird|Wild animals'),
+    ('pip_*', 'a small wader calling', 'Bird vocalization, bird call, bird song|Chirp, tweet|Bird|Wild animals|Squeak'),
     ('bird_?', 'a songbird singing', 'Bird vocalization, bird call, bird song|Chirp, tweet|Bird|Wild animals'),
     ('squirrel', 'a squirrel chattering', 'Chatter|Squeak|Animal|Rodents, rats, mice|Bird|Chirp, tweet|Squawk'),
     ('amb_hill', 'a gentle breeze on a grassy hill in summer', 'Wind|Rustling leaves|Outside, rural or natural|Wind noise (microphone)'),

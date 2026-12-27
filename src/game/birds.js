@@ -9,9 +9,9 @@ import { clamp, damp, dampAngle, lerp, smooth, wrapAngle, TAU } from "../core/ma
 const flat = (a, b) => Math.hypot(a.x - b.x, a.z - b.z),
   rnd = (a, b) => a + Math.random() * (b - a);
 
-/** kind of bird → how big, its name, its song, the colour of its notes. */
+/** kind of bird → how big, its name, its song, the colour of its notes, what a flock of them says to each other. */
 export const KINDS = [
-  { name: "Gråspurv", size: 0.27 },
+  { name: "Gråspurv", size: 0.27, chat: ["chirp_1", "chirp_2", "chirp_3", "chirp_4"] },
   { name: "Solsort", size: 0.36, song: "bird_a", note: "#ff9d2e" },
   { name: "Musvit", size: 0.26, song: "bird_b", note: "#ffd83c" },
   { name: "Bogfinke", size: 0.28, song: "bird_c", note: "#ff9f86" },
@@ -19,8 +19,8 @@ export const KINDS = [
   { name: "Sanglærke", size: 0.29, song: "bird_d", note: "#8fd0ff" },
   { name: "Nattergal", size: 0.28, song: "bird_f", note: "#c9a6ff" },
   { name: "Dompap", size: 0.3 },
-  { name: "Sandløber", size: 0.27, runs: true },
-  { name: "Snespurv", size: 0.28 },
+  { name: "Sandløber", size: 0.27, runs: true, chat: ["pip_1", "pip_2"] },
+  { name: "Snespurv", size: 0.28, chat: ["chirp_4", "chirp_1"], pitch: 1.22 },
   { name: "Svale", size: 0.52 },
 ];
 // Where they live. A place is [x, z] (on the ground, or on top of whatever stands there) or a row
@@ -45,7 +45,10 @@ const SINGERS = [
   { kind: 1, at: [[48.24, 98], [59.79, 104.05], [54.2, 129.82], [100.01, 143.01]] },
   { kind: 6, at: [[88.17, -78.07], [127.4, -83.6]] },
   { kind: 2, at: [[160, 26], [163, -2], [170, 22], [152, -52]] },
+  { kind: 4, at: [[16.4, -8.4], [-18.6, 11.6], [-20.2, 0.6]] },
 ];
+// Who drops in for a song where nobody lives near by
+const CALLERS = { hill: [2, 4, 3, 1], meadow: [2, 3, 1, 4], forest: [3, 4, 2, 1], beach: [2, 4], bog: [6, 4], mountain: [4, 2] };
 
 export class Birds {
   constructor(game, place) {
@@ -70,6 +73,9 @@ export class Birds {
     };
     for (const o of FLOCKS) if (!o.winter || place.xmas) make(o, o.n);
     for (const o of SINGERS) make({ ...o, singer: true }, 1);
+    make({ kind: 2, singer: true, at: [], calls: true }, 1);
+    this.caller = this.flocks.at(-1);
+    this.callIn = 9;
     // Swallows, for company in the air
     this.escort = { kind: 10, n: 6, id: 99, birds: [], at: 0 };
     for (let i = 0; i < 6; i++) this.escort.birds.push({ f: this.escort, i, pos: new Vector3(), vel: new Vector3(), yaw: 0, kind: 10, size: KINDS[10].size * rnd(0.94, 1.1), seed: Math.random(), fly: 1, pitch: 0, roll: 0, beat: 1, look: 0, down: 0, beak: 0, tail: 0, run: 0, on: false });
@@ -177,21 +183,24 @@ export class Birds {
     this.bush(dt);
     this.shown.length = 0;
     for (const f of this.flocks) {
-      if (f.away) this.arrive(f, danger);
+      if (f.away && !f.calls) this.arrive(f, danger);
       const s = f.spot;
       if (!s) continue;
       const near = flat(s, p.pos),
         watched = near < 75 || flat(s, eye) < 75;
       if (!watched && !f.birds.some((b) => b.way)) continue; // nobody looks: they wait where they are
       if (!f.hosting && !f.birds.some((b) => b.way)) {
-        const bad = this.coloured(s) ? danger.find((d) => f.birds.some((b) => Math.hypot(b.pos.x - d.x, b.pos.z - d.z) < d.r && Math.abs(b.pos.y - d.y) < 2.6 + d.r)) : { x: s.x, z: s.z, r: 0, gone: true };
+        const bad = f.singer || this.coloured(s) ? danger.find((d) => f.birds.some((b) => Math.hypot(b.pos.x - d.x, b.pos.z - d.z) < d.r && Math.abs(b.pos.y - d.y) < 2.6 + d.r)) : { x: s.x, z: s.z, r: 0, gone: true };
         f.wait -= dt;
         if (bad) this.scare(f, bad);
-        else if (f.wait < 0 && !f.song) this.move(f, danger);
+        else if (f.wait < 0 && !f.song) f.calls ? this.leave(f) : this.move(f, danger);
+        else if (KINDS[f.kind].chat && near < 24) this.chat(f, dt);
       }
       if (f.song) this.sing(f, dt);
       for (const b of f.birds) {
         if (!b.on) continue;
+        b.tint = damp(b.tint ?? 0, b.sing ? 1 : 0, b.sing ? 5 : 0.9, dt);
+        if (b.tint < 0.01) b.tint = 0;
         if (b.way) this.fly(b, dt);
         else this.sit(b, dt);
         if (b.on) this.shown.push(b);
@@ -268,7 +277,8 @@ export class Birds {
   // --- Coming and going ----------------------------------------------------------------------------------
   free(f, danger, from = null) {
     const p = this.game.player.pos;
-    const l = f.places.filter((s) => s !== f.spot && this.coloured(s) && danger.every((d) => flat(s, d) > d.r + 3) && !this.flocks.some((o) => o !== f && o.spot && !f.singer && !o.singer && flat(o.spot, s) < 3));
+    // A song cannot be sucked up: the singers sit there in the drawing as well. The rest come back with the colours
+    const l = f.places.filter((s) => s !== f.spot && (f.singer || this.coloured(s)) && danger.every((d) => flat(s, d) > d.r + 3) && !this.flocks.some((o) => o !== f && o.spot && !f.singer && !o.singer && flat(o.spot, s) < 3));
     if (!l.length) return null;
     // Not far, so that the child sees where they went
     const c = from ?? p;
@@ -309,6 +319,7 @@ export class Birds {
     // A flutter of small wings, and somebody complains
     for (let i = 0; i < Math.min(3, f.n); i++) g.audio.sfx(["wing_1", "wing_2", "wing_3", "wing_4"], { pos: at, gain: 0.26, rate: 1.9 + i * 0.25, delay: i * 0.07, reach: 12, vary: 0.12 });
     g.fx.burst?.(at, Math.min(7, f.n + 1), { tile: TILE.feather, color: "#ffffff", size: 0.09, add: 0.1, y: 0.3, up: 1.1, v: 0.9, life: 1.5, g: 0.7 });
+    if (KINDS[f.kind].chat) g.audio.sfx(KINDS[f.kind].chat, { pos: at.clone(), gain: 0.75, rate: 1.14 * (KINDS[f.kind].pitch ?? 1), reach: 26, bus: g.audio.songBus });
     if (s) {
       f.spot = s;
       f.wait = rnd(25, 70);
@@ -417,6 +428,7 @@ export class Birds {
       b.pitch = 0.62 * k;
       return;
     }
+    if (b.open > 0) (b.open -= dt), (b.beak = b.open > 0 ? 0.3 + 0.7 * Math.abs(Math.sin(b.open * 19)) : 0);
     b.down = damp(b.down, b.sing ? -0.32 : 0, 14, dt);
     if (b.next > 0 || b.sing) return;
     const r = Math.random();
@@ -437,12 +449,18 @@ export class Birds {
     const g = this.game,
       p = g.player.pos;
     this.quiet -= dt;
+    this.callIn -= dt;
     if (this.quiet > 0) return;
     this.quiet = 1;
     if (g.space.id !== "island") return;
-    const free = this.flocks.filter((f) => f.singer && f.spot && !f.away && !f.song && !f.birds[0].way && f.birds[0].on && flat(f.birds[0].pos, p) < 46 && f !== this.last);
+    if (g.talking || g.cutscene || (g.danger ?? 0) > 0.2) return;
+    const near = this.flocks.filter((f) => f.singer && f.spot && !f.away && !f.song && !f.birds[0].way && f.birds[0].on).map((f) => ({ f, d: flat(f.birds[0].pos, p) }));
+    // Nobody lives close by: somebody comes past
+    if (this.callIn < 0 && !near.some((q) => q.d < 24)) return this.call();
+    // Rather the one that sits close, and rather not the same one again
+    const free = near.filter((q) => q.d < 42).sort((a, b) => a.d + (a.f === this.last ? 16 : 0) + Math.random() * 9 - b.d - (b.f === this.last ? 16 : 0));
     if (!free.length) return;
-    const f = free[(Math.random() * free.length) | 0],
+    const { f, d } = free[0],
       b = f.birds[0],
       k = KINDS[f.kind],
       m = g.audio.man?.sfx?.[k.song];
@@ -451,13 +469,102 @@ export class Birds {
     f.sung = 0;
     f.noteT = 0.1;
     b.sing = 1;
-    f.voice = g.audio.sfx(k.song, { pos: b.pos, gain: 0.62, reach: 17, vary: 0.025, bus: g.audio.ambBus });
-    this.quiet = f.song + rnd(1.5, 6);
+    f.voice = g.audio.sfx(k.song, { pos: b.pos, gain: 1.15, reach: 46, vary: 0.045, wet: 0.7, bus: g.audio.songBus });
+    if (d < 30) g.audio.listen(f.song);
+    f.songs = (f.songs ?? 0) + 1;
+    this.quiet = f.song + (f.calls && f.songs < 2 ? 1.6 : rnd(6, 16));
+    if (f.calls) f.wait = f.songs < 2 ? 12 : f.song + 2.5;
+    if (!(g.stats.birdsong > 0) && g.muffin?.on && g.did("hill") && !this.coloured(p)) {
+      g.stats.birdsong = 1;
+      g.sched.run(
+        (function* () {
+          yield f.song + 0.4;
+          g.tell("fug_1", { prio: 1, actor: g.muffin.actor });
+        })(),
+      );
+    }
     if (f.sky) {
       // The lark climbs into the blue and hangs there, singing
       const s = f.spot;
       this.go(b, { x: s.x + rnd(-5, 5), y: this.floor(s.x, s.z) + 11, z: s.z + rnd(-5, 5), hang: true }, 0);
     }
+  }
+  /** A small guest. It comes down out of the sky, sits where it can be seen, sings twice, and has to be on its way. */
+  call() {
+    const g = this.game,
+      p = g.player.pos,
+      f = this.caller,
+      b = f.birds[0],
+      kinds = CALLERS[g.region];
+    this.callIn = rnd(14, 26);
+    if (b.on && flat(b.pos, p) > 60) {
+      // It is still sitting where somebody ran away from it
+      f.song = b.sing = b.beak = 0;
+      b.on = false;
+      b.way = null;
+      f.away = true;
+    }
+    if (!kinds || !f.away || b.on || g.player.ride || g.player.swimming) return;
+    const seat = this.perch(p);
+    if (!seat) return;
+    f.kind = b.kind = kinds[(Math.random() * kinds.length) | 0];
+    b.size = KINDS[f.kind].size * rnd(1.02, 1.14);
+    f.spot = seat;
+    f.away = false;
+    f.songs = 0;
+    f.wait = 26;
+    const a = Math.atan2(seat.x - p.x, seat.z - p.z) + rnd(-0.7, 0.7);
+    b.on = true;
+    b.yaw = Math.atan2(p.x - seat.x, p.z - seat.z);
+    b.pos.set(seat.x + Math.sin(a) * 26, seat.y + 12, seat.z + Math.cos(a) * 26);
+    this.go(b, { x: seat.x, y: seat.y - 0.1 * b.size, z: seat.z, row: true, yaw: b.yaw }, 0);
+    this.quiet = 4.6;
+  }
+  /** Somewhere to sit in front of whoever walks here: a post, a bush, a stone, not too high and not too near. */
+  perch(p) {
+    const g = this.game,
+      e = g.engine.camera.matrixWorld.elements,
+      l = [];
+    const ask = (x, z, size) => {
+      const dx = x - p.x,
+        dz = z - p.z,
+        d = Math.hypot(dx, dz);
+      if (d < 5.5 || d > 17) return;
+      const front = (-e[8] * dx - e[10] * dz) / d;
+      if (front > 0.35) l.push({ x, z, s: Math.abs(d - 9) * 0.25 - front * 3 + size + Math.random() });
+    };
+    for (const q of [...Object.values(this.place.at), ...Object.values(this.place.set).flatMap((o) => o.list ?? [])]) if (q.root && q.top && q.size < 3 && !q.def?.moves) ask(q.root.position.x, q.root.position.z, 0);
+    for (const k of g.world.kinds) {
+      const high = /^(beech|oak|birch|apple|pear|plum|cherry|spruce|willow)/.test(k.name);
+      if (high || /^(stump|log|stone|mossy)/.test(k.name)) for (const q of g.world.items[k.name] ?? []) if (Math.abs(q[0] - p.x) < 17 && Math.abs(q[2] - p.z) < 17) ask(q[0], q[2], high ? 1.6 : 0.4);
+    }
+    l.sort((a, b) => a.s - b.s);
+    for (const s of l.slice(0, 4)) {
+      const y = this.top(s.x, s.z);
+      if (y > p.y + 0.35 && y < p.y + 8) return { x: s.x, z: s.z, y };
+    }
+    // Snow, or sand, as far as one can see: then it has to be the ground
+    for (let i = 0; i < 6; i++) {
+      const a = Math.atan2(-e[8], -e[10]) + rnd(-0.45, 0.45),
+        x = p.x + Math.sin(a) * 6.5,
+        z = p.z + Math.cos(a) * 6.5,
+        y = this.floor(x, z);
+      if (Math.abs(y - p.y) < 2 && g.world.ground.waterAt(x, z) < y - 0.05 && !g.spaces.island.solids.wall(x, y + 0.4, z, 0.4)) return { x, z, y: y + 0.03 };
+    }
+    return null;
+  }
+  /** What they say to each other on the fence. */
+  chat(f, dt) {
+    const g = this.game,
+      k = KINDS[f.kind];
+    if ((f.say = (f.say ?? rnd(1, 4)) - dt) > 0) return;
+    f.say = rnd(3.5, 9);
+    if (g.talking || g.cutscene) return;
+    const b = f.birds[(Math.random() * f.n) | 0];
+    if (!b.on || b.way) return;
+    b.open = 0.5;
+    b.flick = 0.6;
+    g.audio.sfx(k.chat, { pos: b.pos, gain: 0.8, rate: k.pitch ?? 1, reach: 27, vary: 0.09, bus: g.audio.songBus });
   }
   sing(f, dt) {
     const g = this.game,
@@ -466,6 +573,7 @@ export class Birds {
     f.song -= dt;
     f.sung += dt;
     f.noteT -= dt;
+    if (f.calls && !b.way) b.yaw = dampAngle(b.yaw, Math.atan2(g.player.pos.x - b.pos.x, g.player.pos.z - b.pos.z), 5, dt);
     b.beak = f.song > 0.25 ? 0.25 + 0.75 * Math.abs(Math.sin(f.sung * 11 + Math.sin(f.sung * 3.7) * 2)) : 0;
     if (f.noteT < 0 && f.song > 0.4) {
       f.noteT = 0.42;

@@ -72,6 +72,7 @@ export class Audio {
     this.ambBus = G(this.volume.sfx, this.duckBus);
     this.sfxBus = G(this.volume.sfx, this.master);
     this.voiceBus = G(this.volume.voice, this.master);
+    this.songBus = G(1, this.sfxBus); // birds: heard over the music, and polite when somebody speaks
     // Rooms: one reverb whose size is chosen by the place.
     this.verb = c.createConvolver();
     this.verbOut = G(0, this.master);
@@ -179,6 +180,10 @@ export class Audio {
     const side = d > 0.01 ? (dx * L.rx + dz * L.rz) / d : 0;
     const k = clamp(1 - d / (reach * 2.4));
     return { g: (k * k) / (1 + (d / reach) ** 2 * 1.6), pan: clamp(side * smooth(0.5, 7, d) * 0.75, -1, 1) };
+  }
+  /** For so many seconds there is something worth hearing: the music makes room for it. */
+  listen(seconds) {
+    this.listenT = Math.max(this.listenT ?? 0, seconds);
   }
   /** Play an effect. A list picks one that was not used last time. */
   sfx(id, { pos = null, gain = 1, rate = 1, vary = 0.05, delay = 0, reach = 26, loop = false, wet = 1, bus = null, limit = 0.045 } = {}) {
@@ -406,7 +411,11 @@ export class Audio {
     L.z = e[14];
     L.rx = e[0];
     L.rz = e[2];
-    this.duck = damp(this.duck, this.speaking > 0 ? 0.46 : 1, this.speaking > 0 ? 9 : 2.2, dt);
+    this.listenT = Math.max(0, (this.listenT ?? 0) - dt);
+    const low = this.speaking > 0 ? 0.46 : this.listenT > 0 ? 0.62 : 1;
+    this.duck = damp(this.duck, low, this.speaking > 0 ? 9 : 2.2, dt);
+    this.songDuck = damp(this.songDuck ?? 1, this.speaking > 0 ? 0.4 : 1, 5, dt);
+    this.songBus.gain.setTargetAtTime(this.songDuck, this.ctx.currentTime, 0.03);
     this.duckBus.gain.setTargetAtTime(this.duck, this.ctx.currentTime, 0.03);
     this.stingDuck = damp(this.stingDuck ?? 1, this.stingGoal ?? 1, 3, dt);
     this.stepMusic(dt);

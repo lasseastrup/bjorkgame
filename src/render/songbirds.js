@@ -185,7 +185,9 @@ const FRAG = /* glsl */ `
       c += vec3(2.2) * smoothstep(0.085, 0.05, acos(clamp(dot(normalize(h), normalize(e + vec3(-0.02, 0.17, 0.10))), -1.0, 1.0)));
     } else if (part < 5.5) c = beak * (0.8 + 0.4 * smoothstep(0.40, 0.55, z));
     else c = leg;
-    gl_FragColor = vec4(applyFog(c * vL, vW), 1.0);
+    // A song cannot be sucked up: whoever sings has colours while it lasts, also in the drawing (FLUTTERS turns the sign round)
+    float song = clamp((vK.w - floor(vK.w + 0.05)) * 2.5, 0.0, 1.0);
+    gl_FragColor = vec4(applyFog(c * vL, vW), song > 0.01 ? -song : 1.0);
   }`;
 
 export class Songbirds {
@@ -214,13 +216,13 @@ export class Songbirds {
     this.mesh.visible = false;
     scene.add(this.mesh);
   }
-  /** Draw this list of birds: { pos, yaw, kind, size, seed, run, fly, pitch, roll, beat, look, down, beak, tail }. */
+  /** Draw this list of birds: { pos, yaw, kind, size, seed, run, fly, pitch, roll, beat, look, down, beak, tail, tint }. */
   show(list) {
     const n = Math.min(this.room, list.length);
     for (let i = 0; i < n; i++) {
       const b = list[i];
       this.aHome.setXYZW(i, b.pos.x, b.pos.y, b.pos.z, b.yaw);
-      this.aKind.setXYZW(i, b.kind, b.size, b.seed, b.run ?? 0);
+      this.aKind.setXYZW(i, b.kind + 0.4 * (b.tint ?? 0), b.size, b.seed, b.run ?? 0);
       this.aPose.setXYZW(i, b.fly, b.pitch, b.roll, b.beat);
       this.aLook.setXYZW(i, b.look, b.down, b.beak, b.tail);
     }

@@ -6,6 +6,8 @@
     bird_d  sanglaerke (skylark)      - never stops for breath
     bird_e  roedhals (robin)          - thin silver, then a cascade
     bird_f  nattergal (thrush nightingale) - tjuk tjuk tjuk tjuk, and a rattle
+    chirp_1..4  gråspurve (house sparrows) - what they say to each other on a fence
+    pip_1..2    sandloeber (sanderling)    - small, wet and in a hurry
 """
 from kit import *
 
@@ -278,6 +280,69 @@ def bird_f(r):
         y.add(rms1(svf(noise(N(.016), r), 2600 + 700 * (k % 2), 5, 'bp') * hit(.016, .002, .014)), t0, .42 * min(1, (k + 3) / 10))
     sing(y, r, [(start + 26 * .031 + .03, .24, [(0, 3.4), (.2, 2.3), (.6, 2.1), (1, 2.6)], 1)], .9, rich)
     return space(y.x, 'forest', -8)
+
+
+def tjip(at, f, a=1.0, d=.075, up=.35):
+    """One tjip of a sparrow: up like a hook, and down again."""
+    return [(at, d, [(0, f * .82), (up, f * 1.24), (max(.6, up + .15), f * 1.06), (1, f * .7)], a)]
+
+
+@sound('chirp_1', 'voice', offset=-2)
+def chirp_1(r):
+    """Gråspurv. Tjip. (Pause.) Tjip, tjip!"""
+    y = Tape(1.3)
+    sing(y, r, tjip(0, 3.5, .8) + tjip(.34, 3.7) + tjip(.52, 3.9, .9), 1, (1, .24, .10, .04), .03)
+    return space(y.x, 'forest', -11)
+
+
+@sound('chirp_2', 'voice', offset=-2)
+def chirp_2(r):
+    """Two of them, and both are right."""
+    y = Tape(1.7)
+    a = tjip(0, 3.3) + tjip(.17, 3.5, .8) + tjip(.62, 3.3) + tjip(.78, 3.4, .9)
+    b = tjip(.30, 4.3, .7, .06) + tjip(.42, 4.4, .75, .06) + tjip(.92, 4.3, .7, .06) + tjip(1.02, 4.6, .75, .06) + tjip(1.12, 4.2, .6, .06)
+    sing(y, r, a + b, 1, (1, .24, .10, .04), .03)
+    return space(y.x, 'forest', -11)
+
+
+@sound('chirp_3', 'voice', offset=-2)
+def chirp_3(r):
+    """All at once: a whole fence that has just seen a crumb."""
+    y = Tape(2.4)
+    n = []
+    for who, f in enumerate((3.2, 3.7, 4.2, 4.7)):
+        at = .09 * who
+        while at < 1.6:
+            n += tjip(at, f * r.uniform(.95, 1.06), r.uniform(.45, 1) * (1 - .35 * at / 1.6), r.uniform(.05, .08), r.uniform(.25, .45))
+            at += r.choice((.13, .17, .29, .41))
+    sing(y, r, n, 1, (1, .22, .09, .03), .03)
+    return space(y.x, 'forest', -10)
+
+
+@sound('chirp_4', 'voice', offset=-2)
+def chirp_4(r):
+    """Tjirrrp - tjip?"""
+    y = Tape(1.4)
+    c, at = cell(0, 7, .042, lambda k: [(0, .034, [(0, 3.0 + .06 * k), (.5, 4.2), (1, 3.3)], .75)], .04)
+    sing(y, r, c + tjip(at + .2, 3.9) + tjip(at + .38, 4.4, .9, .085, .7), 1, (1, .24, .10, .04), .03)
+    return space(y.x, 'forest', -11)
+
+
+@sound('pip_1', 'voice', offset=-3)
+def pip_1(r):
+    """Sandloeber. Plit, plit - here comes the wave!"""
+    y = Tape(1.1)
+    sing(y, r, [(0, .045, [(0, 3.1), (.5, 3.6), (1, 3.3)], .8), (.13, .045, [(0, 3.2), (.5, 3.7), (1, 3.3)], .9), (.40, .09, [(0, 3.0), (.6, 4.0), (1, 3.7)], 1)], 1, (1, .08, .03))
+    return space(y.x, 'outdoor', -11)
+
+
+@sound('pip_2', 'voice', offset=-3)
+def pip_2(r):
+    """- and there it went."""
+    y = Tape(1.3)
+    c, _ = cell(0, 5, .095, lambda k: [(0, .05, [(0, 3.7 - .09 * k), (.5, 4.0 - .09 * k), (1, 3.3 - .09 * k)], 1)], -.1, .1)
+    sing(y, r, c, 1, (1, .08, .03))
+    return space(y.x, 'outdoor', -11)
 
 
 @sound('squirrel', 'voice', offset=-2)

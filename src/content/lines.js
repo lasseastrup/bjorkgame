@@ -298,6 +298,9 @@ export const LINES = {
   muf_18: ["muffin", "Se! Derinde er en MUFFIN!", "[gasps, overjoyed, tiny cute voice]"],
   muf_19: ["muffin", "Der er to af dig!", "[amazed, giggling]"],
   // Ice cream by the sea, and those who would like some of it
+  // --- Birds --------------------------------------------------------------------------------
+  fug_1: ["muffin", "Hør! Fuglene synger endnu. Sang kan man ikke støvsuge!", "[whispering at first, then delighted]"],
+
   // --- Fruit --------------------------------------------------------------------------------
   fr_see: ["muffin", "Se, der er frugt! Tryk på den, så falder den ned.", "[excited, eager, tiny cute voice]"],
   fr_apple: ["muffin", "Et æble! Knas, knas!", "[delighted, giggling]"],
