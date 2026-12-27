@@ -88,6 +88,60 @@ def door_creak(r):
     return space(y.x, 'room', -12)
 
 
+@sound('mail_open', 'foley', offset=1)
+def mail_open(r):
+    """The little door of the letterbox: tik says the catch, eek says the hinge, and it falls down and trembles."""
+    y = Tape(1.0)
+    y.add(click(r, 3300, .0025), 0, .5).add(strike('can', 1320, .12, r, .0008, .6), .003, .5)
+    y.add(squeal(r, .22, curve(.22, (0, 560), (.12, 900), (.22, 700)), swell(.22, .5), (1150, 2250, 3500), .5), .04, .13)
+    y.add(rms1(whoosh(.22, curve(.22, (0, 420), (.22, 1100), shape='exp'), r, 1.0, swell(.22, .8), -2.5, .1)), .06, .08)
+    at = .27
+    y.add(strike('box', 236, .3, r, .002, .9), at, .9).add(strike('can', 905, .3, r, .0009, .9), at, .55)
+    y.add(thump(150, .14, .4, .06), at, .45)
+    for k, t0 in enumerate((.075, .135, .18, .215)):
+        y.add(strike('can', 925 + 12 * k, .15, r, .0008, .5), at + t0, .30 * .62 ** k)
+    return space(y.x, 'outdoor', -17)
+
+
+@sound('mail_close', 'foley', offset=1)
+def mail_close(r):
+    """And klap, it is shut again."""
+    y = Tape(.8)
+    y.add(rms1(whoosh(.16, curve(.16, (0, 500), (.16, 1300), shape='exp'), r, 1.0, swell(.16, .85), -2.5, .1)), 0, .10)
+    at = .15
+    y.add(strike('box', 262, .26, r, .0018, 1.0), at, 1.0).add(strike('can', 980, .22, r, .0008, .9), at, .5)
+    y.add(thump(170, .12, .5, .05), at, .5).add(click(r, 2900, .003), at + .012, .55)
+    y.add(strike('can', 1010, .12, r, .0008, .5), at + .07, .16)
+    return space(y.x, 'outdoor', -17)
+
+
+@sound('mail_flag', 'magic', offset=1)
+def mail_flag(r):
+    """The flag swings up, tik-tik-tik, and pling: there is something for you."""
+    y = Tape(2.0)
+    for k in range(4):
+        y.add(click(r, 2300 + 260 * k, .002), .045 * k, .22 + .05 * k).add(strike('can', 1180 + 130 * k, .07, r, .0008, .4), .045 * k, .16)
+    y.add(rms1(whoosh(.2, curve(.2, (0, 500), (.2, 1500), shape='exp'), r, 1.0, swell(.2, .7), -2.5, .1)), .0, .07)
+    y.add(strike('plank', 640, .08, r, .0011, .5), .19, .35)
+    for t0, hz, m, a in ((.20, 1174.7, 86, .62), (.36, 1760.0, 93, .74)):
+        y.add(strike('bell', hz, 1.3, r, .00035, 1.0, .4, spread=.002), t0, a).add(glock(m, 1.2, 1.0), t0, .30)
+    return space(y.x, 'room', -14)
+
+
+@sound('mail_plop', 'foley', offset=1)
+def mail_plop(r):
+    """Something very big comes out of something very small."""
+    y = Tape(1.5)
+    y.add(creak(r, .13, curve(.13, (0, 150), (.13, 420), shape='exp'), [560, 1080, 1900], swell(.13, .8)), 0, .22)
+    y.add(bloop(118, 520, .15, 1.6, hollow=.3), .11, 1.0).add(bloop(190, 760, .09, 1.5, hollow=.2), .135, .35)
+    y.add(strike('box', 150, .35, r, .003, .9), .12, .5)
+    for k, t0 in enumerate((.20, .29, .37, .44, .50, .55)):                                  # the box has to laugh
+        y.add(strike('can', 880 + 25 * (k % 2), .16, r, .0009, .6), t0, .34 * .72 ** k).add(strike('box', 240 + 14 * (k % 2), .12, r, .002, .5), t0, .30 * .7 ** k)
+    d = .5
+    y.add(rms1(whoosh(d, curve(d, (0, 380), (.2, 1200), (d, 620), shape='exp'), r, 1.0, swell(d, .4), -2.5, .1)), .13, .12)
+    return space(y.x, 'outdoor', -16)
+
+
 @sound('gate_open', 'foley', offset=1)
 def gate_open(r):
     """A little garden gate: click says the latch, and the hinge asks a question."""

@@ -79,6 +79,12 @@ h1, h2, .logo, .card, kbd, .go, .play { font-family: Grandstander, "Trebuchet MS
 .spot { position: absolute; left: 0; top: 0; width: 0; height: 0; }
 .spot > div { position: absolute; z-index: 0; width: calc(var(--u) * 4.1); height: calc(var(--u) * 4.1); left: calc(var(--u) * -2.05); top: calc(var(--u) * -4.1); padding: calc(var(--u) * 0.75); transform: scale(0); transition: transform 0.22s cubic-bezier(0.3, 1.6, 0.5, 1); }
 .spot.show > div { transform: scale(1); }
+/* There is something in the letterbox: a picture of it at the side, and now and then it cannot stand still */
+.round.post { position: absolute; left: var(--safe-l); top: calc(var(--safe-t) + var(--u) * 6.6); animation: pop 0.5s cubic-bezier(0.3, 1.9, 0.5, 1), rattle 5s 0.8s ease-in-out infinite; }
+.round.post .blob path { fill: #ffe9a0; }
+.round.post.on { scale: 0.9; }
+@media (max-aspect-ratio: 1/1) { .round.post { top: 36%; } }
+@keyframes rattle { 0%, 76% { transform: none; } 80%, 92% { transform: scale(1.1) rotate(-8deg); } 86%, 97% { transform: scale(1.12) rotate(8deg); } 100% { transform: none; } }
 .danger { position: absolute; inset: 0; opacity: 0; box-shadow: inset 0 0 14vmin 2vmin rgba(255, 106, 84, 0.65); }
 
 /* Speech */

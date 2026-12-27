@@ -14,6 +14,43 @@ const CART = { x: 170, z: 22, yaw: 1.1 },
 const SEATS = [[170.24, 21.54], [169.76, 22.46], [184, 20], [181, 28], [163.6, 34], [195, 12], [196, 4.4], [163, -2]];
 const LAUGH = ["gull_1", "gull_2", "gull_3"];
 
+/** A bird on its way: o = { b: its body, a: its actor }, to = { x, y, z } or a function that says where that is just now. */
+export function flyTo(g, o, to, { time = null, up = null, side = null, then = null } = {}) {
+  const b = o.b,
+    at = typeof to === "function" ? to : () => to,
+    q = at(),
+    d = flat(b.pos, q);
+  b.stop();
+  b.held = true;
+  o.way = { from: b.pos.clone(), at, t: 0, time: time ?? Math.max(0.9, d / 7.5), up: up ?? 0.8 + d * 0.14, side: side ?? (Math.random() - 0.5) * Math.min(5, d * 0.35), then };
+  o.a.lookAt(null);
+  o.a.flap = 0;
+  if (b.wasNear) g.audio.sfx(["wing_1", "wing_2", "wing_3"], { pos: b.pos, gain: 0.4, rate: 1.35, reach: 14 });
+}
+export function wing(o, dt) {
+  const w = o.way,
+    p = o.b.pos,
+    a = o.a,
+    q = w.at(),
+    was = [p.x, p.z];
+  w.t += dt;
+  const k = clamp(w.t / w.time),
+    s = lerp(k, smooth(0, 1, k), 0.8),
+    l = flat(w.from, q) || 1,
+    arc = Math.sin(Math.PI * k);
+  p.set(lerp(w.from.x, q.x, s) + (-(q.z - w.from.z) / l) * w.side * arc, lerp(w.from.y, q.y, s) + arc * w.up, lerp(w.from.z, q.z, s) + ((q.x - w.from.x) / l) * w.side * arc);
+  const vx = p.x - was[0],
+    vz = p.z - was[1];
+  if (Math.hypot(vx, vz) > 1e-4) a.yaw += wrapAngle(Math.atan2(vx, vz) - a.yaw) * (1 - Math.exp(-9 * dt));
+  a.yawGoal = null;
+  a.fly = k > 0.93 && !w.quick ? 0 : 1;
+  a.glide = w.time > 1.6 && k > 0.35 && k < 0.8 ? 0.8 : 0;
+  if (k < 1) return;
+  o.way = null;
+  a.fly = a.glide = 0;
+  w.then?.();
+}
+
 export class Gulls {
   constructor(game, place) {
     this.game = game;
@@ -161,41 +198,8 @@ export class Gulls {
   }
 
   // --- The birds ---------------------------------------------------------------------------------------------
-  /** Fly somewhere. to = { x, y, z } or a function that says where that is just now. */
-  fly(o, to, { time = null, up = null, then = null } = {}) {
-    const b = o.b,
-      at = typeof to === "function" ? to : () => to,
-      q = at(),
-      d = flat(b.pos, q);
-    b.stop();
-    b.held = true;
-    o.way = { from: b.pos.clone(), at, t: 0, time: time ?? Math.max(0.9, d / 7.5), up: up ?? 0.8 + d * 0.14, side: (Math.random() - 0.5) * Math.min(5, d * 0.35), then };
-    o.a.lookAt(null);
-    o.a.flap = 0;
-    if (b.wasNear) this.game.audio.sfx(["wing_1", "wing_2", "wing_3"], { pos: b.pos, gain: 0.4, rate: 1.35, reach: 14 });
-  }
-  wing(o, dt) {
-    const w = o.way,
-      p = o.b.pos,
-      a = o.a,
-      was = (this.was ||= new Vector3()).copy(p);
-    w.t += dt;
-    const k = clamp(w.t / w.time),
-      s = lerp(k, smooth(0, 1, k), 0.8),
-      q = w.at(),
-      l = flat(w.from, q) || 1,
-      arc = Math.sin(Math.PI * k);
-    p.set(lerp(w.from.x, q.x, s) + (-(q.z - w.from.z) / l) * w.side * arc, lerp(w.from.y, q.y, s) + arc * w.up, lerp(w.from.z, q.z, s) + ((q.x - w.from.x) / l) * w.side * arc);
-    const vx = p.x - was.x,
-      vz = p.z - was.z;
-    if (Math.hypot(vx, vz) > 1e-4) a.yaw += wrapAngle(Math.atan2(vx, vz) - a.yaw) * (1 - Math.exp(-9 * dt));
-    a.yawGoal = null;
-    a.fly = k > 0.93 && !w.quick ? 0 : 1;
-    a.glide = w.time > 1.6 && k > 0.35 && k < 0.8 ? 0.8 : 0;
-    if (k < 1) return;
-    o.way = null;
-    a.fly = a.glide = 0;
-    w.then?.();
+  fly(o, to, how) {
+    flyTo(this.game, o, to, how);
   }
   free(o) {
     const p = this.game.player.pos,
@@ -255,7 +259,7 @@ export class Gulls {
       return this.fly(o, s, { then: () => this.sit(o, s) });
     }
     if (o.sulk > 0 && (o.sulk -= dt) <= 0) a.feel?.("neutral");
-    if (o.way) return this.wing(o, dt);
+    if (o.way) return wing(o, dt);
     if (!this.awake) {
       // The colours are gone, and so are the birds
       if (this.hunter === o) this.hunter = null;

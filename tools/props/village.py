@@ -18,16 +18,17 @@ def flagpole():
     m.circle(0, 0, .14, 0, 7); m.spot("rope", .5, 0, .35, pi).spot("top", 0, H + .1, 0); m.build()
 
 def mailbox():
-    m = Build("mailbox"); m.joint("door", "root", (0, 1.005, .215)).joint("flag", "root", (.175, 1.13, .05)); post(m, 1.0, .052, OAK, cap=False); m.add(tube([(0, .62, 0), (0, .80, .12), (0, .95, .15)], .03, 6, smooth=5), "wood", OAK); m.add(block(.26, .05, .42, .012).move(0, .985, 0), "wood", OAK)
-    a = np.linspace(0, pi, 11); O = np.r_[[(.155, 0)], np.c_[np.cos(a) * .155, .175 + np.sin(a) * .155], [(-.155, 0)]]; m.add(hide(prism(O, .42, .012), (0, 0, 1), k=.9).move(0, 1.01, 0), "paint", RED, gloss=.25); m.add(disc(.14, 12).rot(90, 0, 0).move(0, 1.17, .205), "inner", "#2a1410")
-    b = np.linspace(-.1, pi + .1, 13); m.add(grid(lambda u, v: np.stack([np.cos(u * (pi + .2) - .1) * .172, 1.185 + np.sin(u * (pi + .2) - .1) * .172, (v - .5) * .50], -1), 12, 1, thick=.014), "paint", BLUE, gloss=.25)
-    with m.at(0, 1.005, .215, joint="door"): m.add(prism(O * .985, .022, .006).move(0, .006, .012), "paint", mixc(RED, "#ffffff", .06), gloss=.25); m.add(ball(.020, 8, 5).move(0, .27, .035), "metal", GOLD, gloss=.8); icon(m, "paw", .16, .008, .024) if False else m.add(prism(heart(.14, 18), .010, 0, back=False).move(0, .145, .026), "paint", "#efe6d2")
-    with m.at(.175, 1.13, .05, joint="flag"): m.add(ball(.022, 7, 5), "metal", IRON); m.add(block(.012, .05, .24, .004).move(.012, 0, -.11), "metal", IRON); m.add(prism([(0, 0), (.13, 0), (.13, .10), (0, .10)], .014, .003).rot(0, 90, 0).move(.014, .02, -.10), "paint", "#e8b93a")
+    """A child's own: the opening is where a child has its eyes. Hollow, for the lens has been inside it. Joints door (hinged below), flag."""
+    m = Build("mailbox"); D = -.25; m.joint("door", "root", (0, 1.005 + D, .215)).joint("flag", "root", (.175, 1.13 + D, .05)); post(m, 1.0 + D, .052, OAK, cap=False); m.add(tube([(0, .62 + D, 0), (0, .80 + D, .12), (0, .95 + D, .15)], .03, 6, smooth=5), "wood", OAK); m.add(block(.26, .05, .42, .012).move(0, .985 + D, 0), "wood", OAK)
+    a = np.linspace(0, pi, 11); O = np.r_[[(.155, 0)], np.c_[np.cos(a) * .155, .175 + np.sin(a) * .155], [(-.155, 0)]]; m.add(hide(prism(O, .42, .012), (0, 0, 1), k=.9).move(0, 1.01 + D, 0), "paint", RED, gloss=.25)
+    b = np.linspace(-.1, pi + .1, 13); m.add(grid(lambda u, v: np.stack([np.cos(u * (pi + .2) - .1) * .172, 1.185 + D + np.sin(u * (pi + .2) - .1) * .172, (v - .5) * .50], -1), 12, 1, thick=.014), "paint", BLUE, gloss=.25)
+    with m.at(0, 1.005 + D, .215, joint="door"): m.add(prism(O * .985, .022, .006).move(0, .006, .012), "paint", mixc(RED, "#ffffff", .06), gloss=.25); m.add(ball(.020, 8, 5).move(0, .27, .035), "metal", GOLD, gloss=.8); m.add(prism(heart(.14, 18), .010, 0, back=False).move(0, .145, .026), "paint", "#efe6d2")
+    with m.at(.175, 1.13 + D, .05, joint="flag"): m.add(ball(.022, 7, 5), "metal", IRON); m.add(block(.012, .05, .24, .004).move(.012, 0, -.11), "metal", IRON); m.add(prism([(0, 0), (.13, 0), (.13, .10), (0, .10)], .014, .003).rot(0, 90, 0).move(.014, .02, -.10), "paint", "#e8b93a")
     # A small bird keeps an eye on the post
-    with m.at(-.03, 1.372, -.10, ry=-35):
+    with m.at(-.03, 1.372 + D, -.10, ry=-35):
         p = m.clay("#7d8fae", 200, 40); p.add(S.ball((0, .045, 0), (.036, .038, .050)), k=.01).add(S.ball((0, .092, .030), .029), k=.015).add(S.limb((0, .045, -.04), (0, .055, -.115), .016, .008), k=.01).paint(S.ball((0, .035, .04), (.03, .035, .03)), "#d9825a", .01); m.add(lathe([(.008, 0), (0, .022)], 5).rot(90, 0, 0).move(0, .092, .055), "plain", "#e0a03a"); m.add(ball(.006, 5, 3).move(-.021, .10, .046) + ball(.006, 5, 3).move(.021, .10, .046), "plain", "#22202a", gloss=.6)
     for x, z in ((.10, .08), (-.09, .06), (.0, -.11)): turf(m, x, z)
-    m.add(flowers([(.13, .15, .10), (-.12, .13, .10), (.05, .12, .15), (-.05, .17, .12)], [(.3, 1, .6)] * 4, .04, ("#efe6d2", "#e8b93a")), "leaf", trans=.4, flex=.02, group="near", shade=False); m.circle(0, 0, .16, 0, 1.36); m.spot("slot", 0, 1.17, .30, 0).spot("stand", 0, 0, .75, pi); m.build()
+    m.add(flowers([(.13, .15, .10), (-.12, .13, .10), (.05, .12, .15), (-.05, .17, .12)], [(.3, 1, .6)] * 4, .04, ("#efe6d2", "#e8b93a")), "leaf", trans=.4, flex=.02, group="near", shade=False); m.circle(0, 0, .16, 0, 1.36 + D); m.spot("slot", 0, 1.17 + D, .30, 0).spot("inside", 0, 1.17 + D, 0, 0).spot("stand", 0, 0, .62, pi); m.build()
 
 def signpost():
     m = Build("signpost"); post(m, 2.35, .068, OAK, seg=6); m.add(ball((.085, .07, .085), 10, 6).move(0, 2.40, 0), "paint", RED); stones(m, .17, 6, (.22, .20, .20)); [turf(m, sin(a) * .30, cos(a) * .30) for a in (.3, 2.4, 4.4)]

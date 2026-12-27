@@ -117,6 +117,15 @@ Nobody tells you about these. They are there for the child who stands still, tur
   turns so that it always goes straight across the picture, so its end *can* be reached: then all of it runs down into the brush. As long as
   it stands there the puddles are full of its colours, and whoever jumps into one paints with both feet. On the mountain it snows. There is
   no weather in the dark forest, in the prologue, or whenever the story holds the sky. `?vejr=regn`, `begge`, `skift` or `sol` asks for one.
+- **The post** (`src/story/post.js`, what comes: `src/content/mail.js`). A gull with a red cap flies in from the sea and drops something
+  into the letterbox in the garden. The flag goes up, and a picture of the letterbox appears at the side of the screen: press it, and the
+  child runs there by itself, or crumbs show the way from far off. It opens, *seen from inside the box*: dark, then light, then a face. The
+  picture on the big button is the very letter that lies there, with the sticker of whoever wrote it. It is carried home high in the air,
+  and Mormor reads it aloud. We see the sheet with her eyes, and over its edge the child on the red pouf. Every writer draws in their own
+  way (wax crayon, made by `src/game/crayon.js` when it is needed) and has put something into the envelope: leaves, sunshine, a melody one
+  can smell, snow. Skyggehorn's letter grows until Mormor is wrapped in it, the one from the nisser is as small as a stamp, and what
+  Hr. Grå forbids is folded into a paper plane that lands on the parrot. Parcels are larger than the box and have to be pulled out. In them
+  are capes. When everything has been read there are postcards for ever after, with the child's own photographs on them.
 - **The garden gate** swings away from whoever opens it, can be shut again, and does not trap a small round friend who is in the way.
 - **Ice cream by the sea**, with guf and a flødebolle, and three gulls who know about it. They come closer behind your back
   and stand quite still when you turn round. No gull has ever stolen from a bush.

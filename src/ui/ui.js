@@ -30,6 +30,7 @@ export class UI {
           <div class="friends"></div>
         </div>
         <div class="goal" hidden></div>
+        <button class="round post" data-k="post" aria-label="Postkassen" hidden>${blob(10)}${icon("postkasse")}</button>
         <div class="top right">
           <button class="round small" data-k="shell" aria-label="Ring til Mormor" hidden>${blob(4)}${icon("shell")}</button>
           <button class="round small" data-k="book" aria-label="Bogen" hidden>${blob(5)}${icon("book")}</button>
@@ -57,7 +58,7 @@ export class UI {
       <div class="load"><div class="pot">${icon("brush")}</div><div class="track"><i></i></div><p>Øen bliver tegnet …</p></div>`;
     const q = (s) => root.querySelector(s);
     this.e = {
-      hud: q(".hud"), meter: q(".meter i"), meterBox: q(".meter"), friends: q(".friends"), goal: q(".goal"), stick: q(".stick"), act: q('[data-k="act"]'), jump: q('[data-k="jump"]'), bush: q('[data-k="bush"]'), shell: q('[data-k="shell"]'), book: q('[data-k="book"]'), pause: q('[data-k="pause"]'),
+      hud: q(".hud"), meter: q(".meter i"), meterBox: q(".meter"), friends: q(".friends"), goal: q(".goal"), stick: q(".stick"), act: q('[data-k="act"]'), jump: q('[data-k="jump"]'), bush: q('[data-k="bush"]'), post: q('[data-k="post"]'), shell: q('[data-k="shell"]'), book: q('[data-k="book"]'), pause: q('[data-k="pause"]'),
       spot: q(".spot"), spotIn: q(".spot span"), danger: q(".danger"), bars: q(".bars"), skip: q(".skip"), speech: q(".speech"), text: q(".speech p"), who: q(".speech .who span"), face: q(".speech .who img"), choices: q(".choices"), card: q(".card"), toasts: q(".toasts"), hintBox: q(".hint"), pages: q(".pages"), load: q(".load"), track: q(".load .track i"), credits: q(".credits"), lyric: q(".lyric"),
     };
     this.actIcon = "";
@@ -180,6 +181,7 @@ export class UI {
     this.set(e.meterBox, "own", g.brush.owned, (v) => (e.meterBox.hidden = !v));
     this.set(e.shell, "own", !!g.shell, (v) => (e.shell.hidden = !v));
     this.set(e.book, "own", !!g.bookOwned, (v) => (e.book.hidden = !v));
+    this.set(e.post, "own", !p.ride && !!g.story.post?.waiting, (v) => (e.post.hidden = !v)); // there is something in the letterbox
     // The big button
     const a = g.button ?? (p.ride && !cut ? g.rideAct : null) ?? (!cut && p.free ? g.near : null);
     const snow = !a && p.powers.snow && g.snowTarget?.();
@@ -223,12 +225,13 @@ export class UI {
     this.book.update?.(dt);
   }
   keyLabels(mode) {
-    const L = { keys: { jump: "Mellemrum", bush: "C", act: "E", shell: "H", book: "M", pause: "P" }, pad: { jump: "A", act: "X", bush: "Y" }, touch: {} }[mode] ?? {};
+    const L = { keys: { jump: "Mellemrum", bush: "C", act: "E", shell: "H", book: "M", pause: "P", post: "T" }, pad: { jump: "A", act: "X", bush: "Y", post: "LT" }, touch: {} }[mode] ?? {};
     for (const k of ["jump", "bush"]) this.e[k].querySelector("b").textContent = L[k] ?? "";
     this.e.act.dataset.key = L.act ?? "";
     this.e.shell.dataset.key = L.shell ?? "";
     this.e.book.dataset.key = L.book ?? "";
     this.e.pause.dataset.key = L.pause ?? "";
+    this.e.post.dataset.key = L.post ?? "";
     this.e.jump.dataset.key = "";
   }
   friends(f, fresh) {

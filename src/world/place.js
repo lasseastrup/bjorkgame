@@ -268,23 +268,6 @@ export class Place {
         }
       } });
     }
-    // Letters in the box
-    const box = this.at.mailbox;
-    if (box) {
-      box.mail = g.did("letter") ? 0 : 1;
-      act({ pos: { x: box.root.position.x, y: box.root.position.y, z: box.root.position.z }, r: 1.5, icon: "present", label: "Post", h: 1.4, when: () => !g.did("letter"), run: function* () {
-        box.open = 1;
-        box.mail = 0;
-        g.mark("letter");
-        g.audio.sfx("ui_page_1", { pos: box.root.position });
-        yield 0.5;
-        g.fx.hearts(box.root.position, 8, 1.2);
-        g.fx.confetti(p.pos, 30, 1.2, 2.4);
-        g.hero.gesture("cheer");
-        yield* g.say("mor_5");
-        box.open = 0;
-      } });
-    }
     this.nose();
     this.balls();
     this.rail();

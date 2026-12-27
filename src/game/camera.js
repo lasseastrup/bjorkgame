@@ -28,6 +28,7 @@ export class CameraRig {
     this.pos = new V();
     this.quat = new THREE.Quaternion();
     this.shot = null; // director's picture { pos, look, fov, roll }
+    this.nearest = 0.12;
     this.mix = 0; // 0 follow, 1 shot
     this.mixRate = 0;
     this.lookYaw = 0;
@@ -95,6 +96,7 @@ export class CameraRig {
     this.lift = 0;
     this.wide = 0.9; // how much room the picture needs around its middle: leaves give way
     this.faces = false; // it looks at somebody: walls in between give way as well
+    this.nearest = 0.12; // how near something may be and still be in the picture
     this.dof = 0;
     this.drift = 0;
     const s = { pos: new V(...arr(pos)), look: new V(...arr(look)), fov, roll: 0 };
@@ -687,8 +689,10 @@ export class CameraRig {
       c.quaternion.multiply((this._q3 ||= new THREE.Quaternion()).setFromEuler((this._e2 ||= new THREE.Euler()).set(noise2(t, 11) * s, noise2(t, 23) * s, noise2(t, 37) * s)));
       this.trauma = Math.max(0, this.trauma - dt * 0.9);
     }
-    if (Math.abs(c.fov - fov) > 1e-3) {
+    const near = this.shot ? this.nearest : 0.12;
+    if (Math.abs(c.fov - fov) > 1e-3 || c.near !== near) {
       c.fov = fov;
+      c.near = near;
       c.updateProjectionMatrix();
     }
     this.dofNow = damp(this.dofNow, this.dof, 5, dt || 1);

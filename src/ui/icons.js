@@ -22,6 +22,7 @@ const I = {
   home: `<path d="M8 32L32 11l24 21" ${O} fill="none" stroke-width="5"/><path d="M14 30v24h36V30L32 14z" fill="#ffe2a8" ${O}/><path d="M26 54V39h12v15z" fill="#c9744a" ${O}/>`,
   door: `<path d="M15 56V20c0-16 34-16 34 0v36z" fill="#c9744a" ${O}/><circle cx="42" cy="36" r="3" fill="#ffd23c" ${o}/><path d="M23 24c1-7 17-7 18 0z" fill="#bfe6f5" ${O}/>`,
   gate: `<path d="M7 20h7v37H7zM50 20h7v37h-7z" fill="#e9dfc8" ${O}/><path d="M17 27l4-5 4 5v28h-8zM28 24l4-5 4 5v31h-8zM39 27l4-5 4 5v28h-8z" fill="#fff" ${O}/><path d="M15 33h34M15 49h34" ${o} stroke-width="4"/><path d="M32 49c-9-6-9-11-7-14 2-3 6-2 7 1 1-3 5-4 7-1 2 3 2 8-7 14z" fill="#ff6b6b" ${O}/><path d="M22 13c5-8 15-9 21-3" stroke="#4a3426" stroke-width="8" stroke-linecap="round" fill="none"/><path d="M38 14l9 1 0-10z" fill="#7cc653" ${O}/><path d="M22 13c5-8 14-9 20-3" stroke="#7cc653" stroke-width="4" stroke-linecap="round" fill="none"/>`,
+  postkasse: `<path d="M27 40h10v19H27z" fill="#a8743f" ${O}/><path d="M8 43V25c0-14 21-14 21 0v18z" fill="#e2543f" ${O}/><path d="M18 14h24c14 0 15 6 15 12v17H29V25c0-6-4-11-11-11z" fill="#4f97cf" ${O}/><path d="M29 31h28v12H29z" fill="#e2543f" ${O}/><path d="M13 27h11" ${o} stroke-width="4"/><path d="M46 36V8h11v8H46" fill="#ffd23c" ${O}/>`,
   gateShut: `<path d="M7 20h7v37H7zM50 20h7v37h-7z" fill="#e9dfc8" ${O}/><path d="M14 27l4-3 3 6v31l-7-5zM25 32l4-3 3 6v33l-7-6z" transform="translate(0 -5)" fill="#fff" ${O}/><path d="M14 32l18 9M14 46l18 11" ${o} stroke-width="4"/><path d="M45 13c-5-8-15-9-21-3" stroke="#4a3426" stroke-width="8" stroke-linecap="round" fill="none"/><path d="M29 14l-9 1 0-10z" fill="#ff913b" ${O}/><path d="M45 13c-5-8-14-9-20-3" stroke="#ff913b" stroke-width="4" stroke-linecap="round" fill="none"/>`,
   hatch: `<path d="M8 40l24-12 24 12-24 13z" fill="#5b4334" ${O}/><path d="M8 40l3-24 24-9-3 21z" fill="#c98446" ${O}/><path d="M27 35v14M37 33v14M27 40l10-2M27 46l10-2" ${o}/><circle cx="16" cy="25" r="3" fill="none" ${O}/>`,
   cheer: `<circle cx="32" cy="20" r="10" fill="#f7cfae" ${O}/><path d="M22 17c2-10 18-10 20 0-7 2-13 1-20 0z" fill="#6a4632" ${O}/><path d="M25 34L9 14M39 34l16-20" stroke="#4a3426" stroke-width="12" stroke-linecap="round"/><path d="M25 34L9 14M39 34l16-20" stroke="#8f76d6" stroke-width="6.5" stroke-linecap="round"/><path d="M23 32h18l5 23H18z" fill="#8f76d6" ${O}/>`,
@@ -77,7 +78,11 @@ const I = {
   bamse: `<path d="M17 40h30l-4 18H21z" fill="#fff" ${O}/><path d="M24 41l1 16M32 41v16M40 41l-1 16" stroke="#e2453c" stroke-width="4"/><path d="M13 40c-7-2-6-11 2-12-1-8 6-11 10-10 1-7 13-7 14 0 5-1 11 3 10 10 8 1 9 10 2 12-8 3-30 3-38 0z" fill="#ff9cca" ${O}/><path d="M37 13l4-6" ${o}/><circle cx="43" cy="6" r="4" fill="#ffd23c" ${O}/><path d="M26 31h.1M38 31h.1" stroke="#2a2030" stroke-width="6" stroke-linecap="round"/><path d="M29 36c2 2 4 2 6 0" ${o}/>`,
 };
 export const ICONS = Object.keys(I);
-export const icon = (name, cls = "") => `<svg class="ic ${cls}" viewBox="0 0 64 64" aria-hidden="true">${I[name] ?? I.star}</svg>`;
+/** A picture that is only drawn when it is wanted for the first time: a certain letter, say. */
+const later = {};
+export const addIcon = (name, make) => void (later[name] = make);
+const drawn = (name) => (I[name] ??= later[name]?.()) ?? I.star;
+export const icon = (name, cls = "") => `<svg class="ic ${cls}" viewBox="0 0 64 64" aria-hidden="true">${drawn(name)}</svg>`;
 
 /** A paper blob with a pencilled edge, never twice the same. */
 export function blob(seed = 1, { w = 100, h = 100, r = 0.5, wob = 0.03, fill = "#fffdf6", stroke = "#4a3426", sw = 2.6 } = {}) {

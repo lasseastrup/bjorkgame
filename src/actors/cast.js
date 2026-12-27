@@ -1,10 +1,10 @@
 // The cast list: which model, which kind of body, which face.
-import { Vector3, Color } from "three";
+import { Color } from "three";
 import { loadModel } from "./rig.js";
 import { Humanoid, Hopper } from "./actor.js";
 import { clamp, damp } from "../core/math.js";
 import { MONSTERS } from "./monsters.js";
-import { PEOPLE, reach } from "./people.js";
+import { PEOPLE, hand, hands } from "./people.js";
 import { ANIMALS } from "./animals.js";
 
 export const LOOK = {
@@ -19,8 +19,7 @@ export const BLINK = "#fffffe";
 const LAMPS = ["#ff4d5e", "#ffb02e", "#ffe93b", "#5be36a", "#3fd6ff", "#7a7dff", "#ff6fd8"];
 const irisFor = { "#6a4632": "#5a3820", "#2c2523": "#3a2416", "#c9964a": "#3f7f9c", "#e2cd9a": "#3b83b5", "#b4603a": "#3f8a5a" };
 
-const tmp = new Vector3(),
-  lamp = new Color();
+const lamp = new Color();
 
 export class Hero extends Humanoid {
   constructor(data, look, opts = {}) {
@@ -60,8 +59,7 @@ export class Hero extends Humanoid {
   }
   /** A hand on something in the world, a back to stroke or a foamy head: `at` says where it is; null lets go. */
   hand(side, at) {
-    ((this.hands ??= { L: { w: 0, p: new Vector3() }, R: { w: 0, p: new Vector3() } })[side]).at = at;
-    return this;
+    return hand(this, side, at);
   }
   dress(dt) {
     const chest = this.j.chest,
@@ -72,12 +70,7 @@ export class Hero extends Humanoid {
       this.j.head.rotation.x -= b * 0.62;
       if (this.hands) chest.updateWorldMatrix(true, false);
     }
-    for (const s in this.hands) {
-      const h = this.hands[s];
-      h.w = damp(h.w, h.at ? 1 : 0, 12, dt);
-      if (h.at) h.p.copy(h.at());
-      if (h.w > 0.003) reach(this, s, chest.worldToLocal(tmp.copy(h.p)).add(chest.userData.bind), h.w, { pole: [s === "L" ? 0.8 : -0.8, -0.7, -0.35], stretch: 1.75 });
-    }
+    hands(this, dt);
     if (this.look.shoes === BLINK)
       for (const s of [1, -1]) {
         const l = (this.lamps ??= { 1: { k: 0, i: 0 }, "-1": { k: 0, i: 3 } })[s],

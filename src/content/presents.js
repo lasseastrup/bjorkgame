@@ -11,6 +11,11 @@ export const PRESENTS = {
   strik: { kind: "hat", wrap: "red", from: "Fra Mormor", line: "jul_7" },
   gevir: { kind: "hat", wrap: "green", from: "Fra nisserne", line: "jul_6" },
   hjerte: { kind: "cake", wrap: "pink", from: "Fra Muffin", line: "gave_hjerte", name: "Kagehjerte", icon: "hjertekage" },
+  // … and with the post
+  nat: { kind: "cape", wrap: "purple", from: "Fra en, der bor i mørket", line: "gave_nat" },
+  lyn: { kind: "cape", wrap: "yellow", from: "Fra Sol", line: "gave_lyn" },
+  pote: { kind: "cape", wrap: "orange", from: "Fra dyrene i butikken", line: "gave_pote" },
+  regnbue: { kind: "cape", wrap: "blue", from: "Fra Georg", line: "gave_regnbue" },
   bamse: { kind: "teddy", wrap: "orange", from: "Fra Mormor", line: "gave_bamse", name: "Muffin-bamse", icon: "bamse" },
 };
 export const nameOf = (id) => PRESENTS[id].name ?? (HATS[id] ?? CAPES[id]).name;

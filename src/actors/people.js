@@ -80,6 +80,23 @@ export class Dangle {
   }
 }
 
+/** Hands on something in the world (`actor.hand(side, at)`): a back to stroke, a letter to hold. The last thing in `dress`. */
+export function hands(actor, dt, { stretch = 1.75, rate = 12, sunk = 0 } = {}) {
+  const chest = actor.j.chest;
+  for (const s in actor.hands) {
+    const h = actor.hands[s];
+    h.w = damp(h.w, h.at ? 1 : 0, rate, dt);
+    if (h.at) h.p.copy(h.at());
+    v6.copy(h.p).y -= sunk; // the body is only moved up or down (onto a chair, say) when everything else is done
+    if (h.w > 0.003) reach(actor, s, chest.worldToLocal(v6).add(chest.userData.bind), h.w, { pole: [s === "L" ? 0.8 : -0.8, -0.7, -0.35], stretch });
+  }
+}
+/** `at` says where in the world the hand is; null lets go. */
+export function hand(actor, side, at) {
+  ((actor.hands ??= { L: { w: 0, p: new V() }, R: { w: 0, p: new V() } })[side]).at = at;
+  return actor;
+}
+
 /**
  * Two-bone reach: puts hand `side` at `target` (a point in bind space, seen from the chest), blended by w.
  * pole: where the elbow points. twist: turns the hand around the forearm. bend: tips the wrist [x, y, z].
@@ -233,6 +250,11 @@ class Person extends Humanoid {
     if (this.puppet.u.uTears) this.puppet.u.uTears.value = this.weepNow;
     this.act(dt);
     this.touch();
+    if (this.hands) this.j.chest.updateWorldMatrix(true, false), hands(this, dt, { sunk: this.lift + this.offset.y + this.raise });
+  }
+  /** A hand on something in the world: `at` says where it is; null lets go. */
+  hand(side, at) {
+    return hand(this, side, at);
   }
   /** Whoever sits (with hold) stays seated while waving, nodding or gasping, until release("sit"). */
   gesture(name, o) {

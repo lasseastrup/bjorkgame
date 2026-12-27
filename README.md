@@ -33,6 +33,7 @@ repeats what to do. One cannot lose, drown, fall off or get stuck. If somebody s
 | Jump (and what the friends teach you to do in the air) | Space | the boot | A |
 | Become a bush | C | the bush | Y |
 | "What was I doing?" | H | the shell | LB |
+| Fetch the post, when there is some | T | the letterbox at the side | LT |
 | The book: friends, map, nisser, photographs | M | the book | View |
 | Pause, photograph, settings | P or Esc | the pause sign | Menu |
 
@@ -41,6 +42,8 @@ Things worth knowing:
 - **Drones are bored by bushes.** Being a bush works everywhere.
 - **The five lands can be visited in any order.** Tap a sign on the map to have crumbs show the way.
 - **The camera** (pause → *Foto*) lets the hero pose with the friends. The best pictures hang on Mormor's wall.
+- **When the letterbox shows up at the side** there is post. Fetch it and take it to Mormor, she reads it aloud. Everybody on the island
+  writes sooner or later, and now and then it is a parcel.
 - **There are things nobody tells you about.** Stand still as a bush where the birds are. Shake a fruit tree. See how far a cherry stone
   can be spat. Jump in the puddles when it rains, and when the sun shines at the same time, run to where the rainbow ends. Buy an ice cream by the sea, and
   keep an eye on the gulls. Walk behind the waterfall. Ask what hangs on the wall of the shop that you never see. Brush the

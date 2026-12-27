@@ -41,7 +41,7 @@ export class After {
     // The crumbs lead to whoever is still hiding
     while (true) {
       yield () => g.space.id === "island" && !g.cutscene && !g.player.ride;
-      const gifts = st.jul?.calls(),
+      const gifts = st.post?.calls() || st.jul?.calls(),
         n = this.nextNisse();
       if (n && !gifts) {
         g.goalLine = "aft_1";
@@ -49,9 +49,10 @@ export class After {
         want(g, { pos: n, r: 1.4, space: "island", press: "act" });
       } else if (!gifts) g.setGoal(null);
       const had = g.state.nisser.length,
-        due = st.jul?.due;
+        due = st.jul?.due,
+        post = !!g.goal?.post;
       let t = 0;
-      yield (dt) => (t += dt) > 20 || g.state.nisser.length !== had || g.player.ride || st.jul?.due !== due;
+      yield (dt) => (t += dt) > 20 || g.state.nisser.length !== had || g.player.ride || st.jul?.due !== due || !!g.goal?.post !== post;
       if (g.mood.hour === null && Math.random() < 0.2) this.evening();
     }
   }

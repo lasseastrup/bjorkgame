@@ -79,7 +79,7 @@ test("what is unwrapped is one's own, also tomorrow", () => {
     story = { game: g, wearHat() {}, wearCape() {} };
   for (const id in PRESENTS) own(story, id), own(story, id);
   const t = repair(JSON.parse(JSON.stringify(s)));
-  assert.deepEqual([t.hats, t.capes, t.look, t.done], [["strik", "gevir"], ["helt"], s.look, { blink: true, hjerte: true, bamse: true }]);
+  assert.deepEqual([t.hats, t.capes, t.look, t.done], [["strik", "gevir"], ["helt", "nat", "lyn", "pote", "regnbue"], s.look, { blink: true, hjerte: true, bamse: true }]);
 });
 
 test("there is room for all of them under the tree, and the big one calls last", () => {

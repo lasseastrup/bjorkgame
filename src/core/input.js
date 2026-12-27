@@ -2,7 +2,7 @@
 //
 //   move   {x, y}  -1..1, y forward (relative to the camera)
 //   look   {x, y}  radians to turn the camera by this frame
-//   down / pressed / released  sets of: jump, act, bush, book, shell, pause
+//   down / pressed / released  sets of: jump, act, bush, book, shell, post, pause
 //   rub                 how far fingers, mouse, stick and arrow keys have been moved in all (1 = across the screen):
 //                       whoever strokes a cat may do it with whatever is at hand
 //
@@ -14,9 +14,9 @@ const KEYS = {
   KeyW: "up", ArrowUp: "up", KeyS: "back", ArrowDown: "back", KeyA: "left", ArrowLeft: "left", KeyD: "right", ArrowRight: "right",
   Space: "jump", KeyE: "act", Enter: "act", NumpadEnter: "act", KeyF: "act",
   KeyC: "bush", KeyB: "bush", ShiftLeft: "bush", ShiftRight: "bush",
-  KeyM: "book", Tab: "book", KeyH: "shell", KeyQ: "shell", KeyP: "pause", Escape: "pause",
+  KeyM: "book", Tab: "book", KeyH: "shell", KeyQ: "shell", KeyP: "pause", Escape: "pause", KeyT: "post",
 };
-const PAD = { 0: "jump", 2: "act", 1: "act", 3: "bush", 8: "book", 9: "pause", 4: "shell", 5: "act", 7: "act" };
+const PAD = { 0: "jump", 2: "act", 1: "act", 3: "bush", 8: "book", 9: "pause", 4: "shell", 5: "act", 7: "act", 6: "post" };
 
 export class Input {
   constructor(surface) {

@@ -15,6 +15,7 @@ import { Dark } from "./dark.js";
 import { Finale } from "./finale.js";
 import { After } from "./after.js";
 import { Christmas, greeting } from "./christmas.js";
+import { Post } from "./post.js";
 import { Nisser } from "./nisser.js";
 import { Gate } from "./gate.js";
 import { Fruit } from "./fruit.js";
@@ -71,7 +72,8 @@ export class Story {
     for (const r of FIVE) this.quests[r] = new Q[r](this);
     this.nisser = new Nisser(this);
     if (this.place.xmas) this.jul = new Christmas(this);
-    await Promise.all([...FIVE.map((r) => this.quests[r].load?.()), this.place.swarm(), this.nisser.load(), this.jul?.load(), ...(g.did("hill") ? this.addDrones() : [])]);
+    this.post = new Post(this);
+    await Promise.all([...FIVE.map((r) => this.quests[r].load?.()), this.place.swarm(), this.nisser.load(), this.post.load(), this.jul?.load(), ...(g.did("hill") ? this.addDrones() : [])]);
     this.loaded = true;
   }
   addDrones() {
@@ -374,6 +376,7 @@ export class Story {
     this.weather.wake();
     this.nisser.wake();
     this.jul?.wake();
+    this.post.wake();
     for (const r of FIVE) this.quests[r].setup?.();
     g.on("cellar", () => {
       if (this.home.newHere?.length && !this.locked) g.sched.run(this.home.housewarming());
@@ -485,6 +488,7 @@ export class Story {
           q.busy = false;
           this.tidyUp();
         }
+      if (g.goal?.post) return; // somebody has asked for the way to the letterbox: the adventure remembers its own
       q.goalNow = g.goal;
       q.want = g.want;
       q.line = g.goalLine;
@@ -493,7 +497,7 @@ export class Story {
   /** Which way the crumbs lead when no adventure has begun. */
   suggest() {
     const g = this.game;
-    if (this.jul?.calls()) return;
+    if (this.post?.calls() || this.jul?.calls()) return;
     const open = FIVE.filter((r) => !this.quests[r]?.done && !g.state.friends[MONSTER[r]]);
     if (!open.length) {
       if (g.goal) g.setGoal(null);
@@ -510,13 +514,21 @@ export class Story {
   /** At home between two adventures: the door (or the ladder) is the way on. */
   indoors() {
     const g = this.game;
-    if (g.cutscene || this.locked) return;
+    if (g.cutscene || this.locked || this.post?.calls()) return;
     const cellar = g.space.id === "cellar",
       at = cellar ? this.home.cellar.spot("ladder") : this.home.shop.spot("doorIn");
     if (g.want?.out === g.space.id) return;
     want(g, { pos: at, press: "act", r: 1.1, space: g.space.id, out: g.space.id });
     const r = this.aimed && !g.state.friends[MONSTER[this.aimed]] ? this.aimed : FIVE.find((k) => !g.state.friends[MONSTER[k]]);
     g.setGoal(r ? { icon: "map", x: at.x, z: at.z, space: g.space.id, text: REGIONS[r].title, quest: null } : null);
+  }
+  /** The way on, as it was before somebody took another. */
+  resume() {
+    const g = this.game,
+      q = this.active;
+    g.setGoal(q?.goalNow ?? null);
+    want(g, q?.want ?? null);
+    g.goalLine = q?.line ?? null;
   }
   aim(region) {
     this.aimed = region;

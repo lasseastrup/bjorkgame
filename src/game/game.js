@@ -315,6 +315,7 @@ export class Game {
     if (i.pressed.has("bush") && this.canBush) p.setBush(!p.bush);
     if (p.bush && i.pressed.has("jump")) p.setBush(false);
     if (i.pressed.has("shell") && this.shell) this.ringHome();
+    if (i.pressed.has("post")) this.story.post?.call();
   }
   doAction(a) {
     if (a.busy) return;
@@ -353,7 +354,8 @@ export class Game {
       dur = v.duration || guess;
     h.dur = dur;
     h.n = words.length;
-    this.ui.line?.({ id, who, text, words, voice: VOICES[who], times: v.words, duration: dur, far });
+    const red = who === "graa" && (this.did("finale") || a?.colour > 0.5); // he is himself again
+    this.ui.line?.({ id, who: red ? "georg" : who, text, words, voice: red ? { ...VOICES.graa, name: "Georg", color: "#f2a65a" } : VOICES[who], times: v.words, duration: dur, far });
     let t = 0,
       wait = 0;
     try {
