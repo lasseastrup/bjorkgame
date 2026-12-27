@@ -2,7 +2,7 @@
 //
 //   move   {x, y}  -1..1, y forward (relative to the camera)
 //   look   {x, y}  radians to turn the camera by this frame
-//   down / pressed / released  sets of: jump, act, bush, book, shell, post, pause
+//   down / pressed / released  sets of: jump, act, bush, book, shell, post, pause, pick1–3 (what to answer)
 //   rub                 how far fingers, mouse, stick and arrow keys have been moved in all (1 = across the screen):
 //                       whoever strokes a cat may do it with whatever is at hand
 //
@@ -15,7 +15,9 @@ const KEYS = {
   Space: "jump", KeyE: "act", Enter: "act", NumpadEnter: "act", KeyF: "act",
   KeyC: "bush", KeyB: "bush", ShiftLeft: "bush", ShiftRight: "bush",
   KeyM: "book", Tab: "book", KeyH: "shell", KeyQ: "shell", KeyP: "pause", Escape: "pause", KeyT: "post",
+  Digit1: "pick1", Digit2: "pick2", Digit3: "pick3", Numpad1: "pick1", Numpad2: "pick2", Numpad3: "pick3",
 };
+const CROSS = { 14: "pick1", 12: "pick2", 15: "pick3" }; // while there is something to answer, the cross answers and does not walk
 const PAD = { 0: "jump", 2: "act", 1: "act", 3: "bush", 8: "book", 9: "pause", 4: "shell", 5: "act", 7: "act", 6: "post" };
 
 export class Input {
@@ -35,6 +37,7 @@ export class Input {
     this.enabled = true;
     this.bot = null; // tests can drive the game: { move, press(name) }
     this.lookSpeed = 1;
+    this.choosing = false; // three answers are on the screen
     this.onMode = null;
     this.bind();
   }
@@ -177,12 +180,12 @@ export class Input {
       this.look.y -= dz(p.axes[3] ?? 0) * dt * 1.6;
       const was = (this.padWas ||= {});
       p.buttons.forEach((b, i) => {
-        const n = PAD[i];
+        const n = PAD[i] ?? (this.choosing || this.down.has(CROSS[i]) ? CROSS[i] : undefined);
         if (n && b.pressed !== !!was[i]) {
           this.setMode("pad");
           b.pressed ? this.press(n) : this.release(n);
         }
-        if (i >= 12 && i <= 15 && b.pressed) {
+        if (i >= 12 && i <= 15 && b.pressed && !(this.choosing && CROSS[i])) {
           if (i === 12) y = 1;
           if (i === 13) y = -1;
           if (i === 14) x = -1;

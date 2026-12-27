@@ -16,6 +16,7 @@ import { Finale } from "./finale.js";
 import { After } from "./after.js";
 import { Christmas, greeting } from "./christmas.js";
 import { Post } from "./post.js";
+import { Talk } from "./talk.js";
 import { Nisser } from "./nisser.js";
 import { Gate } from "./gate.js";
 import { Fruit } from "./fruit.js";
@@ -73,6 +74,7 @@ export class Story {
     this.nisser = new Nisser(this);
     if (this.place.xmas) this.jul = new Christmas(this);
     this.post = new Post(this);
+    this.talk = new Talk(this);
     await Promise.all([...FIVE.map((r) => this.quests[r].load?.()), this.place.swarm(), this.nisser.load(), this.post.load(), this.jul?.load(), ...(g.did("hill") ? this.addDrones() : [])]);
     this.loaded = true;
   }

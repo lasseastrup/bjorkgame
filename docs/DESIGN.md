@@ -117,6 +117,14 @@ Nobody tells you about these. They are there for the child who stands still, tur
   turns so that it always goes straight across the picture, so its end *can* be reached: then all of it runs down into the brush. As long as
   it stands there the puddles are full of its colours, and whoever jumps into one paints with both feet. On the mountain it snows. There is
   no weather in the dark forest, in the prologue, or whenever the story holds the sky. `?vejr=regn`, `begge`, `skift` or `sol` asks for one.
+- **Answering Mormor** (`src/story/talk.js`, what can be said: `src/content/answers.js`). When she has said something that is worth an
+  answer, three of them come up at the bottom of the screen. On each is the child's own face, as pleased, sly or frightened as the answer
+  (`src/render/likeness.js` takes the portraits while she is still talking, with today's hat on), and a small picture of what it is about.
+  Press one, and the child *says* it, in a scene right into the camera. Mormor has something to say to every one of them: there is no
+  wrong answer, and nothing is lost by not answering. In a scene she waits for a good while; out on the island nobody has to stand still, and the
+  answers go away by themselves. Some do more than that: a real hug, a polka across the shop floor hand in hand, a scarf knitted in the
+  colour the child likes best, which she remembers. In the shop she always has something new to ask. A new conversation is one entry in the
+  list, and the tests see to it that it has three answers, three pictures and six voices.
 - **The post** (`src/story/post.js`, what comes: `src/content/mail.js`). A gull with a red cap flies in from the sea and drops something
   into the letterbox in the garden. The flag goes up, and a picture of the letterbox appears at the side of the screen: press it, and the
   child runs there by itself, or crumbs show the way from far off. It opens, *seen from inside the box*: dark, then light, then a face. The

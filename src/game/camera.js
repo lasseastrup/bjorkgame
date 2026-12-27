@@ -43,6 +43,7 @@ export class CameraRig {
     this.peek = null; // a glance to the side (see glance)
     this.aimed = -9;
     this.handheld = 1;
+    this.dip = this.dipNow = 0; // how far the picture moves up (in heights of it), because something is written below
   }
   get portrait() {
     return this.cam.aspect < 0.85;
@@ -117,6 +118,26 @@ export class CameraRig {
     if (seconds === 0) (this.mix = 1), (this.dofNow = 0); // a cut is sharp at once
     else this.mixRate = 1 / seconds;
     return this;
+  }
+  /** Remembers this picture. What comes back cuts to it again. */
+  bookmark() {
+    const { track, lift, wide, faces, nearest, drift, dof, dofAt } = this,
+      s = this.glide?.b ?? this.shot,
+      at = s && [s.pos.toArray(), s.look.toArray(), s.fov];
+    return () => {
+      if (!at) return this.release(0.8);
+      this.cut(...at);
+      Object.assign(this, { track, lift, wide, faces, nearest, drift, dof, dofAt, dofNow: dof });
+    };
+  }
+  /** From which side of a face one also sees it turn to the other one: for close(). */
+  sideOf(who, other, yaw = 0.42) {
+    const s = this.shot;
+    if (!s) return yaw;
+    // The lens stays on its side of the line between the two
+    const ax = other.pos.x - who.pos.x,
+      az = other.pos.z - who.pos.z;
+    return ax * (s.pos.z - who.pos.z) - az * (s.pos.x - who.pos.x) > 0 ? -yaw : yaw;
   }
   /** Can the lens glide straight from here to there? If a post, a tree or a hill is in the way, a clean cut is better. */
   open(a, b) {
@@ -683,6 +704,8 @@ export class CameraRig {
     }
     // A phone held upright sees less to the sides, so open the lens.
     if (this.portrait) fov = 2 * Math.atan(Math.tan((fov * Math.PI) / 360) * UPRIGHT) * (180 / Math.PI);
+    this.dipNow = damp(this.dipNow, this.dip, 5, dt);
+    if (this.dipNow > 1e-3) c.quaternion.multiply((this._q3 ||= new THREE.Quaternion()).setFromEuler((this._e2 ||= new THREE.Euler()).set((-this.dipNow * fov * Math.PI) / 180, 0, 0)));
     if (this.trauma > 0) {
       const s = this.trauma * this.trauma * 0.055,
         t = this.t * 26;

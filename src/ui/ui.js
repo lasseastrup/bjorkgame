@@ -15,6 +15,8 @@ const el = (html) => {
   t.innerHTML = html.trim();
   return t.content.firstElementChild;
 };
+/** A picture that is still being made. */
+const a_face = (img, promise) => void promise?.then((src) => src && (img.src = src));
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
 
 export class UI {
@@ -48,6 +50,7 @@ export class UI {
       <div class="bars"></div>
       <button class="skip" hidden aria-label="Spring over">${icon("skip")}<span>Spring over</span></button>
       <div class="speech" hidden><div class="who"><img alt="" /><span></span></div><p></p></div>
+      <div class="answers" hidden></div>
       <div class="choices" hidden></div>
       <div class="card" hidden></div>
       <div class="credits" hidden></div>
@@ -59,7 +62,7 @@ export class UI {
     const q = (s) => root.querySelector(s);
     this.e = {
       hud: q(".hud"), meter: q(".meter i"), meterBox: q(".meter"), friends: q(".friends"), goal: q(".goal"), stick: q(".stick"), act: q('[data-k="act"]'), jump: q('[data-k="jump"]'), bush: q('[data-k="bush"]'), post: q('[data-k="post"]'), shell: q('[data-k="shell"]'), book: q('[data-k="book"]'), pause: q('[data-k="pause"]'),
-      spot: q(".spot"), spotIn: q(".spot span"), danger: q(".danger"), bars: q(".bars"), skip: q(".skip"), speech: q(".speech"), text: q(".speech p"), who: q(".speech .who span"), face: q(".speech .who img"), choices: q(".choices"), card: q(".card"), toasts: q(".toasts"), hintBox: q(".hint"), pages: q(".pages"), load: q(".load"), track: q(".load .track i"), credits: q(".credits"), lyric: q(".lyric"),
+      spot: q(".spot"), spotIn: q(".spot span"), danger: q(".danger"), bars: q(".bars"), skip: q(".skip"), speech: q(".speech"), text: q(".speech p"), who: q(".speech .who span"), face: q(".speech .who img"), choices: q(".choices"), answers: q(".answers"), card: q(".card"), toasts: q(".toasts"), hintBox: q(".hint"), pages: q(".pages"), load: q(".load"), track: q(".load .track i"), credits: q(".credits"), lyric: q(".lyric"),
     };
     this.actIcon = "";
     this.shown = new Map();
@@ -253,14 +256,15 @@ export class UI {
   }
 
   // --- Speech ------------------------------------------------------------------------------------
-  line({ who, words, voice, times, duration, far }) {
+  line({ who, words, voice, times, duration, far, face }) {
     const e = this.e;
     e.speech.hidden = false;
     e.speech.classList.toggle("far", !!far);
     e.speech.style.setProperty("--c", voice?.color ?? "#fff");
     e.who.textContent = voice?.name ?? "";
-    const src = this.img(who);
-    if (e.face.getAttribute("src") !== src) e.face.src = src;
+    const src = face ? null : this.img(who);
+    if (face) e.face.removeAttribute("src"), a_face(e.face, face);
+    else if (e.face.getAttribute("src") !== src) e.face.src = src;
     let k = 0;
     const spoken = words.filter((w) => /[\p{L}\p{N}]/u.test(w)).length;
     const total = words.reduce((n, w) => n + w.length + 1, 0);
@@ -290,6 +294,65 @@ export class UI {
   }
   lineEnd() {
     this.e.speech.hidden = true;
+  }
+  /**
+   * What one can answer Mormor: three at the bottom, each with the child's own face. Her words stay until then.
+   * list: { text, face: promise of an address, icon | img }. Returns the index, or -1 if nobody answered.
+   */
+  *answers(list, { seconds = 10, staged = false, gone } = {}) {
+    const box = this.e.answers,
+      { input } = this.game;
+    let pick = -1,
+      t = 0,
+      at = 1;
+    box.innerHTML = list
+      .map((a, i) => `<button data-i="${i}" class="${a.text.length > 22 ? "long" : ""}">${blob(41 + i * 3, { w: 300, h: 92, r: 0.199, wob: 0.045 })}<span class="face"><img alt="" /><i>${a.img ? `<img src="${this.img(a.img)}" alt="" />` : icon(a.icon)}</i></span><span class="t">${esc(a.text)}</span><kbd>${input.mode === "pad" ? "◀▲▶"[i] : i + 1}</kbd></button>`)
+      .join("");
+    const all = [...box.children],
+      aim = (i) => all.forEach((b, k) => b.classList.toggle("aim", k === (at = (i + all.length) % all.length)));
+    all.forEach((b, i) => {
+      a_face(b.querySelector(".face > img"), list[i].face);
+      b.onclick = () => t > 0.25 && (pick = i);
+      b.onpointerdown = (e) => input.setMode(e.pointerType === "touch" ? "touch" : "keys");
+    });
+    this.lineTime(1e9);
+    this.spans?.at(-1)?.classList.remove("now");
+    this.e.speech.hidden = box.hidden = false;
+    this.root.classList.add("asking");
+    this.root.style.setProperty("--ask", `${box.offsetHeight}px`);
+    this.sfx("ui_open", { gain: 0.35 });
+    input.choosing = true;
+    if (staged) this.game.cam.dip = innerWidth < innerHeight ? 0.12 : 0.07; // the faces move up a little
+    try {
+      yield (dt) => {
+        t += dt;
+        for (let i = 0; i < 3; i++) if (input.pressed.has(`pick${i + 1}`)) pick = i;
+        if (staged) {
+          // Nobody has to walk now: arrows, stick and the big button may answer as well
+          const x = Math.abs(input.move.x) > 0.5 ? Math.sign(input.move.x) : Math.abs(input.move.y) > 0.5 ? -Math.sign(input.move.y) : 0;
+          if (x && !this.held) aim(all.some((b) => b.classList.contains("aim")) ? at + x : 1);
+          this.held = !!x;
+          if (t > 0.6 && (input.pressed.has("act") || input.pressed.has("jump"))) all.some((b) => b.classList.contains("aim")) ? (pick = at) : aim(1);
+        }
+        box.classList.toggle("wait", t > 7);
+        return pick >= 0 || t > seconds || this.game.rush > 1 || gone?.();
+      };
+      if (pick >= 0) {
+        this.sfx("ui_tap");
+        all[pick].classList.add("said");
+        box.classList.add("done");
+        this.e.speech.hidden = true;
+        yield 0.26;
+      }
+    } finally {
+      input.choosing = false;
+      this.game.cam.dip = 0;
+      box.hidden = this.e.speech.hidden = true;
+      box.classList.remove("wait", "done");
+      box.innerHTML = "";
+      this.root.classList.remove("asking");
+    }
+    return pick;
   }
   /** Big pictures to choose between. Returns the index through `pick`. */
   *choose(list) {

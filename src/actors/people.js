@@ -351,7 +351,7 @@ const PEOPLE_GLSL = /* glsl */ `
 // Mormor
 // ==============================================================================================
 const MORMOR_PATTERN = PEOPLE_GLSL + /* glsl */ `
-  uniform vec3 uWool, uCream, uCoral; uniform float uSweat;
+  uniform vec3 uWool, uCream, uCoral; uniform float uSweat; uniform vec4 uYarn;
   const int STAR[13] = int[13](520, 792, 952, 7607, 3758, 1820, 64, 1820, 3758, 7607, 952, 792, 520);
   float noiseless(vec3 q){ float a = q.x * 0.8 + q.y * 0.6, b = q.z * 0.7 - q.y * 0.7, c = q.x * 0.6 - q.z * 0.8; float k = step(0.0, sin(q.x * 2.7 + 1.0) + cos(q.y * 3.1 + q.z)); return abs(sin(mix(a, k > 0.5 ? b : c, k) * 15.0)); }
   // One stitch each: x counts columns, y rows. Returns wool colour with the little v-shaped shadows.
@@ -405,7 +405,9 @@ const MORMOR_PATTERN = PEOPLE_GLSL + /* glsl */ `
   vec3 pattern(vec3 alb, vec3 p, vec3 n, int id){
     if (id == 15) return wool(p) * alb;
     if (id == 12) return bloom(alb, p);
+    if (id == 5) return mix(alb, mix(uYarn.rgb, vec3(1.0), 0.42 * soft(abs(fract(p.y * 16.0) - 0.5) - 0.13, length(fwidth(p)) * 16.0)), uYarn.a); // the scarf, in the colour the child likes best
     if (id == 1 && n.z > 0.0) return years(alb, p);
+    if (id == 0) alb = mix(alb, uYarn.rgb, uYarn.a * smoothstep(0.066, 0.056, length(p - vec3(-0.022, 0.494, 0.254))));
     if (id == 0 && alb.r > alb.g * 1.6 && length(p - vec3(-0.022, 0.494, 0.254)) < 0.058) { // wound wool
       vec3 q = (p - vec3(-0.022, 0.494, 0.254)) * 20.0; float w = noiseless(q); return alb * (0.62 + 0.6 * w);
     }
@@ -441,7 +443,7 @@ export class Mormor extends Person {
       ...opts,
     });
     const lin = (c) => ({ value: new THREE.Color(c) });
-    Object.assign(this.puppet.u, { uWool: lin("#1c7f88"), uCream: lin("#eadfca"), uCoral: lin("#d9483f"), uSweat: { value: 0 }, uTears: { value: 0 } });
+    Object.assign(this.puppet.u, { uWool: lin("#1c7f88"), uCream: lin("#eadfca"), uCoral: lin("#d9483f"), uSweat: { value: 0 }, uTears: { value: 0 }, uYarn: { value: new THREE.Vector4() } });
     this.knitting = 0; // 0..1 hands knit a small scarf
     this.chair = true; // sitting: legs hang down from a seat (false: legs straight out on the floor)
     this.knit = 0;
@@ -457,6 +459,11 @@ export class Mormor extends Person {
   }
   setSkin(c) {
     this.puppet.u.uSkin.value.set(c);
+  }
+  /** The colour of what she is knitting. Without one it has all the colours there are. */
+  setYarn(c) {
+    const k = c ? new THREE.Color(c) : null;
+    this.puppet.u.uYarn.value.set(k?.r ?? 1, k?.g ?? 1, k?.b ?? 1, k ? 1 : 0);
   }
   act(dt) {
     const j = this.j,

@@ -2,7 +2,10 @@
 // The third entry is direction for the voice (never shown). Voice files are made from this
 // list by tools/voice/make.mjs, so the text here is exactly what is heard and what lights up.
 // The hero's name is never spoken, because the child can change it.
+import { SPOKEN } from "./answers.js";
+
 export const LINES = {
+  ...SPOKEN, // what the child can answer, and what is said to that
   // --- Title -------------------------------------------------------------------------------
   title_paint: ["mormor", "Prøv at male med fingeren.", "[whispers warmly]"],
 
@@ -525,6 +528,7 @@ export const LINES = {
 
 /** Who speaks: shown name and the colour of their words. */
 export const VOICES = {
+  hero: { name: "Dig", color: "#ffc9a3" }, // under the name the child has chosen
   mormor: { name: "Mormor", color: "#ffe2a8" },
   muffin: { name: "Muffin", color: "#ff9ccd" },
   mos: { name: "Mos", color: "#b9e07a" },

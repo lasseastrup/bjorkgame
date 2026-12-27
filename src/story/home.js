@@ -10,6 +10,7 @@ import { prologue } from "./prologue.js";
 import { Pets } from "./pets.js";
 import { Pinned } from "../world/pinned.js";
 import { OldPhotos } from "../world/oldphotos.js";
+import { answersTo } from "../content/answers.js";
 
 /** How far the garden is in colour, by the number of friends in the cellar. */
 export const YARD = [0, 10, 15, 20, 26, 33, 33];
@@ -43,6 +44,7 @@ export class Home {
       s = this.shop;
     this.mormor.at(s.spot("mormor"));
     this.mormor.actor.knitting = 1;
+    this.mormor.actor.setYarn(answersTo("sp_farve")[g.tally("sp_farve") - 1]?.yarn);
     this.pets.setup();
     s.rug?.(g.did("rug") ? 1 : 0);
     s.hatch?.(g.did("rug") ? 0 : 0);
@@ -299,19 +301,27 @@ export class Home {
     g.mark("old_photos");
     g.stardust(v3(x + 0.62, y + 1.4, z + 3.3), 0.2, 10);
   }
+  /** A chat with Mormor: she tells or asks something, and the child has an answer to it (see talk.js). */
   *chat() {
     const g = this.game,
-      m = this.mormor.actor;
-    meet(g, m);
-    this.talkN = (this.talkN ?? (Math.random() * 4) | 0) + 1;
-    const id = ["mor_1", "mor_2", "mor_3", "mor_4", "mor_5"][this.talkN % 5];
-    m.knitting = 0;
-    if (id === "mor_5") {
-      g.hero.gesture("hug");
-      m.gesture("hug");
-      g.fx.hearts(m.pos, 5, 0.9);
-    } else m.gesture(pick(["talk1", "talk2"]));
-    yield* g.say(id, { mood: id === "mor_5" ? "love" : "happy" });
+      m = this.mormor.actor,
+      p = g.player,
+      at = this.shop.spot("mormorTalk"),
+      id = this.story.talk.next();
+    yield* g.scene(
+      function* () {
+        const way = p.walkTo(at.x, at.z, { speed: 1.8, near: 0.08 });
+        g.cam.two(m, g.hero, { side: 1, dist: 0.96, onto: 0.4, seconds: 0.7 });
+        yield* until(() => way.done, 1.2);
+        p.auto = null;
+        meet(g, m);
+        m.knitting = id === "mor_1" ? 1 : 0;
+        if (id !== "mor_1") m.gesture(pick(["talk1", "talk2"]));
+        if (id === "mor_5") g.fx.hearts(m.pos, 5, 0.9);
+        yield* g.say(id, { mood: id === "mor_5" ? "love" : "happy" });
+      }.call(this),
+      { frame: false, skip: false },
+    );
     m.knitting = 1;
     m.feel("neutral");
   }

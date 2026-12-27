@@ -32,6 +32,7 @@ repeats what to do. One cannot lose, drown, fall off or get stuck. If somebody s
 | The big button: talk, paint, whatever fits here | E or Enter | the big one | X or B |
 | Jump (and what the friends teach you to do in the air) | Space | the boot | A |
 | Become a bush | C | the bush | Y |
+| Answer Mormor (three things to say come up at the bottom) | 1, 2 or 3 | one of the three | the cross |
 | "What was I doing?" | H | the shell | LB |
 | Fetch the post, when there is some | T | the letterbox at the side | LT |
 | The book: friends, map, nisser, photographs | M | the book | View |
@@ -60,7 +61,7 @@ stay in the browser on that device. A whole story takes an hour or two, and it i
 quarters of an hour Mormor suggests a break.
 
 *Pause → Til de voksne* has the graphics setting (choose *Let* on an old tablet) and shows how long somebody has been
-playing. *Hent hele spillet* in the same place takes all of it home, about 62 MB. After that it opens without a net as
+playing. *Hent hele spillet* in the same place takes all of it home, about 70 MB. After that it opens without a net as
 well: in the car, on a plane, in a summer house. When a new version comes out, it fetches what has changed by itself.
 
 ## Development
@@ -117,6 +118,7 @@ well and played on recorded orchestral instruments (`tools/audio`).
 - [three.js](https://threejs.org) (MIT), the fonts [Andika](https://software.sil.org/andika/) and
   [Grandstander](https://github.com/Etcetera-Type-Co/Grandstander) (SIL Open Font License)
 - Orchestra: [VSCO 2 Community Edition](https://github.com/sgossner/VSCO-2-CE) by Versilian Studios (CC0)
-- Voices: synthetic voices from ElevenLabs, checked word by word with Whisper
+- Voices: synthetic voices from ElevenLabs, checked word by word with Whisper. No child was recorded either: the one who answers
+  Mormor is a grown-up voice with a smaller throat
 
 Full licence texts: [`public/THIRD_PARTY_LICENSES.txt`](public/THIRD_PARTY_LICENSES.txt).

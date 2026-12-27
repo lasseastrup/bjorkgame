@@ -340,6 +340,8 @@ export class Game {
       far = !a || (a.pos && this.player && a.pos.distanceTo(this.player.pos) > (o.reach ?? 45));
     if (o.mood && a) a.feel(o.mood);
     if (o.gesture && a) a.gesture(o.gesture);
+    const talk = this.story?.talk;
+    if (!o.mute) talk?.close(); // whoever asked something has waited long enough
     if (this.fast || this.rush > 1) {
       this.said?.push(id);
       yield 0.02;
@@ -347,6 +349,7 @@ export class Game {
     }
     this.said?.push(id);
     this.talking?.stop();
+    talk?.prepare(id);
     const v = this.audio.voice(id, { pos: far ? null : a?.pos });
     const h = (this.talking = { id, who, actor: a, v, t: 0, stopped: false, stop: () => ((h.stopped = true), v.stop()) });
     const words = text.split(/\s+/),
@@ -355,7 +358,8 @@ export class Game {
     h.dur = dur;
     h.n = words.length;
     const red = who === "graa" && (this.did("finale") || a?.colour > 0.5); // he is himself again
-    this.ui.line?.({ id, who: red ? "georg" : who, text, words, voice: red ? { ...VOICES.graa, name: "Georg", color: "#f2a65a" } : VOICES[who], times: v.words, duration: dur, far });
+    const me = who === "hero";
+    this.ui.line?.({ id, who: red ? "georg" : who, text, words, voice: red ? { ...VOICES.graa, name: "Georg", color: "#f2a65a" } : me ? { ...VOICES.hero, name: this.state.name || VOICES.hero.name } : VOICES[who], times: v.words, duration: dur, far, face: me ? talk?.likeness.take(o.mood) : null });
     let t = 0,
       wait = 0;
     try {
@@ -386,6 +390,7 @@ export class Game {
       if (this.talking === h) this.talking = null;
       this.ui.lineEnd?.(id);
     }
+    if (talk?.wants(id, o)) yield* talk.ask(id, a);
   }
   /** Say it without waiting; `prio` 0 is dropped when somebody else is speaking. */
   tell(id, o = {}) {
@@ -393,7 +398,8 @@ export class Game {
       this.said?.push(id);
       return;
     }
-    if (!o.prio && (this.talking || this.lineQueue.length || this.cutscene)) return;
+    if (!o.prio && (this.talking || this.lineQueue.length || this.cutscene || this.story?.talk?.open)) return;
+    if (o.prio > 2) this.story?.talk?.close(); // this cannot wait
     if (this.lineQueue.some((q) => q.id === id)) return;
     this.lineQueue.push({ id, o, t: 0 });
     this.lineQueue.sort((a, b) => (b.o.prio ?? 0) - (a.o.prio ?? 0));
@@ -404,7 +410,7 @@ export class Game {
       return;
     }
     this.speaker = null;
-    if (!this.lineQueue.length || this.talking || this.cutscene) {
+    if (!this.lineQueue.length || this.talking || this.cutscene || this.story?.talk?.open) {
       for (const q of this.lineQueue) q.t += dt;
       this.lineQueue = this.lineQueue.filter((q) => q.t < (q.o.keep ?? 9));
       return;

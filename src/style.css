@@ -115,6 +115,51 @@ h1, h2, .logo, .card, kbd, .go, .play { font-family: Grandstander, "Trebuchet MS
 }
 .skip { position: absolute; top: calc(7.5vh + var(--u) * 0.8); right: var(--safe-r); display: flex; align-items: center; gap: 0.5em; font-weight: 700; color: #fff; background: rgba(44, 33, 27, 0.55); border-radius: 2em; padding: calc(var(--u) * 0.6) calc(var(--u) * 1.3); font-size: calc(var(--u) * 1.25); }
 .skip .ic { width: calc(var(--u) * 2.1); height: calc(var(--u) * 2.1); }
+/* What one can answer Mormor: three at the bottom, each with the child's own face on it. Her words move up to make room */
+.answers { position: absolute; left: 50%; bottom: calc(var(--safe-b) + var(--u) * 1.3); transform: translateX(-50%); width: min(94vw, calc(var(--u) * 70)); display: flex; align-items: stretch; gap: calc(var(--u) * 1); }
+.answers button { position: relative; z-index: 0; flex: 1 1 0; min-width: 0; display: flex; align-items: center; gap: calc(var(--u) * 1.5); min-height: calc(var(--u) * 6.8); padding: calc(var(--u) * 0.7) calc(var(--u) * 1.7) calc(var(--u) * 0.8) calc(var(--u) * 1.1); text-align: left; font-weight: 700; font-size: calc(var(--u) * 1.72); line-height: 1.14; text-wrap: balance; animation: pop 0.42s cubic-bezier(0.3, 1.5, 0.5, 1) both; transition: scale 0.14s, rotate 0.14s, opacity 0.2s; }
+.answers .long .t { font-size: 0.86em; }
+.answers button:nth-child(2) { animation-delay: 0.09s; }
+.answers button:nth-child(3) { animation-delay: 0.18s; }
+.answers .blob path { transition: fill 0.15s; }
+.answers button:hover .blob path, .answers .aim .blob path, .answers .said .blob path { fill: #ffe9a0; }
+.answers button:hover, .answers .aim { scale: 1.04; rotate: -1deg; }
+.answers button:active { scale: 0.95; }
+.answers.done button { opacity: 0; }
+.answers.done .said { opacity: 1; scale: 1.12; rotate: -1.5deg; }
+.answers .face { position: relative; flex: none; width: calc(var(--u) * 5.2); height: calc(var(--u) * 5.2); border: 2.6px solid var(--ink); border-radius: 50%; background: #ffe3a3; }
+.answers button:nth-child(2) .face { background: #c4e6f5; }
+.answers button:nth-child(3) .face { background: #ffcfdf; }
+.answers .face > img { width: 100%; height: 100%; display: block; border-radius: 50%; object-fit: cover; }
+.answers .face > img:not([src]) { visibility: hidden; }
+.answers .face i { position: absolute; right: calc(var(--u) * -1.3); bottom: calc(var(--u) * -0.7); width: calc(var(--u) * 3.1); height: calc(var(--u) * 3.1); padding: calc(var(--u) * 0.4); border: 2.2px solid var(--ink); border-radius: 50%; background: #fff; }
+.answers .face i img { width: 118%; height: 118%; margin: -9%; display: block; object-fit: contain; }
+.answers kbd { position: absolute; right: calc(var(--u) * 0.5); top: calc(var(--u) * -0.4); font: 700 calc(var(--u) * 1.1)/1 Andika; background: var(--ink); color: #fff; border-radius: 0.5em; padding: 0.25em 0.5em; }
+#ui[data-mode="touch"] .answers kbd { display: none; }
+.answers.wait button { animation: pop 0.42s cubic-bezier(0.3, 1.5, 0.5, 1) both, call 1.6s 0.5s ease-in-out infinite; }
+.answers.wait button:nth-child(2) { animation-delay: 0.09s, 0.75s; }
+.answers.wait button:nth-child(3) { animation-delay: 0.18s, 1s; }
+#ui.asking .speech { bottom: calc(var(--safe-b) + var(--u) * 2.2 + var(--ask, 7rem)); pointer-events: none; }
+#ui.asking .hint { visibility: hidden; }
+.notext .answers button { justify-content: center; }
+.notext .answers .t { display: none; }
+.notext .answers .face { width: calc(var(--u) * 6.4); height: calc(var(--u) * 6.4); }
+/* In play: smaller, beside the round buttons, and what she said shrinks so that one still sees where one walks */
+.hud:not([hidden]):not(.away) ~ .answers { --w: min(calc(var(--u) * 58), calc(100vw - var(--u) * 19)); width: var(--w); left: min(50vw, calc(100vw - var(--u) * 17.4 - var(--w) / 2)); }
+.hud:not([hidden]):not(.away) ~ .answers button { min-height: calc(var(--u) * 5.6); padding: calc(var(--u) * 0.6) calc(var(--u) * 1.1) calc(var(--u) * 0.7) calc(var(--u) * 0.9); font-size: calc(var(--u) * 1.5); }
+.hud:not([hidden]):not(.away) ~ .answers .face { width: calc(var(--u) * 4.4); height: calc(var(--u) * 4.4); }
+.hud:not([hidden]):not(.away) ~ .answers .face i { width: calc(var(--u) * 2.7); height: calc(var(--u) * 2.7); }
+#ui.asking .hud:not([hidden]):not(.away) ~ .speech { transform: translateX(-50%) scale(0.7); transform-origin: 50% 100%; animation: none; }
+@media (max-aspect-ratio: 7/5) {
+  /* No room for three in a row beside the buttons: a pile in the corner, and her words at the top */
+  .hud:not([hidden]):not(.away) ~ .answers { flex-direction: column; gap: calc(var(--u) * 0.8); left: calc(var(--safe-l) + var(--u) * 0.6); width: min(calc(100vw - var(--u) * 16.8), calc(var(--u) * 22)); transform: none; }
+  .hud:not([hidden]):not(.away) ~ .answers button { gap: calc(var(--u) * 1.3); }
+  #ui.asking .hud:not([hidden]):not(.away) ~ .speech { bottom: auto; top: calc(var(--safe-t) + var(--u) * 10.6); transform: translateX(-50%); }
+}
+@media (max-aspect-ratio: 1/1) {
+  .answers { flex-direction: column; width: min(92vw, calc(var(--u) * 40)); gap: calc(var(--u) * 0.8); }
+  .answers button { min-height: calc(var(--u) * 6); font-size: calc(var(--u) * 1.6); }
+}
 .choices { position: absolute; left: 0; right: 0; bottom: 16vh; display: flex; justify-content: center; gap: calc(var(--u) * 1.6); }
 .choices button { position: relative; z-index: 0; width: calc(var(--u) * 13.5); padding: calc(var(--u) * 1.3) calc(var(--u) * 1) calc(var(--u) * 1.5); font-weight: 700; font-size: calc(var(--u) * 1.75); animation: pop 0.45s cubic-bezier(0.3, 1.5, 0.5, 1) both; transition: transform 0.15s; }
 #ui:has(.choices:not([hidden])) :is(.pad, .toasts) { visibility: hidden; } /* one question at a time */

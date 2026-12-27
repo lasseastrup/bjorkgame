@@ -20,6 +20,8 @@ FX_VERSION = 3
 
 # voice, pitch in semitones, formant follows pitch by this share, tempo, loudness (dBFS rms), effect
 CAST = {
+    # The child: no voice of a real child, but a grown-up one with a smaller throat. It should not be clear whether it is a boy or a girl.
+    "hero": dict(id="MF3mGyEYCl7XYWbV9V6O", semi=2.4, tempo=1.04, tag="[cheerful child]", stab=0.45, form=1),
     "mormor": dict(id="pFZP5JQG7iQjIQuC4Bku", semi=0.0, tempo=0.97, tag="[warm Danish grandmother]", stab=0.5),
     "muffin": dict(id="zrHiDhphv9ZnVXBqCLjz", semi=4.2, tempo=0.96, tag="[cute little creature]", stab=0.4, form=1),
     "mos": dict(id="2EiwWnXFnvU5JabPnv8n", semi=-1.5, tempo=0.95, tag="[big gentle creature]", stab=0.45, form=1),
