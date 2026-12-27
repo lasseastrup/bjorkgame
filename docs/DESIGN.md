@@ -110,6 +110,13 @@ Nobody tells you about these. They are there for the child who stands still, tur
 - **Songs that cannot be sucked up.** Birds sing now and then wherever the child walks, loud enough to be heard over the music, which makes
   room for them. In the drawing too: while a bird sings it has its colours. Where nobody lives near by, a small guest comes down out of
   the sky, sits in front of the child, sings twice and has to be on its way. Sparrows talk to each other on their fences.
+- **Weather** (`src/game/weather.js`, drawn by `src/render/rain.js`). Mostly the sun shines. Now and then a shower comes: only rain, or
+  rain and sun at once, or first the one and then the other. Every raindrop is a stroke of the pencil until the land has its colours, the
+  paths get puddles (`ground.puddleAt` knows the same ones that the ground shader draws) and Muffin finds a leaf to wear. When the sun shines
+  through the rain a rainbow is painted over the sky with one stroke of a brush, also over the drawing. It keeps its foot in the grass and
+  turns so that it always goes straight across the picture, so its end *can* be reached: then all of it runs down into the brush. As long as
+  it stands there the puddles are full of its colours, and whoever jumps into one paints with both feet. On the mountain it snows. There is
+  no weather in the dark forest, in the prologue, or whenever the story holds the sky. `?vejr=regn`, `begge`, `skift` or `sol` asks for one.
 - **The garden gate** swings away from whoever opens it, can be shut again, and does not trap a small round friend who is in the way.
 - **Ice cream by the sea**, with guf and a flødebolle, and three gulls who know about it. They come closer behind your back
   and stand quite still when you turn round. No gull has ever stolen from a bush.

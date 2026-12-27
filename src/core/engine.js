@@ -129,7 +129,7 @@ export class Engine {
     }
     G.uShadowMatN.value = n.shadow.matrix;
     G.uShadowMatF.value = this.far.shadow.matrix;
-    G.uShadowInfo.value.set(1 / n.shadow.mapSize.x, 1 / this.far.shadow.mapSize.x, 1, 0);
+    G.uShadowInfo.value.set(1 / n.shadow.mapSize.x, 1 / this.far.shadow.mapSize.x, 1 - 0.78 * (this.grey ?? 0), 0);
     G.uShadowN.value = n.shadow.map?.depthTexture ?? null;
     G.uShadowF.value = this.far.shadow.map?.depthTexture ?? null;
   }

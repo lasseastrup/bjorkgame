@@ -1,6 +1,6 @@
 // Ground: one shared grid per level of detail, displaced in the vertex shader.
 import * as THREE from "three";
-import { G, shader } from "./globals.js";
+import { G, shader, GLSL_RAIN } from "./globals.js";
 import { SIZE, HALF } from "../world/map.js";
 
 const CHUNK = 32,
@@ -41,8 +41,9 @@ export class Terrain {
     this.material = shader({
       uniforms: { uDetA: { value: tex.groundA }, uDetB: { value: tex.groundB } },
       vertex: VERT,
-      fragment: /* glsl */ `
+      fragment: GLSL_RAIN + /* glsl */ `
         uniform sampler2D uNormalTex, uSplatA, uSplatB, uWorldCol, uDetA, uDetB;
+        uniform vec3 uZenith, uHorizon;
         varying vec3 vWorld; varying float vLift;
         void main(){
           vec3 wp = vWorld;
@@ -59,7 +60,7 @@ export class Terrain {
           vec3 dB = texture2D(uDetB, xz * 0.27).rgb, dB2 = texture2D(uDetB, xz.yx * 0.075 + 0.2).rgb;
           float far = smoothstep(18.0, 90.0, dist);
           vec3 det = mix(dA, dA2, 0.35 + 0.45 * far), detB = mix(dB, dB2, 0.35 + 0.45 * far);
-          float steep = 1.0 - n.y;
+          float steep = 1.0 - n.y, level = smoothstep(0.90, 0.965, n.y);
 
           vec3 grass = texture2D(uWorldCol, uv).rgb;
           grass = grassAlbedo(grass) * (0.62 + 0.76 * det.r);
@@ -126,14 +127,37 @@ export class Terrain {
           }
           gloss = max(wetSand * sm * 0.55, smoothstep(0.35, 0.8, b.b) * 0.5);
           n = normalize(n + vec3(det.r - 0.5, 0.0, dA2.r - 0.5) * 0.35 * (1.0 - snm) * (1.0 - far));
+          // Rain: everything a little darker, and puddles where many feet have been (ground.puddleAt knows the same ones)
+          float pool = 0.0, wet = uRain.y * (1.0 - snm), hue = 0.0, lie = 0.0;
+          if (wet > 0.01) {
+            float deep = texture2D(uNoise, xz * 0.105 + 0.37).r - mix(0.80, 0.585, uRain.y);
+            pool = smoothstep(0.0, 0.022, deep) * smoothstep(0.42, 0.62, a.r) * level;
+            lie = deep; float rim = smoothstep(-0.075, 0.0, deep) * smoothstep(0.30, 0.62, a.r) * level;
+            col *= 1.0 - wet * (0.20 + 0.22 * max(pm, sm) + 0.26 * rim); col = mix(col, col * vec3(0.42, 0.44, 0.50), pool);
+            vec3 ring = pool > 0.01 ? rainRings(xz, dist * 0.0011) : vec3(0.0);
+            n = normalize(mix(n, vec3(ring.x * 0.55, 1.0, ring.y * 0.55), pool)); gloss = max(gloss, wet * (0.18 + 0.22 * pm)); gloss = mix(gloss, 0.86, pool);
+            wet = ring.z;
+          } else wet = 0.0;
           float ao = mix(1.0, 0.72, lit * 0.5) * mix(1.0, 0.8, pm * 0.3);
           vec3 v = normalize(cameraPosition - wp);
           float sh = sunShadow(wp, n) * cloudShadow(xz);
           vec3 c = storyLight(col, n, v, wp, ao, sh, gloss, vec3(0.0), 0.12 + 0.35 * snm);
           c += uSunCol * sparkle * 2.6 * sh;
+          if (pool > 0.01) { // the sky lies in it
+            vec3 r = reflect(-v, n); float up = sat(r.y), fr = 0.30 + 0.62 * pow(1.0 - sat(dot(n, v)), 3.0);
+            vec3 mirror = mix(uHorizon, uZenith, pow(sat(up * 1.2), 0.7)); float cl = smoothstep(0.50, 0.74, texture2D(uNoise, r.xz / (up + 0.3) * 0.11 + 0.2).r);
+            c = mix(c, mix(mirror, uSunCol * 0.40 + uFogCol * 0.40, cl * 0.6), pool * fr) + (uSkyCol * 0.35 + uSunCol * 0.12) * wet * pool;
+            hue = pool * uRain.w;
+            if (hue > 0.01) { // it has caught the colours of the rainbow
+              // From the bank and inwards: red, yellow, green, blue, violet, and then the sky in the middle
+              float x = lie * 9.0 + (texture2D(uNoise, xz * 0.13 + uTime * 0.004).r - 0.5) * 0.35;
+              vec3 seven = sat(vec3(1.5 - abs(4.0 * x - 0.55) * 0.9, 1.35 - abs(4.0 * x - 1.75) * 0.8, 1.35 - abs(4.0 * x - 3.1) * 0.75)) + vec3(0.42, 0.0, 0.0) * smoothstep(0.22, 0.0, abs(x - 0.98));
+              c = mix(c, seven * (uSkyCol * 0.75 + uSunCol * 0.34) + c * 0.30, hue * 0.85 * smoothstep(1.45, 0.95, x));
+            }
+          }
           float caus = smoothstep(0.05, -0.4, wp.y) * smoothstep(-6.0, -0.5, wp.y);
           if (caus > 0.0) { float q = texture2D(uNoise, xz * 0.16 + uTime * 0.03).g; float q2 = texture2D(uNoise, xz * 0.19 - uTime * 0.026).g; c += uSunCol * caus * pow(1.0 - abs(q - q2), 14.0) * 0.28 * sh; }
-          gl_FragColor = vec4(applyFog(c, wp), 0.0);
+          gl_FragColor = vec4(applyFog(c, wp), hue); // coloured, even in the drawing
         }`,
     });
     this.lods = LODS.map((seg) => {

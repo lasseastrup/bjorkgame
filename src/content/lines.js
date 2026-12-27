@@ -299,6 +299,18 @@ export const LINES = {
   muf_19: ["muffin", "Der er to af dig!", "[amazed, giggling]"],
   // Ice cream by the sea, and those who would like some of it
   // --- Birds --------------------------------------------------------------------------------
+  // The weather
+  regn_1: ["muffin", "Det regner! Skynd dig, vi skal hoppe i vandpytter!", "[excited]"],
+  regn_2: ["muffin", "Jeg kan godt lide regn. Det er bare skyerne, der har grinet, så de tissede.", "[giggling]"],
+  regn_3: ["muffin", "Regn! Så skal blomsterne ikke selv gå i bad.", "[happily]"],
+  regn_4: ["muffin", "Nu holder det op. Nu er jeg en våd muffin.", "[drily, a little sorry for herself]"],
+  regn_5: ["muffin", "Sol og regn på én gang! Så kommer der en regnbue. Kig op!", "[amazed and delighted]"],
+  regn_6: ["muffin", "Der! Der er enden på regnbuen! Skynd dig, før den går hjem!", "[excited, calling]"],
+  regn_7: ["muffin", "Var det torden? Nej. Det var min mave.", "[frightened at first, then relieved]"],
+  regn_8: ["muffin", "Vi nåede den! Alle siger, at det kan man slet ikke.", "[out of breath, proud]"],
+  pyt_1: ["muffin", "Splask! En gang til! En gang til!", "[laughing]"],
+  pyt_2: ["muffin", "Åh nej. Nu er mine sokker våde. Nå nej. Jeg har slet ingen sokker!", "[worried, then laughing]"],
+  mor_regn: ["mormor", "Sikke et vejr! Godt, at du har dine gode støvler på.", "[warm, laughing a little]"],
   fug_1: ["muffin", "Hør! Fuglene synger endnu. Sang kan man ikke støvsuge!", "[whispering at first, then delighted]"],
 
   // --- Fruit --------------------------------------------------------------------------------

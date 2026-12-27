@@ -272,6 +272,74 @@ def stream_loop(r):
     return y * (1 + .10 * wander(N(d), 1.1, r, True))
 
 
+@sound('rain_loop', 'foley', loop=True, offset=-2)
+def rain_loop(r):
+    """A shower in summer: a thousand small taps on leaves and grass, a soft hiss behind them, and a few fat drops near by."""
+    d = 9.0
+    n = N(d)
+    out = []
+    for c in range(2):
+        q = rng(f'rain {c}')
+        gust = 1 + .16 * wander(n, .5, q, True)
+        hiss = noise(n, q, -1.4, 700, 10500) * gust
+        leaves = dust(d, 1500, q, 1300, 6500, (.7, 2.4), .9, True)
+        near = dust(d, 34, q, 600, 2400, (1.5, 5), .8, True)
+        plip = bubbles(d, 13, q, 650, 2300, rise=.18, big=.45, heavy=.5, loop=True)
+        out.append(rms1(hiss) * .62 + rms1(leaves) * .80 + rms1(near) * .34 + rms1(plip) * .30)
+    mid = (out[0] + out[1]) * .5
+    return np.column_stack([.55 * mid + .45 * o for o in out])
+
+
+@sound('rain_roof_loop', 'foley', loop=True, offset=-4)
+def rain_roof_loop(r):
+    """The same rain from inside, on tiles and glass, and the gutter that runs."""
+    d = 9.0
+    n = N(d)
+    roof = circ(lambda x: lp(x, 1500), dust(d, 760, r, 320, 1900, (1.2, 4), .9, True))
+    hum = circ(lambda x: bp(x, 160, 900), noise(n, r, -2.2)) * (1 + .15 * wander(n, .5, r, True))
+    glass = dust(d, 60, r, 2100, 5200, (2, 7), .7, True)
+    gutter = running(d, r, 210, 420, 2300, 7, .02)
+    return rms1(roof) + .55 * rms1(hum) + .10 * rms1(glass) + .22 * rms1(gutter)
+
+
+@sound('thunder', 'huge', 2, offset=-7)
+def thunder(r, i):
+    """Very far away, and friendly: somebody is moving furniture about up there."""
+    d = 5.6
+    n = N(d)
+    e = np.zeros(n)
+    at = .1
+    for k in range(5 + 2 * i):
+        w = r.uniform(.5, 1.0)
+        b = swell(w, .22, 1.4, 2.2)
+        j = N(at)
+        m = min(len(b), n - j)
+        if m <= 0:
+            break
+        e[j:j + m] += b[:m] * r.uniform(.45, 1) * (1 - .55 * at / d)
+        at += r.uniform(.22, .62)
+    e *= curve(d, (0, 1), (3.2, .8), (d, 0))
+    low = bp(noise(n, r, -2.4), 34, 210) * e
+    mid = svf(noise(n, r, -3), curve(d, (0, 620), (1.2, 380), (d, 170)), .6, 'lp') * e * np.clip(1 + .5 * wander(n, 11, r), .2, 2)
+    return space(rms1(low) + .55 * rms1(mid), 'outdoor', -7)
+
+
+@sound('puddle', 'foley', 3, offset=2)
+def puddle(r, i):
+    """Both boots at once: the smack, the sheet of water that jumps out to the sides, and what comes down again."""
+    d = 1.1
+    y = Tape(d)
+    slap = svf(noise(N(.2), r, -1.6), curve(.2, (0, 5200), (.2, 700), shape='exp'), .6, 'lp') * hit(.2, .002, .12)
+    y.add(rms1(slap), 0, .55)
+    f = (205, 240, 180)[i - 1]
+    y.add(bloop(f, f * 2.2, .11, 1.4, .010, .03, .18), .02, .50)
+    sheet = curve(.6, (0, 0), (.02, 1), (.12, .75), (.6, 0)) ** 1.5
+    y.add(rms1(spray(.6, r, sheet, 1100, 9500, .7)), .006, .34)
+    late = curve(d, (0, 0), (.18, .25), (.36 + .05 * i, 1), (.7, .4), (d, 0))
+    y.add(norm(bubbles(d, 300 * late + 1, r, 520, 4600, rise=.28, big=.4, heavy=.9)), .02, .46)
+    return space(y.x, 'outdoor', -18)
+
+
 @sound('waterfall_loop', 'foley', loop=True, offset=2)
 def waterfall_loop(r):
     d = 8.0

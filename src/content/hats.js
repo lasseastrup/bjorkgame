@@ -374,6 +374,32 @@ HATS.jordbaer = {
     return l;
   },
 };
+/** For somebody who has reached the end of a rainbow. Long at the back, so that the water runs down outside the coat. */
+HATS.sydvest = {
+  name: "Regnhat", at: 0, tuck: 1,
+  make: () => {
+    const R = [0.352, 0.36, 0.362],
+      y0 = -0.03,
+      seam = (a) => Math.max(0, Math.cos(a * 3)) ** 60,
+      yellow = "#ffc91f",
+      l = [paintBy(dome(...R, { rows: 26, cols: 144, y: y0, shape: (a, u) => 1 + 0.018 * seam(a) * Math.min(1, u * 5) + 0.012 * Math.sin(u * 3.1) }), () => yellow)];
+    // The brim: short over the eyes, long in the neck, and turned up a little in front
+    const low = Math.cos(Math.asin((y0 - C.y) / R[1])),
+      back = (a) => (1 - Math.cos(a)) / 2, // 0 in front, 1 behind
+      brim = (u, k, down) => {
+        const a = k * TAU,
+          b = back(a),
+          w = (0.055 + 0.115 * b ** 2.2) * u,
+          y = y0 - (0.018 + 0.15 * b ** 1.4) * u ** 1.15 + (1 - b) ** 3 * 0.05 * u * u - (down ? 0.012 * Math.sin(Math.min(1, u * 1.02) * Math.PI) ** 0.4 : 0);
+        return [Math.sin(a) * (low * R[0] + w), y, C.z + Math.cos(a) * (low * R[2] + w)];
+      };
+    l.push(paintBy(skin(10, 96, (u, k) => brim(u, k, false)), () => "#ffcf33"));
+    l.push(paintBy(flip(skin(10, 96, (u, k) => brim(u, k, true))), () => "#e9a80f"));
+    l.push(P(band(low * R[0] + 0.004, low * R[2] + 0.004, 0.011, y0 + 0.004), "#e9a80f"));
+    l.push(P(ball(0.022, 0, C.y + R[1] * 1.005, C.z, 1, 0.5, 1), "#e9a80f"));
+    return l;
+  },
+};
 /** Not a hat, but it lies on the same shelf: see goggles.js */
 HATS.briller = { name: "Nytårsbriller", at: 0, tuck: 0, eyes: true };
 let mat = null;
@@ -396,6 +422,7 @@ const ICON = {
   nisse: `<path d="M12 44C16 22 30 8 50 16c-6 2-6 8-4 28z" fill="#d8322f" ${o}/><rect x="8" y="42" width="42" height="11" rx="5.5" fill="#fff" ${o}/><circle cx="52" cy="17" r="6" fill="#fff" ${o}/>`,
   flower: `<path d="M8 38c0 14 48 14 48 0" fill="none" stroke="#5fa040" stroke-width="6"/><circle cx="14" cy="38" r="8" fill="#ff8fb0" ${o}/><circle cx="32" cy="45" r="8" fill="#ffd23c" ${o}/><circle cx="50" cy="38" r="8" fill="#8fc4ff" ${o}/>`,
   jordbaer: `<path d="M8 46C8 22 20 14 32 14s24 8 24 32c-12 6-36 6-48 0z" fill="#ee3f46" ${o}/><path d="M18 34h.1M28 30h.1M39 33h.1M48 40h.1M23 42h.1M34 42h.1M14 42h.1" stroke="#ffe08a" stroke-width="4.4" stroke-linecap="round"/><path d="M32 19c-6 5-13 4-16 0 4-3 8-4 11-3-2-4 0-8 5-10 5 2 7 6 5 10 3-1 7 0 11 3-3 4-10 5-16 0z" fill="#7cc653" ${o}/>`,
+  sydvest: `<path d="M14 41C14 14 50 14 50 41z" fill="#ffc91f" ${o}/><path d="M32 20v20M22 24c-2 5-3 10-3 16M42 24c2 5 3 10 3 16" fill="none" stroke="#d99a10" stroke-width="2.6"/><path d="M9 46c5-8 41-8 50 6-10 6-42 4-50-6z" fill="#ffd54a" ${o}/>`,
   crown: `<path d="M10 48V20l12 11L32 13l10 18 12-11v28z" fill="#ffc52e" ${o}/>`,
   pirate: `<path d="M5 44c4-26 50-26 54 0-14-7-40-7-54 0z" fill="#3a3448" ${o}/><circle cx="32" cy="32" r="6" fill="#fff"/>`,
   wizard: `<path d="M16 46L36 6l12 40z" fill="#5a49b8" ${o}/><ellipse cx="32" cy="48" rx="26" ry="7" fill="#6a58cc" ${o}/><path d="M33 24l2 4 4 .6-3 3 .8 4.4-3.8-2-3.8 2 .8-4.4-3-3 4-.6z" fill="#ffe27a"/>`,

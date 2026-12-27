@@ -243,6 +243,39 @@ const MAKE = {
   sponge: () => [P(new THREE.BoxGeometry(0.15, 0.07, 0.1), "#ffd23c")],
   teacup: () => [P(lathe([[0.001, -0.035], [0.03, -0.035], [0.05, 0.03], [0.045, 0.03], [0.028, -0.026], [0.001, -0.026]]), "#fff6ea"), P(new THREE.TorusGeometry(0.02, 0.006, 6, 12).translate(0.055, 0, 0), "#fff6ea"), P(cyl(0.043, 0.043, 0.004, 0.016), "#8a4c26")],
   shell: () => [P(sph(0.07, 0, 0, 0, 1, 0.75, 1.15), "#ffd9c4"), P(sph(0.05, 0.03, 0.03, -0.05, 1, 0.8, 1), "#ffb9a4"), P(sph(0.03, 0.05, 0.05, -0.09), "#ff9d8c"), P(sph(0.045, -0.02, -0.01, 0.05, 0.8, 0.5, 0.9), "#ff8fa8")],
+  // A big leaf turned upside down: a hat for somebody who does not want water in the ears
+  blad: () => {
+    const N = 64,
+      M = 14,
+      top = [],
+      idx = [];
+    for (let i = 0; i <= M; i++)
+      for (let k = 0; k <= N; k++) {
+        const u = i / M,
+          a = (k / N) * TAU,
+          notch = 1 - 0.5 * bump(Math.abs(a - Math.PI), 0.26) * u,
+          r = u * 0.4 * notch * (1 + 0.045 * Math.cos(a * 9) * u);
+        top.push(Math.sin(a) * r, 0.05 - 0.17 * u * u + 0.016 * Math.cos(a * 9) * u + 0.012 * Math.sin(a * 5 + 1) * u * u, Math.cos(a) * r);
+        if (i < M && k < N) idx.push(i * (N + 1) + k, (i + 1) * (N + 1) + k, i * (N + 1) + k + 1, i * (N + 1) + k + 1, (i + 1) * (N + 1) + k, (i + 1) * (N + 1) + k + 1);
+      }
+    const side = (down) => {
+      const g = new THREE.BufferGeometry(),
+        c = [],
+        q = new THREE.Color();
+      g.setAttribute("position", new THREE.Float32BufferAttribute(top.map((v, i) => (i % 3 === 1 ? v - (down ? 0.007 : 0) : v)), 3));
+      g.setIndex(down ? idx.map((_, i) => idx[i - (i % 3) + (2 - (i % 3))]) : idx);
+      g.computeVertexNormals();
+      for (let i = 0; i <= M; i++)
+        for (let k = 0; k <= N; k++) {
+          const rib = Math.max(0, Math.cos((k / N) * TAU * 9)) ** 14;
+          q.set(down ? "#a9cf8a" : "#5fae45").lerp(new THREE.Color(down ? "#c9e2ad" : "#b6dc7c"), rib * 0.8 * (1 - (i / M) * 0.6));
+          c.push(q.r, q.g, q.b, 0);
+        }
+      g.setAttribute("aCol", new THREE.Float32BufferAttribute(c, 4));
+      return g;
+    };
+    return [side(false), side(true), P(cyl(0.012, 0.02, 0.16, 0.12, 8).rotateZ(-0.35), "#9ccb6a")];
+  },
   letter: () => [P(new THREE.BoxGeometry(0.2, 0.01, 0.14), "#fff6e2"), P(sph(0.018, 0, 0.007, 0, 1, 0.4, 1), "#d9483f")],
   stump: () => [P(cyl(0.42, 0.5, 0.46, 0.2, 14), "#8a6242"), P(cyl(0.4, 0.42, 0.03, 0.44, 14), "#e2bd88"), P(new THREE.TorusGeometry(0.24, 0.012, 5, 22).rotateX(Math.PI / 2).translate(0, 0.457, 0), "#b98c58"), P(new THREE.TorusGeometry(0.12, 0.01, 5, 16).rotateX(Math.PI / 2).translate(0, 0.457, 0), "#b98c58"), ...[0.4, 2.3, 4.1].map((a) => P(sph(0.17, Math.cos(a) * 0.45, 0.03, Math.sin(a) * 0.45, 1.3, 0.7, 0.8), "#7a5438"))],
   balloon: () => [P(sph(0.16, 0, 0.35, 0, 1, 1.2, 1, 18), "#ff5c6c"), P(cyl(0.003, 0.003, 0.35, 0, 4), "#fff6e2")],

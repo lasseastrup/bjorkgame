@@ -18,6 +18,7 @@ import { Christmas, greeting } from "./christmas.js";
 import { Nisser } from "./nisser.js";
 import { Gate } from "./gate.js";
 import { Fruit } from "./fruit.js";
+import { Weather } from "../game/weather.js";
 import { ROUTES } from "./routes.js";
 import { makeHat, onHead, HATS } from "../content/hats.js";
 import { Goggles } from "../content/goggles.js";
@@ -44,6 +45,7 @@ export class Story {
     await this.place.load((k) => progress(k * 0.55));
     this.home = new Home(this);
     await this.home.load();
+    this.weather = g.weather = new Weather(this);
     progress(0.8);
     this.title = new Title(this);
     this.drones = new Drones(g);
@@ -340,6 +342,7 @@ export class Story {
     this.place.wake();
     this.gate = new Gate(this);
     this.fruit = new Fruit(this);
+    this.weather.wake();
     this.nisser.wake();
     this.jul?.wake();
     for (const r of FIVE) this.quests[r].setup?.();

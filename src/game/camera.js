@@ -522,7 +522,7 @@ export class CameraRig {
         if (!tight) this.yaw += k * dt * lerp(0.5, 1.75, smooth(1, 6, s)) * (1 + pl.superNow * 0.6);
         // A lower view when climbing, a higher one when going down.
         const slope = clamp(pl.vel.y / Math.max(3, s), -0.5, 0.5);
-        this.pitch = damp(this.pitch, clamp((pl.gliding ? 0.42 : 0.27) - slope * 0.35, 0.05, 0.75), 0.9, dt);
+        this.pitch = damp(this.pitch, clamp((pl.gliding ? 0.42 : 0.27) - slope * 0.35 - (this.sky ?? 0), 0.02, 0.75), 0.9, dt);
       }
       if (this.lookBias) {
         const b = this.lookBias,

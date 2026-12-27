@@ -3,7 +3,7 @@ import * as THREE from "three";
 import { unzlibSync } from "three/addons/libs/fflate.module.js";
 import { SIZE, HALF, REGIONS, REGION_IDS, waterLevelAt } from "./map.js";
 import { gorgeWater } from "./gorge.js";
-import { clamp, smooth, noise2 } from "../core/math.js";
+import { clamp, lerp, smooth, noise2 } from "../core/math.js";
 import { G } from "../render/globals.js";
 
 const YARD = [0, -1]; // the middle of the garden round the shop
@@ -118,6 +118,20 @@ export class Ground {
       i = clamp((((x + HALF) / SIZE) * c) | 0, 0, c - 1),
       j = clamp((((z + HALF) / SIZE) * c) | 0, 0, c - 1);
     return REGION_IDS[this.region[j * c + i]];
+  }
+  /** How much of a puddle there is here, 0 .. 1, when the ground is this wet: the very ones that terrain.js draws. */
+  puddleAt(x, z, wet = G.uRain.value.y) {
+    if (wet < 0.05 || this.path(x, z) < 0.3 || this.slopeAt(x, z) > 0.4) return 0;
+    const t = G.uNoise.value.image,
+      n = t.width,
+      u = (x * 0.105 + 0.37) * n - 0.5,
+      v = (z * 0.105 + 0.37) * n - 0.5,
+      i = Math.floor(u),
+      j = Math.floor(v),
+      at = (a, b) => t.data[(((((j + b) % n) + n) % n) * n + ((((i + a) % n) + n) % n)) * 4] / 255,
+      top = lerp(at(0, 0), at(1, 0), u - i),
+      deep = lerp(top, lerp(at(0, 1), at(1, 1), u - i), v - j) - lerp(0.8, 0.585, wet);
+    return smooth(0, 0.022, deep) * smooth(0.36, 0.56, this.path(x, z)) * (1 - this.snow(x, z));
   }
   /** What the feet hear and the dust shows. */
   surfaceAt(x, z) {

@@ -1,6 +1,7 @@
 // Sky dome, sun, moon, stars, aurora, rainbow, relightable clouds and the time of day.
 import * as THREE from "three";
 import { G, shader } from "./globals.js";
+import { Rainbow } from "./rain.js";
 import { clamp, lerp, smooth, rng, TAU } from "../core/math.js";
 
 const C = (h) => new THREE.Color(h);
@@ -19,13 +20,17 @@ const KEYS = [
   [24, "#0a1238", "#22386f", "#1b2c5a", "#33498a", "#8fb0ff", "#33489c", "#1a2645", 0.42, "#1a2a5c"],
 ].map((k) => [k[0], ...k.slice(1, 8).map(C), k[8], C(k[9])]);
 
+const GREY = new THREE.Color();
+
 export class Sky {
   constructor(scene, textures) {
     this.hour = 9.5;
     this.speed = 0; // game hours per real second
     this.sunVec = new THREE.Vector3();
     this.aurora = 0;
-    this.rainbow = 0;
+    this.rainbow = 0; // the story's; the weather has one of its own
+    this.over = 0; // 0 blue .. 1 one grey blanket from sea to sea
+    this.open = 0; // 1 = the clouds have opened towards the sun: it shines while it rains
     this.tint = null; // optional mood override: { fog, density, amount }
     this.fogDensity = 0.0021;
     this.cloudAmount = 1;
@@ -34,7 +39,7 @@ export class Sky {
       uMid: { value: new THREE.Color() },
       uStars: { value: 0 },
       uAurora: { value: 0 },
-      uRainbow: { value: 0 },
+      uOver: { value: new THREE.Vector2() },
       uMoonDir: { value: new THREE.Vector3(-0.4, 0.6, -0.6).normalize() },
       uSunDisc: { value: 1 },
       uTrueSun: { value: new THREE.Vector3(0, 1, 0) },
@@ -52,9 +57,8 @@ export class Sky {
           varying vec3 vDir;
           void main(){ vDir = position; vec4 p = projectionMatrix * mat4(mat3(viewMatrix)) * vec4(position, 1.0); gl_Position = p.xyww; }`,
         fragment: /* glsl */ `
-          uniform vec3 uZenith, uHorizon, uMid, uMoonDir, uTrueSun; uniform float uStars, uAurora, uRainbow, uSunDisc, uCirrus;
+          uniform vec3 uZenith, uHorizon, uMid, uMoonDir, uTrueSun; uniform float uStars, uAurora, uSunDisc, uCirrus; uniform vec2 uOver;
           varying vec3 vDir;
-          vec3 spectrum(float x){ return sat(vec3(1.5 - abs(4.0*x - 0.6), 1.4 - abs(4.0*x - 1.9), 1.5 - abs(4.0*x - 3.2)) + vec3(0.0, 0.0, 0.0)) ; }
           float starField(vec3 d, float s, float px){
             vec3 p = d * s; vec3 c = floor(p); vec3 f = p - c - 0.5;
             float h = hash12(c.xy + c.z * 57.3); vec2 o = hash22(c.yz + c.x * 13.1) - 0.5;
@@ -96,11 +100,12 @@ export class Sky {
               float a = smoothstep(0.5, 0.82, n) * uCirrus * smoothstep(0.03, 0.3, h);
               c = mix(c, uFogSunCol * 0.75 + uHorizon * 0.35, a * 0.5);
             }
-            if (uRainbow > 0.01) {
-              float a = degrees(acos(clamp(dot(d, -normalize(vec3(uTrueSun.x, max(uTrueSun.y, 0.05) * 0.35, uTrueSun.z))), -1.0, 1.0)));
-              float x = (a - 38.5) / 5.5;
-              if (x > 0.0 && x < 1.0) c += spectrum(1.0 - x) * smoothstep(0.0, 0.12, x) * smoothstep(1.0, 0.88, x) * uRainbow * 0.42;
-              c += vec3(0.07) * uRainbow * smoothstep(38.5, 20.0, a);
+            if (uOver.x > 0.01) { // rain clouds: a wet blanket with lighter and darker folds, open towards the sun or not
+              vec2 p = d.xz / (h + 0.16);
+              float n = texture2D(uNoise, p * 0.050 + uTime * vec2(0.0016, 0.0009)).r * 0.62 + texture2D(uNoise, p * 0.17 - uTime * 0.0021).r * 0.38;
+              float side = dot(normalize(d.xz + 1e-4), normalize(uTrueSun.xz + 1e-4)) + (n - 0.5) * 0.9;
+              vec3 cl = mix(vec3(dot(uFogCol, vec3(0.3, 0.59, 0.11))) * vec3(0.90, 0.98, 1.12), uFogCol, 0.35);
+              c = mix(c, cl * mix(0.50, 1.0, smoothstep(0.28, 0.72, n)) * mix(1.0, 0.74, uOver.y), uOver.x * mix(1.0, smoothstep(0.30, -0.45, side), uOver.y) * smoothstep(-0.02, 0.22, h));
             }
             c = mix(fogColour(d), c, smoothstep(-0.04, 0.2, h));
             float disc = smoothstep(0.99925, 0.9996, dot(d, uTrueSun)) * uSunDisc;
@@ -114,6 +119,7 @@ export class Sky {
     scene.add(dome);
     this.dome = dome;
     this.buildClouds(scene, textures);
+    this.arc = new Rainbow(scene);
     this.apply(0);
   }
 
@@ -259,12 +265,14 @@ export class Sky {
     }
     G.uNight.value = night;
     G.uFog.value.x = this.fogDensity * (1 + night * 0.35);
-    G.uCloudShade.value = 0.42 * (1 - night);
+    G.uCloudShade.value = 0.42 * (1 - night) * (1 - this.over);
     this.u.uStars.value = Math.max(night, 0) * (1 + (this.starBoost ?? 0));
-    this.u.uSunDisc.value = 1 - smooth(20.3, 20.9, h) - (1 - smooth(4.9, 5.4, h));
+    this.u.uSunDisc.value = (1 - smooth(20.3, 20.9, h) - (1 - smooth(4.9, 5.4, h))) * (1 - this.over * (1 - this.open));
     this.u.uAurora.value = this.aurora;
-    this.u.uRainbow.value = this.rainbow;
-    this.cloudU.uAmount.value = this.cloudAmount;
+    this.u.uOver.value.set(this.over, this.open);
+    this.arc.update(this.u.uTrueSun.value, this.rainbow);
+    this.cloudU.uAmount.value = this.cloudAmount * (1 - 0.75 * this.over * (1 - 0.5 * this.open));
+    if (this.over > 0.001) this.rain();
     if (this.tint && this.tint.amount > 0) {
       const m = this.tint;
       G.uFogCol.value.lerp(m.colour, m.amount);
@@ -277,5 +285,22 @@ export class Sky {
       G.uFog.value.x = lerp(G.uFog.value.x, m.density, m.amount);
       G.uSunCol.value.multiplyScalar(lerp(1, m.sun ?? 1, m.amount));
     }
+  }
+  /** Rain clouds: less sun and more of the light that comes from everywhere, and the air can be seen. */
+  rain() {
+    const k = this.over * (1 - 0.72 * this.open),
+      pale = (u, much, dim) => {
+        const c = u.value,
+          l = (c.r * 0.3 + c.g * 0.59 + c.b * 0.11) * dim;
+        c.lerp(GREY.setRGB(l * 0.9, l * 0.99, l * 1.12), much * k);
+      };
+    pale(G.uFogCol, 0.86, 0.76);
+    pale(G.uHorizon, 0.82, 0.8);
+    pale(G.uZenith, 0.88, 1.35);
+    pale(this.u.uMid, 0.88, 0.95);
+    pale(G.uFogSunCol, 0.8, 0.62);
+    pale(G.uSkyCol, 0.5, 1.12);
+    G.uSunCol.value.multiplyScalar(1 - 0.72 * k);
+    G.uFog.value.x *= 1 + 1.7 * k;
   }
 }

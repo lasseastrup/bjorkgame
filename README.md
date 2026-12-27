@@ -42,13 +42,13 @@ Things worth knowing:
 - **The five lands can be visited in any order.** Tap a sign on the map to have crumbs show the way.
 - **The camera** (pause → *Foto*) lets the hero pose with the friends. The best pictures hang on Mormor's wall.
 - **There are things nobody tells you about.** Stand still as a bush where the birds are. Shake a fruit tree. See how far a cherry stone
-  can be spat. Buy an ice cream by the sea, and
+  can be spat. Jump in the puddles when it rains, and when the sun shines at the same time, run to where the rainbow ends. Buy an ice cream by the sea, and
   keep an eye on the gulls. Walk behind the waterfall. Ask what hangs on the wall of the shop that you never see. Brush the
   cat, and then look under the furniture.
 - **In December** the island celebrates Christmas, and on the 24th there are three presents under the tree. In a new
   story Mormor says when they may be opened: as soon as the hill has its colours back. On the 31st there are chairs in the
   grass outside, because in Denmark one jumps into the new year. Curious grown-ups can try `?jul=24` and `?jul=31` at the
-  end of the address.
+  end of the address, or `?vejr=regn` and `?vejr=begge` if they cannot wait for the rain.
 
 ### For the grown-ups
 

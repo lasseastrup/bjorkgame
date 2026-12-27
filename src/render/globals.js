@@ -45,7 +45,8 @@ export const G = {
   uHillOn: { value: 0 },
   uResolution: { value: v2(1, 1) },
   uCamRight: { value: v3(1, 0, 0) },
-  uWet: { value: 0 },
+  uClouded: { value: 0 }, // 1 = nothing but rain clouds above
+  uRain: { value: v4(0, 0, 0, 0) }, // how hard it rains, how wet the ground is, how much of it falls as snow, how much of a rainbow lies in the puddles
   uPortrait: { value: col(0) }, // a soft lamp beside the camera that only falls on faces
   uPortraitDir: { value: v3(0, 0, 1) },
   uPeek: { value: v4(0, 0, 0, 0) }, // what the camera is looking at, and how much air it needs: leaves give way
@@ -96,6 +97,22 @@ float gustAt(vec2 xz){
   vec2 q = xz * 0.0125 - uWind.xy * uTime * 0.085;
   float g = texture2D(uNoise, q).r * 0.65 + texture2D(uNoise, q * 2.7 + 0.37).r * 0.35;
   return smoothstep(0.32, 0.78, g);
+}
+`;
+
+// Rain on still water and in puddles. xy: slope, z: the bright edge of the rings. px: how big a pixel is, in metres.
+export const GLSL_RAIN = /* glsl */ `
+uniform vec4 uRain;
+vec3 rainRings(vec2 p, float px){
+  vec3 o = vec3(0.0); float seen = smoothstep(0.035, 0.012, px) * uRain.x * (1.0 - uRain.z); if (seen < 0.01) return o;
+  for (int i = 0; i < 2; i++) {
+    vec2 q = p * (i == 0 ? 1.7 : 2.6) + float(i) * 17.3, c = floor(q), f = q - c;
+    float h = hash12(c + float(i) * 7.0), t = uTime * (1.1 + 0.6 * h) + h * 9.0, k = floor(t), a = t - k;
+    if (hash12(c * 1.7 + k * 0.73) > 0.25 + 0.55 * uRain.x) continue;
+    vec2 d = f - 0.3 - 0.4 * hash22(c + k * 3.1); float l = length(d), w = (l - 0.03 - a * 0.26) / 0.05, e = exp(-w * w) * (1.0 - a) * (1.0 - a);
+    o.xy += d / max(l, 1e-3) * e * sin(w * 2.0 + 1.0); o.z += e;
+  }
+  return o * seen;
 }
 `;
 

@@ -145,7 +145,7 @@ export class Post {
         /* glsl */ `
       uniform sampler2D tCol, tDepth, tBloom, tShaft, tPaint; uniform mat4 uInv; uniform vec3 uCam, uShaftCol, uFadeCol; uniform vec2 uPx; uniform float uStep;
       uniform float uExposure, uBloom, uHaze, uVignette, uSat, uDeep, uAllColour, uDraw, uFade, uAspect, uSkyMask, uWarm, uFlash, uInk;
-      uniform vec4 uIris, uDof;
+      uniform vec4 uIris, uDof; uniform float uClouded;
       varying vec2 vUv;
       float lum(vec3 c){ return dot(c, vec3(0.30, 0.59, 0.11)); }
       // Filmic curve that keeps greens and skin saturated.
@@ -203,6 +203,7 @@ export class Post {
         }
         shade *= mix(0.55, 1.0, far) * (1.0 - sky);
         shade += sky * mix(1.0 - smoothstep(0.25, 0.95, tn), 0.35 + smoothstep(0.0, 0.4, tn), nt) * 0.22;
+        if (uClouded > 0.01) shade += sky * uClouded * (1.0 - nt) * smoothstep(0.86, 0.40, tn) * (0.27 + 0.13 * grain) * (0.25 + 0.75 * smoothstep(0.0, 0.30, V.y)); // rain clouds, rubbed in with the side of the pencil
         float ink = max(max(edge * 0.82, le * 0.55), shade);
         ink *= (0.80 + 0.35 * grain) * uInk;
         vec3 graphite = mix(vec3(0.20, 0.20, 0.235), vec3(0.50, 0.56, 0.86), nt);

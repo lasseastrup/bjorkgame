@@ -445,11 +445,21 @@ export class Birds {
     if (Math.random() < 0.35) b.flick = 0.5;
   }
   // --- Song ------------------------------------------------------------------------------------------------
+  /** In the rain they mostly sit with their shoulders up. */
+  get pace() {
+    return this.game.weather?.raining ? 0.2 : 1;
+  }
+  /** It has stopped! Everybody has something to say about that. */
+  after() {
+    this.quiet = 1;
+    this.callIn = 3;
+    for (const f of this.flocks) f.say = rnd(0.5, 3);
+  }
   choir(dt) {
     const g = this.game,
       p = g.player.pos;
-    this.quiet -= dt;
-    this.callIn -= dt;
+    this.quiet -= dt * this.pace;
+    this.callIn -= dt * this.pace;
     if (this.quiet > 0) return;
     this.quiet = 1;
     if (g.space.id !== "island") return;
@@ -557,7 +567,7 @@ export class Birds {
   chat(f, dt) {
     const g = this.game,
       k = KINDS[f.kind];
-    if ((f.say = (f.say ?? rnd(1, 4)) - dt) > 0) return;
+    if ((f.say = (f.say ?? rnd(1, 4)) - dt * this.pace) > 0) return;
     f.say = rnd(3.5, 9);
     if (g.talking || g.cutscene) return;
     const b = f.birds[(Math.random() * f.n) | 0];

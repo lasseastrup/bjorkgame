@@ -1,6 +1,6 @@
 // Sea, lake, stream and bog. One shader; every surface knows its depth from the height map.
 import * as THREE from "three";
-import { shader, G } from "./globals.js";
+import { shader, G, GLSL_RAIN } from "./globals.js";
 import { SIZE, HALF, PLACES, REGIONS, STREAM, OUTLET, BOG_WATER, coastDistance } from "../world/map.js";
 import { clamp, smooth, TAU, noise2 } from "../core/math.js";
 
@@ -41,7 +41,7 @@ export class Water {
           vW = p; vFlow = aFlow;
           gl_Position = projectionMatrix * viewMatrix * vec4(p, 1.0);
         }`,
-      fragment: /* glsl */ `
+      fragment: GLSL_RAIN + /* glsl */ `
         uniform sampler2D uHeightTex; uniform vec3 uZenith, uHorizon; uniform vec4 uRipples[6]; uniform float uStorm;
         varying vec3 vW; varying vec4 vFlow;
         vec2 slope(vec2 p, float s){ // gradient of the noise, used as a normal
@@ -76,6 +76,7 @@ export class Water {
             float a = uRipples[i].w * exp(-w * w * 14.0) * (1.0 - age / 3.2);
             g += normalize(d + 1e-4) * a * sin(w * 16.0) * 0.7; rip = max(rip, a * smoothstep(0.12, 0.0, abs(w)));
           }
+          if (uRain.x > 0.01 && dist < 34.0) { vec3 q = rainRings(xz, dist * 0.0011); g += q.xy * 0.45; rip = max(rip, q.z * 0.62); }
           vec3 n = normalize(vec3(g.x, 1.0, g.y));
           // Colour by depth
           vec3 shallow = vec3(0.24, 0.70, 0.62), mid = vec3(0.035, 0.36, 0.45), deep = vec3(0.012, 0.12, 0.26);
