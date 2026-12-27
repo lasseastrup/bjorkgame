@@ -155,6 +155,9 @@ Nobody tells you about these. They are there for the child who stands still, tur
   child's, the walls have the colour it has told Mormor it likes best, and on the sill stands something from every friend. In here the
   child decides what time it is: turn the hands of the tall clock, and the sun goes down outside. At night Mormor sleeps, and her teeth
   chatter in a glass beside the bed.
+  From the garden the storey leans a little out over the shop on the ends of its joists, and the rooms can be found again: a rubber duck
+  in the bathroom window, a pie cooling on the kitchen sill, a telescope that sticks out of the round window under the roof. There is
+  always smoke from the chimney. On the front page the lens opens until all of it can be seen, whatever the screen.
   What one does there is done by hand, one button at a time (`src/story/stage.js`: a picture, two hands, and everything put back
   afterwards). In the kitchen: pancakes in the shape of a heart, a star or a cat, and the second one always sticks to the ceiling until
   Muffin looks up. The fridge, seen from inside, where Fnug lives in the summer. In the bathroom: a tub with a hat of foam for everybody, teeth in

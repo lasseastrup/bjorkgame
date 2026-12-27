@@ -1,39 +1,89 @@
-"""The pet shop on the hill: crooked, thatched, half-timbered, and never quite empty."""
+"""The pet shop on the hill, and the whole house on top of it: crooked, thatched, half-timbered, and never quite empty."""
 from bits import *
 m = Build("shop", 11)
 BLUE, WHITE, OAK, STONE, IRON, RED = "#4b88b4", "#d3c8b5", "#6b523c", "#8d877d", "#3a3a42", "#b8452f"
 X, Z = 4.3, 3.0                                   # half width, half depth
-HX, HZ, RIDGE, DX = 4.95, 3.62, 6.25, -1.25       # edge of the thatch, ridge, middle of the dormer
+UP, OUT, ROSE = 2.45, .16, "#d0967a"              # the storey where one lives: how high, how far it leans out over the shop
+X2, Z2, F2 = X + OUT, Z + OUT, 2.42               # ... and its floor
+HX, HZ, RIDGE = 5.10, 3.76, 6.25 + UP             # edge of the thatch, ridge
+DX, GX = -1.25, 2.72                              # middle of the two dormers: one's own round window, and Mormor's little one
 
 # --- The roof as a landscape: two slopes, two half hips and a dormer, melted together ---------------
 def smax(a, b, k): h = np.maximum(k - np.abs(a - b), 0) / k; return np.maximum(a, b) + h * h * k * .25
 def H(x, z):
-    ridge = RIDGE - .16 * np.cos(x * .5) + .05 * np.sin(x * 1.7 + 1); main = ridge - 1.06 * (np.sqrt(z * z + .10) - .20); hip = 4.62 + 1.75 * (HX - .06 - np.abs(x)) + .04 * z
-    dorm = 5.02 - 1.30 * (np.sqrt((x - DX) ** 2 + .12) - .22) - .05 * np.maximum(z, 0) - 40. * np.maximum(0, .4 - z); h = smax(-smax(-main, -hip, .34), dorm, .55)
-    ex, ez = np.clip((np.abs(x) - (HX - .42)) / .42, 0, 1), np.clip((np.abs(z) - (HZ - .42)) / .42, 0, 1); h = h - .20 * ex ** 2.4 - .16 * ez ** 2.4 * (np.abs(x - DX) > 1.35); p = np.stack([x, h * 0, z], -1).astype(np.float32); return h + .050 * noise(p, .8, 2) + .028 * noise(p, 2.1, 5)
+    ridge = RIDGE - .16 * np.cos(x * .5) + .05 * np.sin(x * 1.7 + 1); main = ridge - 1.06 * (np.sqrt(z * z + .10) - .20); hip = 4.62 + UP + 1.75 * (HX - .06 - np.abs(x)) + .04 * z
+    dorm = 5.02 + UP - 1.30 * (np.sqrt((x - DX) ** 2 + .12) - .22) - .05 * np.maximum(z, 0) - 40. * np.maximum(0, .4 - z); h = smax(-smax(-main, -hip, .34), dorm, .55)
+    small = 4.42 + UP - .95 * (np.sqrt((x - GX) ** 2 + .16) - .26) - .05 * np.maximum(z, 0) - 40. * np.maximum(0, 1.2 - z); h = smax(h, small, .45)
+    ex, ez = np.clip((np.abs(x) - (HX - .42)) / .42, 0, 1), np.clip((np.abs(z) - (HZ - .42)) / .42, 0, 1); h = h - .20 * ex ** 2.4 - .16 * ez ** 2.4 * (np.abs(x - DX) > 1.35) * (np.abs(x - GX) > .95); p = np.stack([x, h * 0, z], -1).astype(np.float32); return h + .050 * noise(p, .8, 2) + .028 * noise(p, 2.1, 5)
 thatch(m, H, -HX, HX, -HZ, HZ, cell=.29, thick=.44, step=.215)
 ridgelogs(m, [(x, float(H(np.array(x), np.array(0.))) + .03, 0) for x in np.linspace(-4.1, 4.1, 7)], 12, H)
-top = lambda x, z, d=.36: H(*np.broadcast_arrays(np.asarray(x, float), np.asarray(z, float))) - d
+top = lambda x, z, d=.28: H(*np.broadcast_arrays(np.asarray(x, float), np.asarray(z, float))) - d
 near = dict(group="near", shade=False)
 
 # --- Front ----------------------------------------------------------------------------------------
 door, bay, win = (-.56, .0, .56, 2.16), (-3.30, .78, -1.45, 2.16), (1.62, 1.02, 2.98, 2.10)
 CREAM, YELLOW = "#dcd6c8", "#cf9530"
 with m.at(0, 0, Z):
-    wall(m, -X, X, lambda x: top(x, Z), [door, bay, win], color=WHITE)
+    wall(m, -X, X, F2, [door, bay, win], color=WHITE)
     timbers(m, [(-X, .43, -.62, .43), (.62, .43, X, .43), (-X, 2.27, X, 2.27, .22), (-X + .1, .40, -X + .1, 2.4, .24), (X - .1, .40, X - .1, 2.4, .24), (-.66, .0, -.66, 2.3, .20), (.66, .0, .66, 2.3, .20), (-3.40, .5, -3.40, 2.3), (-1.34, .5, -1.34, 2.3), (1.50, .5, 1.50, 2.3), (3.10, .5, 3.10, 2.3), (-3.38, .70, -1.36, .70), (1.5, .93, 3.1, .93), (.70, 1.25, 1.46, 1.25), (3.18, 2.18, 4.12, .60), (3.2, 1.32, 3.62, 1.32), (3.78, 1.32, 4.1, 1.32), (-4.12, .60, -3.5, 1.7), (1.95, .5, 1.95, .9, .15), (2.65, .5, 2.65, .9, .15)], color=BLUE)
-    # The dormer: a king post, braces, and the round eye of the attic
-    timbers(m, [(-2.75, 2.92, .12, 2.92, .17), (-2.18, 2.3, -2.18, 3.45, .16), (-.36, 2.3, -.36, 3.42, .16), (DX, 4.12, DX, 4.62, .15), (-2.72, 2.35, -2.26, 2.86, .13), (.18, 2.35, -.28, 2.86, .13), (-1.72, 2.32, -1.72, 2.85, .13), (-.80, 2.32, -.80, 2.85, .13), (-2.12, 3.05, -1.74, 3.32, .12), (-.42, 3.05, -.78, 3.32, .12)], color=BLUE)
-    with m.at(DX, 3.60, .02):
-        g = disc(.46, 28).rot(90, 0, 0).move(0, 0, -.02); g.uvs(lambda v, uv: np.c_[v[:, 0] / .46, v[:, 1] / .92 + .5]); m.add(g, "window", accent=.30, gloss=.8); m.add(lathe([(.445, -.05), (.60, -.04), (.60, .05), (.555, .085), (.50, .085), (.445, .03)], 28, r=.012, nr=1).rot(90, 0, 0), "paint", BLUE)
-        for a in (0, 90): m.add(block(.045, .92, .04, .010).rot(0, 0, a).move(0, 0, .012), "paint", CREAM)
-        m.add(lathe([(.17, -.004), (.20, -.004), (.20, .028), (.17, .028), (.17, -.004)], 18).rot(90, 0, 0), "paint", CREAM)
     with m.at(2.30, win[1], 0): window(m, win[2] - win[0], win[3] - win[1], 2, 3, frame=CREAM)
     with m.at(2.30, win[1] - .24, .03), m.at(): flowerbox(m, 1.42, box=BLUE)
     for s, x in ((-1, 1.62 - .27), (1, 2.98 + .27)):
         with m.at(x, win[1] - .03, .075, ry=s * 7): shutter(m, .44, 1.14, BLUE)
     plinth(m, -X, X, holes=[(-.62, .62)])
     m.spot("windowR", 2.3, 1.55, .3)
+
+# --- The house over the shop ------------------------------------------------------------------------
+def girdle(m, w, gaps=()):
+    """The storey stands on a thick beam with hearts and stars on it, and on the ends of the joists."""
+    m.add(beam((-w - .04, F2 + .06, -.09), (w + .04, F2 + .06, -.09), .25, .26, .025, seg=5, wob=.012), "paint", BLUE)
+    n = int(2 * w / .62)
+    for i in range(n + 1):
+        x = -w + .12 + i * (2 * w - .24) / n
+        if not any(a < x < b for a, b in gaps): m.add(block(.15, .16, .24, .02).rot(0, 0, R(-3, 3)).move(x, F2 - .13, -.08), "wood", OAK, vary=.08)
+        if i < n: m.add(prism((heart(.13, 18) if i % 2 else star(5, .085, .042)), .012, .002, back=False).move(x + (w - .12) / n, F2 + .06, .042), "paint", CREAM)
+def pie(m, r=.17):
+    m.add(lathe([(0, 0), (r * .8, 0), (r * 1.08, .055), (r * 1.02, .06), (0, .05)], 20), "plain", "#cfd6de", gloss=.5)
+    m.add(lathe([(r * .98, .05), (r * 1.02, .075), (r * .92, .085), (0, .10)][::-1], 20), "plain", "#c98a45"); m.add(disc(r * .86, 18).move(0, .088, 0), "plain", "#8a2f3a", gloss=.6)
+    for a in (0, 90):
+        for q in (-.5, 0, .5): m.add(block(r * 1.7 * sqrt(1 - q * q * .8), .016, .026, .006).move(0, .097, q * r).rot(0, a + 20, 0), "plain", "#d79a52")
+def duckling(m, k=1.):
+    with m.at(k=k):
+        m.add(ball((.075, .055, .095), 12, 8).move(0, .05, 0) + ball(.05, 10, 8).move(0, .125, .045) + ball((.02, .03, .04), 6, 5).move(0, .09, -.09), "plain", "#f0c02c", gloss=.5); m.add(ball((.026, .010, .030), 8, 5).move(0, .118, .095), "plain", "#e07a28")
+        for s in (-1, 1): m.add(ball(.009, 6, 4).move(s * .026, .14, .082), "plain", "#1a1412", gloss=.8)
+def upstairs(m, w, T, wins, posts, braces, rail=3.30, plate=4.74, gaps=()):
+    """One wall of it, seen from the outside. wins: (x0, y0, x1, y1)."""
+    wall(m, -w, w, T, wins, color=ROSE, y0=F2 + .02); girdle(m, w, gaps); low = [q for q in wins if q[1] < plate]
+    a = -w
+    for q in sorted(low): timbers(m, [(a, rail, q[0] - .08, rail, .15)], color=BLUE); a = q[2] + .08
+    timbers(m, [(a, rail, w, rail, .15), (-w, plate, w, plate, .20), (-w + .1, F2 + .1, -w + .1, plate + .1, .24), (w - .1, F2 + .1, w - .1, plate + .1, .24), *[(x, F2 + .15, x, plate, .17) for q in low for x in (q[0] - .09, q[2] + .09)], *[(q[0] - .1, rail, q[2] + .1, rail, .13) for q in low], *[(x, F2 + .15, x, plate, .16) for x in posts], *braces], color=BLUE)
+bath, live, cook, mum = (-3.58, 3.46, -2.70, 4.40), (-1.24, 3.42, .54, 4.54), (2.08, 3.42, 3.36, 4.48), (GX - .42, 5.17, GX + .42, 5.79)
+with m.at(0, 0, Z2):
+    upstairs(m, X2, lambda x: top(x, Z2), [bath, live, cook, mum], [1.32], [(-2.52, 2.70, -1.42, 3.22, .14), (.74, 2.72, 1.24, 3.20, .13), (1.40, 3.40, 1.90, 4.62, .14), (-2.50, 4.62, -1.42, 3.42, .14), (.72, 4.62, 1.24, 3.42, .14), (3.56, 2.70, 4.24, 3.22, .13), (-4.24, 2.70, -3.76, 3.22, .13), (2.5, 2.7, 2.5, 3.25, .13), (2.95, 2.7, 2.95, 3.25, .13), (-3.14, 2.7, -3.14, 3.25, .13)], gaps=[(-3.55, -1.2), (-1.1, 1.1)])
+    # The bathroom, the living room and the kitchen
+    with m.at((bath[0] + bath[2]) / 2, bath[1], 0):
+        window(m, .88, .94, 1, 2, frame=CREAM, curtain=.55)
+        with m.at(.20, -.028, .09, ry=35): duckling(m, 1.)
+        m.add(lathe([(0, 0), (.035, 0), (.035, .11), (.014, .13), (.014, .155), (0, .155)], 10).move(-.24, -.028, .08), "plain", "#5fb0a8", gloss=.6); m.add(lathe([(0, 0), (.03, 0), (.03, .08), (0, .09)], 10).move(-.14, -.028, .09), "plain", "#d8657a", gloss=.6)
+    with m.at((live[0] + live[2]) / 2, live[1], 0): window(m, live[2] - live[0], live[3] - live[1], 2, 3, frame=CREAM, casements=3, curtain=.36)
+    with m.at((live[0] + live[2]) / 2, live[1] - .24, .03): flowerbox(m, 1.84, ("#e88aa6", "#efe6e0", "#d9493a"), box=BLUE)
+    with m.at((cook[0] + cook[2]) / 2, cook[1], 0): window(m, 1.28, 1.06, 2, 3, frame=CREAM, curtain=.30)
+    with m.at(cook[0] + .34, cook[1] - .030, .13): pie(m)
+    with m.at(cook[2] - .22, cook[1] - .030, .08): pot(m, .075, .12, flower=("#8fbf6a", "#b9d98a"), tall=.17)
+    with m.at(cook[2] - .46, cook[1] - .030, .08): pot(m, .065, .10, color="#4b88b4", flower=("#efe6f4", "#c9b0ea"), tall=.14)
+    for q, col in ((live, BLUE), (cook, BLUE)):
+        for s, x in ((-1, q[0] - .27), (1, q[2] + .27)):
+            with m.at(x, q[1] - .03, .075, ry=s * 7): shutter(m, .42, q[3] - q[1] + .06, col, "star" if q is cook else "heart")
+    # One's own room: a king post, braces, a round window, and the end of a telescope
+    timbers(m, [(x0, y0 + UP, x1, y1 + UP, k) for x0, y0, x1, y1, k in ((-2.75, 2.92, .12, 2.92, .17), (-2.18, 2.3, -2.18, 3.45, .16), (-.36, 2.3, -.36, 3.42, .16), (DX, 4.12, DX, 4.62, .15), (-2.72, 2.35, -2.26, 2.86, .13), (.18, 2.35, -.28, 2.86, .13), (-1.72, 2.32, -1.72, 2.85, .13), (-.80, 2.32, -.80, 2.85, .13), (-2.12, 3.05, -1.74, 3.32, .12), (-.42, 3.05, -.78, 3.32, .12))], color=BLUE)
+    with m.at(DX, 3.60 + UP, .02):
+        g = disc(.46, 28).rot(90, 0, 0).move(0, 0, -.02); g.uvs(lambda v, uv: np.c_[v[:, 0] / .46, v[:, 1] / .92 + .5]); m.add(g, "window", accent=.30, gloss=.8); m.add(lathe([(.445, -.05), (.60, -.04), (.60, .05), (.555, .085), (.50, .085), (.445, .03)], 28, r=.012, nr=1).rot(90, 0, 0), "paint", YELLOW)
+        for a in (0, 90): m.add(block(.045, .92, .04, .010).rot(0, 0, a).move(0, 0, .012), "paint", CREAM)
+        a, d = np.array([.02, -.06, -.05]), unit([.62, .42, .66]); at = lambda k: a + d * k
+        m.add(tube([at(0), at(.36)], .055, 14), "plain", "#b8322a", gloss=.6); m.add(tube([at(.30), at(.70)], .070, 14), "plain", "#b8322a", gloss=.6); m.add(tube([at(.29), at(.33)], .080, 14) + tube([at(.67), at(.72)], .084, 14), "metal", "#d0a040", gloss=.8); m.add(tube([at(.715), at(.726)], .062, 14), "glass", "#cfe6f2", gloss=.9)
+    # Mormor's
+    timbers(m, [(GX - 1.05, 5.05, GX + 1.05, 5.05, .14), (GX - .53, 4.8, GX - .53, 5.94, .13), (GX + .53, 4.8, GX + .53, 5.94, .13)], color=BLUE)
+    with m.at(GX, mum[1], 0): window(m, .84, .62, 1, 2, frame=CREAM, curtain=.50); m.add(prism(heart(.16, 20), .02, .004, back=False).move(0, .78, .03), "paint", "#c4574a")
 
 # The bay window, where the animals look out
 with m.at(-2.375, .74, Z):
@@ -125,10 +175,16 @@ rp = np.array(rp); rp = rp[np.abs(rp[:, 0]) > .35]; m.add(leaves(rp, rng.normal(
 # --- Sides and back ---------------------------------------------------------------------------------
 def gable(right):
     s = 1 if right else -1
-    T = (lambda x: top(X, -x)) if right else (lambda x: top(-X, x)); w = (-1.62, 1.02, -.42, 2.02) if right else (-1.9, 1.02, -.75, 2.02)
-    wall(m, -Z, Z, T, [w], color=WHITE); mx = (w[0] + w[2]) / 2
-    timbers(m, [(-Z, .43, Z, .43), (-Z, 2.27, Z, 2.27, .21), (-Z + .1, .4, -Z + .1, 2.5, .24), (Z - .1, .4, Z - .1, 2.5, .24), (w[0] - .10, .5, w[0] - .10, 2.2), (w[2] + .10, .5, w[2] + .10, 2.2), (1.25, .5, 1.25, 2.2), (w[2] + .15, 1.35, 1.2, 1.35), (1.35, .55, 2.75, 1.95) if right else (1.35, 1.95, 2.75, .55), (w[0] - .05, .93, w[2] + .05, .93, .14), (-2.8, 1.35, w[0] - .15, 1.35, .15),
-        (-1.55, 2.35, -1.55, 3.75, .17), (1.55, 2.35, 1.55, 3.75, .17), (-1.7, 3.80, 1.7, 3.80, .18), (-.72, 2.35, -.72, 3.75, .15), (.72, 2.35, .72, 3.75, .15), (0, 3.9, 0, 5.15, .16), (-1.2, 3.88, -.42, 4.72, .14), (1.2, 3.88, .42, 4.72, .14), (-2.7, 2.36, -1.72, 3.1, .14), (2.7, 2.36, 1.72, 3.1, .14)], color=BLUE)
+    T = (lambda x: top(X2, -x)) if right else (lambda x: top(-X2, x)); w = (-1.62, 1.02, -.42, 2.02) if right else (-1.9, 1.02, -.75, 2.02)
+    wall(m, -Z, Z, F2, [w], color=WHITE); mx = (w[0] + w[2]) / 2
+    timbers(m, [(-Z, .43, Z, .43), (-Z, 2.27, Z, 2.27, .21), (-Z + .1, .4, -Z + .1, 2.5, .24), (Z - .1, .4, Z - .1, 2.5, .24), (w[0] - .10, .5, w[0] - .10, 2.2), (w[2] + .10, .5, w[2] + .10, 2.2), (1.25, .5, 1.25, 2.2), (w[2] + .15, 1.35, 1.2, 1.35), (1.35, .55, 2.75, 1.95) if right else (1.35, 1.95, 2.75, .55), (w[0] - .05, .93, w[2] + .05, .93, .14), (-2.8, 1.35, w[0] - .15, 1.35, .15)], color=BLUE)
+    with m.at(0, 0, OUT):
+        u = (-2.15, 3.42, -1.10, 4.46) if right else (-2.25, 3.42, -1.25, 4.40)
+        upstairs(m, Z2, T, [u], [.95, 1.95] if right else [1.25, 2.1], [(-.98, 2.70, .85, 3.22, .14), (2.05, 2.70, 2.9, 3.22, .13), (-.90, 4.62, -.1, 3.42, .14), (2.05, 4.62, 2.9, 3.42, .14)] if right else [(-1.05, 2.70, -.3, 3.22, .14), (2.2, 4.62, 2.95, 3.42, .14)])
+        timbers(m, [(x0, y0 + UP, x1, y1 + UP, k) for x0, y0, x1, y1, k in ((-1.55, 2.35, -1.55, 3.75, .17), (1.55, 2.35, 1.55, 3.75, .17), (-1.7, 3.80, 1.7, 3.80, .18), (-.72, 2.35, -.72, 3.75, .15), (.72, 2.35, .72, 3.75, .15), (0, 3.9, 0, 5.15, .16), (-1.2, 3.88, -.42, 4.72, .14), (1.2, 3.88, .42, 4.72, .14), (-2.7, 2.36, -1.72, 3.1, .14), (2.7, 2.36, 1.72, 3.1, .14))], color=BLUE)
+        with m.at((u[0] + u[2]) / 2, u[1], 0): window(m, u[2] - u[0], u[3] - u[1], 2, 3, frame=CREAM, curtain=.40)
+        for k, x in ((-1, u[0] - .25), (1, u[2] + .25)):
+            with m.at(x, u[1] - .02, .075, ry=k * 7): shutter(m, .40, u[3] - u[1] + .04, BLUE, "heart" if right else "star")
     with m.at(mx, w[1], 0): window(m, w[2] - w[0], w[3] - w[1], 2, 3, frame=CREAM)
     for k, x in ((-1, w[0] - .24), (1, w[2] + .24)):
         with m.at(x, w[1] - .02, .075, ry=k * 7): shutter(m, .40, 1.04, BLUE, "star" if right else "heart")
@@ -136,25 +192,33 @@ def gable(right):
 with m.at(X, 0, 0, ry=90):   # the street side: loft hatch with a hoist, bicycle
     mx = gable(True)
     with m.at(mx, .78, .03): flowerbox(m, 1.2, ("#e8c23a", "#f0d878", "#e08a3a"), box=BLUE)
-    with m.at(0, 2.44, .05):
+    with m.at(0, 2.44 + UP, .05 + OUT):
         for s in (-1, 1): m.add(boards(.54, 1.06, .04, 3).move(s * .285, .60, 0), "paint", YELLOW, vary=.06); m.add(beam((s * .06, .16, .035), (s * .50, .98, .035), .07, .03, .008, up=(1, 0, 0)), "paint", YELLOW); m.add(block(.075, 1.20, .09, .014).move(s * .60, .60, 0), "paint", CREAM)
         m.add(block(1.28, .08, .10, .014).move(0, 1.18, 0) + block(1.28, .07, .13, .014).move(0, .03, .01), "paint", CREAM)
-    m.add(beam((0, 4.02, -.1), (0, 4.06, .82), .15, .13, .02), "wood", OAK); m.add(beam((0, 3.62, .02), (0, 3.98, .46), .09, .08, .014), "wood", OAK)
-    m.add(lathe([(0, -.025), (.085, -.025), (.07, 0), (.085, .025), (0, .025)], 12).rot(0, 0, 90).move(0, 3.82, .74), "metal", IRON); rope(m, [(0, 3.90, .74), (0, 2.9, .80), (0, 2.14, .80)], .013); rope(m, [(0, 3.80, .66), (.05, 2.6, .40), (.10, 1.5, .14)], .011, n=10); m.add(block(.16, .03, .03).move(.10, 1.5, .12), "metal", IRON)
-    with m.at(0, 1.72, .80, ry=20): basket(m, .20, .22, squash=1., fill=("straw", "#d2a84a")); m.add(tube([(cos(a) * .22, .22 + sin(a) * .22, 0) for a in np.linspace(0, pi, 9)], .012, 5, uround=True), "rope", "#b99a66")
+    with m.at(0, UP, OUT):
+        m.add(beam((0, 4.02, -.1), (0, 4.06, .82), .15, .13, .02), "wood", OAK); m.add(beam((0, 3.62, .02), (0, 3.98, .46), .09, .08, .014), "wood", OAK)
+        m.add(lathe([(0, -.025), (.085, -.025), (.07, 0), (.085, .025), (0, .025)], 12).rot(0, 0, 90).move(0, 3.82, .74), "metal", IRON)
+    rope(m, [(0, 3.90 + UP, .90), (0, 4.2, .94), (0, 2.14, .92)], .013); rope(m, [(0, 3.80 + UP, .82), (.05, 4.0, .62), (.10, 2.75, .30)], .011, n=10); m.add(block(.16, .03, .03).move(.10, 2.75, .28), "metal", IRON)
+    with m.at(0, 1.72, .92, ry=20): basket(m, .20, .22, squash=1., fill=("straw", "#d2a84a")); m.add(tube([(cos(a) * .22, .22 + sin(a) * .22, 0) for a in np.linspace(0, pi, 9)], .012, 5, uround=True), "rope", "#b99a66")
     with m.at(1.66, .03, .20, ry=0, rx=-6): bicycle(m, "#c0402f")
     m.solid(1.66, .24, .78, .16, 0, .9)
 with m.at(-X, 0, 0, ry=-90):   # the garden side: the cat's own staircase, firewood, ivy
     mx = gable(False)
     with m.at(mx, .78, .03): flowerbox(m, 1.15, ("#c8362e", "#e06a86", "#efe6e0"), box=BLUE)
-    for i in range(9): x, y = lerp(2.55, .55, i / 8), lerp(.42, 3.22, i / 8); m.add(block(.34, .035, .20, .010).move(x, y, .13), "wood", "#9a7248", vary=.10); m.add(prism([(0, 0), (.15, 0), (0, -.12)], .03, .005).rot(0, -90, 0).move(x, y - .016, .03), "wood", OAK)
-    m.add(disc(.17, 16).rot(90, 0, 0).move(0, 3.46, .035), "inner", "#1a130e"); m.add(lathe([(.165, 0), (.235, 0), (.225, .05), (.18, .05), (.165, 0)], 18, r=.008).rot(90, 0, 0).move(0, 3.46, .03), "paint", YELLOW); m.add(block(.50, .035, .24, .010).move(0, 3.25, .14), "wood", "#9a7248")
-    with m.at(-.02, 3.27, .16, ry=55): pet_cat(m, "#3f3a40", light="#e6ddcf")
+    for i in range(9): x, y = lerp(2.55, .55, i / 8), lerp(.42, 3.22, i / 8); o = OUT * (y > 2.25); m.add(block(.34, .035, .20, .010).move(x, y, .13 + o), "wood", "#9a7248", vary=.10); m.add(prism([(0, 0), (.15, 0), (0, -.12)], .03, .005).rot(0, -90, 0).move(x, y - .016, .03 + o), "wood", OAK)
+    m.add(disc(.17, 16).rot(90, 0, 0).move(.22, 3.66, .035 + OUT), "inner", "#1a130e"); m.add(lathe([(.165, 0), (.235, 0), (.225, .05), (.18, .05), (.165, 0)], 18, r=.008).rot(90, 0, 0).move(.22, 3.66, .03 + OUT), "paint", YELLOW); m.add(block(.62, .035, .26, .010).move(.22, 3.44, .15 + OUT), "wood", "#9a7248")
+    with m.at(.16, 3.46, .17 + OUT, ry=55): pet_cat(m, "#3f3a40", light="#e6ddcf")
     with m.at(-2.2, .02, .06): woodpile(m, .95, .82, .42)
     m.solid(-2.2, .28, .5, .22, 0, .85)
 with m.at(0, 0, -Z, ry=180):   # the back: a low door to the garden, windows, and very old ivy
-    T = lambda x: top(-x, -Z); W1, W2, DD = (-3.35, 1.02, -2.15, 2.02), (1.95, 1.02, 3.15, 2.02), (-.42, 0, .42, 1.86); wall(m, -X, X, T, [W1, W2], color=WHITE)
-    timbers(m, [(-X, .43, -.55, .43), (.55, .43, X, .43), (-X, 2.27, X, 2.27, .21), (-X + .1, .4, -X + .1, 2.4, .24), (X - .1, .4, X - .1, 2.4, .24), (-.56, 0, -.56, 2.2, .18), (.56, 0, .56, 2.2, .18), (-.56, 1.98, .56, 1.98, .16), *[(x, .5, x, 2.2) for x in (W1[0] - .1, W1[2] + .1, W2[0] - .1, W2[2] + .1)], (-1.95, .55, -.7, 2.1, .15), (1.75, .55, .7, 2.1, .15), (W1[0], .93, W1[2], .93, .14), (W2[0], .93, W2[2], .93, .14), (-1.2, 2.3, -1.2, 2.8, .14), (1.2, 2.3, 1.2, 2.8, .14)], color=BLUE)
+    W1, W2, DD = (-3.35, 1.02, -2.15, 2.02), (1.95, 1.02, 3.15, 2.02), (-.42, 0, .42, 1.86); wall(m, -X, X, F2, [W1, W2], color=WHITE)
+    timbers(m, [(-X, .43, -.55, .43), (.55, .43, X, .43), (-X, 2.27, X, 2.27, .21), (-X + .1, .4, -X + .1, 2.4, .24), (X - .1, .4, X - .1, 2.4, .24), (-.56, 0, -.56, 2.2, .18), (.56, 0, .56, 2.2, .18), (-.56, 1.98, .56, 1.98, .16), *[(x, .5, x, 2.2) for x in (W1[0] - .1, W1[2] + .1, W2[0] - .1, W2[2] + .1)], (-1.95, .55, -.7, 2.1, .15), (1.75, .55, .7, 2.1, .15), (W1[0], .93, W1[2], .93, .14), (W2[0], .93, W2[2], .93, .14), ], color=BLUE)
+    with m.at(0, 0, OUT):
+        U = [(-3.1, 3.42, -2.1, 4.42), (-.55, 3.42, .55, 4.42), (2.1, 3.42, 3.1, 4.42)]
+        upstairs(m, X2, lambda x: top(-x, -Z2), U, [-1.3, 1.3], [(-1.95, 2.70, -1.38, 3.22, .13), (1.95, 2.70, 1.38, 3.22, .13), (-1.95, 4.62, -1.38, 3.42, .13), (1.95, 4.62, 1.38, 3.42, .13), (-4.24, 2.7, -3.28, 3.22, .13), (4.24, 2.7, 3.28, 3.22, .13)])
+        for w in U:
+            with m.at((w[0] + w[2]) / 2, w[1], 0): window(m, w[2] - w[0], 1.0, 2, 3, frame=CREAM)
+        climber(m, 3.9, 5.0, 7, .7, (.15, .24), keep=lambda x, y: x < 4.4 and not (1.95 < x < 3.3 and 3.3 < y < 4.55), y0=2.6)
     for w in (W1, W2):
         with m.at((w[0] + w[2]) / 2, w[1], 0): window(m, 1.2, 1.0, 2, 3, frame=CREAM)
     with m.at(-2.75, .78, .03): flowerbox(m, 1.2, ("#8a6ac0", "#b49ae0", "#efe6f4"), box=BLUE)
@@ -169,7 +233,7 @@ with m.at(0, 0, -Z, ry=180):   # the back: a low door to the garden, windows, an
 
 # --- On the roof ------------------------------------------------------------------------------------
 cx, cz = 2.10, -.22; h0 = float(H(np.array(cx), np.array(cz + .3)))
-with m.at(cx, 0, cz, rz=-2.5):
+with m.at(cx - sin(radians(2.5)) * UP, UP, cz, rz=-2.5):
     m.add(boxuv(block(.84, 2.6, .62, .03, seg=4, wob=.012).move(0, 5.85, 0)), "brick", "#a9553c"); m.add(boxuv(block(.98, .11, .76, .025).move(0, 7.06, 0)), "brick", "#b8654a"); m.add(boxuv(block(1.08, .10, .86, .03).move(0, 7.17, 0)), "mossy", "#9a8f80"); m.add(boxuv(block(.86, .16, .64, .03).move(0, 7.28, 0)), "brick", "#8e4a36")
     for x, h, r in ((-.21, .40, .135), (.22, .30, .12)): m.add(lathe([(r * 1.12, 0), (r, .04), (r * .86, h * .72), (r * 1.10, h * .78), (r * 1.12, h), (r * .82, h), (r * .72, h * .5)], 12, crease=40).move(x, 7.35, 0), "plaster", lambda p, n: mixc("#b8653f", "#3a2c28", smooth(7.55, 7.78, p[:, 1]) * .8))
     m.spot("chimney", -.21, 7.78, 0)
@@ -218,7 +282,7 @@ for x, z, h, c in ((-3.72, Z + .22, 1.95, ("#d8577c", "#e88aa6")), (-4.02, Z + .
     with m.at(x, 0, z): hollyhock(m, h, c, 10)
 seed(5)
 flags(m, [(.28, 4.02, .72, .52), (-.46, 4.18, .66, .60), (.10, 4.62, .80, .56), (.72, 4.72, .52, .56), (-.62, 4.86, .60, .52), (.22, 5.22, .66, .54), (-.36, 5.48, .60, .50), (.62, 5.62, .56, .48)], "#a39a8b")
-m.solid(0, 0, X + .06, Z + .04, 0, 6)
+m.solid(0, 0, X + .06, Z + .04, 0, 2.3); m.solid(0, 0, X2 + .06, Z2 + .04, 2.3, 6 + UP)
 
 def crooked(p):
     """Nothing in this house has been straight since it was built."""

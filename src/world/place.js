@@ -187,6 +187,27 @@ export class Place {
     if (this.at.storsuger && g.did("sneeze")) this.at.storsuger.happy = 1; // flowers in the chimneys
     PROP_SHARED.uSnow.value = 0;
     if (this.at.toes) this.toes();
+    this.hearth();
+  }
+  /** Somebody lives over the shop: there is always a little smoke from the chimney. */
+  hearth() {
+    const g = this.game,
+      from = this.spot("shop", "chimney"),
+      at = v3();
+    if (!from) return;
+    let left = 0;
+    g.prop({
+      near: (q) => flat(q, from) < 95,
+      update: (dt) => {
+        if (g.space.id !== "island" || (left -= dt) > 0) return;
+        left = 0.34 + Math.random() * 0.22;
+        at.set(from.x, from.y, from.z);
+        if (G.uHillOn.value) at.applyMatrix4(G.uHill.value);
+        const w = G.uWind.value,
+          big = 0.8 + Math.random() * 0.4;
+        g.fx.add({ x: at.x, y: at.y, z: at.z, vx: w.x * 0.42, vy: 0.72, vz: w.y * 0.42, sway: 0.24, spin: (Math.random() - 0.5) * 0.7, rot: Math.random() * 6, life: 5.2, in: 0.35, out: 3, size: 0.46 * big, grow: 3.3, tile: TILE.puff, color: "#fbf6ec", a: 0.78 });
+      },
+    });
   }
 
   // --- When the adventure begins ----------------------------------------------------------------

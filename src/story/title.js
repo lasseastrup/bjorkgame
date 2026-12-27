@@ -6,12 +6,14 @@ import { HATS, hatIcon } from "../content/hats.js";
 import { CAPES, capeIcon } from "../content/capes.js";
 
 // Where the photographer stands: angle round the hill, distance from the middle, height over the
-// lawn. `feet` is how far away the group is; it always stands just above the buttons.
+// lawn. The group always stands just above the buttons. `aside`: the middle of the picture lies so
+// many metres to the right of the house. The lens opens until the house can be seen from the door to
+// the smoke: held upright below the name of the game, otherwise beside it.
 const A = 0.5,
-  VIEW = { wide: { R: 24, up: 2.5, feet: 9, fov: 40 }, tall: { R: 25, up: 4.4, feet: 10.6, fov: 42 } };
+  VIEW = { wide: { R: 26, up: 1.6, aside: -3.4 }, tall: { R: 26, up: 4.4, aside: 1.2 } };
 // Everybody's place: metres to the right of the middle, metres from the camera
 const STAND = {
-  wide: { hero: [-0.55, 9.3], muffin: [0.4, 9.0], mos: [-1.75, 9.6], prut: [1.65, 9.5], sol: [-2.75, 9.1], boble: [2.85, 9.3], fnug: [-4.1, 11.3], horn: [4.2, 11.2] },
+  wide: { hero: [-0.5, 8.1], muffin: [0.36, 7.8], mos: [-1.55, 8.4], prut: [1.45, 8.3], sol: [-2.45, 7.9], boble: [2.5, 8.1], fnug: [-4.3, 11.6], horn: [6.3, 11.9] },
   tall: { hero: [-0.5, 11.0], muffin: [0.42, 10.7], mos: [-1.45, 11.4], prut: [1.4, 11.4], sol: [-1.1, 10.2], boble: [1.25, 10.3], fnug: [-1.9, 13.6], horn: [2.0, 13.2] },
 };
 const POKE = {
@@ -75,6 +77,10 @@ export class Title {
   get view() {
     return this.game.cam.portrait ? "tall" : "wide";
   }
+  /** What lies in the middle of the picture, on the lawn. */
+  middle(v) {
+    return { x: Math.cos(A) * v.aside, z: -Math.sin(A) * v.aside };
+  }
   /** Everybody to their places. */
   stage() {
     const g = this.game,
@@ -83,8 +89,11 @@ export class Title {
       S = STAND[(this.staged = this.view)],
       R = VIEW[this.staged].R,
       P = { x: Math.sin(A) * R, z: Math.cos(A) * R },
-      f = { x: -Math.sin(A), z: -Math.cos(A) };
+      M = this.middle(VIEW[this.staged]),
+      D = Math.hypot(M.x - P.x, M.z - P.z),
+      f = { x: (M.x - P.x) / D, z: (M.z - P.z) / D };
     this.cast = [];
+    this.steep = 0;
     for (const id in S) {
       const b = id === "hero" ? null : id === "muffin" ? (g.muffin.on ? g.muffin : null) : g.state.friends[id] ? home.lives?.[id]?.b : null;
       if (id !== "hero" && !b) continue;
@@ -104,6 +113,8 @@ export class Title {
         a.shown = true;
         if (id === "horn") a.curl = a.sit = 0;
       }
+      // How steeply the lens has to look down to see everybody's feet
+      if (!m.big) this.steep = Math.max(this.steep, ((home.outside.y ?? 24.1) + VIEW[this.staged].up - m.y) / far);
       a.feel("happy");
       a.lookAt(() => (this.eyes > 0.02 ? this.finger : null));
       this.cast.push(m);
@@ -137,16 +148,24 @@ export class Title {
     if (this.floorOf !== id && g.ui.front) {
       this.floorOf = id;
       this.floor = 1 - 2 * (g.ui.front.querySelector(".acts").offsetTop / innerHeight - 0.035);
+      const name = g.ui.front.querySelector(".logo");
+      this.sky = this.staged === "tall" ? 0.92 - (2 * (name.offsetTop + name.offsetHeight)) / innerHeight : 0.93;
     }
-    const half = Math.tan((v.fov * Math.PI) / 360) * (this.staged === "tall" ? 1.32 : 1),
-      tilt = -Math.atan(v.up / v.feet) - Math.atan((this.floor ?? -0.6) * half),
+    const floor = this.floor ?? -0.6,
+      roof = (this.roof ??= this.story.place.spot("shop", "chimney")),
+      rise = roof ? (roof.y - y - v.up) / Math.hypot(roof.x - Math.sin(A) * v.R, roof.z - Math.cos(A) * v.R) : 0.3,
+      open = this.staged === "tall" ? 1.32 : 1, // the camera opens every lens that much on an upright screen
+      half = clamp((this.steep + rise) / ((this.sky ?? 0.9) - floor) / open, 0.38, 0.52) * open,
+      fov = (Math.atan(half / open) * 360) / Math.PI,
+      tilt = -Math.atan(this.steep) - Math.atan(floor * half),
       pos = [Math.sin(a) * R, y + up, Math.cos(a) * R],
-      look = [0, y + v.up + Math.tan(tilt) * v.R, 0];
-    if (!g.cam.shot) g.cam.cut(pos, look, v.fov);
+      M = this.middle(v),
+      look = [M.x, y + v.up + Math.tan(tilt) * Math.hypot(v.R, v.aside), M.z];
+    if (!g.cam.shot) g.cam.cut(pos, look, fov);
     else {
       g.cam.shot.pos.set(...pos);
       g.cam.shot.look.set(...look);
-      g.cam.shot.fov = v.fov;
+      g.cam.shot.fov = fov;
     }
   }
   /** A point in the picture, some metres in front of the camera. */
