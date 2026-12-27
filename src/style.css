@@ -237,8 +237,8 @@ select { font: inherit; padding: 0.25em 0.5em; border: 2.5px solid var(--ink); b
 .dress { opacity: 0; transition: opacity 0.4s; pointer-events: none !important; }
 .dress.in { opacity: 1; }
 /* The sheet measures itself by the height of the window, so that the button is always there */
-.dress .side { --u: min(var(--U), 2.05vh); position: absolute; right: calc(var(--safe-r) + 1vw); top: 50%; translate: 0 -50%; width: calc(var(--u) * 33); max-height: none; gap: calc(var(--u) * 0.95); padding: calc(var(--u) * 2) calc(var(--u) * 2.8); pointer-events: auto; }
-.dress .side.hatty { --u: min(var(--U), 1.78vh); }
+.dress .side { --u: min(var(--U), 1.87vh); position: absolute; right: calc(var(--safe-r) + 1vw); top: 50%; translate: 0 -50%; width: calc(var(--u) * 33); max-height: none; gap: calc(var(--u) * 0.95); padding: calc(var(--u) * 2) calc(var(--u) * 2.8); pointer-events: auto; }
+.dress .side.hatty { --u: min(var(--U), 1.63vh); }
 .pick { display: grid; grid-template-columns: calc(var(--u) * 4.6) 1fr; gap: calc(var(--u) * 1.3); align-items: center; }
 .pick > .ic { width: calc(var(--u) * 4.4); height: calc(var(--u) * 4.4); }
 .pick > .ic path, .pick > .ic circle { transition: fill 0.25s; }
@@ -254,7 +254,7 @@ select { font: inherit; padding: 0.25em 0.5em; border: 2.5px solid var(--ink); b
 .styles.hats { flex-wrap: nowrap; overflow-x: auto; margin: 0 calc(var(--u) * -0.6); padding: calc(var(--u) * 0.4) calc(var(--u) * 0.6); scrollbar-width: none; touch-action: pan-x; }
 .styles.hats button { flex: 0 0 auto; }
 @media (max-aspect-ratio: 1/1) {
-  .dress .side, .dress .side.hatty { --u: min(var(--U), 1.32vh); right: 50%; translate: 50% 0; top: auto; bottom: calc(var(--safe-b) + 1vh); width: min(94vw, calc(var(--u) * 40)); padding: calc(var(--u) * 1.6) calc(var(--u) * 2.6); gap: calc(var(--u) * 0.7); }
+  .dress .side, .dress .side.hatty { --u: min(var(--U), 1.26vh); right: 50%; translate: 50% 0; top: auto; bottom: calc(var(--safe-b) + 1vh); width: min(94vw, calc(var(--u) * 40)); padding: calc(var(--u) * 1.6) calc(var(--u) * 2.6); gap: calc(var(--u) * 0.7); }
   .dress .side h1 { display: none; }
 }
 

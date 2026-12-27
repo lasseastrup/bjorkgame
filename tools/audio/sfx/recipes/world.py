@@ -88,6 +88,36 @@ def door_creak(r):
     return space(y.x, 'room', -12)
 
 
+@sound('gate_open', 'foley', offset=1)
+def gate_open(r):
+    """A little garden gate: click says the latch, and the hinge asks a question."""
+    y = Tape(1.25)
+    y.add(click(r, 3100, .003), 0, .5).add(strike('can', 1480, .16, r, .0008, .6), .004, .42)
+    y.add(strike('plank', 520, .10, r, .0012, .5), .02, .40)
+    d = .62
+    y.add(creak(r, d, curve(d, (0, 95), (.30, 175), (d, 330), shape='exp'), [520, 980, 1650], swell(d, .55, 1.2, 1.4)), .10, .34)
+    y.add(squeal(r, .34, curve(.34, (0, 610), (.2, 860), (.34, 1020)), swell(.34, .5), (1100, 2100, 3300), .5), .34, .10)
+    y.add(rms1(whoosh(.5, curve(.5, (0, 260), (.5, 520), shape='exp'), r, 1.0, swell(.5, .6), -2.5, .1)), .12, .06)
+    y.add(strike('plank', 300, .14, r, .002, .45), .78, .20)                                 # and there it stays
+    return space(y.x, 'outdoor', -17)
+
+
+@sound('gate_shut', 'foley', offset=1)
+def gate_shut(r):
+    """The same hinge backwards, then klak: wood on wood, and the latch falls down."""
+    y = Tape(1.35)
+    d = .46
+    y.add(creak(r, d, curve(d, (0, 310), (d, 120), shape='exp'), [520, 980, 1650], swell(d, .5, 1.4, 1.0)), 0, .30)
+    y.add(squeal(r, .24, curve(.24, (0, 980), (.24, 640)), swell(.24, .5), (1100, 2100, 3300), .5), .04, .08)
+    at = .47
+    y.add(strike('plank', 330, .26, r, .0014, .9), at, 1.0).add(strike('box', 178, .28, r, .003, .8), at, .75)
+    y.add(thump(118, .18, .5, .08), at, .5).add(click(r, 2300, .004), at, .5)
+    for t0, a in ((.075, .55), (.150, .30), (.198, .16)):
+        y.add(strike('can', 1480, .20, r, .0008, .7), at + t0, a)
+        y.add(strike('plank', 350, .08, r, .0012, .4), at + t0, a * .6)
+    return space(y.x, 'outdoor', -17)
+
+
 @sound('bell', 'magic', offset=-2)
 def bell_(r):
     """The little brass bell over the shop door, on its curled spring: ding-a-ling-a-ding."""

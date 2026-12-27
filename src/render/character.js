@@ -105,7 +105,7 @@ export const FACE_GLSL = /* glsl */ `
 `;
 
 const BODY_F = /* glsl */ `
-  uniform vec3 uOutfit, uHair, uSkin, uAccent, uGlow; uniform float uGrey, uDrawn, uFill, uHurt, uScale, uScalp;
+  uniform vec3 uOutfit, uHair, uSkin, uAccent, uShoes, uGlow; uniform float uGrey, uDrawn, uFill, uHurt, uScale, uScalp;
   uniform vec3 uZenith, uHorizon;
   varying vec3 vBind, vBindN, vW, vN; varying vec4 vCol, vMat;
   float tri(sampler2D t, vec3 p, vec3 n){ vec3 w = pow(abs(n), vec3(4.0)); w /= w.x + w.y + w.z; return texture2D(t, p.zy).a * w.x + texture2D(t, p.xz).a * w.y + texture2D(t, p.xy).a * w.z; }
@@ -126,6 +126,7 @@ const BODY_F = /* glsl */ `
     vec3 n = normalize(vN), v = normalize(cameraPosition - vW);
     vec3 alb = pow(vCol.rgb, vec3(2.2)); float ao = vCol.a, gloss = vMat.y; vec3 trans = vec3(vMat.z); float rim = 0.55; vec3 emit = vec3(0.0);
     if (id == 2) alb *= uOutfit; else if (id == 3) alb *= uHair; else if (id == 4 || id == 1) alb *= uSkin; else if (id == 15) alb *= uAccent;
+    else if (id == 48) alb = mix(uShoes, vec3(1.0, 0.89, 0.62), smoothstep(0.60, 0.82, vCol.r)); // rubber boots with a pale edge and a pale sole
     float d = tri(uNoise, vBind * 1.6 / max(uScale, 0.3) , vBindN) - 0.5;
     alb *= 1.0 + d * 0.16;
     if (id == 3) { float a = atan(vBind.x, vBind.z); float s = texture2D(uNoise, vec2(a * 2.3 + vBind.y * 0.6, vBind.y * 0.35)).a; alb *= 0.74 + 0.52 * s; }
@@ -275,6 +276,7 @@ export function characterMaterials(data, { pattern = "", colours = {}, shells = 
     uHair: { value: lin(colours.hair ?? "#ffffff") },
     uSkin: { value: lin(colours.skin ?? "#ffffff") },
     uAccent: { value: lin(colours.accent ?? "#ffffff") },
+    uShoes: { value: lin(colours.shoes ?? "#ffffff") },
     uGlow: { value: new THREE.Color(1.6, 1.5, 1.2) },
     uGrey: { value: 0 },
     uDrawn: { value: 0 },

@@ -267,6 +267,7 @@ export class Title {
       onChange: (l, k) => {
         g.hero.setLook(l);
         this.story.wearHat(l.hat);
+        if (k === "shoes") return this.boots(l.shoes);
         g.hero.hopStretch(0.8);
         g.hero.gesture(k === "style" ? "nod" : pickOne(["cheer", "nod", "wave"]), { speed: 1.3 });
         g.fx.burst(p.pos, 16, { y: 0.6, tile: [TILE.splat, TILE.star], size: 0.2, speed: 2.4, add: 0.3 });
@@ -302,6 +303,26 @@ export class Title {
         c.fov = q.fov;
       },
     });
+  }
+  /** New boots have to be tried: one held up, thump, and the other, thump. The colour splashes about. */
+  boots(color) {
+    const g = this.game,
+      p = g.player.pos,
+      out = g.space.outside;
+    g.hero.stopGestures().gesture("stamp", { speed: 1.15 });
+    this.stamping?.cancel();
+    this.stamping = g.sched.run(
+      (function* () {
+        for (const [wait, side] of [[0.62, -1], [0.49, 1]]) {
+          yield wait;
+          const at = { x: p.x + Math.cos(g.player.yaw) * 0.08 * side, y: p.y, z: p.z - Math.sin(g.player.yaw) * 0.08 * side };
+          g.audio.sfx([out ? "step_grass_1" : "step_wood_1", out ? "step_grass_3" : "step_wood_3"], { gain: 0.8 });
+          g.audio.sfx("land_soft_1", { gain: 0.5, rate: 1.25 });
+          g.fx.burst(at, 14, { y: 0.05, tile: [TILE.splat, TILE.drop], colors: [color, color, "#ffffff"], size: 0.15, speed: 2.2, add: 0, spread: 0.12, g: 7, life: 0.7 });
+          g.fx.ring(at, color, 0.7, 0.03, 0.45);
+        }
+      })(),
+    );
   }
   /** Where the camera must be for the whole hero to fill the space beside (or above) the sheet. */
   mirrorShot(sheet) {

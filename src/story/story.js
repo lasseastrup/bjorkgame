@@ -16,6 +16,7 @@ import { Finale } from "./finale.js";
 import { After } from "./after.js";
 import { Christmas, greeting } from "./christmas.js";
 import { Nisser } from "./nisser.js";
+import { Gate } from "./gate.js";
 import { ROUTES } from "./routes.js";
 import { makeHat, onHead, HATS } from "../content/hats.js";
 import { Goggles } from "../content/goggles.js";
@@ -336,6 +337,7 @@ export class Story {
     this.alive = true;
     const g = this.game;
     this.place.wake();
+    this.gate = new Gate(this);
     this.nisser.wake();
     this.jul?.wake();
     for (const r of FIVE) this.quests[r].setup?.();

@@ -608,6 +608,7 @@ export class UI {
       ${sw("hair", "Hår", LOOK.hairs, ["Brunt", "Sort", "Mørkeblondt", "Lyst", "Rødt"])}
       ${sw("skin", "Hud", LOOK.skins, ["Lys", "Fersken", "Gylden", "Brun", "Mørk"])}
       ${sw("outfit", "Regnjakke", LOOK.outfits, ["Lilla", "Rød", "Grøn", "Blå", "Gul"])}
+      ${sw("shoes", "Støvler", LOOK.shoes, ["Gule", "Røde", "Blå", "Grønne", "Lyserøde"])}
       ${hats.length ? `<div class="styles hats" role="radiogroup" aria-label="Hat" data-k="hat"><button role="radio" aria-checked="${!L.hat}" data-v="">${icon("close")}<span>Ingen</span></button>${hats.map((h) => `<button role="radio" aria-checked="${L.hat === h.id}" data-v="${h.id}">${h.svg}<span>${h.name}</span></button>`).join("")}</div>` : ""}
       <button class="go" data-ok>${icon("play")}<span>Det er mig!</span></button></div></div>`);
     n.addEventListener("click", (e) => {

@@ -216,6 +216,8 @@
   "hatch_close": {"file": "hatch_close.mp3", "duration": 0.828, "loop": null},
   "rug": {"file": "rug.mp3", "duration": 0.9, "loop": null},
   "door_creak": {"file": "door_creak.mp3", "duration": 1.73, "loop": null},
+  "gate_open": {"file": "gate_open.mp3", "duration": 1.035, "loop": null},
+  "gate_shut": {"file": "gate_shut.mp3", "duration": 0.899, "loop": null},
   "bell": {"file": "bell.mp3", "duration": 2.596, "loop": null},
   "knock": {"file": "knock.mp3", "duration": 0.759, "loop": null},
   "windmill_loop": {"file": "windmill_loop.mp3", "duration": 7.0, "loop": 6.0},

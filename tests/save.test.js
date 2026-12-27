@@ -68,6 +68,13 @@ test("rubbish becomes something the game can trust", () => {
   assert.deepEqual(s.stats, { ...freshState().stats, hands: 3 });
 });
 
+test("everybody has boots: yellow ones, until somebody chooses", () => {
+  const worn = (look) => repair({ look }).look.shoes;
+  assert.equal(worn({ outfit: "#5fa862", hair: "#2c2523" }), "#f7c325"); // a game from before one could choose
+  assert.equal(worn({ shoes: "#e0483f" }), "#e0483f");
+  for (const bad of ["red", "url(evil)", 7, null, "#12"]) assert.equal(worn({ shoes: bad }), "#f7c325", String(bad));
+});
+
 test("names keep their Danish letters and lose everything else", () => {
   assert.equal(cleanName("  Æblegrød   Ågård "), "Æblegrød Ågård".slice(0, 14));
   assert.equal(cleanName('"><script>'), "script");
@@ -79,7 +86,7 @@ test("the hero from the first version of the game comes along", () => {
     s = new Save(store).load();
   assert.equal(s.exists, false);
   assert.equal(s.state.name, "Bo");
-  assert.deepEqual(s.state.look, { style: "short", outfit: "#5fa862", hair: "#2c2523", skin: "#96613f", hat: null });
+  assert.deepEqual(s.state.look, { ...freshState().look, style: "short", outfit: "#5fa862", hair: "#2c2523", skin: "#96613f", hat: null });
   assert.equal(fromOld({}), null);
 });
 
@@ -88,12 +95,14 @@ test("starting over forgets the story but not who one is", () => {
     a = new Save(store).load();
   a.state.name = "Ida";
   a.state.look.outfit = "#5fa862";
+  a.state.look.shoes = "#3f8fd6";
   a.state.look.hat = "crown";
   a.state.done.prologue = true;
   a.write();
   a.reset();
   assert.equal(a.state.name, "Ida");
   assert.equal(a.state.look.outfit, "#5fa862");
+  assert.equal(a.state.look.shoes, "#3f8fd6");
   assert.equal(a.state.look.hat, null);
   assert.deepEqual(a.state.done, {});
   assert.equal(new Save(store).load().exists, false);

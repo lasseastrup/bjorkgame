@@ -126,6 +126,8 @@ EXPECT = [
     ('lighthouse_on', 'a big switch and an electric hum starting', 'Hum|Mains hum|Electronic music|Mechanisms|Clang|Thunk|Mechanical fan'),
     ('swing_*', 'a creaking swing', 'Creak|Squeak|Door'),
     ('knock', 'knocking on a wooden door', 'Knock|Door|Tap|Wood|Thump, thud'),
+    ('gate_open', 'a small wooden garden gate creaking open', 'Creak|Squeak|Door|Wood|Clicking|Tick'),
+    ('gate_shut', 'a small wooden garden gate falling shut with a click', 'Creak|Squeak|Door|Wood|Clicking|Thump, thud|Slam|Tick'),
     ('gate_stone', 'a heavy stone door grinding open', 'Scrape|Rumble|Sliding door|Thunder|Creak'),
     ('moonstone', 'a magical glass bell resonance', 'Singing bowl|Bell|Chime|Tuning fork|Change ringing (campanology)|Glass|Music|Church bell'),
     ('lantern', 'lighting a match and a lantern', 'Hiss|Fire|Burst, pop|Whoosh, swoosh, swish|Glass|Chink, clink|Spray'),

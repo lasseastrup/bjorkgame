@@ -2,7 +2,7 @@
 import { Vector3 } from "three";
 import { loadModel } from "./rig.js";
 import { Humanoid, Hopper } from "./actor.js";
-import { damp } from "../core/math.js";
+import { clamp, damp } from "../core/math.js";
 import { MONSTERS } from "./monsters.js";
 import { PEOPLE, reach } from "./people.js";
 import { ANIMALS } from "./animals.js";
@@ -11,6 +11,7 @@ export const LOOK = {
   outfits: ["#8f76d6", "#e0736f", "#5fa862", "#4f97cf", "#f0b429"],
   hairs: ["#6a4632", "#2c2523", "#c9964a", "#e2cd9a", "#b4603a"],
   skins: ["#f7cfae", "#efb78b", "#c98d62", "#96613f", "#63412f"],
+  shoes: ["#f7c325", "#e0483f", "#3f8fd6", "#56a84f", "#f08bbd"],
   styles: ["buns", "short", "long"],
 };
 const irisFor = { "#6a4632": "#5a3820", "#2c2523": "#3a2416", "#c9964a": "#3f7f9c", "#e2cd9a": "#3b83b5", "#b4603a": "#3f8a5a" };
@@ -23,7 +24,7 @@ export class Hero extends Humanoid {
       ...opts,
       name: "hero",
       groups: [look.style],
-      colours: { outfit: look.outfit, hair: look.hair, skin: look.skin, accent: "#f6bd2a" },
+      colours: { outfit: look.outfit, hair: look.hair, skin: look.skin, accent: "#f6bd2a", shoes: look.shoes ?? LOOK.shoes[0] },
       face: { y: 0.838, scale: 0.2, eyeGap: 0.42, eyeW: 0.165, eyeH: 0.245, mouthY: -0.44, mouthW: 0.17, iris: irisFor[look.hair] ?? "#4a2f1c", browCol: look.hair, blush: "#ff6a5a", lashes: 0.8, front: 0.05, brow: 0.026, browL: 0.11, line: 0.02 },
       headHeight: 0.86,
     });
@@ -40,6 +41,7 @@ export class Hero extends Humanoid {
     u.uOutfit.value.set(look.outfit);
     u.uHair.value.set(look.hair);
     u.uSkin.value.set(look.skin);
+    u.uShoes.value.set(look.shoes ?? LOOK.shoes[0]);
     u.uBrowCol.value.set(look.hair).multiplyScalar(0.7);
     u.uIris.value.set(irisFor[look.hair] ?? "#4a2f1c");
     this.puppet.show(["base", look.style], this.opts);
@@ -97,17 +99,25 @@ export class Muffin extends Hopper {
 }
 
 /** Under the coat the trousers have the colour of the coat: a sleeve that reaches far pulls the coat along, and then one
- *  would see them through it. */
+ *  would see them through it. And the boots, which were made yellow, only remember where their pale edges are: the child
+ *  chooses the rest. */
 function tuckedIn(data) {
   const { position, color, aMat } = data.geometry.attributes;
   if (data.tuckedIn) return data;
   data.tuckedIn = true;
-  for (let i = 0; i < position.count; i++)
-    if (Math.round(aMat.getW(i) * 255) === 12 && position.getY(i) > 0.285) color.setXYZW(i, 1, 1, 1, 0.8), aMat.setW(i, 2 / 255);
+  for (let i = 0; i < position.count; i++) {
+    const kind = Math.round(aMat.getW(i) * 255);
+    if (kind === 12 && position.getY(i) > 0.285) color.setXYZW(i, 1, 1, 1, 0.8), aMat.setW(i, 2 / 255);
+    if (kind === 0) {
+      const edge = clamp((color.getZ(i) - 0.145) / 0.624);
+      color.setXYZ(i, edge, edge, edge);
+      aMat.setW(i, 48 / 255);
+    }
+  }
   return data;
 }
 export const CAST = {
-  hero: { file: "hero", make: (d, o) => new Hero(tuckedIn(d), o.look ?? { style: "buns", outfit: LOOK.outfits[0], hair: LOOK.hairs[0], skin: LOOK.skins[1] }, o) },
+  hero: { file: "hero", make: (d, o) => new Hero(tuckedIn(d), o.look ?? { style: "buns", outfit: LOOK.outfits[0], hair: LOOK.hairs[0], skin: LOOK.skins[1], shoes: LOOK.shoes[0] }, o) },
   muffin: { file: "muffin", make: (d, o) => new Muffin(d, o), fur: true },
   ...MONSTERS,
   ...PEOPLE,

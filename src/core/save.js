@@ -10,7 +10,7 @@ export function freshState() {
   return {
     version: 2,
     name: "Bjørk",
-    look: { style: "buns", outfit: "#8f76d6", hair: "#6a4632", skin: "#efb78b", hat: null },
+    look: { style: "buns", outfit: "#8f76d6", hair: "#6a4632", skin: "#efb78b", shoes: "#f7c325", hat: null },
     done: {}, // story beats that have been seen
     friends: {}, // id → true
     cared: {}, // pet → times
@@ -29,7 +29,7 @@ export function repair(raw) {
   if (!raw || typeof raw !== "object") return s;
   if (typeof raw.name === "string") s.name = cleanName(raw.name) || s.name;
   const l = raw.look ?? {};
-  for (const k of ["outfit", "hair", "skin"]) if (HEX.test(l[k] ?? "")) s.look[k] = l[k];
+  for (const k of ["outfit", "hair", "skin", "shoes"]) if (HEX.test(l[k] ?? "")) s.look[k] = l[k];
   if (["buns", "short", "long"].includes(l.style)) s.look.style = l.style;
   if (typeof l.hat === "string") s.look.hat = l.hat;
   const flags = (o) => Object.fromEntries(Object.entries(o && typeof o === "object" ? o : {}).filter(([, v]) => v).map(([k, v]) => [k, typeof v === "number" ? v : true]));
