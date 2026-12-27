@@ -406,6 +406,10 @@ const MAKE = {
 };
 /** The sign on a cape, cut out of thick cloth. It stands in the x-y plane and is about `r` big. */
 const SIGN = {
+  muffin: (r) => {
+    const s = new THREE.Shape([[-0.52, 0.06], [-0.36, -0.92], [0.36, -0.92], [0.52, 0.06]].map(([x, y]) => new THREE.Vector2(x * r, y * r)));
+    return [new THREE.ExtrudeGeometry(s, { depth: 0.006, bevelEnabled: false }), ...[[-0.36, 0.12, 0.34], [0.36, 0.12, 0.34], [0, 0.36, 0.42], [0, 0.94, 0.15]].map(([x, y, k]) => new THREE.CylinderGeometry(k * r, k * r, 0.006, 20).rotateX(PI / 2).translate(x * r, y * r, 0.003))];
+  },
   star: (r) => [starOf(r, 0.006)],
   heart: (r) => {
     const s = new THREE.Shape();
@@ -439,8 +443,8 @@ export function foldedCape(id) {
       const box = (w, h, d, y) => new RoundedBoxGeometry(w, h, d, 3, h * 0.48).rotateY((i % 2 ? 1 : -1) * 0.035).translate(i % 2 ? 0.003 : -0.003, y, 0);
       list.push(P(box(0.267 - i * 0.003, 0.008, 0.231, 0.004 + i * 0.026), c.lining), P(box(0.262 - i * 0.003, 0.025, 0.226, 0.018 + i * 0.026), cloth[i % cloth.length]));
     }
-    const lay = (g) => g.rotateX(-PI / 2).translate(0, 0.106, 0);
-    list.push(P(new THREE.CylinderGeometry(0.079, 0.079, 0.006, 32).translate(0, 0.106, 0), c.patch ?? c.lining));
+    const lay = (g) => g.rotateX(-PI / 2).translate(0, 0.1095, 0);
+    list.push(P(new THREE.CylinderGeometry(0.079, 0.079, 0.009, 32).translate(0, 0.108, 0), c.patch ?? c.lining));
     for (const g of SIGN[c.sign](0.064)) list.push(P(lay(g), c.ink ?? c.cloth, id === "helt" ? 0 : 0.1));
     return list;
   };

@@ -301,6 +301,38 @@ export class Sheet {
   }
 }
 
+/** The back of the envelope, small, on a canvas of somebody else's (the board in the child's own room). */
+export function tinyLetter(c, o, x, y, w) {
+  const h = (w * H) / W,
+    dark = mix(o.paper, "#3a2418", 0.35),
+    path = (pts, fill) => {
+      c.beginPath();
+      pts.forEach(([u, v], i) => c[i ? "lineTo" : "moveTo"](x + u * w, y + v * h));
+      c.closePath();
+      c.fillStyle = fill;
+      c.fill();
+      c.strokeStyle = dark;
+      c.lineWidth = w / 110;
+      c.stroke();
+    };
+  path([[0, 0], [1, 0], [1, 1], [0, 1]], o.paper);
+  path([[0, 1], [0.47, 0.46], [0.53, 0.46], [1, 1]], mix(o.paper, "#ffffff", 0.1));
+  path([[0, 0], [1, 0], [0.54, 0.6], [0.46, 0.6]], mix(o.paper, "#ffffff", 0.28));
+  const r = w * 0.17,
+    u = x + w / 2,
+    v = y + h * 0.56,
+    k = new Crayons(256, 256, { seed: 9, hand: 0.8 }),
+    f = Object.assign(document.createElement("canvas"), { width: 256, height: 256 });
+  c.fillStyle = "#fffdf6";
+  SHAPE.dot(c, u, v, r);
+  c.fill();
+  c.fillStyle = mix(o.ink, "#ffffff", 0.66);
+  SHAPE.dot(c, u, v, r * 0.89);
+  c.fill();
+  FACE[o.face]?.(k, 128, 132, 78);
+  k.onto(f.getContext("2d"), 0, 0, 0.5);
+  c.drawImage(f, u - r, v - r, r * 2, r * 2);
+}
 /** A picture of just that letter, for the buttons: its paper and the sticker with whoever wrote it. */
 export function letterIcon(o) {
   const s = Object.assign(document.createElement("canvas"), { width: 128, height: 128 }),

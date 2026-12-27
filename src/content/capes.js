@@ -11,6 +11,8 @@ export const CAPES = {
   nat: { name: "Stjernekappe", cloth: "#34489c", lining: "#8fd0ff", sign: "moon", patch: "#22306f", ink: "#ffe27a", edge: "#ffe27a", pattern: dots("#ffe27a", SKY.map(([x, y, r]) => [x, y, r * 1.5, 0.3]), "star") },
   lyn: { name: "Lynkappe", cloth: "#8f49c8", lining: "#ffd23c", sign: "bolt", patch: "#ffd23c", ink: "#8f49c8" },
   pote: { name: "Potekappe", cloth: "#3f9d55", lining: "#fff0c8", sign: "paw", patch: "#fff0c8", ink: "#3f9d55" },
+  /** Mormor's, from when she caught monsters. */
+  fanger: { name: "Monsterfangerkappe", cloth: "#1f7f86", lining: "#ffb84a", sign: "muffin", patch: "#fff3d6", ink: "#d8557f", edge: "#ffcf6a" },
   regnbue: {
     name: "Regnbuekappe",
     cloth: "#ffffff",
@@ -24,6 +26,7 @@ export const CAPES = {
 };
 const line = 'stroke="#4a3426" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"',
   MARK = {
+    muffin: (c) => `<g fill="${c}"><path d="M25 39h14l-2 11H27z"/><circle cx="27" cy="37" r="4"/><circle cx="37" cy="37" r="4"/><circle cx="32" cy="33.5" r="5"/><circle cx="32" cy="26.5" r="1.8"/></g>`,
     star: (c) => `<path d="M32 29l3 6 7 1-5 5 1 7-6-3-6 3 1-7-5-5 7-1z" fill="${c}"/>`,
     moon: (c) => `<path d="M36 29a10 10 0 1 0 0 19 8 8 0 1 1 0-19z" fill="${c}"/>`,
     bolt: (c) => `<path d="M35 27l-10 13h6l-2 10 10-13h-6z" fill="${c}"/>`,

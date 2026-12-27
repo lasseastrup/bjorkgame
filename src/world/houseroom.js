@@ -194,7 +194,7 @@ export class HouseRoom extends Room {
     this.awake = 1; // how much of the island is in colour
     this.day = { sky: new V3(), sun: new V3() };
     this.warm = new V3();
-    this.want = { star: 0, cook: 0.25, fridge: 0, lid: 0, trunk: 0, lava: 0, snow: 0, record: 0 };
+    this.want = { bed: 0, star: 0, cook: 0.25, fridge: 0, lid: 0, trunk: 0, lava: 0, snow: 0, record: 0 };
     this.now = {
       fridge: new Spring(0, 70, 11),
       lid: new Spring(0, 90, 9),
@@ -503,6 +503,7 @@ export class HouseRoom extends Room {
     // Two quilts, and somebody small and not so small that breathes below them
     const asleep = (now.asleep = damp(now.asleep ?? 0, this.sleeping ?? 0, 4, dt));
     j.quiltM.scale.y = 1 + asleep * (1.45 + 0.14 * Math.sin(time * 1.25));
+    j.quiltK.scale.setScalar(want.bed ? 0.0001 : 1); // somebody lies there, under one that moves (story/loft.js)
     j.teeth.position.y = j.teeth.userData.rest.y + 0.018 * Math.max(0, Math.sin(time * 7)) * (this.chatter ?? 0);
     this.gifts.forEach((v, k) => {
       const o = j[`gift${k}`],

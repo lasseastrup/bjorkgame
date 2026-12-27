@@ -9,6 +9,7 @@ import { NameSign } from "../world/namesign.js";
 import { Kitchen } from "./kitchen.js";
 import { Bathroom } from "./bathroom.js";
 import { Living } from "./living.js";
+import { Loft } from "./loft.js";
 import { FRIENDS } from "../core/save.js";
 import { beat, until, over, all, v3, yawTo, clamp, damp, lerp, ease, pick, TILE } from "./kit.js";
 
@@ -60,6 +61,7 @@ export class House {
     this.kitchen = new Kitchen(this);
     this.bathroom = new Bathroom(this);
     this.lounge = new Living(this);
+    this.loft = new Loft(this);
     g.on("space", (id) => this.entered(id));
     g.on("land", (force) => this.landed(force));
     g.prop({ update: (dt, time) => this.present(dt, time) });
@@ -187,6 +189,7 @@ export class House {
     if (id === "house") {
       this.visits = (this.visits ?? 0) + 1;
       this.dress();
+      this.loft.pin();
       this.settle();
       return;
     }

@@ -66,6 +66,7 @@ export class Stage {
     m.mode = "scene";
     g.brush.away = true;
     this.off = [];
+    this.stays = null; // where Muffin is afterwards, when it is not beside the child
     const from = { x: p.pos.x, y: p.pos.y, z: p.pos.z, yaw: p.yaw };
     try {
       yield* gen;
@@ -88,6 +89,8 @@ export class Stage {
       m.mode = "follow";
       m.actor?.lookAt(null);
       if (m.on) m.beside();
+      if (m.on && this.stays) m.place(h.room.origin.x + this.stays[0], h.room.origin.z + this.stays[1], this.stays[2], h.room.origin.y + this.stays[3], "house");
+      this.stays = null;
       g.cam.release(g.fast ? 0 : 1.1);
       g.cam.focusOn(6, 0);
       free();

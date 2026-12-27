@@ -60,6 +60,7 @@ const I = {
   map: `<path d="M8 16l16-6 16 6 16-6v38l-16 6-16-6-16 6z" fill="#fff6df" ${O}/><path d="M24 10v38M40 16v38" ${o}/><path d="M14 38c6-6 8 4 14-3s8 3 13-6 5-4 9-8" stroke="#e8574e" stroke-width="3.4" stroke-dasharray="1 7" stroke-linecap="round" fill="none"/>`,
   paw: `<ellipse cx="32" cy="42" rx="14" ry="12" fill="#c98446" ${O}/><ellipse cx="14" cy="28" rx="6" ry="8" fill="#c98446" ${O}/><ellipse cx="26" cy="17" rx="6" ry="8" fill="#c98446" ${O}/><ellipse cx="40" cy="17" rx="6" ry="8" fill="#c98446" ${O}/><ellipse cx="51" cy="29" rx="6" ry="8" fill="#c98446" ${O}/>`,
   back: `<path d="M28 12L10 32l18 20M12 32h42" ${o} stroke-width="8"/>`,
+  ok: `<circle cx="32" cy="32" r="24" fill="#7cc653" ${O}/><path d="M20 33l8 9 17-20" ${o} stroke-width="8"/><path d="M20 33l8 9 17-20" fill="none" stroke="#fff" stroke-width="4.6" stroke-linejoin="round" stroke-linecap="round"/>`,
   close: `<path d="M16 16l32 32M48 16L16 48" ${o} stroke-width="9"/>`,
   full: `<path d="M12 25V12h13M39 12h13v13M52 39v13H39M25 52H12V39" ${o} stroke-width="9"/>`,
   mirror: `<ellipse cx="32" cy="27" rx="17" ry="20" fill="#cfeaf5" ${O}/><path d="M32 47v11M22 58h20" ${o} stroke-width="5"/><path d="M23 24c1-5 4-8 8-9" stroke="#fff" stroke-width="4" stroke-linecap="round" fill="none"/>`,

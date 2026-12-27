@@ -161,6 +161,11 @@ Nobody tells you about these. They are there for the child who stands still, tur
   front of a real looking glass, and a chain to pull, and one never knows who comes up. In the living room the floor is lava
   (`src/story/living.js`): cushions are thrown, the carpet is a raft, five biscuits lie where only somebody who jumps can reach them,
   and Mormor sits in the middle of the volcano and knits. The gramophone knows a tune from every friend, and whoever it belongs to comes and dances.
+  Under the roof (`src/story/loft.js`): a bed, a quilt that lies over whoever sleeps there and breathes, Mormor's head over the edge to
+  say good night, and a dream of cake until the sun is in the window again. A telescope through which the real island can be
+  seen: the mill, the lighthouse, five stones on the beach that wave, and a nisse who thinks that nobody is looking. A board
+  with every letter that has come, and all of them can be read again. And at the foot of Mormor's bed the trunk with her old cape.
+  She once caught monsters. With cake.
 - **The garden gate** swings away from whoever opens it, can be shut again, and does not trap a small round friend who is in the way.
 - **Ice cream by the sea**, with guf and a flødebolle, and three gulls who know about it. They come closer behind your back
   and stand quite still when you turn round. No gull has ever stolen from a bush.

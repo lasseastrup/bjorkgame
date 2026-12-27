@@ -39,6 +39,13 @@ export function printed(size, paint, { repeat = true } = {}) {
 }
 /** Shapes for the prints: a path around (x, y), `r` big, turned by `a`. */
 export const SHAPE = {
+  /** A cupcake with a small ball on top: the sign of the monster catchers. */
+  muffin(c, x, y, r) {
+    c.beginPath();
+    for (const [i, [px, py]] of [[-0.52, -0.06], [0.52, -0.06], [0.36, 0.92], [-0.36, 0.92]].entries()) c[i ? "lineTo" : "moveTo"](x + px * r, y + py * r);
+    c.closePath();
+    for (const [px, py, k] of [[-0.36, -0.12, 0.34], [0.36, -0.12, 0.34], [0, -0.36, 0.42], [0, -0.94, 0.15]]) c.moveTo(x + (px + k) * r, y + py * r), c.arc(x + px * r, y + py * r, k * r, 0, Math.PI * 2);
+  },
   star(c, x, y, r, a = 0, n = 5, inner = 0.45) {
     c.beginPath();
     for (let i = 0; i < n * 2; i++) {

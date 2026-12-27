@@ -9,6 +9,9 @@ import { LINES } from "../src/content/lines.js";
 import { ICONS } from "../src/ui/icons.js";
 import { COOKIES, CUSHIONS, RUG } from "../src/story/living.js";
 import { noteOf } from "../src/story/stairs.js";
+import { hung } from "../src/story/loft.js";
+import { MAIL } from "../src/content/mail.js";
+import { W, H } from "../src/game/letters.js";
 
 const at = (p) => new URL(`../${p}`, import.meta.url),
   read = (p) => readFileSync(at(p), "utf8"),
@@ -21,7 +24,7 @@ const at = (p) => new URL(`../${p}`, import.meta.url),
 
 test("a kitchen, a bathroom, a living room, Mormor's room and one's own", () => {
   assert.deepEqual([...ROOMS].sort(), ["bath", "kitchen", "landing", "living", "mine", "mormor"]);
-  for (const [name, room] of [["cook", "kitchen"], ["fridge", "kitchen"], ["table", "kitchen"], ["bath", "bath"], ["toilet", "bath"], ["basin", "bath"], ["carpet", "living"], ["gramophone", "living"], ["rocker", "living"], ["bedM", "mormor"], ["trunk", "mormor"], ["bed", "mine"], ["telescope", "mine"], ["board", "mine"], ["ladder", "mine"], ["landing", "landing"]]) {
+  for (const [name, room] of [["cook", "kitchen"], ["fridge", "kitchen"], ["table", "kitchen"], ["bath", "bath"], ["toilet", "bath"], ["basin", "bath"], ["carpet", "living"], ["gramophone", "living"], ["rocker", "living"], ["bedM", "mormor"], ["trunk", "mormor"], ["bed", "mine"], ["slideTop", "mine"], ["telescope", "mine"], ["board", "mine"], ["ladder", "mine"], ["landing", "landing"]]) {
     assert.ok(meta.spots[name], `there is no "${name}"`);
     assert.equal(house.roomAt(spot(name)), room, name);
   }
@@ -64,9 +67,21 @@ test("the floor is lava, but everything can be reached with dry feet", () => {
   for (const [x, , z] of COOKIES) assert.ok(dry.some((b) => gap(b, box(x, z, 0, 0)) < 0.3), `the cookie at ${x}, ${z} lies in the lava`);
 });
 
+test("the board in one's own room has room for every letter that can come", () => {
+  const all = MAIL.filter((q) => !q.parcel).length,
+    [, , , bw, bh] = meta.board;
+  assert.ok(all <= 16, "the picture with all the small letters is full");
+  for (let n = 1; n <= all; n++) {
+    const [cols, w, dx, dy] = hung(n),
+      rows = Math.ceil(n / cols);
+    assert.ok(((cols - 1) / 2) * dx + w < bw / 2 && ((rows - 1) / 2) * dy + (w * H) / W < bh / 2, `${n} letters hang over the edge`);
+    assert.ok(w * 2 < dx * 1.12, `${n} letters cover each other`);
+  }
+});
+
 test("everything one can do there has a picture, and all that is said can be heard", () => {
   const voice = JSON.parse(read("public/audio/voice/manifest.json")),
-    own = ["house", "kitchen", "bathroom", "living"].map((f) => read(`src/story/${f}.js`)).join("\n");
+    own = ["house", "kitchen", "bathroom", "living", "loft"].map((f) => read(`src/story/${f}.js`)).join("\n");
   let n = 0;
   for (const [, icon] of own.matchAll(/icon: "(\w+)"/g)) n++, assert.ok(ICONS.includes(icon), `no picture "${icon}"`);
   assert.ok(n > 20);

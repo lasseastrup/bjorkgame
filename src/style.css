@@ -88,6 +88,11 @@ h1, h2, .logo, .card, kbd, .go, .play { font-family: Grandstander, "Trebuchet MS
 .danger { position: absolute; inset: 0; opacity: 0; box-shadow: inset 0 0 14vmin 2vmin rgba(255, 106, 84, 0.65); }
 
 /* Speech */
+/* Through the telescope: a round picture in a ring of brass, and dark while it is turned */
+.scope { position: absolute; inset: 0; pointer-events: none; background: radial-gradient(circle at 50% 50%, transparent 0 38.5vmin, rgba(20, 11, 6, 0.5) 41.2vmin, #140b07 42vmin, #6a4018 42.3vmin, #cf963f 43vmin, #ffe6ac 43.7vmin, #ad7423 44.6vmin, #54300f 45.7vmin, #140b07 46.4vmin); }
+.scope::before { content: ""; position: absolute; left: 50%; top: 50%; width: 80vmin; height: 80vmin; margin: -40vmin; border-radius: 50%; background: radial-gradient(ellipse at 33% 20%, rgba(255, 255, 255, 0.2), transparent 34%), radial-gradient(circle at 50% 50%, transparent 62%, rgba(255, 226, 170, 0.12) 71%); }
+.scope::after { content: ""; position: absolute; inset: 0; background: #140b07; opacity: 0; transition: opacity 0.18s; }
+.scope.turn::after { opacity: 1; }
 .bars::before, .bars::after { content: ""; position: absolute; left: 0; right: 0; height: 7.5vh; background: #2c211b; transition: transform 0.5s; }
 .bars::before { top: 0; transform: translateY(-101%); }
 .bars::after { bottom: 0; transform: translateY(101%); }
