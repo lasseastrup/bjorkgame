@@ -8,14 +8,14 @@ const DRY = 5.2; // seconds until the last drop is gone
 
 export class Lens {
   constructor(vertexShader) {
-    this.u = { t: { value: null }, uNoise: G.uNoise, uAspect: { value: 1 }, uWet: { value: new THREE.Vector3(99, 0, 0) }, uLick: { value: 99 } };
+    this.u = { t: { value: null }, uNoise: G.uNoise, uAspect: { value: 1 }, uWet: { value: new THREE.Vector3(99, 0, 0) }, uLick: { value: 99 }, uTint: { value: new THREE.Vector4(1, 1, 1, 0) } };
     this.mat = new THREE.ShaderMaterial({
       uniforms: this.u,
       vertexShader,
       depthTest: false,
       depthWrite: false,
       fragmentShader: /* glsl */ `
-      uniform sampler2D t, uNoise; uniform float uAspect, uLick; uniform vec3 uWet; varying vec2 vUv; // uWet: seconds since the splash, how much, seed
+      uniform sampler2D t, uNoise; uniform float uAspect, uLick; uniform vec3 uWet; uniform vec4 uTint; varying vec2 vUv; // uWet: seconds since the splash, how much, seed
       vec3 h33(vec2 p){ vec3 q = fract(vec3(p.xyx) * vec3(0.1031, 0.1030, 0.0973)); q += dot(q, q.yxz + 33.33); return fract((q.xxy + q.yzz) * q.zyx); }
       const vec3 L = normalize(vec3(-0.45, 0.75, 0.55));
       /** One layer of drops. xy: where to look instead, z: light to add, w: how much of a drop there is. */
@@ -39,10 +39,10 @@ export class Lens {
       float mid(float c, float y){ return c + 0.05 * sin(y * 3.1 + c * 9.0); }
       void main(){
         vec2 uv = vUv; vec4 a = vec4(0.0);
-        float light = 0.0, blur = 0.0;
+        float light = 0.0, blur = 0.0, drop = 0.0;
         if (uWet.x < ${DRY.toFixed(1)}) {
-          a = drops(uv, 5.0, 1.0, uWet.z, 0.9); if (a.w < 0.5) { vec4 b = drops(uv + 0.137, 10.0, 0.95, uWet.z + 3.0, 0.5); a = b.w > 0.0 ? b : a + b; } if (a.w < 0.5) { vec4 b = drops(uv + 0.531, 21.0, 0.8, uWet.z + 7.0, 0.0); a = b.w > 0.0 ? b : a + b; }
-          uv += a.xy * a.w; light += a.z;
+          a = drops(uv, 5.0, 1.0, uWet.z, 0.9); if (a.w < 0.5) { vec4 b = drops(uv + 0.137, 10.0, 0.95, uWet.z + 3.0, 0.5); a = b.w > 0.0 ? b : a + b; } if (a.w < 0.5 && uTint.w < 0.5) { vec4 b = drops(uv + 0.531, 21.0, 0.8, uWet.z + 7.0, 0.0); a = b.w > 0.0 ? b : a + b; }
+          uv += a.xy * a.w; light += a.z; drop = a.w;
         }
         vec3 lick = vec3(0.0); float tongue = 0.0;
         if (uLick < 6.0) {
@@ -66,14 +66,17 @@ export class Lens {
         }
         vec3 c = texture2D(t, clamp(uv, 0.001, 0.999)).rgb;
         if (blur > 0.01) { vec3 s = c; for (int i = 1; i < 6; i++) { float k = float(i) * 0.011 * blur; s += texture2D(t, clamp(uv + vec2(0.25 * k, k), 0.001, 0.999)).rgb + texture2D(t, clamp(uv - vec2(0.25 * k, k), 0.001, 0.999)).rgb; } c = s / 11.0; }
+        c = mix(c, uTint.rgb * (0.42 + 0.95 * dot(c, vec3(0.3, 0.55, 0.15))), drop * uTint.w); // jam is not as clear as water
         c += light * (0.45 + 0.55 * c);
         gl_FragColor = vec4(mix(c, lick, tongue), 1.0);
       }`,
     });
     this.target = null;
   }
-  /** Drops all over the glass; amount 0..1. */
-  splash(amount = 1) {
+  /** Drops all over the glass; amount 0..1. Water unless there is a colour. */
+  splash(amount = 1, colour = null) {
+    const c = new THREE.Color(colour ?? "#ffffff");
+    this.u.uTint.value.set(c.r, c.g, c.b, colour ? 0.86 : 0);
     this.u.uWet.value.set(0, amount, Math.random() * 40);
   }
   /** Twice, from below. */

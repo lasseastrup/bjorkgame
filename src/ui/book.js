@@ -6,6 +6,7 @@ import { REGIONS } from "../world/map.js";
 import { LINES } from "../content/lines.js";
 import { HATS, hatIcon } from "../content/hats.js";
 import { NISSE_AT } from "../story/nisser.js";
+import { HUNTS } from "../story/hunts/index.js";
 import { dated, keepPhoto } from "./photo.js";
 
 const HOUSE = `<svg class="ic" viewBox="0 0 64 64"><path d="M2 58C8 30 56 30 62 58z" fill="#8fc65a" stroke="#4a3426" stroke-width="3" stroke-linejoin="round"/><path d="M25 32V20l8-8 8 8v12z" fill="#fff" stroke="#4a3426" stroke-width="3" stroke-linejoin="round"/><path d="M21 22L33 9l12 13z" fill="#e8b24a" stroke="#4a3426" stroke-width="3" stroke-linejoin="round"/><path d="M18 48c3 3 7 3 10 0M37 48c3 3 7 3 10 0" fill="none" stroke="#4a3426" stroke-width="3" stroke-linecap="round"/></svg>`;
@@ -28,6 +29,18 @@ const ALBUM = [
   ["mormor", "Mormor", "#6fc4bd", "teacup"],
   ["graa", "Hr. Grå", "#c3c3c9", "vacuum_choke"],
   ["snuser", "Støvsuger", "#a8d4ea", "drone_beep"],
+];
+/** Those who catch monsters, and those they have found: [who, name, colour, what they say when one pokes them]. They tell about themselves. */
+const TEAM = [
+  ["karla", "Karla", "#ff8f80", "hq_k_1"],
+  ["selma", "Selma", "#ffd45e", "hq_s_1"],
+  ["viggo", "Viggo", "#8cc4f2", "hq_v_1"],
+  ["ib", "Ib", "#8fd48a", "hq_i_1"],
+  ["bo", "Bo", "#ffb36b", "hq_b_1"],
+  ["noor", "Noor", "#b9a6ff", "hq_n_1"],
+  ["fie", "Fie", "#ffa9d0", "hq_f_1"],
+  ["anton", "Anton", "#7fdccb", "hq_a_1"],
+  ["malle", "Malle", "#ffe066", "hq_m_1"],
 ];
 const PLACE = { hill: "på <b>Holgers Høj</b>", forest: "i <b>Bøgeskoven</b>", meadow: "på <b>Solmarken</b>", beach: "på <b>Stranden</b>", bog: "i <b>Mosen</b>", mountain: "på <b>Himmelbjerget</b>", dark: "i <b>Mørkeskoven</b>" };
 const SMALL = 7; // the first seven are the monsters one has to find
@@ -53,12 +66,16 @@ export class Book {
   get s() {
     return this.g.state;
   }
+  /** The page of the monster catchers comes when one has been to see them. */
+  get tabs() {
+    return [["friends", "heart", "Venner"], this.g.did("hq_in") && ["team", "muffinhus", "Holdet"], ["map", "map", "Kort"], ["nisser", "hat", "Nisser"], ["photos", "camera", "Billeder"]].filter(Boolean);
+  }
   open(tab = this.tab) {
     this.tab = tab;
     this.ui.sfx("ui_open");
     const t = document.createElement("template");
     t.innerHTML = `<div class="paper bookish"><div class="book">
-      <nav>${[["friends", "heart", "Venner"], ["map", "map", "Kort"], ["nisser", "hat", "Nisser"], ["photos", "camera", "Billeder"]].map(([k, i, n]) => `<button data-t="${k}">${icon(i)}<span>${n}</span></button>`).join("")}</nav>
+      <nav>${this.tabs.map(([k, i, n]) => `<button data-t="${k}">${icon(i)}<span>${n}</span></button>`).join("")}</nav>
       <div class="cover"><div class="leaf"></div></div>
       <button class="round small x" aria-label="Luk">${blob(6)}${icon("close")}</button></div></div>`;
     const n = (this.node = t.content.firstElementChild);
@@ -75,7 +92,7 @@ export class Book {
     if ($(".x") || e.target === n) return this.ui.close();
     const tab = $("[data-t]")?.dataset.t;
     if (tab && tab !== this.tab) {
-      const order = ["friends", "map", "nisser", "photos"];
+      const order = this.tabs.map((q) => q[0]);
       this.turn(order.indexOf(tab) - order.indexOf(this.tab));
       this.tab = tab;
       this.big = null;
@@ -91,7 +108,7 @@ export class Book {
       this.ui.sfx("snore_out", { delay: 1.5, rate: 0.9, gain: 1 });
       return this.wiggle($("[data-snore]"));
     }
-    if ($("[data-read]")) return this.voice ? this.hush() : this.read(this.friend);
+    if ($("[data-read]")) return this.voice ? this.hush() : this.read(this.who);
     if ($(".face")) return this.greet();
     const land = $("[data-land]")?.dataset.land;
     if (land) return this.travel(land, $("[data-land]"));
@@ -143,10 +160,32 @@ export class Book {
   }
   /** Some look different, and have another name, when the story is over. */
   face(who) {
+    const mate = TEAM.find((q) => q[0] === who),
+      H = HUNTS.find((q) => q.id === who);
+    if (mate || H) return { name: mate?.[1] ?? H.name, colour: mate?.[2] ?? H.colour, img: who, line: `book_${who}`, say: mate?.[3] ?? H.visit[0] };
     const late = this.g.did("sneeze"),
       a = ALBUM.find((x) => x[0] === who);
     if (who === "graa" && late) return { name: "Georg", colour: "#f2a65a", img: "georg", line: "book_georg", sound: a[3] };
     return { name: a[1], colour: a[2], img: who, line: who === "snuser" && late ? "book_maler" : `book_${who}`, sound: a[3] };
+  }
+  /** Whose page is open. */
+  get who() {
+    return this.tab === "team" ? this.mate : this.friend;
+  }
+  set who(id) {
+    this[this.tab === "team" ? "mate" : "friend"] = id;
+  }
+  /** The team: the children first, and then every monster that lives in the wall. */
+  team() {
+    const all = [...TEAM, ...HUNTS.map((H) => [H.id, H.name, H.colour, H.visit[0]])];
+    if (!this.mate || !this.met(this.mate)) this.mate = "karla";
+    const cards = all.map(([who, name, colour]) => this.met(who)
+      ? `<button class="mon got ${who === this.mate ? "sel" : ""}" data-f="${who}" style="--c:${colour}"><img src="${this.ui.img(who)}" alt="" /><span style="font-size:${Math.min(1, 7.6 / name.length).toFixed(2)}em">${name}</span></button>`
+      : `<button class="mon" disabled><img src="${this.ui.img(who)}" alt="" /><span>?</span></button>`);
+    return `<div class="grid">${cards.join("")}</div>${this.article()}`;
+  }
+  met(who) {
+    return TEAM.some((q) => q[0] === who) || this.g.did(`h_${who}`);
   }
   friends() {
     if (!this.friend || !this.knows(this.friend)) this.friend = ALBUM.slice(0, SMALL).findLast((a) => this.knows(a[0]))?.[0] ?? "mormor";
@@ -159,18 +198,18 @@ export class Book {
     return `<div class="grid">${cards.join("")}</div>${this.article()}`;
   }
   article() {
-    const f = this.face(this.friend),
-      hearts = Math.min(5, this.s.cared[this.friend] ?? 0),
+    const f = this.face(this.who),
+      hearts = Math.min(5, this.s.cared[this.who] ?? 0),
       lines = LINES[f.line][1].match(/[^.!?…]+(?:[.!?…]+|$)\s*/g);
     return `<article style="--c:${f.colour}"><button class="face" aria-label="${f.name}">${blob(90 + f.name.length, { w: 200, h: 200, r: 0.5, wob: 0.05 })}<img src="${this.ui.img(f.img)}" alt="" /></button><h2>${f.name}</h2>
       ${hearts ? `<div class="cared" aria-label="Passet ${hearts} gange">${icon("heart").repeat(hearts)}</div>` : ""}
       <p class="read">${lines.map((s) => `<span class="s">${s.trim().split(/\s+/).map((w) => `<b>${w}</b>`).join(" ")}</span>`).join(" ")}</p>
-      <button class="aloud" data-read><img src="${this.ui.img("mormor")}" alt="" />${icon("sound")}<span>Læs højt</span></button></article>`;
+      <button class="aloud" data-read><img src="${this.ui.img(f.say ? f.img : "mormor")}" alt="" />${icon("sound")}<span>Læs højt</span></button></article>`;
   }
   show(who) {
-    if (who !== this.friend) this.turn(1);
+    if (who !== this.who) this.turn(1);
     else this.hush();
-    this.friend = who;
+    this.who = who;
     for (const b of this.node.querySelectorAll("[data-f]")) b.classList.toggle("sel", b.dataset.f === who);
     this.node.querySelector("article").outerHTML = this.article();
     this.fit();
@@ -203,9 +242,10 @@ export class Book {
   }
   greet() {
     const a = this.g.audio,
-      pre = this.face(this.friend).sound,
-      all = Object.keys(a.man.sfx).filter((k) => k.startsWith(pre) && !k.endsWith("_loop"));
+      { sound: pre, say } = this.face(this.who);
     this.wiggle(this.node.querySelector(".face"));
+    if (say) return this.hush(), void (this.voice = a.voice(say));
+    const all = Object.keys(a.man.sfx).filter((k) => k.startsWith(pre) && !k.endsWith("_loop"));
     if (this.friend === "mormor") {
       this.hush();
       this.voice = a.voice("mor_5");

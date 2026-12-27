@@ -14,11 +14,11 @@ const KEYS = {
   KeyW: "up", ArrowUp: "up", KeyS: "back", ArrowDown: "back", KeyA: "left", ArrowLeft: "left", KeyD: "right", ArrowRight: "right",
   Space: "jump", KeyE: "act", Enter: "act", NumpadEnter: "act", KeyF: "act",
   KeyC: "bush", KeyB: "bush", ShiftLeft: "bush", ShiftRight: "bush",
-  KeyM: "book", Tab: "book", KeyH: "shell", KeyQ: "shell", KeyP: "pause", Escape: "pause", KeyT: "post",
+  KeyM: "book", Tab: "book", KeyH: "shell", KeyQ: "shell", KeyP: "pause", Escape: "pause", KeyT: "post", KeyR: "hq", KeyG: "power", KeyV: "power",
   Digit1: "pick1", Digit2: "pick2", Digit3: "pick3", Numpad1: "pick1", Numpad2: "pick2", Numpad3: "pick3",
 };
 const CROSS = { 14: "pick1", 12: "pick2", 15: "pick3" }; // while there is something to answer, the cross answers and does not walk
-const PAD = { 0: "jump", 2: "act", 1: "act", 3: "bush", 8: "book", 9: "pause", 4: "shell", 5: "act", 7: "act", 6: "post" };
+const PAD = { 0: "jump", 2: "act", 1: "act", 3: "bush", 8: "book", 9: "pause", 4: "shell", 5: "act", 7: "act", 6: "post", 11: "hq", 10: "power" };
 
 export class Input {
   constructor(surface) {

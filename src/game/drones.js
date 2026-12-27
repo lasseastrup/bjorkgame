@@ -128,6 +128,7 @@ export class Drone extends Body {
   }
   /** Is the hero in the light? */
   sees() {
+    if (this.game.player.unseen || this.game.player.size > 1.5) return false; // see game/powers.js
     const p = this.game.player.pos,
       d = Math.hypot(p.x - this.spot.x, p.z - this.spot.z);
     return d < this.spot.r + 0.15 && Math.abs(p.y - this.pos.y) < 5;
@@ -164,6 +165,17 @@ export class Drone extends Body {
       this.befriended(dt, d);
       return;
     }
+    // Somebody as big as a house: that is not in the instructions
+    if (p.size > 1.5 && !away && d < 13 && this.state !== "snow" && !this.fright) {
+      this.fright = 4;
+      this.doubt = 0;
+      this.set("patrol");
+      this.beep("drone_scan");
+      g.fx.emote(a, TILE.bang, { color: "#ff8f5e", y: 0.75 });
+      const w = Math.atan2(this.pos.x - p.pos.x, this.pos.z - p.pos.z);
+      this.go(this.pos.x + Math.sin(w) * 15, this.pos.z + Math.cos(w) * 15, { speed: 7.5, near: 1, timeout: 3, snap: false });
+    }
+    this.fright = Math.max(0, (this.fright ?? 0) - dt);
     if (this.state === "snow") {
       hover = 0.02;
       if (this.t > 13) {
@@ -224,7 +236,7 @@ export class Drone extends Body {
       // "A bush. Boring."
       lookYaw = Math.atan2(p.pos.x - this.pos.x, p.pos.z - this.pos.z);
       hover = lerp(1.75, 1.15, smooth(0.3, 1.2, this.t) * (1 - smooth(2.2, 2.9, this.t)));
-      if (!p.bush) {
+      if (!p.bush && !p.unseen) {
         this.doubt = 0.6;
         this.set("patrol");
       } else if (p.speed > 0.5) {

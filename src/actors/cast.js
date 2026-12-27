@@ -26,7 +26,7 @@ export class Hero extends Humanoid {
     super(data, {
       ...opts,
       name: "hero",
-      groups: [look.style],
+      groups: [look.style, ...(look.specs ? ["specs"] : [])],
       colours: { outfit: look.outfit, hair: look.hair, skin: look.skin, accent: "#f6bd2a", shoes: look.shoes ?? LOOK.shoes[0] },
       face: { y: 0.838, scale: 0.2, eyeGap: 0.42, eyeW: 0.165, eyeH: 0.245, mouthY: -0.44, mouthW: 0.17, iris: irisFor[look.hair] ?? "#4a2f1c", browCol: look.hair, blush: "#ff6a5a", lashes: 0.8, front: 0.05, brow: 0.026, browL: 0.11, line: 0.02 },
       headHeight: 0.86,
@@ -35,6 +35,9 @@ export class Hero extends Humanoid {
     this.puppet.u.uScalp.value = 1;
     this.jiggle("hood", { tip: [0, 0.02, -0.12], k: 260, c: 12, max: 0.5 });
     if (look.style === "buns") this.jiggle("hairL", { tip: [0.05, 0.1, 0], k: 420, c: 13, max: 0.3 }).jiggle("hairR", { tip: [-0.05, 0.1, 0], k: 420, c: 13, max: 0.3 });
+    if (look.style === "plaits") for (const [k, x] of [["hairL", 0.09], ["hairR", -0.09]]) this.jiggle(k, { tip: [x, -0.42, 0.05], k: 110, c: 7, max: 0.32 });
+    if (look.style === "pony") this.jiggle("hairB", { tip: [0, 0.02, -0.16], k: 120, c: 6, max: 0.3 });
+    if (look.style === "curls") this.jiggle("hairB", { tip: [0, 0.1, -0.12], k: 300, c: 10, max: 0.12 });
     if (look.style === "long") this.jiggle("hairB", { tip: [0, -0.24, -0.03], k: 90, c: 7, max: 0.7 });
     this.jiggle("hem", { tip: [0, -0.18, 0], k: 240, c: 11, max: 0.42 });
   }
@@ -47,7 +50,7 @@ export class Hero extends Humanoid {
     for (const k of ["uShoes", "uShoesR"]) u[k].value.set(look.shoes ?? LOOK.shoes[0]);
     u.uBrowCol.value.set(look.hair).multiplyScalar(0.7);
     u.uIris.value.set(irisFor[look.hair] ?? "#4a2f1c");
-    this.puppet.show(["base", look.style], this.opts);
+    this.puppet.show(["base", look.style, ...(look.specs ? ["specs"] : [])], this.opts);
   }
   /** A step in boots with lamps in them: 1 the left one, -1 the right one, 0 both. Returns the colour. */
   flash(side = 0, power = 1) {
@@ -126,7 +129,7 @@ export class Muffin extends Hopper {
 /** Under the coat the trousers have the colour of the coat: a sleeve that reaches far pulls the coat along, and then one
  *  would see them through it. And the boots, which were made yellow, only remember where their pale edges are: the child
  *  chooses the rest. */
-function tuckedIn(data) {
+export function tuckedIn(data) {
   const { position, color, aMat } = data.geometry.attributes;
   if (data.tuckedIn) return data;
   data.tuckedIn = true;
@@ -141,8 +144,22 @@ function tuckedIn(data) {
   }
   return data;
 }
+/** Somebody can make the hero invisible (game/powers.js): from the hood down to the boots, which stay. */
+const VEIL = /* glsl */ `
+  uniform float uUnseen; uniform vec3 uWet;
+  float seen(vec3 p, int id){
+    if (uUnseen < 0.004 || id == 48) return 1.0;
+    float w = (texture2D(uNoise, p.xy * 1.6 + p.z * 1.3).r - 0.5) * 0.14 * step(uUnseen, 0.996);
+    return p.y - mix(-0.06, 1.35, uUnseen) + w;
+  }`;
+function veiled(h) {
+  h.puppet.u.uUnseen = { value: 0 };
+  h.puppet.u.uWet = { value: new Color("#c9fff0").multiplyScalar(1.3) };
+  return h;
+}
+
 export const CAST = {
-  hero: { file: "hero", make: (d, o) => new Hero(tuckedIn(d), o.look ?? { style: "buns", outfit: LOOK.outfits[0], hair: LOOK.hairs[0], skin: LOOK.skins[1], shoes: LOOK.shoes[0] }, o) },
+  hero: { file: "hero", make: (d, o) => veiled(new Hero(tuckedIn(d), o.look ?? { style: "buns", outfit: LOOK.outfits[0], hair: LOOK.hairs[0], skin: LOOK.skins[1], shoes: LOOK.shoes[0] }, { seen: VEIL, ...o })) },
   muffin: { file: "muffin", make: (d, o) => new Muffin(d, o), fur: true },
   ...MONSTERS,
   ...PEOPLE,

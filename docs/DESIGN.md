@@ -30,7 +30,7 @@ through and through: thatch, half-timber, beech forest, dunes, a flagpole, Himme
 
 | Who | Look | Voice and comic idea | Colour | Gift to the player |
 | --- | --- | --- | --- | --- |
-| **Hero** (default Bjørk, editable) | Raincoat, rubber boots, paint-brush on the back | No lines: the player *is* the hero | all | |
+| **Hero** (default Bjørk, editable) | Raincoat, rubber boots, paint-brush on the back | Speaks only where the player has chosen the words, and thinks aloud at home: the player *is* the hero | all | |
 | **Mormor** | Tiny, bun, big glasses, knitted cardigan | Warm narrator, terrible liar ("Det var bare … vinden. Nede i gulvet.") | | Shell phone: repeats the goal |
 | **Muffin** | Pink fluffy ball in a cupcake skirt, one huge eye, antenna lamp | Speaks in very short sentences. Thinks everything is a muffin | pink | Companion, lamp, leads the way |
 | **Mos** | Green, mossy, mushrooms on the head, one tooth | Slow, giggles at himself, cannot hide because he laughs | green | Bouncy mushrooms grow everywhere |
@@ -43,6 +43,10 @@ through and through: thatch, half-timber, beech forest, dunes, a flagpole, Himme
 | **Snuserne** | Vacuum drones with one lens | "EN BUSK. KEDELIG." | grey | |
 | **Holger** | The hill | Very slow, very deep, very kind | earth | |
 | **Nisser** | 24 tiny ones hiding around the island | Giggles | red | Hats |
+
+The monster catchers (`src/content/catchers.js`): Karla, who leads from her wheelchair and has a megaphone; Selma, afraid of nothing, with a net;
+Viggo, afraid of everything, with cake in his rucksack; the twins Ib and Bo, who have swapped boots; Noor, who always goes alone; and the
+small ones: Fie under a very large hat, Anton who asks why, and Malle who is a lion.
 
 Pets: Nulle (rabbit), Bølle (small dog), Fru Mis (cat), Pip og Pop (guinea pigs), Kaptajn (parrot).
 
@@ -169,6 +173,24 @@ Nobody tells you about these. They are there for the child who stands still, tur
   seen: the mill, the lighthouse, five stones on the beach that wave, and a nisse who thinks that nobody is looking. A board
   with every letter that has come, and all of them can be read again. And at the foot of Mormor's bed the trunk with her old cape.
   She once caught monsters. With cake.
+- **The headquarters of the monster catchers** (outside: `tools/props/hq.py`, the room: `src/world/hqroom.js`, who is in: `src/story/hq.js`, its
+  scenes: `src/story/hqscenes.js`). A house that is a muffin: striped paper, icing that runs down over the windows, a cherry that is a
+  lamp. One knocks, a slot opens, and two eyes want to hear the password (it is cake). Inside it is larger, "because the muffin is
+  rising". The table is a dish with the whole island modelled on it, a periscope looks out through the icing, on the wall hangs the
+  picture of the child who started it all, and nobody knows who she is. The back wall is full of round holes like a box of doughnuts,
+  with a cushion and a lamp in each. All of them are empty. No monster is ever caught in a cage here.
+- **A monster hunt** (what they all share: `src/story/hunt.js`; one file for each monster: `src/story/hunts/`). The cherry flashes, the
+  bell is heard all over the hill, and a muffin comes up at the side of the screen. Everybody meets round the table, a candle on the map
+  shows where, and then the child chooses with whom to go: alone, with Selma and Viggo, or all together. The others split up. Karla walks
+  in front of the small ones like a duck, the twins look under every stone, Noor goes by herself, and all of them can be met out there and
+  have something to tell. Each hunt is a game of its own, built on the one thing that monster can do and nobody else can. In the end
+  everybody comes running, there is cake, and the monster flies home in a bubble and lights the lamp in its own hole in the wall. From
+  then on it comes when the child whistles (`src/game/powers.js`), and what was a riddle becomes a toy.
+
+  | Monster | What it can do | The hunt | With the whistle |
+  | --- | --- | --- | --- |
+  | **Nogen** ("Somebody") | nobody can see it | footprints of pink icing, and a brush that hits what is not there. It believes its name is Nobody, because that is what everyone says when they look at it | the child cannot be seen either. Rain gives you away |
+
 - **The garden gate** swings away from whoever opens it, can be shut again, and does not trap a small round friend who is in the way.
 - **Ice cream by the sea**, with guf and a flødebolle, and three gulls who know about it. They come closer behind your back
   and stand quite still when you turn round. No gull has ever stolen from a bush.
@@ -208,6 +230,15 @@ Nobody tells you about these. They are there for the child who stands still, tur
   everybody jumps, and up there stands the new year, and one's own name in stars. The goggles may be kept.
 - After three quarters of an hour Mormor thinks that the legs could do with a run too. The island waits.
 
+### A new monster hunt
+
+1. The figure: `tools/characters/<id>.py`, moved by a small class in `src/actors/small.js`.
+2. The hunt: `src/story/hunts/<id>.js`, a class that `extends Hunt`. It says where, what the power is called and what it does, and writes
+   `brief()` (at the table), `run()` (out there) and `home()` (moving in). Then one line in `src/story/hunts/index.js`.
+3. The lines in `src/content/lines.js`, the voice in `CAST` in `tools/voice/make.py`, the portrait in `tools/characters/portraits.mjs`.
+
+The table, the choice, the groups, the cake, the bubble, the hole in the wall, the book and the whistle know what to do by themselves.
+
 ## World
 
 One island, about 460 m across, seamless. Holgers Høj in the middle (shop on top, visible
@@ -228,6 +259,10 @@ for height, regions, paths, water, colliders and placement, and is pure (unit-te
 - **The camera** has a chapter of its own below.
 - Simulation runs in fixed steps separately from rendering. Cutscenes are generator
   coroutines on game time, so they can be skipped, and a bot can play the whole game fast.
+- **Time in the world is not the same as time for the child** (`src/game/flow.js`). `g.flow` says how fast waves, wind, rain,
+  birds, clocks and people go, from standing still to racing past, and the music follows like a gramophone that runs down.
+  The child, Muffin, the lens, the story and the buttons always go on. Time stops in a golden wave that runs out over the sea,
+  and while it stands still the world lies in amber: only those who can move (`body.timeless`) keep their colours.
 - Quality adapts to the device (resolution, grass, fur shells, shadows, MSAA).
 
 ## A picture that does not glitter (`src/render/steady.js`)

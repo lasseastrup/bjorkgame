@@ -123,6 +123,9 @@ const BODY_F = /* glsl */ `
   }
   void main(){
     int id = int(vMat.w * 255.0 + 0.5);
+    #ifdef SEEN
+      float see = seen(vBind, id); if (see < 0.0) discard;
+    #endif
     vec3 n = normalize(vN), v = normalize(cameraPosition - vW);
     vec3 alb = pow(vCol.rgb, vec3(2.2)); float ao = vCol.a, gloss = vMat.y; vec3 trans = vec3(vMat.z); float rim = 0.55; vec3 emit = vec3(0.0);
     if (id == 2) alb *= uOutfit; else if (id == 3) alb *= uHair; else if (id == 4 || id == 1) alb *= uSkin; else if (id == 15) alb *= uAccent;
@@ -169,6 +172,9 @@ const BODY_F = /* glsl */ `
     if (id == 8) { emit = alb * uGlow; c = mix(c, emit, sat(max(uGlow.r, max(uGlow.g, uGlow.b)))); }
     float gl = dot(c, vec3(0.3, 0.6, 0.1)); c = mix(c, vec3(gl) * vec3(0.96, 0.98, 1.04), uGrey);
     c = mix(c, vec3(1.4, 1.3, 1.1), uHurt);
+    #ifdef SEEN
+      c = mix(c, uWet, smoothstep(0.016, 0.004, see));
+    #endif
     gl_FragColor = vec4(applyFog(c, vW), 1.0 - uDrawn);
   }`;
 
@@ -191,6 +197,9 @@ const FUR_F = /* glsl */ `
   vec2 strand(vec2 p){ return vec2(texture2D(uNoise, p * uFurDense).b, texture2D(uNoise, p * uFurClump).g); }
   void main(){
     if (vFur < 0.03) discard;
+    #ifdef SEEN
+      if (seen(vBind, int(vMat.w * 255.0 + 0.5)) < 0.006) discard;
+    #endif
     vec3 w = pow(abs(vBindN), vec3(6.0)); w /= w.x + w.y + w.z;
     vec2 s = strand(vBind.zy + 0.31) * w.x + strand(vBind.xz) * w.y + strand(vBind.xy + 0.17) * w.z;
     // Hairs thinner than a pixel melt together; one by one they would glitter with every step the camera takes
@@ -267,7 +276,11 @@ const FUR_SHADOW = /* glsl */ `
     return mix(1.0, 0.5 * (textureLod(uShadowN, q + vec3(r, r * 0.5, 0.0), 0.0) + textureLod(uShadowN, q - vec3(r, r * 0.5, 0.0), 0.0)), uShadowInfo.z);
   }`;
 
-export function characterMaterials(data, { pattern = "", colours = {}, shells = 0, furLen = data.fur, furDense = 0.62, furClump = 1.1, furRoot = 0.46 } = {}) {
+/**
+ * `seen`: GLSL for somebody who can be invisible, or partly. It declares `uniform vec3 uWet` (the colour of the edge) and
+ * `float seen(vec3 bind, int kind)`: metres to the edge of what can be seen, below 0 it cannot.
+ */
+export function characterMaterials(data, { pattern = "", seen = "", colours = {}, shells = 0, furLen = data.fur, furDense = 0.62, furClump = 1.1, furRoot = 0.46 } = {}) {
   const n = data.joints.length;
   const u = {
     ...G,
@@ -309,10 +322,11 @@ export function characterMaterials(data, { pattern = "", colours = {}, shells = 
   // Figures share their shaders: room for 38 bones is enough for all but the biggest (what is not used is not sent)
   const defines = { ...DEFINES, BONES: n <= 38 ? 38 : n };
   if (pattern) defines.PATTERN = 1;
+  if (seen) defines.SEEN = 1;
   const make = (vs, fs, extra = {}) => new THREE.ShaderMaterial({ uniforms: u, defines, vertexShader: GLSL_COMMON + SKIN + vs, fragmentShader: GLSL_COMMON + GLSL_LIGHT + fs, ...extra });
   const pre = "uniform vec2 uResolution;\n";
-  const body = make(BODY_V, pre + FACE_GLSL + pattern + BODY_F);
-  const fur = shells > 0 ? make(FUR_V, FUR_SHADOW + pattern + FUR_F) : null;
+  const body = make(BODY_V, pre + FACE_GLSL + pattern + seen + BODY_F);
+  const fur = shells > 0 ? make(FUR_V, FUR_SHADOW + pattern + seen + FUR_F) : null;
   const depth = new THREE.ShaderMaterial({
     uniforms: u,
     defines,

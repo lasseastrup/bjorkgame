@@ -100,4 +100,20 @@ Delivered as single files in `public/audio/sfx/<id>.mp3` with `public/audio/sfx/
 - **Machine**: factory_loop, machine_loop, machine_horn, vacuum_loop, vacuum_choke, machine_break (falls apart comically: springs, bolts, hubcap)
 - **Gråriget**: grey_slurp (the hose has got hold of a hood), grey_whoosh (down the pipe, or up it), grey_pop (a cork with a child in it), grey_steam (the kettle in his head), grey_needle (how cross he is), grey_stamp_1..2 (forbidden), grey_hammer_1..2 (a vacuum cleaner puts up a sign with its nose), grey_button (KA-CHONK, mep!), grey_squirt (all the colours at once, wet and in D major), grey_ticket (zrrt, ding dong), grey_printer (loop: it cannot stop), grey_chair (loop: five small wheels), grey_squeak_1..2. Dry and square, on his four notes A F E D
 - **The house over the shop**: stair_1..4 (a wooden step that is also a key of a marimba; recorded at D4 A4 E5 B5, everything in between is played faster or slower), clock_tick / clock_tock, teeth (Mormor's, in a glass), egg_1..2, whisk_1..3, pan_pour, pan_sizzle (loop), pan_flip, pan_splat (the ceiling), pan_peel, fridge_open / fridge_close, flush, pipe_rumble (something is on its way up), lava_loop, lava_tss, gram_on, gram_loop (78 turns a minute), toothbrush_1..3, trunk_open, tap_loop, scope
+- **The monster catchers**: whistle (a tin whistle in the shape of a muffin, with a pea in it), nogen_burp (somebody who is not there has eaten a cake), time_stop (a clock runs down, and the last stroke hangs in the air), time_go (it is wound up again), time_back (a few steps run backwards)
 - **World**: hatch_open, hatch_close, rug, door_creak, bell, windmill_loop, lighthouse_on, swing_1..2, knock, gate_open, gate_shut, mail_open, mail_close, mail_flag (tik-tik-tik, pling: there is post), mail_plop (a parcel that was too big), gate_stone, moonstone, lantern, stream_loop, waterfall_loop, fire_loop, snow_poof, snowball_throw, snowball_hit, leaves_1..3, apple, tree_shake (two hands on a trunk, and all the leaves), bite_1..3 (crisp), squish_1..2 (ripe), spit (a cherry stone, as far as it will go), conch, flag_loop, train_toy, firework_up, firework_burst_1..3, sleigh_bells
+
+## Voices
+
+`tools/voice/make.py` turns every line in `src/content/lines.js` into speech, listens to it with Whisper, takes the best of up to
+four attempts, treats it so that it fits whoever says it, and writes the MP3 together with the time of every word and a curve for the
+mouth. Two machines speak:
+
+- **The first cast** (Mormor, Muffin, the seven friends, Hr. Grå, Holger, the child …) speaks with ElevenLabs.
+- **The monster catchers and the monsters they find** speak with VoxCPM2 (`tools/voice/vox.py`), which is free and runs on an ordinary
+  computer without a graphics card. Each voice is a clip in `tools/voice/cast/` that the model made up from a few words ("a girl of nine,
+  brave, a little hoarse"). Nobody has lent their voice to it. The twins share one.
+
+Whoever is `alle` is a crowd: each of them says the line alone, and then the words are laid on top of each other on a beat (`BEAT`), a few
+thousandths of a second apart. "Walkie-talkie" in the direction of a line makes it thin and gives it a click at both ends. A line never holds the
+name of the child, because the child may be called something else.

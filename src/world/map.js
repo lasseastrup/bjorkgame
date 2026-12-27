@@ -24,6 +24,7 @@ export const REGION_IDS = Object.keys(REGIONS);
 export const PLACES = {
   shop: { x: 0, z: -4 },
   shopDoor: { x: 0, z: 3 },
+  hq: { x: 11.6, z: -10, yaw: -0.16 }, // the monster catchers: it looks like a muffin
   hillTop: { x: 0, z: 0 },
   noseCave: { x: 38, z: 4 },
   forestGlade: { x: -126, z: 26, r: 17 },
@@ -458,6 +459,15 @@ export function regionInfluence(id, x, z, soft = 26) {
   return 1 - smooth(r.r * r.reach - soft * 0.4, r.r * r.reach + soft * 0.6, Math.hypot(x - r.x, z - r.z));
 }
 
+/** From the shop round the corner to the headquarters. */
+export const HQ_WAY = [[4.6, 0.9], [7.0, -0.4], [9.2, -2.7], [10.7, -5.0]];
+const toSegment = (x, z, ax, az, bx, bz) => {
+  const dx = bx - ax,
+    dz = bz - az,
+    t = clamp(((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz));
+  return Math.hypot(x - ax - dx * t, z - az - dz * t);
+};
+
 function surface(x, z, h, slope, pathD) {
   const c = coastDistance(x, z);
   const n1 = fbm(x / 7, z / 7, 3),
@@ -506,6 +516,8 @@ function surface(x, z, h, slope, pathD) {
   tall = lerp(tall, tall * 0.75 + 0.25 * grass, inf("meadow"));
   // Shop terrace
   if (Math.abs(x) < 8.8 && z > -11 && z < 5.6) grass = tall = 0;
+  // The headquarters of the monster catchers, and the way there that many small boots have trodden
+  if (Math.hypot(x - PLACES.hq.x, z - PLACES.hq.z) < 3.7 || HQ_WAY.some(([ax, az], i) => i && toSegment(x, z, ...HQ_WAY[i - 1], ax, az) < 1.05 + 0.25 * n2)) grass = tall = 0;
   return { path, sand: clamp(sand), rock: clamp(rock), snow, grass, litter, mud, tall };
 }
 

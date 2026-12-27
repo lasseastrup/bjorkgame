@@ -341,13 +341,17 @@ export class Fx {
     this.list.push(p);
     return p;
   }
-  update(dt) {
+  /** `flow`: when time stands still (0), whatever was in the air hangs there. What comes later lives as always. */
+  update(real, flow = 1) {
     const a = this.buf.array;
     let n = 0;
     const L = this.list;
     let w = 0;
+    if (flow < 1 && !this.stopped) for (const p of L) p.hangs = true;
+    this.stopped = flow < 1;
     for (let i = 0; i < L.length; i++) {
-      const p = L[i];
+      const p = L[i],
+        dt = p.hangs ? real * flow : real;
       if (p.delay > 0) {
         p.delay -= dt;
         L[w++] = p;
@@ -427,7 +431,7 @@ export class Fx {
     this.buf.clearUpdateRanges();
     this.buf.addUpdateRange(0, n * 16);
     this.buf.needsUpdate = true;
-    for (const r of this.ribbons) r.update(dt);
+    for (const r of this.ribbons) r.update(real);
   }
   clear() {
     this.list.length = 0;

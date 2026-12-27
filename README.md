@@ -35,6 +35,8 @@ repeats what to do. One cannot lose, drown, fall off or get stuck. If somebody s
 | Answer Mormor (three things to say come up at the bottom) | 1, 2 or 3 | one of the three | the cross |
 | "What was I doing?" | H | the shell | LB |
 | Fetch the post, when there is some | T | the letterbox at the side | LT |
+| To the headquarters, when the alarm rings | R | the muffin at the side | press the right stick |
+| Whistle for a monster and borrow its power | G | the whistle | press the left stick |
 | The book: friends, map, nisser, photographs | M | the book | View |
 | Pause, photograph, settings | P or Esc | the pause sign | Menu |
 
@@ -48,6 +50,10 @@ Things worth knowing:
 - **There is a whole house over the pet shop.** The staircase in the corner leads up to it: a kitchen where pancakes can be made, a
   bathroom, a living room, Mormor's bedroom, and a room of one's own with a slide, a telescope, and a bed where one dreams of cake. The tall clock on the
   landing decides whether it is day or night. And there is an old trunk at the foot of Mormor's bed.
+- **Behind the pet shop stands a house that is a muffin.** It is the headquarters of the monster catchers. Knock, and say the password. When
+  the cherry on the roof flashes there is an alarm: everybody meets round the table with the map, and then one decides whether to go alone, with
+  two friends, or all together. Monsters are caught with cake. Each of them can do something nobody else can, moves into a hole in the wall,
+  and comes when it hears the whistle.
 - **There are things nobody tells you about.** Stand still as a bush where the birds are. Shake a fruit tree. See how far a cherry stone
   can be spat. Jump in the puddles when it rains, and when the sun shines at the same time, run to where the rainbow ends. Buy an ice cream by the sea, and
   keep an eye on the gulls. Walk behind the waterfall. Ask what hangs on the wall of the shop that you never see. Brush the
@@ -121,7 +127,8 @@ well and played on recorded orchestral instruments (`tools/audio`).
 - [three.js](https://threejs.org) (MIT), the fonts [Andika](https://software.sil.org/andika/) and
   [Grandstander](https://github.com/Etcetera-Type-Co/Grandstander) (SIL Open Font License)
 - Orchestra: [VSCO 2 Community Edition](https://github.com/sgossner/VSCO-2-CE) by Versilian Studios (CC0)
-- Voices: synthetic voices from ElevenLabs, checked word by word with Whisper. No child was recorded either: the one who answers
-  Mormor is a grown-up voice with a smaller throat
+- Voices: synthetic, and checked word by word with Whisper. The first cast speaks with ElevenLabs, the monster catchers and their
+  monsters with [VoxCPM2](https://github.com/OpenBMB/VoxCPM) (Apache-2.0), which made its voices up from a few words of description.
+  No child was recorded: the one who answers Mormor is a grown-up voice with a smaller throat
 
 Full licence texts: [`public/THIRD_PARTY_LICENSES.txt`](public/THIRD_PARTY_LICENSES.txt).

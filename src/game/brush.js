@@ -104,25 +104,26 @@ export class Brush {
   splash() {
     const g = this.game,
       p = g.player.pos,
-      y = g.player.yaw;
+      y = g.player.yaw,
+      S = g.player.size;
     dir.set(Math.sin(y), 0, Math.cos(y));
     const sp = g.space,
-      x = p.x + dir.x * 1.8,
-      z = p.z + dir.z * 1.8;
+      x = p.x + dir.x * 1.8 * S,
+      z = p.z + dir.z * 1.8 * S;
     g.fx.paint(p, dir, 24, (a, b) => Math.max(sp.floor(a, b, p.y + 0.6), sp.water(a, b)));
     g.audio.sfx(["paint_splash_1", "paint_splash_2", "paint_splash_3", "paint_splash_4"], { pos: p, delay: 0.12 });
     if (sp.outside && sp.water(x, z) < sp.floor(x, z, p.y + 0.6) + 0.4) {
       const ground = g.world.ground;
       if (ground.restoredAt(x, z) < 0.92) {
-        ground.dab(x, z, 2.7);
+        ground.dab(x, z, 2.7 * S);
         g.stats.painted++;
       }
     }
-    const hit = tmp.set(p.x + dir.x * 1.4, p.y + 0.4, p.z + dir.z * 1.4);
+    const hit = tmp.set(p.x + dir.x * 1.4 * S, p.y + 0.4, p.z + dir.z * 1.4 * S);
     for (const s of [...g.swats]) {
       if (s.space && s.space !== sp.id) continue;
       const q = typeof s.pos === "function" ? s.pos() : s.pos;
-      if (q && Math.hypot(q.x - hit.x, q.z - hit.z) < (s.r ?? 1) + 1.25 && Math.abs(q.y - p.y) < 3) s.hit(hit, dir);
+      if (q && Math.hypot(q.x - hit.x, q.z - hit.z) < (s.r ?? 1) + 1.25 * S && Math.abs(q.y - p.y) < 3 * S) s.hit(hit, dir);
     }
     g.hook("paint", x, z);
   }

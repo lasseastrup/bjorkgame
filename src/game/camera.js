@@ -525,7 +525,7 @@ export class CameraRig {
       const p = this.preset;
       if (this.manual > 0) {
         if (p.round) this.turn = { yaw: this.yaw, t: 0 };
-        else this.yaw = p.yaw + clamp(wrapAngle(this.yaw - p.yaw), -1.1, 1.1);
+        else this.yaw = p.yaw + clamp(wrapAngle(this.yaw - p.yaw), -(p.swing ?? 1.1), p.swing ?? 1.1);
         this.pitch = clamp(this.pitch, 0.1, 0.9);
       } else {
         // Once turned, a room stays turned until the next scene, or up on the stick would suddenly be another way
@@ -575,7 +575,8 @@ export class CameraRig {
       z = this.game.input.zoom ?? 0;
     const ahead = pl.ride ? 0 : 0.16;
     const shoot = this.photo; // the child is taking pictures: closer, and a longer lens
-    const h = shoot?.height ?? this.preset?.height ?? this.height;
+    const S = pl.size,
+      h = (shoot?.height ?? this.preset?.height ?? this.height) * S;
     tmp.set(p.x + pl.vel.x * ahead, p.y + h, p.z + pl.vel.z * ahead);
     if (shoot) (tmp.x += Math.cos(this.yaw) * shoot.side), (tmp.z -= Math.sin(this.yaw) * shoot.side);
     if (this.peek) {
@@ -600,7 +601,7 @@ export class CameraRig {
       if (this.target.distanceTo(tmp) > 14) this.target.copy(tmp);
     }
     if (pl.ride?.camera) return pl.ride.camera(this, dt);
-    const base = (shoot ? shoot.dist : stay ? this.preset.dist * (this.portrait ? 1.45 : 1) : (this.preset?.dist ?? (this.portrait ? 6.6 : 5.3))) * (1 + z * 0.55) + pl.superNow * 1.3 + (pl.gliding ? 1.2 : 0);
+    const base = (shoot ? shoot.dist : stay ? this.preset.dist * (this.portrait ? 1.45 : 1) : (this.preset?.dist ?? (this.portrait ? 6.6 : 5.3))) * S ** 0.9 * (1 + z * 0.55) + pl.superNow * 1.3 + (pl.gliding ? 1.2 : 0);
     this.dist = damp(this.dist, base, 3, dt || 1);
     const cp = Math.cos(this.pitch),
       dx = Math.sin(this.yaw) * cp,

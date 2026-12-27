@@ -10,7 +10,7 @@ const V = THREE.Vector3;
 const HALF = Math.PI / 2;
 
 /** What all monsters share: wishes that are eased, sleepy lids, their own gestures. */
-class Monster extends Actor {
+export class Monster extends Actor {
   constructor(data, opts) {
     super(data, opts);
     this.name = opts.name;
@@ -301,10 +301,10 @@ class FourLegs extends Monster {
 
 // ---------------------------------------------------------------------------------------------
 // Key poses are [time, { joint: [x, y, z] }, lift], added to the rest pose, as in actor.js.
-const mirror = (p) => Object.fromEntries(Object.entries(p).map(([k, [x, y, z]]) => [k.endsWith("L") ? k.slice(0, -1) + "R" : k.endsWith("R") ? k.slice(0, -1) + "L" : k, [x, -y, -z]]));
+export const mirror = (p) => Object.fromEntries(Object.entries(p).map(([k, [x, y, z]]) => [k.endsWith("L") ? k.slice(0, -1) + "R" : k.endsWith("R") ? k.slice(0, -1) + "L" : k, [x, -y, -z]]));
 /** A pose given for the left side, done with both. */
-const both = (p) => ({ ...p, ...Object.fromEntries(Object.entries(p).filter(([k]) => k.endsWith("L")).map(([k, [x, y, z]]) => [k.slice(0, -1) + "R", [x, -y, -z]])) });
-const beat = (n, t0, dt, f) => Array.from({ length: n }, (_, i) => [t0 + i * dt, ...f(i % 2, i)]);
+export const both = (p) => ({ ...p, ...Object.fromEntries(Object.entries(p).filter(([k]) => k.endsWith("L")).map(([k, [x, y, z]]) => [k.slice(0, -1) + "R", [x, -y, -z]])) });
+export const beat = (n, t0, dt, f) => Array.from({ length: n }, (_, i) => [t0 + i * dt, ...f(i % 2, i)]);
 
 const MOSSY = /* glsl */ `
   uniform float uHide;

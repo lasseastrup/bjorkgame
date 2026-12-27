@@ -200,4 +200,9 @@ EXPECT = [
     ('firework_up', 'a firework rocket whistling up', 'Fireworks|Whistle|Whistling|Hiss|Firecracker'),
     ('firework_burst_*', 'fireworks exploding with crackles', 'Fireworks|Explosion|Firecracker|Boom|Crackle|Burst, pop'),
     ('sleigh_bells', 'sleigh bells jingling', 'Jingle bell|Jingle, tinkle|Bell|Tambourine'),
+    ('whistle', 'a toy whistle with a trill', 'Whistle|Whistling|Bird|Chirp, tweet|Referee|Toot|Beep, bleep|Flute|Music'),
+    ('nogen_burp', 'a very small burp', 'Burping, eructation|Hiccup|Fart|Grunt|Animal|Speech|Oink|Frog'),
+    ('time_stop', 'a clock and a harp that run down', 'Harp|Clock|Tick|Tick-tock|Music|Plucked string|Glockenspiel|Marimba|Wood block|Chime|Bell'),
+    ('time_go', 'a clock and a harp that are wound up, and an alarm bell', 'Harp|Clock|Tick|Tick-tock|Music|Plucked string|Glockenspiel|Marimba|Wood block|Chime|Bell|Alarm'),
+    ('time_back', 'a harp on a tape that runs backwards', 'Harp|Music|Plucked string|Scratching|Marimba|Glockenspiel|Clock|Tick|Sound effect|Zither|Guitar'),
 ]

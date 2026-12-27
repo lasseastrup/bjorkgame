@@ -12,6 +12,9 @@ export const PUSHERS = 5;
 
 export const G = {
   uTime: { value: 0 },
+  uStill: { value: new THREE.Vector4(0, 0, 0, 0) }, // where time stands still: centre x and z, how far out, how golden (see game/flow.js)
+  uStillEdge: { value: 0 },
+  uAlive: { value: Array.from({ length: 14 }, () => new THREE.Vector4(0, 0, 0, 0)) }, // those whom it does not concern: middle, how far they reach
   uSunDir: { value: v3(0.4, 0.7, 0.3).normalize() },
   uSunCol: { value: col("#ffe2b0") },
   uSkyCol: { value: col("#9cc7e8") },

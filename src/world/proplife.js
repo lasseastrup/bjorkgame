@@ -769,3 +769,46 @@ for (const [id, lay] of Object.entries({ picnic: 1, sled: 0.8, campfire: 0.8, sa
 // --- Out at sea --------------------------------------------------------------------------------
 // The world's biggest vacuum cleaner has a file of its own: src/world/storsuger.js.
 PROPS.storsuger = { late: () => import("./storsuger.js").then((m) => m.STORSUGER) };
+
+/**
+ * The headquarters of the monster catchers, which looks like a muffin. open (door) and peep (the hatch in it) 0..1;
+ * alarm 0..1: how much the cherry blinks. watch = {x, z} | null: what the periscope looks at; duck 0..1 pulls it in.
+ */
+PROPS.hq = {
+  margin: 1.1,
+  setup(p) {
+    p.drive("open", 0, { k: 34, c: 8.5 }, (v) => {
+      p.j.door.rotation.y = -v * 1.9;
+      p.bar("door", v < 0.5);
+      p.lamp(8, null, smooth(0.02, 0.4, v)); // the room behind it
+    });
+    p.drive("peep", 0, { k: 160, c: 15 }, (v) => (p.j.slot.position.x = p.j.slot.userData.rest.x + v * 0.345));
+    p.drive("duck", 0, { k: 90, c: 11 }, (v) => (p.j.scope.position.y = p.j.scope.userData.rest.y - v * 1.02));
+    p.board = pendulum(p, "sign", "x", { length: 0.6, damp: 0.25, wind: 0.5 });
+    p.knock = (v = 3) => p.board.push(v);
+    ["#ffd23a", "#49cdee", "#fff2d8", "#7fe05a", "#ff8a5a"].forEach((c, i) => p.lamp(1 + i, c, null));
+    p.lamp(6, "#ff1f3c", 0).lamp(8, "#c98a4c", 0);
+    p.alarm = 0;
+    p.yaw = 0;
+  },
+  update(p, dt, t) {
+    if (!close(p, 160)) return false;
+    // The cherry glows a little at night. When somebody has seen a monster, it blinks: two quick ones, and a rest
+    const k = (t * 0.9) % 1,
+      flash = Math.max(smooth(0.0, 0.06, k) * (1 - smooth(0.1, 0.24, k)), smooth(0.28, 0.34, k) * (1 - smooth(0.38, 0.58, k)));
+    p.flash = p.alarm * flash;
+    p.lamp(6, null, 0.2 * G.uNight.value + p.flash * 1.5);
+    if (!close(p, 60)) return false;
+    p.board.step(dt, t);
+    const w = p.watch,
+      e = p.root.position,
+      want = w ? Math.atan2(w.x - e.x, w.z - e.z) - p.root.rotation.y : 1.9 * Math.sin(t * 0.23) + 0.5 * Math.sin(t * 0.61 + 1);
+    let d = (want - p.yaw) % (Math.PI * 2);
+    if (d > Math.PI) d -= Math.PI * 2;
+    if (d < -Math.PI) d += Math.PI * 2;
+    p.yaw += d * Math.min(1, dt * (w ? 4 : 1.2));
+    p.j.scope.rotation.y = p.yaw;
+    p.j.cherry.rotation.z = 0.05 * p.alarm * Math.sin(t * 21) * flash;
+    return true;
+  },
+};

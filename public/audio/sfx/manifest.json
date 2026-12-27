@@ -325,5 +325,10 @@
   "toothbrush_3": {"file": "toothbrush_3.mp3", "duration": 0.629, "loop": null},
   "trunk_open": {"file": "trunk_open.mp3", "duration": 1.717, "loop": null},
   "tap_loop": {"file": "tap_loop.mp3", "duration": 7.0, "loop": 6.0},
-  "scope": {"file": "scope.mp3", "duration": 0.688, "loop": null}
+  "scope": {"file": "scope.mp3", "duration": 0.688, "loop": null},
+  "whistle": {"file": "whistle.mp3", "duration": 1.119, "loop": null},
+  "nogen_burp": {"file": "nogen_burp.mp3", "duration": 0.429, "loop": null},
+  "time_stop": {"file": "time_stop.mp3", "duration": 2.846, "loop": null},
+  "time_go": {"file": "time_go.mp3", "duration": 3.319, "loop": null},
+  "time_back": {"file": "time_back.mp3", "duration": 1.523, "loop": null}
 }

@@ -30,6 +30,8 @@ export class Audio {
     this.cap = isApple() || (navigator.deviceMemory || 8) <= 4 ? 110e6 : 220e6; // Safari never tells, and closes a page that takes too much
     this.recent = new Map();
     this.last = {};
+    this.tape = 1; // how fast the music turns: 1 = as always, 0 = the gramophone has run down
+    this.tapeWas = 1;
   }
   async init() {
     const list = (k) => get(`${this.base}audio/${k}/manifest.json`, "json").catch(() => ({}));
@@ -289,6 +291,7 @@ export class Audio {
           g = c.createGain();
         s.buffer = b;
         g.gain.value = 0;
+        s.playbackRate.value = this.tapeWas;
         s.connect(g).connect(this.musicBus);
         if (m.loop) {
           // Join the clock of the group so that layers stay locked together.
@@ -311,11 +314,20 @@ export class Audio {
         s.onended = () => this.layers.get(id) === L && !m.loop && this.layers.delete(id);
       }).catch(() => this.layers.delete(id));
     }
+    // All layers slow down together, and the clocks of their groups wait for them
+    const tape = this.tape < 0.015 ? 0 : this.tape;
+    if (this.tapeWas !== 1) for (const k in this.clocks ?? {}) this.clocks[k] += dt * (1 - this.tapeWas);
+    if (tape !== this.tapeWas) {
+      this.tapeWas = tape;
+      for (const L of this.layers.values()) L.src?.playbackRate.setTargetAtTime(tape, c.currentTime, 0.02);
+      this.ambBus.gain.setTargetAtTime(this.volume.sfx * Math.min(1, tape * 1.6), c.currentTime, 0.05);
+    }
+    const turning = Math.min(1, tape * 3);
     for (const L of [...this.layers.values()]) {
       const want = W.gains[L.id] ?? 0,
         rate = dt / (W.fade || 1.6);
       L.gain += clamp(want - L.gain, -rate, rate);
-      if (L.node) L.node.gain.setTargetAtTime(Math.sin((L.gain * Math.PI) / 2) ** 1.2 * (this.stingDuck ?? 1), c.currentTime, 0.04);
+      if (L.node) L.node.gain.setTargetAtTime(Math.sin((L.gain * Math.PI) / 2) ** 1.2 * (this.stingDuck ?? 1) * turning, c.currentTime, 0.04);
       if (want <= 0.001 && L.gain <= 0.001) {
         // Keep silent stems of a group running only while the group plays.
         const alive = Object.entries(W.gains).some(([k, v]) => v > 0.001 && (this.man.music[k]?.group ?? k) === L.group);

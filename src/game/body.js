@@ -19,6 +19,7 @@ export class Body {
     this.turn = o.turn ?? 9;
     this.reach = o.reach ?? 75; // further away than this it sleeps
     this.always = !!o.always;
+    this.timeless = !!o.timeless; // goes on when time stands still (see flow.js)
     this.target = null;
     this.grounded = true;
     this.air = 0;
@@ -170,7 +171,7 @@ export function wander(home, radius, { pause = [1.5, 5], speed = null, hop = 0, 
     const pl = b.game.player;
     if (flee > 0 && pl && b.game.space.id === b.space) {
       const d = b.dist(pl.pos);
-      if (d < flee && pl.speed > 1.2 && !pl.bush) {
+      if (d < flee && pl.speed > 1.2 && !pl.bush && !pl.unseen) {
         const a = Math.atan2(b.pos.x - pl.pos.x, b.pos.z - pl.pos.z) + (Math.random() - 0.5) * 0.6;
         b.go(b.pos.x + Math.sin(a) * 3, b.pos.z + Math.cos(a) * 3, { speed: fleeSpeed, timeout: 1.4, snap: false });
         wait = 1 + Math.random();

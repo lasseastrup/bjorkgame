@@ -68,7 +68,7 @@ export class Post {
   }
   /** The button at the side is there while something lies in the box. */
   get waiting() {
-    return this.awake && !this.busy && !!this.piece && !this.story.locked;
+    return this.awake && !this.busy && !!this.piece && !this.story.locked && !this.story.hq?.hunt;
   }
 
   wake() {
@@ -138,7 +138,7 @@ export class Post {
   }
   /** Where to go with it, or where it is: asked by the story when there is nothing more important. */
   calls() {
-    if (this.story.locked) return false; // the story has the word
+    if (this.story.locked || this.story.hq?.hunt) return false; // the story has the word, or the monster catchers
     const g = this.game,
       home = this.story.home,
       here = g.space.id,

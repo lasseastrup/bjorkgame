@@ -1,0 +1,280 @@
+// The monsters that nobody has ever caught: small bodies on two feet of their own, with arms and ears and tails that hang on
+// them as best they can. Every one of them can do something that nobody else can.
+import * as THREE from "three";
+import { Monster, both, mirror, beat } from "./monsters.js";
+import { CAST } from "./cast.js";
+import { clamp, damp, lerp, smooth, Spring, TAU } from "../core/math.js";
+
+/** Joints: base, body, chest, head, armL/R, handL/R, footL/R (on the base), and what else there may be. */
+export class Small extends Monster {
+  constructor(data, opts = {}) {
+    super(data, opts);
+    // step: how long a step is; hop: 0 = one foot after the other, 1 = both at once
+    this.way = { step: 0.3, lift: 0.07, bob: 0.026, waddle: 0.13, hop: 0, hopRun: null, height: 0.13, arms: 0.7, lean: 0.06, ...opts.way };
+    this.belly = new Spring(0, 170, 8);
+    this.full = 0; // 1 = has eaten a whole cake
+    this.furLen = this.puppet.u.uFurLen.value;
+  }
+  act(dt, v) {
+    const { j, t } = this,
+      W = this.way,
+      still = 1 - this.move,
+      hop = lerp(W.hop, W.hopRun ?? W.hop, this.run),
+      st = lerp(W.step, W.step * 2, this.run),
+      old = this.phase;
+    this.phase = (this.phase + (dt * v * Math.PI) / st) % TAU;
+    const p = this.phase,
+      k = this.move * (1 - this.air);
+    if (this.move > 0.3 && Math.floor(p / Math.PI) !== Math.floor(old / Math.PI)) {
+      this.belly.kick(-1.2 - this.run);
+      this.onStep?.(p < Math.PI ? 1 : -1);
+    }
+    this.belly.step(dt, 0);
+    const b = this.belly.x,
+      breath = Math.sin(t * 1.9) * still,
+      sway = Math.sin(t * 0.7) * still,
+      lean = this.lean.step(dt, clamp(v * W.lean + this.accel * 0.012, -0.3, 0.42) * (1 - this.air)),
+      roll = this.roll.step(dt, clamp(-this.turnRate * 0.06, -0.35, 0.35));
+    // Both feet at once: up in an arc, and down into the knees that nobody can see
+    const fly = p > Math.PI ? Math.sin(p - Math.PI) : 0,
+      down = p < Math.PI ? Math.sin(p) : 0,
+      side = Math.sin(p) * (1 - hop),
+      up = Math.abs(Math.sin(p)) * (1 - hop);
+    j.base.position.y += hop * fly * W.height * (1 + this.run * 0.6) * k;
+    for (const [s, ph] of [["L", 0], ["R", Math.PI]]) {
+      const foot = j[`foot${s}`],
+        q = (p + ph * (1 - hop) + (ph && hop ? 0.25 : 0)) % TAU,
+        swing = q > Math.PI,
+        u = (q % Math.PI) / Math.PI,
+        e = u * u * (3 - 2 * u),
+        z = (swing ? lerp(-1, 1, e) : 1 - 2 * u) * Math.min(st * 0.5, 0.19);
+      if (!foot) continue;
+      foot.position.z += z * k;
+      foot.position.y += (swing ? Math.sin(Math.PI * u) * W.lift * (1 + this.run * 0.7) : 0) * k * (1 - hop * 0.6);
+      foot.rotation.x += (swing ? lerp(0.8, -0.45, u) : smooth(0.75, 1, u) * 0.5) * k + this.air * clamp(0.5 - this.vy * 0.06, 0, 0.9);
+      foot.position.y += this.air * 0.02;
+    }
+    const sq = b * 0.09 + breath * 0.014 + hop * k * (fly * 0.12 - down * 0.16);
+    j.body.position.y += (up * W.bob * (1 + this.run) - hop * down * 0.03) * k + this.air * 0.012;
+    j.body.position.x += side * 0.02 * k + sway * 0.006;
+    j.body.rotation.set(lean + (this.grounded ? 0 : clamp(-this.vy * 0.05, -0.35, 0.35)) + hop * k * (fly - 0.5) * 0.12, Math.cos(p) * 0.12 * k * (1 - hop), -side * W.waddle * k + roll - sway * 0.025);
+    j.body.scale.set((1 - sq * 0.5) * (1 + 0.5 * this.full), 1 + sq + 0.03 * this.full, (1 - sq * 0.5) * (1 + 0.45 * this.full));
+    this.puppet.u.uFurLen.value = this.furLen * this.scaleNow; // short fur on somebody short
+    j.chest.rotation.set(breath * 0.02, this.headLook.x * 0.25 - Math.cos(p) * 0.1 * k * (1 - hop), side * W.waddle * 0.5 * k + sway * 0.02);
+    j.head.rotation.set(-lean * 0.75 + this.headLook.y * 0.8 + breath * 0.012 - b * 0.05, this.headLook.x * 0.72, -roll * 0.6 + side * 0.05 * k + Math.sin(t * 0.55 + 2) * 0.03 * still);
+    for (const [s, sg] of [["L", 1], ["R", -1]]) {
+      const arm = j[`arm${s}`];
+      if (!arm) continue;
+      arm.rotation.x += -sg * Math.cos(p) * W.arms * lerp(0.6, 1, this.run) * k * (1 - hop) - hop * k * (0.35 - fly * 0.7);
+      arm.rotation.z += sg * (breath * 0.05 + this.run * 0.35 * k + this.air * 1.15 + hop * fly * 0.7 * k + Math.abs(b) * 0.4);
+    }
+    this.more?.(dt, v, { p, k, fly, down, side, up, breath, still });
+  }
+}
+/** What they do with short arms and a large head. */
+Small.prototype.moves = {
+  wave: { len: 2.0, keys: [[0, {}], [0.3, { armR: [-0.2, 0, -2.0], head: [0, 0, 0.12], chest: [0, 0, 0.06] }], ...beat(5, 0.5, 0.2, (o) => [{ armR: [-0.2, 0, o ? -2.35 : -1.75], handR: [0, 0, o ? -0.35 : 0.35], head: [0, 0, 0.12], chest: [0, 0, 0.06] }]), [2.0, {}]] },
+  cheer: { len: 1.9, keys: [[0, {}], [0.16, both({ armL: [0.4, 0, -0.2], body: [0.14, 0, 0], head: [0.12, 0, 0] }), -0.035], [0.42, both({ armL: [-0.2, 0, 2.2], body: [-0.08, 0, 0], head: [-0.28, 0, 0] }), 0.24], [0.68, both({ armL: [-0.2, 0, 2.0], head: [-0.1, 0, 0] }), 0], [0.94, both({ armL: [-0.2, 0, 2.4], head: [-0.3, 0, 0.1] }), 0.17], [1.2, both({ armL: [-0.2, 0, 2.0], head: [-0.1, 0, 0] }), 0], [1.9, {}]] },
+  laugh: { len: 2.0, loop: [0.3, 1.5], keys: [[0, {}], ...beat(7, 0.2, 0.2, (o) => [both({ armL: [-1.1, -0.5, -0.1], head: [o ? -0.3 : -0.16, 0, 0.05], body: [o ? -0.05 : 0.05, 0, 0], mouth: [0.8, 0, 0], lids: [0.7, 0, 0] }), o ? 0.018 : 0]), [2.0, {}]] },
+  point: { len: 1.9, keys: [[0, {}], [0.25, { armR: [-1.6, 0, 0.1], chest: [0, 0.14, 0], head: [0, -0.05, 0] }], [1.45, { armR: [-1.66, 0, 0.1], chest: [0, 0.14, 0], head: [0, -0.05, 0] }], [1.9, {}]] },
+  shrug: { len: 1.6, keys: [[0, {}], [0.3, both({ armL: [-0.7, 0, 0.95], handL: [0, 0, 0.5], head: [-0.05, 0, 0.2] }), 0.012], [1.05, both({ armL: [-0.7, 0, 0.95], handL: [0, 0, 0.5], head: [-0.05, 0, 0.24] }), 0.012], [1.6, {}]] },
+  gasp: { len: 1.5, loop: [0.4, 1.0], keys: [[0, {}], [0.12, both({ armL: [-0.6, 0, 1.4], body: [-0.2, 0, 0], head: [-0.14, 0, 0], mouth: [0.7, 0.3, 0] }), 0.09], [0.4, both({ armL: [-1.5, -0.3, 0.1], body: [-0.1, 0, 0], head: [-0.1, 0, 0], mouth: [0.7, 0.3, 0] })], [1.0, both({ armL: [-1.5, -0.3, 0.1], body: [-0.1, 0, 0], head: [-0.1, 0, 0], mouth: [0.6, 0.3, 0] })], [1.5, {}]] },
+  cower: { len: 2.0, loop: [0.4, 1.6], keys: [[0, {}], ...beat(9, 0.3, 0.16, (o) => [both({ armL: [-1.9, -0.6, 0.5], body: [0.18, o ? 0.02 : -0.02, 0], head: [0.32, 0, 0], lids: [0.4, 0, 0] }), -0.02]), [2.0, {}]] },
+  think: { len: 2.6, loop: [0.5, 2.1], keys: [[0, {}], [0.5, { armR: [-1.7, 0.4, 0.3], head: [0.02, 0.16, 0.2], chest: [0, 0.06, 0] }], [1.3, { armR: [-1.75, 0.4, 0.3], head: [-0.06, -0.1, 0.2], chest: [0, -0.04, 0] }], [2.1, { armR: [-1.7, 0.4, 0.3], head: [0.02, 0.16, 0.2] }], [2.6, {}]] },
+  hug: { len: 2.6, loop: [0.5, 2.0], keys: [[0, {}], [0.3, both({ armL: [-0.7, 0, 1.0], head: [-0.1, 0, 0] })], [0.55, both({ armL: [-1.5, -0.75, 0.1], body: [0.14, 0, 0], head: [0.06, 0, 0.16], lids: [0.8, 0, 0] })], [2.0, both({ armL: [-1.5, -0.8, 0.1], body: [0.16, 0, 0], head: [0.08, 0, 0.2], lids: [0.8, 0, 0] })], [2.6, {}]] },
+  bow: { len: 1.7, keys: [[0, {}], [0.4, { body: [0.55, 0, 0], head: [0.2, 0, 0], armR: [-1.0, 0.5, 0], armL: [0.6, 0, 0.5] }], [1.0, { body: [0.58, 0, 0], head: [0.2, 0, 0], armR: [-1.0, 0.5, 0], armL: [0.6, 0, 0.5] }], [1.7, {}]] },
+  nod: { len: 1.0, keys: [[0, {}], [0.18, { head: [0.3, 0, 0] }], [0.4, { head: [-0.08, 0, 0] }], [0.6, { head: [0.24, 0, 0] }], [1.0, {}]] },
+  no: { len: 1.2, keys: [[0, {}], [0.18, { head: [0, 0.42, 0] }], [0.42, { head: [0, -0.42, 0] }], [0.7, { head: [0, 0.34, 0] }], [1.2, {}]] },
+  talk1: { len: 1.5, keys: [[0, {}], [0.35, { armR: [-0.8, 0, -0.55], head: [0.05, 0.08, 0.06] }], [0.8, { armR: [-0.6, 0, -0.85], head: [-0.04, 0.02, -0.05] }], [1.5, {}]] },
+  talk2: { len: 1.7, keys: [[0, {}], [0.4, both({ armL: [-0.8, 0, 0.4], head: [-0.05, -0.08, 0.08] })], [0.95, both({ armL: [-0.5, 0, 0.8], head: [0.05, 0, -0.04] })], [1.7, {}]] },
+  eat: { len: 1.6, loop: [0.35, 1.2], keys: [[0, {}], [0.35, both({ armL: [-1.7, -0.55, 0.15], head: [0.12, 0, 0] })], ...beat(4, 0.5, 0.18, (o) => [both({ armL: [-1.7, -0.55, 0.15], head: [o ? 0.18 : 0.06, 0, o ? 0.04 : -0.04], mouth: [o ? 0.6 : 0.05, 0, 0] })]), [1.6, {}]] },
+  hand: { len: 1.8, loop: [0.3, 1.5], keys: [[0, {}], [0.3, { armR: [-1.45, 0, 0.05], chest: [0.05, 0.1, 0], head: [-0.05, -0.05, 0.08] }], [1.5, { armR: [-1.45, 0, 0.05], chest: [0.05, 0.1, 0], head: [-0.05, -0.05, 0.08] }], [1.8, {}]] },
+};
+
+// --- Nogen ---------------------------------------------------------------------------------------------------------
+const UNSEEN = /* glsl */ `
+  uniform vec3 uSeen, uWet; // how far the paint has run: ears and tail, tummy, everything
+  float seen(vec3 p, int id){
+    float w = (texture2D(uNoise, p.xy * 1.7 + p.z * 1.1).r - 0.5) * 0.16;
+    float ears = length(vec3(abs(p.x) - 0.20, p.y - 0.56, p.z)) + step(p.y, 0.55 + w * 0.3) * step(abs(p.x), 0.18 + w * 0.2) + step(p.y, 0.32);
+    float tail = length(p - vec3(0.0, 0.26, -0.24)) + step(p.y > 0.29 && abs(p.x) < 0.055 ? -0.104 : -0.150, p.z);
+    float d = uSeen.x * 0.31 - min(ears, tail) - 0.03 + w * uSeen.x * 0.5;
+    d = max(d, uSeen.y * 0.235 - length((p - vec3(0.0, 0.205, 0.10)) * vec3(1.0, 1.0, 0.8)) - 0.03 + w * uSeen.y * 0.8);
+    return max(d, uSeen.z * 1.0 - length(p - vec3(0.0, 0.24, 0.05)) - 0.05 + w);
+  }`;
+/** The one nobody sees. `paint`: [ears and tail, tummy, everything], each 0 to 1; `eyes`: 1 = two eyes in the empty air. */
+export class Nogen extends Small {
+  constructor(data, opts = {}) {
+    super(data, {
+      furDense: 0.95,
+      furClump: 1.5,
+      furRoot: 0.56,
+      seen: UNSEEN,
+      face: { y: 0.432, scale: 0.1, mouthY: -0.12, mouthW: 0.4, teeth: 0.5, tongue: 1, front: 0.2, line: 0.045, blush: "#ff7a9c", blushAmount: 0 },
+      gait: { walk: 1.3, run: 3.4 },
+      way: { step: 0.24, lift: 0.075, hop: 0, hopRun: 1, height: 0.15 },
+      ...opts,
+      name: "nogen",
+      headHeight: 0.5,
+      radius: 0.3,
+    });
+    const u = this.puppet.u;
+    this.u = u.uSeen = { value: new THREE.Vector3(1, 1, 1) };
+    u.uWet = { value: new THREE.Color("#fff6b0").multiplyScalar(1.3) };
+    this.paint = [1, 1, 1];
+    this.eyes = 1;
+    this.wishes({ shy: 8 });
+    this.habits = ["think", "scratch"];
+    const soft = (n, tip, k, c, max) => this.jiggle(n, { tip, k, c, max });
+    for (const [s, x] of [["L", 1], ["R", -1]]) soft(`ear${s}`, [x * 0.14, 0.05, 0], 150, 7, 0.5), soft(`ear2${s}`, [x * 0.03, -0.12, 0], 90, 5, 0.9), soft(`ear3${s}`, [0, -0.11, 0.01], 80, 4.5, 0.9);
+    soft("tail1", [0, -0.01, -0.16], 170, 8, 0.4);
+    soft("tail2", [0, 0.2, -0.02], 120, 6, 0.5);
+    soft("tail3", [0, 0.06, 0.08], 120, 6, 0.6);
+  }
+  /** Gone from one moment to the next, or there again. */
+  vanish(on = true, now = false) {
+    this.paint = on ? [0, 0, 0] : [1, 1, 1];
+    this.eyes = on ? 0 : 1;
+    if (now) this.u.value.setScalar(on ? 0 : 1), (this.puppet.eyeSize = on ? 0 : 1);
+    return this;
+  }
+  more(dt, v, { breath }) {
+    const { j, s, t } = this,
+      q = this.u.value;
+    q.x = damp(q.x, this.paint[0], 7, dt);
+    q.y = damp(q.y, this.paint[1], 7, dt);
+    q.z = damp(q.z, this.paint[2], 5, dt);
+    this.puppet.eyeSize = damp(this.puppet.eyeSize, this.eyes, 16, dt);
+    if (this.puppet.eyeSize < 0.02 && !this.eyes) this.puppet.eyeSize = 0;
+    // Shy: he looks out from behind his own ears
+    for (const [k, sg] of [["L", 1], ["R", -1]]) {
+      j[`ear${k}`].rotation.x += -0.5 * s.shy;
+      j[`ear${k}`].rotation.y += -sg * 0.7 * s.shy;
+      j[`ear2${k}`].rotation.y += -sg * 0.5 * s.shy;
+      j[`arm${k}`].rotation.x += -1.35 * s.shy;
+      j[`arm${k}`].rotation.y += -sg * 0.5 * s.shy;
+    }
+    j.head.rotation.x += 0.2 * s.shy;
+    j.tail1.rotation.y += Math.sin(t * 2.2) * 0.14 + Math.sin(this.phase) * 0.2 * this.move;
+    j.tail2.rotation.x += breath * 0.04;
+  }
+}
+Nogen.prototype.moves = {
+  ...Small.prototype.moves,
+  scratch: { len: 1.8, keys: [[0, {}], ...beat(7, 0.3, 0.16, (o) => [{ armR: [-1.9, 0.3, o ? -0.5 : -0.7], head: [0.1, 0, -0.22], lids: [0.5, 0, 0] }]), [1.8, {}]] },
+};
+
+// --- Bette ------------------------------------------------------------------------------------------------------------
+/** As tall as a carrot, and used to giving orders. `cross`: arms at her sides, brows down. */
+export class Bette extends Small {
+  constructor(data, opts = {}) {
+    super(data, {
+      furDense: 0.95,
+      furClump: 1.5,
+      furRoot: 0.56,
+      face: { y: 0.306, scale: 0.098, mouthY: -0.1, mouthW: 0.44, teeth: 0.7, tongue: 1, front: 0.2, line: 0.045, blush: "#ff5d86", blushAmount: 0 },
+      gait: { walk: 1.0, run: 2.6 },
+      way: { step: 0.17, lift: 0.06, waddle: 0.2, bob: 0.03, arms: 0.9 },
+      ...opts,
+      name: "bette",
+      headHeight: 0.42,
+      radius: 0.26,
+    });
+    this.wishes({ cross: 9 });
+    this.cross = 0.6;
+    this.habits = ["stamp", "crown"];
+    const soft = (n, tip, k, c, max) => this.jiggle(n, { tip, k, c, max });
+    soft("cape1", [0, -0.1, -0.05], 90, 6, 0.5);
+    soft("cape2", [0, -0.1, -0.02], 80, 5, 0.6);
+    soft("crown", [0, 0.1, 0], 260, 7, 0.22);
+    soft("flag", [-0.1, 0, 0], 120, 5, 0.4);
+  }
+  more(dt, v, { p, k, side, breath }) {
+    const { j, s, t } = this,
+      idle = s.cross * (1 - this.busyness(dt)) * (1 - this.air);
+    for (const [n, sg] of [["L", 1], ["R", -1]]) {
+      j[`brow${n}`].rotation.z += -sg * 0.42 * s.cross;
+      j[`brow${n}`].position.y += -0.012 * s.cross + breath * 0.001;
+    }
+    // One hand on her hip, and the sceptre straight up
+    j.armL.rotation.x += 0.5 * idle;
+    j.armL.rotation.z += 0.55 * idle;
+    j.handL.rotation.z += -1.5 * idle;
+    j.armR.rotation.x += -0.35 * idle;
+    j.head.rotation.x += -0.12 * s.cross; // everybody else is taller
+    j.cape1.rotation.y += side * 0.12 * k;
+    j.flag.rotation.y += Math.sin(t * 5.2) * 0.16 + Math.sin(p) * 0.2 * k;
+  }
+  /** 1 while a gesture plays, so that the hands are free for it. */
+  busyness(dt) {
+    return (this.hands = damp(this.hands ?? 0, this.busy ? 1 : 0, 10, dt));
+  }
+}
+Bette.prototype.moves = {
+  ...Small.prototype.moves,
+  stamp: { len: 1.5, keys: [[0, {}], ...beat(6, 0.2, 0.2, (o) => [{ footR: [o ? -0.5 : 0, 0, 0], body: [0.05, 0, o ? 0.1 : 0], head: [0.1, 0, 0], armR: [o ? -0.9 : -0.4, 0, 0] }, o ? 0.02 : 0]), [1.5, {}]] },
+  crown: { len: 1.8, keys: [[0, {}], [0.35, both({ armL: [-0.4, 0, 2.5], head: [0.1, 0, 0] })], [0.7, both({ armL: [-0.4, 0, 2.45], head: [0.12, 0, 0.1], crown: [0, 0.4, 0] })], [1.2, both({ armL: [-0.4, 0, 2.5], head: [0.05, 0, -0.06], crown: [0, -0.3, 0] })], [1.8, {}]] },
+  command: { len: 1.6, loop: [0.3, 1.2], keys: [[0, {}], [0.25, { armR: [-2.3, 0, -0.2], body: [-0.05, 0, 0], head: [-0.16, 0, 0] }], [1.2, { armR: [-2.4, 0, -0.1], body: [-0.05, 0, 0], head: [-0.2, 0, 0] }], [1.6, {}]] },
+};
+
+// --- Tik --------------------------------------------------------------------------------------------------------------
+/** Lets the time go, and holds on to it. `rate`: how fast his clock runs (0 = everything stands still). */
+export class Tik extends Small {
+  constructor(data, opts = {}) {
+    super(data, {
+      furDense: 0.95,
+      furClump: 1.4,
+      furRoot: 0.56,
+      face: { y: 0.45, scale: 0.098, mouthY: -0.12, mouthW: 0.36, teeth: 0.4, tongue: 1, front: 0.2, line: 0.045, blush: "#e88a5a", blushAmount: 0 },
+      gait: { walk: 1.2, run: 3.2 },
+      way: { step: 0.26, lift: 0.05, waddle: 0.17, bob: 0.02, arms: 0.45 },
+      lids: 0.8,
+      ...opts,
+      name: "tik",
+      headHeight: 0.56,
+      radius: 0.32,
+    });
+    this.rate = 1;
+    this.clock = 1.7; // where the hands stand, in hours
+    this.swing = 0;
+    this.wind = 0;
+    this.j.key.scale.setScalar(1.7); // one must be able to see it from behind
+    this.habits = ["listen", "wind"];
+  }
+  more(dt, v, { breath }) {
+    const { j } = this,
+      old = this.swing;
+    // The pendulum has its own second hand: the tail goes tick, the hands go tock
+    this.swing += dt * Math.PI * this.rate;
+    if (Math.floor(this.swing / Math.PI) !== Math.floor(old / Math.PI)) this.onTick?.(Math.floor(this.swing / Math.PI) % 2);
+    this.clock += dt * this.rate * 0.12;
+    const s = Math.sin(this.swing),
+      hard = Math.sign(s) * Math.abs(s) ** 0.75;
+    j.tail1.rotation.z += hard * 0.62;
+    j.tail2.rotation.z += hard * 0.1;
+    j.hour.rotation.z = -(this.clock % 12) * (TAU / 12);
+    j.minute.rotation.z = -(this.clock % 1) * TAU;
+    this.wind = damp(this.wind, 0, 1.2, dt);
+    j.key.rotation.z += this.t * 0.35 * this.rate + this.wind * 9;
+    j.hammer.rotation.z += this.ringing ? Math.sin(this.t * 60) * 0.5 : hard * 0.06;
+    for (const [n, sg] of [["L", 1], ["R", -1]]) {
+      j[`bell${n}`].rotation.z += (this.ringing ? Math.sin(this.t * 47 + sg) * 0.09 : 0) - sg * breath * 0.01;
+      j[`stache${n}`].rotation.z += sg * (breath * 0.05 + (this.mood === "joy" ? 0.16 : 0));
+    }
+  }
+}
+Tik.prototype.moves = {
+  ...Small.prototype.moves,
+  // A hand to where the ear would be, if there were no bell
+  listen: { len: 2.6, keys: [[0, {}], [0.45, { armR: [-1.5, 0, -1.55], head: [0.04, -0.12, -0.18], lids: [0.6, 0, 0] }], [2.0, { armR: [-1.5, 0, -1.6], head: [0.04, -0.12, -0.2], lids: [0.6, 0, 0] }], [2.6, {}]] },
+  wind: { len: 2.2, keys: [[0, {}], ...beat(6, 0.35, 0.26, (o) => [{ armL: [0.9, 0, 0.7], armR: [0.9, 0, -0.7], chest: [0.05, o ? 0.12 : -0.12, 0], lids: [0.4, 0, 0] }]), [2.2, {}]] },
+  stop: { len: 1.6, loop: [0.2, 1.3], keys: [[0, {}], [0.16, both({ armL: [-1.5, 0, 0.35], handL: [-0.9, 0, 0], body: [-0.06, 0, 0], head: [-0.05, 0, 0] })], [1.3, both({ armL: [-1.5, 0, 0.35], handL: [-0.9, 0, 0], body: [-0.06, 0, 0], head: [-0.05, 0, 0] })], [1.6, {}]] },
+  // Hands before his eyes, counting
+  hide: { len: 2.0, loop: [0.35, 1.6], keys: [[0, {}], [0.35, both({ armL: [-1.95, -0.55, 0.35], head: [0.14, 0, 0], lids: [0.95, 0, 0] })], [1.6, both({ armL: [-1.95, -0.55, 0.35], head: [0.14, 0, 0], lids: [0.95, 0, 0] })], [2.0, {}]] },
+};
+
+const add = (id, make, fur = true) => (CAST[id] = { file: id, make, fur });
+add("nogen", (d, o) => new Nogen(d, o));
+add("bette", (d, o) => new Bette(d, o));
+add("tik", (d, o) => new Tik(d, o));
+void mirror;

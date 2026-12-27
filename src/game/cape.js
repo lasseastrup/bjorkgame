@@ -135,7 +135,8 @@ export class Cape {
     this.sew();
   }
   step(h, m, part) {
-    const { at, was } = this;
+    const { at, was } = this,
+      S = Math.max(1, this.actor.scaleNow ?? 1);
     this.t += h;
     const t = this.t,
       gust = this.gust,
@@ -184,7 +185,7 @@ export class Cape {
           top = x < COLS * 3,
           both = top && y < COLS * 3;
         if (both) continue;
-        const k = ((d - len) / d) * stiff * (top ? 1 : 0.5);
+        const k = ((d - len * S) / d) * stiff * (top ? 1 : 0.5);
         if (!top) (at[x] += dx * k), (at[x + 1] += dy * k), (at[x + 2] += dz * k);
         at[y] -= dx * k;
         at[y + 1] -= dy * k;

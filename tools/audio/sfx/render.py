@@ -23,7 +23,7 @@ from kit.registry import SOUNDS                                                #
 
 OUT = HERE.parents[2] / 'public' / 'audio' / 'sfx'
 GROUPS = ['ui', 'movement', 'magic', 'pets', 'animals', 'ambience', 'drones', 'monsters', 'holger', 'machine',
-          'grey', 'house', 'world']
+          'grey', 'house', 'world', 'catchers']
 
 
 def load():

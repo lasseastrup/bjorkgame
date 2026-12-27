@@ -67,15 +67,16 @@ try {
   while (!ok) {
     await page.goto(`${url}?still&q=low&play${jul ? `&jul=${jul}` : ""}`);
     await page.waitForFunction(() => window.dev?.story?.rest, null, { timeout: 60000 });
-    await page.evaluate(async ([robot, fast, wander, eyes, board]) => {
+    await page.evaluate(async ([robot, fast, wander, eyes, board, team]) => {
       await dev.story.rest;
       const { Bot } = await import(robot);
       dev.game.fast = fast;
       dev.game.said ??= [];
+      dev.story.hq.robot = team; // whom it takes along on a hunt: 0 nobody, 1 two, 2 everybody
       window.bot = new Bot(dev);
       window.bot.wander = wander;
       if (eyes) window.bot.eyes = new (await import("/tests/browser/eyes.js")).Eyes(dev, { board });
-    }, [robot, fast, wander, !!eyes, !!board]);
+    }, [robot, fast, wander, !!eyes, !!board, driver ? 0 : arg("tall", false) ? 1 : 2]);
     for (let round = 0; round < every && !ok; ) {
       const r = await page.evaluate(
         async ([goal, order, seconds]) => {

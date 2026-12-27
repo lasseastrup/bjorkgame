@@ -80,10 +80,26 @@ h1, h2, .logo, .card, kbd, .go, .play { font-family: Grandstander, "Trebuchet MS
 .spot > div { position: absolute; z-index: 0; width: calc(var(--u) * 4.1); height: calc(var(--u) * 4.1); left: calc(var(--u) * -2.05); top: calc(var(--u) * -4.1); padding: calc(var(--u) * 0.75); transform: scale(0); transition: transform 0.22s cubic-bezier(0.3, 1.6, 0.5, 1); }
 .spot.show > div { transform: scale(1); }
 /* There is something in the letterbox: a picture of it at the side, and now and then it cannot stand still */
-.round.post { position: absolute; left: var(--safe-l); top: calc(var(--safe-t) + var(--u) * 6.6); animation: pop 0.5s cubic-bezier(0.3, 1.9, 0.5, 1), rattle 5s 0.8s ease-in-out infinite; }
+.side { position: absolute; left: var(--safe-l); top: calc(var(--safe-t) + var(--u) * 6.6); display: flex; flex-direction: column; gap: calc(var(--u) * 0.8); }
+.round.post, .round.call { animation: pop 0.5s cubic-bezier(0.3, 1.9, 0.5, 1), rattle 5s 0.8s ease-in-out infinite; }
 .round.post .blob path { fill: #ffe9a0; }
-.round.post.on { scale: 0.9; }
-@media (max-aspect-ratio: 1/1) { .round.post { top: 36%; } }
+.round.call .blob path { fill: #ffc6d6; }
+.round.call.calm { animation: none; }
+.round.call.calm .blob path { fill: var(--paper); }
+.round.post.on, .round.call.on { scale: 0.9; }
+@media (max-aspect-ratio: 1/1) { .side { top: 36%; } }
+/* The monster whistle over the big button, with a ring that tells how long it lasts */
+.pad [data-k="power"] { grid-column: 2; grid-row: 1; }
+.pad:has([data-k="power"]:not([hidden])) [data-k="bush"], .pad:has([data-k="power"]:not([hidden])) [data-k="act"] { grid-row: 2; }
+.pad:has([data-k="power"]:not([hidden])) [data-k="jump"] { grid-row: 3; }
+.round.power .blob path { fill: #d9f7e6; }
+.round.power .left { position: absolute; inset: calc(var(--u) * -0.35); transform: rotate(-90deg); opacity: 0; }
+.round.power.on .left { opacity: 1; }
+.round.power .left circle { fill: none; stroke: #ffb52e; stroke-width: 9; stroke-linecap: round; stroke-dasharray: 0 200; transition: stroke-dasharray 0.25s linear; }
+.hud .who { position: absolute; right: calc(var(--safe-r) + var(--u) * 7.6); bottom: calc(var(--safe-b) + var(--u) * 13); display: flex; flex-wrap: wrap-reverse; justify-content: flex-end; gap: calc(var(--u) * 0.9); max-width: calc(100% - var(--u) * 11); }
+.hud .who button { animation: pop 0.35s cubic-bezier(0.3, 1.7, 0.5, 1) backwards; }
+.hud .who button:nth-child(n + 4) { animation-delay: 0.05s; }
+.hud .who img { position: absolute; inset: 8%; width: 84%; height: 84%; object-fit: cover; border-radius: 50%; }
 @keyframes rattle { 0%, 76% { transform: none; } 80%, 92% { transform: scale(1.1) rotate(-8deg); } 86%, 97% { transform: scale(1.12) rotate(8deg); } 100% { transform: none; } }
 .danger { position: absolute; inset: 0; opacity: 0; box-shadow: inset 0 0 14vmin 2vmin rgba(255, 106, 84, 0.65); }
 
@@ -345,7 +361,7 @@ select { font: inherit; padding: 0.25em 0.5em; border: 2.5px solid var(--ink); b
 .leaf h2 { margin: 0; font-weight: 800; font-size: calc(var(--u) * 2.9); line-height: 1.1; }
 .leaf h2 small { font-size: 0.55em; font-weight: 600; opacity: 0.7; }
 /* Friends */
-.leaf.friends { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+.leaf:is(.friends, .team) { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
 .leaf .grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: calc(var(--u) * 0.85); align-content: center; padding: calc(var(--u) * 1.2) calc(var(--u) * 2.2) calc(var(--u) * 1.2) calc(var(--u) * 1.6); }
 .mon { position: relative; display: grid; justify-items: center; align-content: start; border: 3px dashed rgba(74, 52, 38, 0.4); border-radius: 1.1em; padding: calc(var(--u) * 0.35) calc(var(--u) * 0.3) calc(var(--u) * 0.55); font: 700 calc(var(--u) * 1.16)/1.1 Grandstander; white-space: nowrap; transition: transform 0.15s, box-shadow 0.15s; }
 .mon img, .mon > .ic { width: 100%; height: auto; aspect-ratio: 1; object-fit: contain; display: block; }
@@ -420,9 +436,9 @@ select { font: inherit; padding: 0.25em 0.5em; border: 2.5px solid var(--ink); b
   .cover { background: #b5553f; }
   .leaf { background: #fffaf0; }
   .turn { display: none; }
-  .book nav { right: auto; left: calc(var(--u) * 2); top: auto; bottom: calc(100% - var(--u) * 1); display: flex; }
-  .book nav button { width: auto; padding: calc(var(--u) * 0.7) calc(var(--u) * 1.6) calc(var(--u) * 2.3); border: 4px solid var(--ink); border-bottom: 0; border-radius: 1em 1em 0 0; translate: 0 calc(var(--u) * 0.8); }
-  .leaf.friends, .leaf.nisser { grid-template-columns: minmax(0, 1fr); align-content: space-evenly; }
+  .book nav { right: calc(var(--u) * 5); left: calc(var(--u) * 2); top: auto; bottom: calc(100% - var(--u) * 1); display: flex; }
+  .book nav button { flex: 0 1 calc(var(--u) * 9); min-width: 0; width: auto; padding: calc(var(--u) * 0.7) 0 calc(var(--u) * 2.3); border: 4px solid var(--ink); border-bottom: 0; border-radius: 1em 1em 0 0; translate: 0 calc(var(--u) * 0.8); }
+  .leaf:is(.friends, .team), .leaf.nisser { grid-template-columns: minmax(0, 1fr); align-content: space-evenly; }
   .leaf .grid { grid-template-columns: repeat(6, minmax(0, 1fr)); padding: calc(var(--u) * 1.4); gap: calc(var(--u) * 0.7); }
   .mon { font-size: calc(var(--u) * 1.05); letter-spacing: -0.02em; }
   .book .x { right: calc(var(--u) * -0.8); }

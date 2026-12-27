@@ -32,7 +32,10 @@ export class UI {
           <div class="friends"></div>
         </div>
         <div class="goal" hidden></div>
-        <button class="round post" data-k="post" aria-label="Postkassen" hidden>${blob(10)}${icon("postkasse")}</button>
+        <div class="side">
+          <button class="round post" data-k="post" aria-label="Postkassen" hidden>${blob(10)}${icon("postkasse")}</button>
+          <button class="round call" data-k="hq" aria-label="Hovedkvarteret" hidden>${blob(11)}${icon("muffinhus")}</button>
+        </div>
         <div class="top right">
           <button class="round small" data-k="shell" aria-label="Ring til Mormor" hidden>${blob(4)}${icon("shell")}</button>
           <button class="round small" data-k="book" aria-label="Bogen" hidden>${blob(5)}${icon("book")}</button>
@@ -43,7 +46,9 @@ export class UI {
           <button class="round" data-k="bush" aria-label="Busk" hidden>${blob(7)}${icon("bush")}<b></b></button>
           <button class="round big" data-k="act" aria-label="Gør noget" hidden>${blob(8)}<span class="face">${icon("brush")}</span><b></b></button>
           <button class="round" data-k="jump" aria-label="Hop">${blob(9)}${icon("jump")}<b></b></button>
+          <button class="round power" data-k="power" aria-label="Monsterfløjten" hidden>${blob(12)}<svg class="left" viewBox="0 0 100 100"><circle cx="50" cy="50" r="45" pathLength="100" /></svg>${icon("floejte")}</button>
         </div>
+        <div class="who" hidden></div>
         <div class="spot"><div>${blob(3)}<span></span></div></div>
         <div class="danger"></div>
       </div>
@@ -61,7 +66,7 @@ export class UI {
       <div class="load"><div class="pot">${icon("brush")}</div><div class="track"><i></i></div><p>Øen bliver tegnet …</p></div>`;
     const q = (s) => root.querySelector(s);
     this.e = {
-      hud: q(".hud"), meter: q(".meter i"), meterBox: q(".meter"), friends: q(".friends"), goal: q(".goal"), stick: q(".stick"), act: q('[data-k="act"]'), jump: q('[data-k="jump"]'), bush: q('[data-k="bush"]'), post: q('[data-k="post"]'), shell: q('[data-k="shell"]'), book: q('[data-k="book"]'), pause: q('[data-k="pause"]'),
+      hud: q(".hud"), meter: q(".meter i"), meterBox: q(".meter"), friends: q(".friends"), goal: q(".goal"), stick: q(".stick"), act: q('[data-k="act"]'), jump: q('[data-k="jump"]'), bush: q('[data-k="bush"]'), post: q('[data-k="post"]'), hq: q('[data-k="hq"]'), power: q('[data-k="power"]'), monsters: q(".hud .who"), shell: q('[data-k="shell"]'), book: q('[data-k="book"]'), pause: q('[data-k="pause"]'),
       spot: q(".spot"), spotIn: q(".spot span"), danger: q(".danger"), bars: q(".bars"), skip: q(".skip"), speech: q(".speech"), text: q(".speech p"), who: q(".speech .who span"), face: q(".speech .who img"), choices: q(".choices"), answers: q(".answers"), card: q(".card"), toasts: q(".toasts"), hintBox: q(".hint"), pages: q(".pages"), load: q(".load"), track: q(".load .track i"), credits: q(".credits"), lyric: q(".lyric"),
     };
     this.actIcon = "";
@@ -184,7 +189,15 @@ export class UI {
     this.set(e.meterBox, "own", g.brush.owned, (v) => (e.meterBox.hidden = !v));
     this.set(e.shell, "own", !!g.shell, (v) => (e.shell.hidden = !v));
     this.set(e.book, "own", !!g.bookOwned, (v) => (e.book.hidden = !v));
-    this.set(e.post, "own", !p.ride && !!g.story.post?.waiting, (v) => (e.post.hidden = !v)); // there is something in the letterbox
+    const hq = g.story.hq,
+      pw = g.story.powers;
+    this.set(e.post, "own", !p.ride && !hq?.hunt && !!g.story.post?.waiting, (v) => (e.post.hidden = !v)); // there is something in the letterbox
+    this.set(e.hq, "own", !p.ride && !!hq?.waiting, (v) => (e.hq.hidden = !v)); // the alarm rings
+    this.set(e.hq, "out", !!hq?.hunt, (v) => e.hq.classList.toggle("calm", v));
+    // The monster whistle, and how much is left of what has been asked for
+    this.set(e.power, "own", !!pw && !cut && (pw.ready || !!pw.on), (v) => ((e.power.hidden = !v), v || this.powers(null)));
+    this.set(e.power, "ic", pw?.on ? pw.on.H.power.icon : "floejte", (v) => (e.power.querySelector("svg.ic").outerHTML = icon(v)));
+    this.set(e.power, "left", Math.round((pw?.left ?? 0) * 100), (v) => ((e.power.querySelector("circle").style.strokeDasharray = `${v} 200`), e.power.classList.toggle("on", v > 0)));
     // The big button
     const a = g.button ?? (p.ride && !cut ? g.rideAct : null) ?? (!cut && p.free ? g.near : null);
     const snow = !a && p.powers.snow && g.snowTarget?.();
@@ -228,13 +241,13 @@ export class UI {
     this.book.update?.(dt);
   }
   keyLabels(mode) {
-    const L = { keys: { jump: "Mellemrum", bush: "C", act: "E", shell: "H", book: "M", pause: "P", post: "T" }, pad: { jump: "A", act: "X", bush: "Y", post: "LT" }, touch: {} }[mode] ?? {};
+    const L = { keys: { jump: "Mellemrum", bush: "C", act: "E", shell: "H", book: "M", pause: "P", post: "T", hq: "R", power: "G" }, pad: { jump: "A", act: "X", bush: "Y", post: "LT" }, touch: {} }[mode] ?? {};
     for (const k of ["jump", "bush"]) this.e[k].querySelector("b").textContent = L[k] ?? "";
     this.e.act.dataset.key = L.act ?? "";
     this.e.shell.dataset.key = L.shell ?? "";
     this.e.book.dataset.key = L.book ?? "";
     this.e.pause.dataset.key = L.pause ?? "";
-    this.e.post.dataset.key = L.post ?? "";
+    for (const k of ["post", "hq", "power"]) this.e[k].dataset.key = L[k] ?? "";
     this.e.jump.dataset.key = "";
   }
   friends(f, fresh) {
@@ -391,6 +404,26 @@ export class UI {
     return pick;
   }
 
+  /** Whom do we whistle for? Their faces in a row, over the whistle. The game goes on meanwhile. Null: put them away. */
+  powers(list, use = null) {
+    const box = this.e.monsters;
+    if (!list || !box.hidden) {
+      box.hidden = true;
+      box.innerHTML = "";
+      return;
+    }
+    box.innerHTML = list.map((c, i) => `<button class="round" data-i="${i}" aria-label="${esc(c.text)}">${blob(60 + i)}<img src="${this.img(c.img)}" alt="" /><b>${esc(c.text)}</b></button>`).join("");
+    box.hidden = false;
+    this.sfx("ui_tap");
+    [...box.children].forEach((b, i) => {
+      b.onpointerdown = (e) => {
+        e.stopPropagation();
+        this.powers(null);
+        use(list[i].id);
+      };
+    });
+  }
+
   // --- Moments --------------------------------------------------------------------------------------
   scene(on, { frame = true, skip = true } = {}) {
     this.e.bars.classList.toggle("on", !!on && frame);
@@ -463,6 +496,7 @@ export class UI {
       act: m === "touch" ? "" : `<kbd>${m === "pad" ? "X" : "E"}</kbd>`,
       bush: m === "touch" ? "" : `<kbd>${m === "pad" ? "Y" : "C"}</kbd>`,
       shell: m === "touch" ? "" : `<kbd>H</kbd>`,
+      power: m === "touch" ? "" : `<kbd>G</kbd>`,
       rub: `<div class="rub">${icon("hand")}</div>`,
     }[what];
     if (this.e[what]) this.e[what].classList.add("nudge");

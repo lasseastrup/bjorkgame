@@ -145,7 +145,7 @@ export class Post {
         /* glsl */ `
       uniform sampler2D tCol, tDepth, tBloom, tShaft, tPaint; uniform mat4 uInv; uniform vec3 uCam, uShaftCol, uFadeCol; uniform vec2 uPx; uniform float uStep;
       uniform float uExposure, uBloom, uHaze, uVignette, uSat, uDeep, uAllColour, uDraw, uFade, uAspect, uSkyMask, uWarm, uFlash, uInk;
-      uniform vec4 uIris, uDof; uniform float uClouded;
+      uniform vec4 uIris, uDof, uStill, uAlive[14]; uniform float uClouded, uStillEdge;
       varying vec2 vUv;
       float lum(vec3 c){ return dot(c, vec3(0.30, 0.59, 0.11)); }
       // Filmic curve that keeps greens and skin saturated.
@@ -313,6 +313,20 @@ export class Post {
         float vig = 1.0 - uVignette * smoothstep(0.28, 0.95, length(q));
         o *= vig;
         o = mix(o, o * vec3(1.08, 0.98, 0.86), uWarm);
+        if (uStill.w > 0.003) { // Time stands still: the world lies in amber, and only round the child it looks as it always does
+          float far = sky > 0.5 ? 200.0 + 220.0 * max((wp.y - uCam.y) / dist, 0.0) : min(distance(wp.xz, uStill.xy), 200.0);
+          float wob = (texture2D(uNoise, (sky > 0.5 ? wp.xz / dist * 40.0 : wp.xz) * 0.031).r - 0.5) * (1.0 + 0.10 * far);
+          float k = smoothstep(uStill.z, uStill.z * 0.94 - 1.2, far + wob) * uStill.w, l = lum(o);
+          float mine = smoothstep(2.3, 0.9, distance(wp, uPlayer.xyz));
+          if (protectedA > 0.01 && k > 0.01) for (int i = 0; i < 14; i++) { // whoever can move keeps the colours, but not the sand they stand on
+            vec4 a = uAlive[i]; if (a.w <= 0.0) break;
+            mine = max(mine, protectedA * smoothstep(a.w, a.w * 0.82, length((wp - a.xyz) * vec3(1.0, 0.6, 1.0))));
+          }
+          vec3 amber = mix(vec3(l), o, 0.36) * vec3(1.34, 1.02, 0.56) + vec3(0.040, 0.018, 0.0) * (1.0 - l);
+          o = mix(o, amber, k * 0.86 * (1.0 - mine));
+          float rim = exp(-abs(far + wob - uStill.z) / (0.45 + 0.035 * uStill.z)) * uStillEdge;
+          o += vec3(1.0, 0.72, 0.28) * rim * 0.85;
+        }
         o += uFlash;
         if (uIris.w > 0.5) {
           vec2 d2 = (uv - uIris.xy) * vec2(uAspect, 1.0); float a = atan(d2.y, d2.x);

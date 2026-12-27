@@ -6,6 +6,8 @@ import { loadTexture } from "../../src/world/world.js";
 import { shader, G } from "../../src/render/globals.js";
 import * as rig from "../../src/actors/rig.js";
 import { cast } from "../../src/actors/cast.js";
+import "../../src/actors/kids.js";
+import "../../src/actors/small.js";
 const engine = new Engine(document.querySelector("#world"));
 const one = (r, g = 0, b = 0, a = 255) => { const t = new THREE.DataTexture(new Uint8Array([r, g, b, a]), 1, 1); t.needsUpdate = true; return t; };
 G.uRestore.value = one(255);

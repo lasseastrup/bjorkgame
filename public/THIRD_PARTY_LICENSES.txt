@@ -138,5 +138,7 @@ https://github.com/sgossner/VSCO-2-CE
 Voices
 ==============================================================================
 
-The Danish lines are spoken by synthetic voices made with ElevenLabs.
+The Danish lines are spoken by synthetic voices. The first cast is made with ElevenLabs. The monster
+catchers and the monsters they find are made with VoxCPM2 (https://github.com/OpenBMB/VoxCPM, Apache
+License 2.0, OpenBMB); every one of those voices was made up by the model from a few words.
 https://elevenlabs.io

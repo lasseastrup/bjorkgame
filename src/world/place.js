@@ -2,7 +2,7 @@
 // secrets. A prop that has not been built (or fails to load) is simply left out.
 import * as THREE from "three";
 import { prop, props, along, PROP_SHARED } from "./props.js";
-import { PLACES as P, REGIONS } from "./map.js";
+import { PLACES as P, REGIONS, HQ_WAY } from "./map.js";
 import { Lights } from "../game/lights.js";
 import { Birds } from "../game/birds.js";
 import { Gulls } from "../game/gulls.js";
@@ -22,7 +22,8 @@ const flat = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
 /** One of a kind: id, x, z, heading, options. The place is looked up later as `name ?? id`. */
 const ONE = [
   { id: "shop", x: 0, z: -4, yaw: 0, y: 24 },
-  { id: "flagpole", x: 12.0, z: -4.4, yaw: -0.4 },
+  { id: "hq", ...P.hq, y: 24 },
+  { id: "flagpole", x: 16.4, z: -3.0, yaw: -0.4 },
   { id: "mailbox", x: 3.1, z: 5.4, yaw: 0.25 },
   { id: "well", x: -9.2, z: 3.6, yaw: 0.4 },
   { id: "strawberry_bed", x: 8.3, z: 3.7, yaw: -0.32 },
@@ -70,6 +71,7 @@ const MANY = {
   buoy: [[222, -8, 0], [232, 48, 1], [240, 2, 2]],
   crate: [[196, 4.4, 0.3], [197.2, 5.2, 0.8], [58, 126, 0.2], [44, 104, 1]],
   barrel: [[-5.6, 1.4, 0], [-6.5, 0.8, 0], [195, 12, 0], [85, -74, 0]],
+  cookie: HQ_WAY.flatMap(([x, z], i, w) => (i ? [0.2, 0.52, 0.84].map((t, k) => { const [a, b] = w[i - 1], s = (i * 3 + k) % 2 ? 0.17 : -0.17; return [a + (x - a) * t + s, b + (z - b) * t + s, i * 2.1 + k * 1.3, 0.86 + 0.09 * ((i + k) % 3)]; }) : [])),
   lantern_post: [[4, -128, 0], [-2, -141, 0], [18, -146, 0], [20, -160, 0], [2, -160, 0]],
 };
 const FENCE = [
@@ -182,6 +184,12 @@ export class Place {
     for (const q of this.set.lantern_post?.spots?.("lamp") ?? []) if (q) L.add({ pos: q, color: "#b79cff", r: 8, k: () => (this.darkLit ? 1.2 : 0) });
     const door = this.spot("shop", "door");
     if (door) L.add({ pos: door, color: "#ffb45e", r: 8, y: 1.6, k: () => night() * 1.5 });
+    // The muffin next door: sprinkles over the door, and a cherry that calls everybody together
+    const muffin = this.at.hq,
+      mat = this.spot("hq", "mat"),
+      cherry = this.spot("hq", "cherry");
+    if (mat) L.add({ pos: mat, color: "#ffb0c8", r: 7.5, y: 1.9, k: () => night() * 1.3 });
+    if (cherry) L.add({ pos: cherry, color: "#ff3048", r: 13, k: () => (muffin.flash ?? 0) * 1.5 });
     if (this.at.lighthouse && !g.did("lighthouse")) this.at.lighthouse.on = 0;
     if (g.did("gate_open")) this.gateOpen(); // what has been opened stays open, also tomorrow
     if (this.at.storsuger && g.did("sneeze")) this.at.storsuger.happy = 1; // flowers in the chimneys
@@ -189,10 +197,13 @@ export class Place {
     if (this.at.toes) this.toes();
     this.hearth();
   }
-  /** Somebody lives over the shop: there is always a little smoke from the chimney. */
+  /** Somebody lives over the shop, and somebody bakes in the muffin: there is always a little smoke from the chimneys. */
   hearth() {
+    this.smoke(this.spot("shop", "chimney"));
+    this.smoke(this.spot("hq", "chimney"), 0.6, "#fff0f4");
+  }
+  smoke(from, size = 1, color = "#fbf6ec") {
     const g = this.game,
-      from = this.spot("shop", "chimney"),
       at = v3();
     if (!from) return;
     let left = 0;
@@ -204,8 +215,8 @@ export class Place {
         at.set(from.x, from.y, from.z);
         if (G.uHillOn.value) at.applyMatrix4(G.uHill.value);
         const w = G.uWind.value,
-          big = 0.8 + Math.random() * 0.4;
-        g.fx.add({ x: at.x, y: at.y, z: at.z, vx: w.x * 0.42, vy: 0.72, vz: w.y * 0.42, sway: 0.24, spin: (Math.random() - 0.5) * 0.7, rot: Math.random() * 6, life: 5.2, in: 0.35, out: 3, size: 0.46 * big, grow: 3.3, tile: TILE.puff, color: "#fbf6ec", a: 0.78 });
+          big = (0.8 + Math.random() * 0.4) * size;
+        g.fx.add({ x: at.x, y: at.y, z: at.z, vx: w.x * 0.42, vy: 0.72, vz: w.y * 0.42, sway: 0.24, spin: (Math.random() - 0.5) * 0.7, rot: Math.random() * 6, life: 5.2 * (0.4 + 0.6 * size), in: 0.35, out: 3 * size, size: 0.46 * big, grow: 3.3, tile: TILE.puff, color, a: 0.78 });
       },
     });
   }

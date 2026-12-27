@@ -41,7 +41,7 @@ export class After {
     // The crumbs lead to whoever is still hiding
     while (true) {
       yield () => g.space.id === "island" && !g.cutscene && !g.player.ride;
-      const gifts = st.post?.calls() || st.jul?.calls(),
+      const gifts = st.hq?.calls() || st.post?.calls() || st.jul?.calls(),
         n = this.nextNisse();
       if (n && !gifts) {
         g.goalLine = "aft_1";

@@ -9,7 +9,7 @@ const tmp = new THREE.Vector3();
 
 export class Companion extends Body {
   constructor(game, actor) {
-    super(game, actor, { radius: 0.22, speed: 6, rate: 7, reach: 1e9, always: false });
+    super(game, actor, { radius: 0.22, speed: 6, rate: 7, reach: 1e9, always: false, timeless: true });
     this.lead = 0;
     this.idle = 0;
     this.up = 0; // 0 on the ground, 1 on the head
@@ -106,7 +106,7 @@ export class Companion extends Body {
     const d = this.dist(p.pos),
       dy = p.pos.y - this.pos.y;
     // No ground? Then up on the head.
-    const lift = p.swimming || p.gliding || p.ride || p.rail || p.superNow > 0.45 || (!p.grounded && p.airTime > 0.5);
+    const lift = p.size > 1.5 || p.swimming || p.gliding || p.ride || p.rail || p.superNow > 0.45 || (!p.grounded && p.airTime > 0.5);
     this.liftT = lift ? (this.liftT ?? 0) + dt : 0;
     const up = this.liftT > 0.12 || (this.up > 0.02 && !p.grounded);
     if (up || this.up > 0) {
@@ -117,7 +117,7 @@ export class Companion extends Body {
         tmp.set(0, 0.26, -0.02).applyMatrix4(j.matrixWorld);
         this.from ||= this.pos.clone();
         const k = this.up;
-        a.scaleNow = this.size * (1 - 0.32 * k); // small enough to sit there
+        a.scaleNow = this.size * (1 - 0.32 * k) * Math.min(2.4, p.size ** 0.6); // small enough to sit there
         this.pos.lerpVectors(this.from, tmp, k * k * (3 - 2 * k));
         this.pos.y += Math.sin(Math.PI * k) * 0.8;
         a.yaw = dampAngle(a.yaw, p.yaw, 9, dt);

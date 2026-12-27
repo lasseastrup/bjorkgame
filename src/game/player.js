@@ -11,6 +11,7 @@ const WALK = 1.6,
   JUMP = 7.7,
   JUMP2 = 8.6;
 
+const tall = new THREE.Vector3();
 export class Player {
   constructor(game, actor) {
     this.game = game;
@@ -49,6 +50,7 @@ export class Player {
     this.push = new THREE.Vector3();
     this.noControl = 0;
     this.speedScale = 1;
+    this.size = 1; // four when Bette has been here: see game/powers.js
   }
   get space() {
     return this.game.space;
@@ -167,7 +169,8 @@ export class Player {
     this.superNow = damp(this.superNow, sup, sup ? 2.4 : 5, dt);
 
     let max = top ?? lerp(WALK, RUN, smooth(0.15, 0.95, mag));
-    max = lerp(max, SUPER, this.superNow) * this.speedScale;
+    const S = this.size;
+    max = lerp(max, SUPER, this.superNow) * this.speedScale * (1 + (S - 1) * 0.28);
     if (this.bush) max = Math.min(max, 2.1);
     if (this.drawn > 0) max = Math.min(max, 3.4);
     if (this.swimming) max = Math.min(max, 3.7);
@@ -194,7 +197,7 @@ export class Player {
         this.grounded = false;
         this.airTime = 0;
         this.jumps = 1;
-        v.y = this.swimming ? 6.6 : JUMP * (this.bush ? 0.75 : 1);
+        v.y = this.swimming ? 6.6 : JUMP * (this.bush ? 0.75 : Math.sqrt(S));
         if (this.swimming) g.fx.splash(p, 0.7);
         this.swimming = false;
         this.actor.hopStretch(1);
@@ -205,7 +208,7 @@ export class Player {
         this.buffer = 0;
         this.jumps = 2;
         this.airTime = 0.05;
-        v.y = JUMP2;
+        v.y = JUMP2 * Math.sqrt(S);
         this.actor.hopStretch(1.5);
         g.onPrutJump?.();
       }
@@ -265,7 +268,14 @@ export class Player {
     p.x += dx;
     p.z += dz;
     if (sp.outside) sp.barrier?.(p, this);
-    const hit = sp.solids.push(p, R, 1.05);
+    // Whoever is big steps over the fences
+    let hit;
+    if (S > 1.3) {
+      const q = tall.set(p.x, p.y + (S - 1) * 0.42, p.z);
+      hit = sp.solids.push(q, R * Math.sqrt(S), S);
+      p.x = q.x;
+      p.z = q.z;
+    } else hit = sp.solids.push(p, R, 1.05);
     if (hit) {
       hit.onTouch?.(this);
       if (sup && Math.hypot(p.x - ox, p.z - oz) < Math.hypot(dx, dz) * 0.4) this.superT = 0;
@@ -282,12 +292,13 @@ export class Player {
       if (!(p.y > -8)) p.y = 3; // and never fall out of the world
     }
     let floor = sp.floor(p.x, p.z, feet);
-    if (floor > feet + STEP + 0.02 && !this.swimming) {
+    const up = STEP * S;
+    if (floor > feet + up + 0.02 && !this.swimming) {
       // A wall of earth: slide along it instead.
       const fx = sp.floor(p.x, oz, feet),
         fz = sp.floor(ox, p.z, feet);
-      if (fx <= feet + STEP) p.z = oz;
-      else if (fz <= feet + STEP) p.x = ox;
+      if (fx <= feet + up) p.z = oz;
+      else if (fz <= feet + up) p.x = ox;
       else {
         p.x = ox;
         p.z = oz;
@@ -300,7 +311,9 @@ export class Player {
     const water = sp.water(p.x, p.z),
       depth = water - floor;
     this.depth = depth;
-    if (depth > 0.72 && p.y < water - 0.36 + 0.1 && v.y <= 0.5) {
+    const deep = 0.72 * S,
+      neck = 0.36 * S;
+    if (depth > deep && p.y < water - neck + 0.1 && v.y <= 0.5) {
       if (!this.swimming) {
         this.swimming = true;
         this.grounded = false;
@@ -312,14 +325,14 @@ export class Player {
         }
         g.onSwim?.(true);
       }
-      p.y = damp(p.y, water - 0.36, 7, dt);
+      p.y = damp(p.y, water - neck, 7, dt);
       v.y = 0;
       this.airTime = 0;
     } else {
       if (this.swimming) {
         this.swimming = false;
         g.onSwim?.(false);
-        if (depth <= 0.72) {
+        if (depth <= deep) {
           this.grounded = true;
           p.y = Math.max(p.y, floor);
         }
@@ -395,6 +408,7 @@ export class Player {
     if (this.ride) return; // the ride puts the hero in the saddle
     a.grounded = this.grounded || !!this.rail;
     a.swimming = this.swimming;
+    a.scaleNow = this.size;
     a.yaw = this.yaw;
     a.yawGoal = null;
     a.update(dt);

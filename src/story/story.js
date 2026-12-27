@@ -22,6 +22,8 @@ import { Gate } from "./gate.js";
 import { Fruit } from "./fruit.js";
 import { Captive } from "./captive.js";
 import { House } from "./house.js";
+import { Headquarters } from "./hq.js";
+import { Powers } from "../game/powers.js";
 import { Weather } from "../game/weather.js";
 import { ROUTES } from "./routes.js";
 import { makeHat, onHead, HATS } from "../content/hats.js";
@@ -47,7 +49,7 @@ export class Story {
   }
   async load(progress = () => {}) {
     const g = this.game;
-    this.place = new Place(g);
+    this.place = g.place = new Place(g);
     await this.place.load((k) => progress(k * 0.55));
     this.home = new Home(this);
     await this.home.load();
@@ -78,7 +80,10 @@ export class Story {
     this.post = new Post(this);
     this.talk = new Talk(this);
     this.house = new House(this);
-    await Promise.all([...FIVE.map((r) => this.quests[r].load?.()), this.place.swarm(), this.nisser.load(), this.post.load(), this.house.load(), this.jul?.load(), ...(g.did("hill") ? this.addDrones() : [])]);
+    this.hq = new Headquarters(this);
+    this.powers = new Powers(this);
+    g.prop({ update: (dt) => this.powers.present(dt) });
+    await Promise.all([...FIVE.map((r) => this.quests[r].load?.()), this.place.swarm(), this.nisser.load(), this.post.load(), this.house.load(), this.hq.load(), this.jul?.load(), ...(g.did("hill") ? this.addDrones() : [])]);
     this.loaded = true;
   }
   addDrones() {
@@ -150,7 +155,7 @@ export class Story {
       update: (dt) => {
         const c = this.cape;
         if (!c) return;
-        c.away = g.player.bush;
+        c.away = g.player.bush || g.player.unseen;
         c.update(dt);
       },
     });
@@ -171,7 +176,7 @@ export class Story {
         const h = this.hat;
         if (!h?.matrix) return;
         const j = g.hero.j.head;
-        h.visible = g.hero.shown && !g.player.bush;
+        h.visible = g.hero.shown && !g.player.bush && !g.player.unseen;
         h.matrix.multiplyMatrices(j.matrixWorld, onHead);
         h.matrixWorldNeedsUpdate = true;
       },
@@ -247,6 +252,7 @@ export class Story {
     g.spot = g.button = g.rideAct = null;
     g.circleOff = false;
     g.mood.tune = null;
+    g.flow.reset();
     want(g, null);
     g.setGoal(null);
     g.ui.scene?.(false, {});
@@ -428,7 +434,7 @@ export class Story {
   calm() {
     const g = this.game,
       p = g.player;
-    return !g.cutscene && !g.talking && p.free && !this.active?.busy && p.drawn <= 0 && !this.locked;
+    return !g.cutscene && !g.talking && p.free && !this.active?.busy && p.drawn <= 0 && !this.locked && !this.hq?.hunt && !this.hq?.busy;
   }
 
   /** Nobody goes into the dark alone. The gate opens when five friends are there. */
@@ -453,11 +459,12 @@ export class Story {
   /** Only the quest of the region the child is in runs; the others hold their breath. */
   step(dt) {
     const g = this.game;
-    this.drones?.step(dt);
+    this.drones?.step(dt * g.flow.now);
     this.place?.step?.(dt);
-    if (this.loaded) this.house.step(dt);
+    if (this.loaded) this.house.step(dt), this.hq.step(dt), this.powers.step(dt);
     this.pause(dt);
-    if (!this.roaming || this.locked) return;
+    if (this.hq?.hunt) return; // the monster catchers are out: everything else can wait
+    if (!this.roaming || this.locked) return void (this.hq?.calling && this.hq.calls());
     if (g.space.id !== "island") return this.indoors();
     const p = g.player.pos;
     let now = null;
@@ -499,7 +506,8 @@ export class Story {
           q.busy = false;
           this.tidyUp();
         }
-      if (g.goal?.post) return; // somebody has asked for the way to the letterbox: the adventure remembers its own
+      // Somebody has asked for the way to the letterbox or to the headquarters: the adventure remembers its own
+      if (g.goal?.post || this.hq?.calls()) return;
       q.goalNow = g.goal;
       q.want = g.want;
       q.line = g.goalLine;
@@ -508,7 +516,7 @@ export class Story {
   /** Which way the crumbs lead when no adventure has begun. */
   suggest() {
     const g = this.game;
-    if (this.post?.calls() || this.jul?.calls()) return;
+    if (this.hq?.calls() || this.post?.calls() || this.jul?.calls()) return;
     const open = FIVE.filter((r) => !this.quests[r]?.done && !g.state.friends[MONSTER[r]]);
     if (!open.length) {
       if (g.goal) g.setGoal(null);
@@ -525,7 +533,7 @@ export class Story {
   /** At home between two adventures: the door (or the ladder, or the stairs) is the way on. */
   indoors() {
     const g = this.game;
-    if (g.cutscene || this.locked || this.post?.calls()) return;
+    if (g.cutscene || this.locked || this.hq?.calls() || this.post?.calls()) return;
     if (g.want?.out === g.space.id) return;
     const at = this.home.way("island");
     want(g, { pos: at, press: "act", r: 1.1, space: g.space.id, out: g.space.id });

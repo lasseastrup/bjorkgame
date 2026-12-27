@@ -1,8 +1,10 @@
-// Takes Mormor's three old photographs inside the game: house.jpg, boy.jpg and hill.jpg.
+// Takes Mormor's three old photographs inside the game: house.jpg, boy.jpg and hill.jpg. The fourth, catcher.jpg, is the
+// one on the wall of the headquarters: whoever caught the first monster.
 //
 //   node tools/dev/shotd.mjs &                                  the screenshot service, on :5198 (or PORT)
 //   node tools/rooms/photographs.mjs /tmp/shots [boy]           the pictures, in colour (or only one of them)
 //   python3 tools/rooms/photographs.py /tmp/shots               develops them into public/tex/old_photos.webp
+//   python3 tools/rooms/hqart.py /tmp/shots                     and the fourth into public/tex/hq_art.webp
 //
 // Everything in them is the island itself: a bathing hut plays the first house on the hill, and the hero
 // plays both the girl and the boy.
@@ -72,6 +74,22 @@ const PICTURES = {
     const p = pt(wall + 0.95, -0.72), c = pt(wall + 4.6, -0.35), t = pt(wall, 0), b = await child(BOY, ...p, Math.atan2(n[0], n[1]) + 0.12);
     b.actor.lookAt(() => ({ x: c[0] + s[0] * 2.2, y: y0 + 3.2, z: c[1] + s[1] * 2.2 }));
     return take(b, "cheer", [[c[0], y0 + 1.15, c[1]], [t[0], y0 + 1.32, t[1]], 34], 0.6);`], // upright windows see a third more than this number says
+  // The same girl, with the cape that lies in the trunk, a net, and a muffin behind her that is a little too big
+  catcher: [800, 1024, /* js */ `
+    const { KIDS } = await import("/src/content/catchers.js"), { Gear } = await import("/src/actors/kids.js"), { item, hold } = await import("/src/game/items.js"), door = g.story.place.spot("hq", "mat");
+    KIDS.old = { look: GIRL, gear: ["net"], cape: true };
+    await light(door.x, door.z + 3, 15.2);
+    for (const k of ["shop", "flagpole"]) at[k]?.place(0, -400, 0, 0, 1);
+    const b = await g.bring("old", { model: "kid", space: "island", actor: { look: GIRL } }), a = b.actor, x = door.x - 0.12, z = door.z + 0.95;
+    new Gear(g, a, "old");
+    b.place(x, z, 0.02, null, "island");
+    a.shown = true;
+    a.feel("proud");
+    hold(g, item("muffin", 0.9), { joint: "handL", at: [0.01, -0.03, 0.05], actor: a });
+    a.hand("L", () => b.pos.clone().set(x + 0.2, b.pos.y + 0.56, z + 0.27));
+    a.hand("R", () => b.pos.clone().set(x - 0.2, b.pos.y + 0.38, z + 0.12));
+    a.lookAt(() => ({ x: x - 0.1, y: b.pos.y + 0.95, z: z + 4 }));
+    return take(b, "none", [[x - 0.12, b.pos.y + 0.78, z + 2.5], [x + 0.02, b.pos.y + 0.8, z], 31], 1.2);`],
 };
 for (const [name, [w, h, js]] of Object.entries(PICTURES)) {
   if (process.argv[3] && process.argv[3] !== name) continue;

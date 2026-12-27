@@ -13,6 +13,9 @@ export class Stage {
   get room() {
     return this.house.room;
   }
+  get space() {
+    return this.house.id ?? "house";
+  }
   /** All places are given as seen from the middle of the ground floor. */
   at(x, y, z) {
     return this.house.at(x, y, z);
@@ -25,7 +28,11 @@ export class Stage {
     const g = this.g,
       m = g.muffin,
       p = g.player,
-      o = this.room.origin;
+      turn = this.house.turn ?? 0, // how the whole stage is turned
+      set = (who, [x, z, yaw, y]) => {
+        const q = this.at(x, y ?? 0, z);
+        who.place(q.x, q.z, (yaw ?? 0) + turn, y === undefined && this.house.outdoors ? null : q.y, this.space);
+      };
     if (g.cam.portrait) {
       cam = tall?.cam ?? g.cam.back(cam, look, back);
       look = tall?.look ?? look;
@@ -36,7 +43,7 @@ export class Stage {
     if (hero) {
       this.moved = true;
       p.aloft = false;
-      p.place(o.x + hero[0], o.z + hero[1], hero[2], o.y + (hero[3] ?? 0));
+      set(p, hero);
       p.aloft = still ? "still" : false;
     }
     if (m.on && muffin !== undefined) {
@@ -44,9 +51,8 @@ export class Stage {
       m.from = null;
       m.actor.scaleNow = m.size;
       m.held = false;
-      const at = muffin ?? [0, 0, 0, -30];
-      m.place(o.x + at[0], o.z + at[1], at[2] ?? 0, o.y + (at[3] ?? 0), "house");
-      m.held = !muffin || !!at[4];
+      set(m, muffin ?? [0, 0, 0, -30]);
+      m.held = !muffin || !!muffin[4];
     }
     if (time) g.sched.run(g.cam.move(from, to, { fov, time }));
     else g.cam.cut(from, to, fov);
@@ -89,7 +95,10 @@ export class Stage {
       m.mode = "follow";
       m.actor?.lookAt(null);
       if (m.on) m.beside();
-      if (m.on && this.stays) m.place(h.room.origin.x + this.stays[0], h.room.origin.z + this.stays[1], this.stays[2], h.room.origin.y + this.stays[3], "house");
+      if (m.on && this.stays) {
+        const q = this.at(this.stays[0], this.stays[3], this.stays[1]);
+        m.place(q.x, q.z, this.stays[2], q.y, this.space);
+      }
       this.stays = null;
       g.cam.release(g.fast ? 0 : 1.1);
       g.cam.focusOn(6, 0);

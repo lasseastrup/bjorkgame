@@ -103,6 +103,6 @@ export class Mood {
     } else if (g.space.id === "cellar") amb.amb_cellar = 0.8;
     else if (g.space.id === "grey") amb.amb_grey = 0.8;
     else if (g.space.id === "house") (amb.amb_hill = g.story.house?.night ? 0.05 : 0.16), (amb.cricket_loop = g.story.house?.night ? 0.12 : 0);
-    g.audio.ambience(this.quietAmb ? {} : amb);
+    g.audio.ambience(this.quietAmb || g.flow.now < 0.1 ? {} : amb);
   }
 }

@@ -325,6 +325,10 @@ const MAKE = {
   raspberry,
   sprout,
   nut: () => [P(sph(0.07, 0, 0, 0, 1, 1.12, 1), "#c07a3a"), P(sph(0.073, 0, 0.028, 0, 1, 0.62, 1), "#7a4c26"), P(cyl(0.008, 0.01, 0.03, 0.09, 6), "#7a4c26")],
+  whistle: () => [
+    P(cyl(0.05, 0.05, 0.042, 0, 22).rotateX(PI / 2), "#ffd23c"), P(new THREE.BoxGeometry(0.1, 0.034, 0.04).translate(-0.06, 0.032, 0), "#ffd23c"), P(new THREE.BoxGeometry(0.02, 0.012, 0.042).translate(-0.045, 0.05, 0), "#4a3426"),
+    P(cyl(0.024, 0.024, 0.045, 0, 16).rotateX(PI / 2), "#ff9cc2"), P(sph(0.013, 0, 0, 0.024), "#e0202c"), P(sph(0.013, 0, 0, -0.024), "#e0202c"), P(new THREE.TorusGeometry(0.017, 0.004, 6, 16).translate(0.056, 0.014, 0), "#e9e4da"),
+  ],
   lantern: () => [P(cyl(0.062, 0.07, 0.02, -0.09), "#7a4c26"), P(cyl(0.055, 0.055, 0.15, 0), "#ffe9a0", 0.4), P(cyl(0.02, 0.07, 0.05, 0.1), "#7a4c26"), P(new THREE.TorusGeometry(0.035, 0.007, 6, 14).translate(0, 0.15, 0), "#7a4c26")],
   sponge: () => [P(new THREE.BoxGeometry(0.15, 0.07, 0.1), "#ffd23c")],
   teacup: () => [P(lathe([[0.001, -0.035], [0.03, -0.035], [0.05, 0.03], [0.045, 0.03], [0.028, -0.026], [0.001, -0.026]]), "#fff6ea"), P(new THREE.TorusGeometry(0.02, 0.006, 6, 12).translate(0.055, 0, 0), "#fff6ea"), P(cyl(0.043, 0.043, 0.004, 0.016), "#8a4c26")],

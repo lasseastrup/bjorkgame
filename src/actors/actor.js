@@ -70,6 +70,7 @@ const G = {
   nod: { len: 0.9, keys: [[0, {}], [0.16, { head: [0.3, 0, 0] }], [0.34, { head: [-0.08, 0, 0] }], [0.52, { head: [0.24, 0, 0] }], [0.9, {}]] },
   no: { len: 1.1, keys: [[0, {}], [0.16, { head: [0, 0.4, 0] }], [0.4, { head: [0, -0.4, 0] }], [0.64, { head: [0, 0.32, 0] }], [1.1, {}]] },
   shh: { len: 1.8, keys: [[0, {}], [0.3, { armR: [-1.1, 0, 0.62], foreR: [-1.75, 0, 0], spine: [0.15, 0, 0], head: [0.05, 0.1, 0.05] }], [1.4, { armR: [-1.1, 0, 0.62], foreR: [-1.75, 0, 0], spine: [0.15, 0, 0], head: [0.05, 0.1, 0.05] }], [1.8, {}]] },
+  whistle: { len: 1.4, keys: [[0, {}], [0.22, { armR: [-1.12, 0, 0.6], foreR: [-1.78, 0, 0], armL: [-0.9, 0, -0.35], foreL: [-0.9, 0, 0], spine: [-0.1, 0, 0], head: [-0.12, 0.08, 0.02] }], [0.45, { armR: [-1.14, 0, 0.6], foreR: [-1.8, 0, 0], armL: [-1.0, 0, -0.45], foreL: [-0.9, 0, 0], spine: [0.12, 0, 0], head: [0.1, 0.08, 0.02] }], [1.05, { armR: [-1.12, 0, 0.6], foreR: [-1.78, 0, 0], armL: [-0.9, 0, -0.35], foreL: [-0.9, 0, 0], spine: [0.1, 0, 0], head: [0.08, 0.08, 0.02] }], [1.4, {}]] },
   talk1: { len: 1.3, keys: [[0, {}], [0.3, { armR: [-0.7, 0, 0.0], foreR: [-1.0, 0, 0], head: [0.06, 0.1, 0.04] }], [0.6, { armR: [-0.85, 0, -0.25], foreR: [-0.7, 0, 0], head: [-0.05, 0.05, -0.03] }], [1.3, {}]] },
   talk2: { len: 1.5, keys: [[0, {}], [0.35, { armL: [-0.7, 0, 0.1], foreL: [-1.0, 0, 0], armR: [-0.7, 0, -0.1], foreR: [-1.0, 0, 0], head: [-0.06, -0.1, 0.06] }], [0.75, { armL: [-0.8, 0, 0.4], foreL: [-0.65, 0, 0], armR: [-0.8, 0, -0.4], foreR: [-0.65, 0, 0], head: [0.06, 0, 0] }], [1.5, {}]] },
   hands: { len: 1.09, loop: [0.27, 0.82], keys: [[0, {}], [0.27, { armL: [0, 0, 1.0], foreL: [0, 0, 0.15], armR: [0, 0, -1.0], foreR: [0, 0, -0.15] }], [0.545, { armL: [-0.15, 0, 1.45], foreL: [0, 0, 0.1], armR: [-0.15, 0, -1.45], foreR: [0, 0, -0.1] }], [0.82, { armL: [0, 0, 1.0], foreL: [0, 0, 0.15], armR: [0, 0, -1.0], foreR: [0, 0, -0.15] }], [1.09, {}]] },
@@ -81,7 +82,7 @@ const G = {
   // On an office chair at full speed
   whee: { len: 1.3, loop: [0.3, 1.0], keys: [[0, {}], [0.3, { legL: [-1.45, 0, 0.16], legR: [-1.55, 0, -0.16], shinL: [0.05, 0, 0], shinR: [0.3, 0, 0], armL: [-0.2, 0, 2.3], armR: [-0.2, 0, -2.1], spine: [-0.1, 0, 0.05], head: [-0.12, 0, 0] }, -0.24], [0.65, { legL: [-1.55, 0, 0.16], legR: [-1.45, 0, -0.16], shinL: [0.3, 0, 0], shinR: [0.05, 0, 0], armL: [-0.2, 0, 2.1], armR: [-0.2, 0, -2.4], spine: [-0.1, 0, -0.05], head: [-0.12, 0, 0] }, -0.24], [1.0, { legL: [-1.45, 0, 0.16], legR: [-1.55, 0, -0.16], shinL: [0.05, 0, 0], shinR: [0.3, 0, 0], armL: [-0.2, 0, 2.3], armR: [-0.2, 0, -2.1], spine: [-0.1, 0, 0.05], head: [-0.12, 0, 0] }, -0.24], [1.3, {}]] },
   // On the knees, sitting on the heels: the hands are free
-  kneel: { len: 1.3, loop: [0.35, 0.95], keys: [[0, {}], [0.35, { legL: [-1.42, 0, 0.2], legR: [-1.42, 0, -0.2], shinL: [2.5, 0, 0], shinR: [2.5, 0, 0], footL: [0.5, 0, 0], footR: [0.5, 0, 0] }, -0.2], [0.95, { legL: [-1.42, 0, 0.2], legR: [-1.42, 0, -0.2], shinL: [2.5, 0, 0], shinR: [2.5, 0, 0], footL: [0.5, 0, 0], footR: [0.5, 0, 0] }, -0.2], [1.3, {}]] },
+  kneel: { len: 1.3, loop: [0.35, 0.95], keys: [[0, {}], [0.35, { legL: [-1.42, 0, 0.2], legR: [-1.42, 0, -0.2], shinL: [2.5, 0, 0], shinR: [2.5, 0, 0], footL: [0.5, 0, 0], footR: [0.5, 0, 0] }, -0.245], [0.95, { legL: [-1.42, 0, 0.2], legR: [-1.42, 0, -0.2], shinL: [2.5, 0, 0], shinR: [2.5, 0, 0], footL: [0.5, 0, 0], footR: [0.5, 0, 0] }, -0.245], [1.3, {}]] },
   // Both hands on a trunk, and then to and fro
   shake: { len: 1.0, keys: [[0, {}], [0.13, { armL: [-1.4, 0, -0.32], armR: [-1.4, 0, 0.32], foreL: [-0.15, 0, 0], foreR: [-0.15, 0, 0], spine: [0.3, 0, 0], head: [-0.3, 0, 0] }], ...[0.24, 0.35, 0.46, 0.57].map((t, i) => [t, { armL: [i % 2 ? -1.4 : -1.15, 0, -0.32], armR: [i % 2 ? -1.4 : -1.15, 0, 0.32], foreL: [i % 2 ? -0.15 : -0.85, 0, 0], foreR: [i % 2 ? -0.15 : -0.85, 0, 0], spine: [i % 2 ? 0.3 : -0.08, 0, 0], head: [-0.3, 0, i % 2 ? 0.05 : -0.05] }]), [1.0, {}]] },
   pick: { len: 0.72, keys: [[0, {}], [0.24, { spine: [0.62, 0, 0], chest: [0.36, 0, 0], head: [-0.35, 0, 0], armR: [-1.0, 0, 0.12], foreR: [-0.12, 0, 0], armL: [0.4, 0, -0.2] }, -0.15], [0.36, { spine: [0.62, 0, 0], chest: [0.36, 0, 0], head: [-0.35, 0, 0], armR: [-1.05, 0, 0.16], foreR: [-0.3, 0, 0], armL: [0.4, 0, -0.2] }, -0.15], [0.72, {}]] },
@@ -343,7 +344,7 @@ export class Humanoid extends Actor {
     this.air = damp(this.air, this.grounded || this.swimming || this.hang ? 0 : 1, 14, dt);
     this.swim = damp(this.swim, this.swimming ? 1 : 0, 9, dt);
     this.hangNow = damp(this.hangNow, this.hang, 11, dt);
-    const speed = this.hang ? 0 : this.speed / this.size;
+    const speed = this.hang ? 0 : this.speed / this.size / Math.max(1, this.scaleNow);
     const move = (this.move = damp(this.move, smooth(0.08, 0.9, speed), 14, dt)),
       run = (this.run = damp(this.run, smooth(g.walk * 0.9, g.run, speed), 9, dt)),
       fast = smooth(g.run * 1.2, g.run * 1.9, speed);

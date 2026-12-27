@@ -39,6 +39,7 @@ export class Sky {
       uMid: { value: new THREE.Color() },
       uStars: { value: 0 },
       uAurora: { value: 0 },
+      uWheel: { value: 0 }, // how far the stars have turned
       uOver: { value: new THREE.Vector2() },
       uMoonDir: { value: new THREE.Vector3(-0.4, 0.6, -0.6).normalize() },
       uSunDisc: { value: 1 },
@@ -57,8 +58,9 @@ export class Sky {
           varying vec3 vDir;
           void main(){ vDir = position; vec4 p = projectionMatrix * mat4(mat3(viewMatrix)) * vec4(position, 1.0); gl_Position = p.xyww; }`,
         fragment: /* glsl */ `
-          uniform vec3 uZenith, uHorizon, uMid, uMoonDir, uTrueSun; uniform float uStars, uAurora, uSunDisc, uCirrus; uniform vec2 uOver;
+          uniform vec3 uZenith, uHorizon, uMid, uMoonDir, uTrueSun; uniform float uStars, uAurora, uSunDisc, uCirrus, uWheel; uniform vec2 uOver;
           varying vec3 vDir;
+          const vec3 POLE = vec3(0.0, 0.8192, -0.5736); // the stars turn round this point in the north
           float starField(vec3 d, float s, float px){
             vec3 p = d * s; vec3 c = floor(p); vec3 f = p - c - 0.5;
             float h = hash12(c.xy + c.z * 57.3); vec2 o = hash22(c.yz + c.x * 13.1) - 0.5;
@@ -71,8 +73,9 @@ export class Sky {
             float sd = max(dot(d, uSunDir), 0.0);
             c += uFogSunCol * (0.16 * pow(sd, 6.0) + 0.35 * pow(sd, 64.0)) * uSunDisc;
             if (uStars > 0.01) {
-              float px = max(length(dFdx(vDir)), length(dFdy(vDir))), s = starField(d, 90.0, px) + 0.6 * starField(d.zxy, 170.0, px);
-              float band = texture2D(uNoise, d.xz * 0.6 + d.y * 0.3).r * smoothstep(0.55, 0.0, abs(dot(d, normalize(vec3(0.6, 0.5, -0.6)))));
+              vec3 e = d * cos(uWheel) + cross(POLE, d) * sin(uWheel) + POLE * dot(POLE, d) * (1.0 - cos(uWheel));
+              float px = max(length(dFdx(vDir)), length(dFdy(vDir))), s = starField(e, 90.0, px) + 0.6 * starField(e.zxy, 170.0, px);
+              float band = texture2D(uNoise, e.xz * 0.6 + e.y * 0.3).r * smoothstep(0.55, 0.0, abs(dot(e, normalize(vec3(0.6, 0.5, -0.6)))));
               c += uStars * (vec3(0.9, 0.95, 1.0) * s * 1.6 + vec3(0.35, 0.32, 0.6) * band * band * 0.9) * smoothstep(-0.02, 0.25, h);
               float md = dot(d, uMoonDir);
               float disc = smoothstep(0.9985, 0.9988, md);
@@ -143,7 +146,7 @@ export class Sky {
     geo.setAttribute("aPos", new THREE.InstancedBufferAttribute(a, 4));
     geo.setAttribute("aVar", new THREE.InstancedBufferAttribute(b, 4));
     geo.instanceCount = N;
-    this.cloudU = { uA: { value: tex.cloudsA }, uB: { value: tex.cloudsB }, uAmount: { value: 1 } };
+    this.cloudU = { uA: { value: tex.cloudsA }, uB: { value: tex.cloudsB }, uAmount: { value: 1 }, uLead: { value: 0 } }; // uLead: seconds the clouds are ahead, after a day that raced past
     const m = new THREE.Mesh(
       geo,
       shader({
@@ -153,8 +156,8 @@ export class Sky {
         vertex: /* glsl */ `
           attribute vec4 aPos, aVar; varying vec2 vUv; varying vec3 vW; varying float vFade; varying vec3 vL; varying float vMirror; varying float vV, vSeed;
           uniform vec3 uSunDir;
-          void main(){
-            vec3 c = aPos.xyz; float drift = uTime * (aVar.w > 0.5 ? 1.6 : 0.9);
+          uniform float uLead; void main(){
+            vec3 c = aPos.xyz; float drift = (uTime + uLead) * (aVar.w > 0.5 ? 1.6 : 0.9);
             float R = length(c.xz); float ang = atan(c.z, c.x) + drift / R * 0.35;
             c.xz = vec2(cos(ang), sin(ang)) * R;
             vec3 to = normalize(vec3(cameraPosition.x - c.x, 0.0, cameraPosition.z - c.z));
@@ -269,6 +272,7 @@ export class Sky {
     this.u.uStars.value = Math.max(night, 0) * (1 + (this.starBoost ?? 0));
     this.u.uSunDisc.value = (1 - smooth(20.3, 20.9, h) - (1 - smooth(4.9, 5.4, h))) * (1 - this.over * (1 - this.open));
     this.u.uAurora.value = this.aurora;
+    this.u.uWheel.value = ((h - 22.6) / 24) * Math.PI * 2;
     this.u.uOver.value.set(this.over, this.open);
     this.arc.update(this.u.uTrueSun.value, this.rainbow);
     this.cloudU.uAmount.value = this.cloudAmount * (1 - 0.75 * this.over * (1 - 0.5 * this.open));

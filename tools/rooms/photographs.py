@@ -71,7 +71,7 @@ def develop(name, src, edit=None, tint=.36):
     q = 5 * Z; p = Image.fromarray((np.clip(o, 0, 1) * 255).astype(np.uint8)).crop((q, q, w - q, h - q)).resize((w, h), Image.LANCZOS); d = ImageDraw.Draw(p, "RGBA")
     for _ in range(9): x, y, l, t = R.uniform(0, w), R.uniform(0, h), R.uniform(8, 60) * Z, R.uniform(-.4, .4) + np.pi / 2 * R.integers(0, 2); d.line([(x, y), (x + np.cos(t) * l, y + np.sin(t) * l)], fill=(255, 246, 224, int(R.uniform(40, 90))), width=1)
     for _ in range(26): x, y, r = R.uniform(0, w), R.uniform(0, h), R.uniform(.5, 1.6) * Z; d.ellipse([x - r, y - r, x + r, y + r], fill=(255, 246, 224, int(R.uniform(50, 130))))
-    cx = {"house": (0, 0), "boy": (w, h), "hill": (w, 0)}[name]; s = 46 * Z; sx, sy = (1 if cx[0] == 0 else -1), (1 if cx[1] == 0 else -1)  # one corner was folded once
+    cx = {"house": (0, 0), "boy": (w, h), "hill": (w, 0), "catcher": (w, h)}[name]; s = 46 * Z; sx, sy = (1 if cx[0] == 0 else -1), (1 if cx[1] == 0 else -1)  # one corner was folded once
     d.line([(cx[0] + sx * s, cx[1]), (cx[0], cx[1] + sy * s * .8)], fill=(255, 248, 230, 150), width=Z); d.line([(cx[0] + sx * (s + 2 * Z), cx[1]), (cx[0], cx[1] + sy * (s * .8 + 2 * Z))], fill=(60, 40, 30, 70), width=Z)
     return p.resize(SIZE[name], Image.LANCZOS)
 

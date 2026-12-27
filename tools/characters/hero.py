@@ -65,8 +65,32 @@ l = m.part("longHair", "#ffffff", 2600, 96, kind="hair", gloss=.14, group="long"
 l.add(cap(), "head"); fringe(l, [(-.14, .030, -.02), (-.075, .036, -.008), (-.01, .038, 0), (.065, .036, .01), (.135, .030, .022)])
 l.both(tube([(.17, .98, -.02), (.222, .87, .005), (.214, .74, .015), (.176, .645, .03)], [.075, .068, .060, .022]), "head", k=.04)
 l.add(tube([(0, .98, -.12), (0, .86, -.175), (0, .72, -.170), (0, .60, -.145)], [.11, .125, .115, .05]), "hairB", k=.05).both(tube([(.11, .95, -.11), (.14, .80, -.135), (.125, .64, -.11)], [.09, .095, .035]), "hairB", k=.05)
+# Three more, for the other children on the island (and for whoever wants them)
+c = m.part("curlHair", "#ffffff", 3000, 104, kind="hair", gloss=.10, group="curls", soft=.03)
+c.add(cap(-.01), "head")
+for i in range(64):
+    y = 1 - 1.32 * (i + .5) / 64; r = np.sqrt(max(0, 1 - y * y)); t = i * 2.39996; d = np.array([np.cos(t) * r, y, np.sin(t) * r])
+    if d[2] > .30 and d[1] < .52 - .25 * abs(d[0]): continue
+    p = np.array([0, .895, -.015]) + d * np.array([.232, .205, .218]); c.add(ball(tuple(p), .056 + .012 * np.sin(i * 7.3)), "hairB" if d[2] < -.45 and d[1] < .35 else "head", k=.016)
+p = m.part("plaitHair", "#ffffff", 2800, 100, kind="hair", gloss=.14, group="plaits", soft=.03)
+p.add(cap(), "head")
+p.both(tube([(.012, 1.085, .040), (.050, 1.045, .150), (.110, .985, .196), (.176, .905, .150), (.205, .85, .080)], [.034, .044, .044, .034, .016]), "head", k=.02)
+q_ = [(.196, .905, -.03), (.236, .842, -.012), (.252, .772, .004), (.256, .704, .018), (.252, .642, .030), (.244, .588, .040)]
+for i, a in enumerate(q_): p.both(ball((a[0] + .010 * (-1) ** i, a[1], a[2]), (.044 - .0028 * i, .043 - .002 * i, .042 - .0028 * i)), "hairL", k=.006)
+p.both(tube([(.244, .565, .040), (.243, .535, .044), (.240, .505, .048)], [.018, .026, .008]), "hairL", k=.004)
+bow = m.part("bows", "#ffd23f", 460, 52, kind="accent", gloss=.3, group="plaits")
+bow.both(ball((.243, .556, .046), .020), "hairL").both(ball((.268, .566, .060), (.026, .018, .013)).turned(rot(rz=24), (.268, .566, .060)), "hairL", k=.006).both(ball((.219, .566, .062), (.026, .018, .013)).turned(rot(rz=-24), (.219, .566, .062)), "hairL", k=.006)
+y = m.part("ponyHair", "#ffffff", 2600, 96, kind="hair", gloss=.16, group="pony", soft=.03)
+y.add(cap(.01), "head"); fringe(y, [(-.13, .026, .05), (-.06, .034, .05), (.02, .030, .05), (.10, .020, .05)])
+y.both(tube([(.196, .90, .085), (.214, .84, .088), (.204, .765, .080)], [.018, .014, .005]), "head", k=.02)
+y.add(tube([(0, 1.045, -.165), (0, 1.085, -.235), (.012, 1.035, -.315), (.02, .92, -.345), (.008, .80, -.325), (-.012, .715, -.285)], [.040, .062, .078, .080, .058, .014]), "hairB", k=.03)
+tie2 = m.part("tie", "#ffd23f", 200, 40, kind="accent", gloss=.3, group="pony")
+tie2.add(ring((0, 1.058, -.185), .042, .017).turned(rot(rx=-52), (0, 1.058, -.185)), "hairB")
+g = m.part("specs", "#8a4a2a", 620, 96, kind="plain", gloss=.6, group="specs", soft=.004)
+g.both(ring((0, 0, 0), .056, .0072).turned(rot(rx=90), (0, 0, 0)).turned(rot(ry=21), (0, 0, 0)).within(ball((0, 0, 0), .2)) if False else Shape(lambda P, a=np.radians(23): (lambda u, w, v: np.hypot(np.hypot(u, v) - .056, w) - .0072)((P[..., 0] - .084) * np.cos(a) - (P[..., 2] - .200) * np.sin(a), (P[..., 0] - .084) * np.sin(a) + (P[..., 2] - .200) * np.cos(a), P[..., 1] - .840), (.015, .77, .16), (.15, .91, .23)), "head", k=0)
+g.add(tube([(-.033, .848, .219), (0, .855, .228), (.033, .848, .219)], [.0068, .0066, .0068]), "head", k=.004).both(tube([(.134, .850, .172), (.196, .858, .085), (.222, .862, .0)], [.0065, .0058, .0055]), "head", k=.004)
 DY = -.022
 for q in m.parts:
-    if q.name in ("head", "ears", "bunsHair", "ties", "shortHair", "longHair"): q.ops = [(o[0], (lambda sh: Shape(lambda p, f=sh.f: f(p - V(0, DY, 0)), sh.lo + V(0, DY, 0), sh.hi + V(0, DY, 0)))(o[1]), *o[2:]) for o in q.ops]
+    if q.name in ("head", "ears", "bunsHair", "ties", "shortHair", "longHair", "curlHair", "plaitHair", "bows", "ponyHair", "tie"): q.ops = [(o[0], (lambda sh: Shape(lambda p, f=sh.f: f(p - V(0, DY, 0)), sh.lo + V(0, DY, 0), sh.hi + V(0, DY, 0)))(o[1]), *o[2:]) for o in q.ops]
 m.joints = [(n, p, [c[0], c[1] + (DY if n in ("hairL", "hairR", "hairB") else 0), c[2]]) for n, p, c in m.joints]
 m.build("public/models/hero.mdl")

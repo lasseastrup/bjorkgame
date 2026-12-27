@@ -46,7 +46,7 @@ export const CLEAR = [
 ];
 /** The fruit by the house, and raspberries where a path goes by: [kind, x, z, size]. */
 const GARDEN = [
-  ["cherry", 16.4, -8.4, 1], ["pear", -18.6, 11.6, 0.95], ["plum", -20.2, 0.6, 0.95],
+  ["cherry", 20.6, -4.2, 1], ["pear", -18.6, 11.6, 0.95], ["plum", -20.2, 0.6, 0.95],
   ["raspberry", 12.6, 4.2, 0.95], ["raspberry", 13.4, 2.9, 1.05], ["raspberry", 13.7, 1.4, 0.9],
   ["raspberry", 27.5, 85.6, 1], ["raspberry", 29, 84.9, 0.9], ["raspberry", 74, 102.4, 1.05], ["raspberry", 118.6, 79.4, 0.95],
 ];
@@ -92,7 +92,7 @@ export function scatter(ground, amount = 1) {
   // Trees set by hand, because views need them.
   tree("oak", -11.5, -12.5, 1.02, 0.62);
   // (East and south of the house stay open: that way lies the sea, and from there the house is seen.)
-  tree("apple", 10.2, -13.4, 1.0, 0.26);
+  tree("apple", 2.6, -15.6, 1.0, 0.26);
   tree("apple", -14.6, -2.4, 0.86, 0.26);
   tree("birch", -14.8, 5.2, 0.8, 0.2);
   tree("oak", -96.5, 56.5, 1.35, 0.62); // the swing hangs here

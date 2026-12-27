@@ -7,13 +7,14 @@
 //
 // Works through the screenshot service on :5198 (tools/dev/shotd.mjs; another PORT if you like) and starts
 // one of its own when nobody answers there. Nothing is painted by hand: run it again whenever a model has
-// changed. All sixteen take about six minutes on four slow cores without a graphics card.
+// changed. All of them take about eight minutes on four slow cores without a graphics card.
 import fs from "node:fs";
 import net from "node:net";
 import path from "node:path";
 import { spawn } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import { VOICES } from "../../src/content/lines.js";
+import { KIDS } from "../../src/content/catchers.js";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
 const SIZE = 384,
@@ -247,6 +248,55 @@ const LOOKS = {
   // Hr. Grå when the colours have come back to him
   georg: { cast: "graa", turn: 13, tilt: 0, at: ["head", -0.05, 0.225, 0], size: 0.74, props: { colour: 1 }, mood: { open: 0.95, browY: 0.05, browT: 0.12, smile: 1, wide: 1.15, blush: 0.5, sparkle: 0.5 } },
 };
+// The monster catchers, all of them made from the same child: the head with its hair, and a hat if there is one
+const FACES = {
+  karla: { turn: 20, mood: "happy", size: 0.62 },
+  selma: { turn: -20, mood: { open: 0.9, browY: 0.03, browT: -0.22, smile: 1, wide: 1.25, mouth: 0.25, blush: 0.5, sparkle: 0.4 }, size: 0.62 },
+  viggo: { turn: 18, mood: { open: 1.02, browY: 0.05, browT: 0.22, smile: 0.7, wide: 0.9, blush: 0.6, sparkle: 0.5 } },
+  ib: { turn: 22, mood: "joy" },
+  bo: { turn: -22, mood: "happy" },
+  noor: { turn: -16, tilt: 3, mood: { open: 0.9, browY: 0.04, smile: 0.8, wide: 0.9, blush: 0.4, sparkle: 0.7 }, size: 0.68, up: 0.045 },
+  fie: { turn: 20, mood: "joy" },
+  anton: { turn: -18, tilt: 1, mood: "surprised", size: 0.7, up: 0.03 },
+  malle: { turn: 16, mood: { open: 0.95, browY: 0.06, smile: 1, wide: 1.3, mouth: 0.55, blush: 0.6, sparkle: 0.6 }, size: 0.6 },
+};
+for (const id in FACES) {
+  const { up = 0, ...f } = FACES[id],
+    { look, hat, size } = KIDS[id];
+  LOOKS[id] = {
+    cast: "kid",
+    file: "hero",
+    tilt: 2,
+    at: ["head", 0, 0.165 + up, 0],
+    size: 0.6,
+    opts: { look, size, hat },
+    // A hat sits on the head joint, wherever that has turned
+    pose: async (a, T) => {
+      const hat = a.portraitHat;
+      if (!hat) return;
+      const { makeHat, onHead } = await T.import("/src/content/hats.js"),
+        m = makeHat(hat);
+      m.matrixAutoUpdate = false;
+      T.scene.add(m);
+      T.things.push(m);
+      a.wearing = () => (m.matrix.multiplyMatrices(a.j.head.matrixWorld, onHead), (m.matrixWorldNeedsUpdate = true));
+    },
+    last: (a) => {
+      a.root.updateMatrixWorld(true);
+      a.wearing?.();
+    },
+    props: { portraitHat: hat },
+    ...f,
+  };
+}
+LOOKS.nogen = { turn: 18, tilt: 2, at: ["head", 0, 0.105, 0], size: 0.72, mood: "happy" };
+// Without her flag: beside the face it would only be a red corner of the picture
+LOOKS.bette = { turn: -20, tilt: -2, at: ["head", 0, 0.118, 0], size: 0.585, mood: "proud", joints: (j) => void (j.flag.scale.setScalar(0.001), (j.armR.rotation.z += 0.5)) };
+LOOKS.tik = { turn: 20, tilt: 2, at: ["head", 0, 0.085, 0], size: 0.66, mood: "happy" };
+
+/** When everybody shouts at once: [who, x, y, size] as parts of the picture, the ones in front last. Made of the finished portraits. */
+const GROUP = { alle: [["noor", 0.5, 0.33, 0.52], ["viggo", 0.82, 0.55, 0.62], ["selma", 0.18, 0.55, 0.62], ["karla", 0.5, 0.68, 0.76]] };
+
 /** Colours of the badges for those who have no voice of their own. */
 const COLOURS = { nulle: "#f6cf9b", frumis: "#e9b7cf", boelle: "#bfe0a8" };
 
@@ -266,7 +316,7 @@ async function shoot(dev, S) {
   window.sitter?.clear();
   dev.actors.length = 0;
   const things = [];
-  window.sitter = { clear: () => things.forEach((o) => (o.remove ? o.remove() : o.removeFromParent())) };
+  window.sitter = { clear: () => things.forEach((o) => (o.isObject3D ? o.removeFromParent() : o.remove())) };
   // The same picture every time
   const chance = Math.random;
   let seed = 20 + S.who.length * 7;
@@ -475,6 +525,28 @@ async function shoot(dev, S) {
   }
 }
 
+/** Several heads in one badge. */
+async function crowd(dev, list, px, maxBytes) {
+  const cv = document.createElement("canvas"),
+    x = cv.getContext("2d");
+  cv.width = cv.height = px;
+  x.imageSmoothingQuality = "high";
+  x.beginPath();
+  x.arc(px / 2, px / 2, px * 0.498, 0, 7);
+  x.clip();
+  for (const [url, u, v, s] of list) {
+    const im = new Image();
+    im.src = url;
+    await im.decode();
+    x.drawImage(im, (u - s / 2) * px, (v - s / 2) * px, s * px, s * px);
+  }
+  let q = 0.86,
+    url;
+  do url = cv.toDataURL("image/webp", (q -= 0.02));
+  while (((url.length - 23) * 3) / 4 > maxBytes && q > 0.45);
+  return url;
+}
+
 /** All pictures as they are used: round badges of 96 and 52 px, and the silhouette of somebody not met yet. */
 async function sheet(dev, list) {
   const cols = 8,
@@ -531,7 +603,7 @@ const sheetTo = flag("--sheet"),
   outDir = path.resolve(flag("--out") ?? path.join(ROOT, "public/img")),
   draft = args.includes("--draft"),
   names = args.filter((n) => !n.startsWith("--"));
-for (const n of names) if (!LOOKS[n]) throw new Error(`Nobody here is called "${n}". I know: ${Object.keys(LOOKS).join(", ")}`);
+for (const n of names) if (!LOOKS[n] && !GROUP[n]) throw new Error(`Nobody here is called "${n}". I know: ${Object.keys(LOOKS).join(", ")}`);
 
 let port = +(process.env.PORT || 5198),
   own = null;
@@ -556,7 +628,16 @@ let bad = 0,
   first = true;
 try {
   fs.mkdirSync(outDir, { recursive: true });
-  for (const who of names.length ? names : Object.keys(LOOKS)) {
+  for (const who of names.length ? names : [...Object.keys(LOOKS), ...Object.keys(GROUP)]) {
+    if (GROUP[who]) {
+      const list = GROUP[who].map(([id, ...at]) => [`data:image/webp;base64,${fs.readFileSync(path.join(outDir, `${id}.webp`)).toString("base64")}`, ...at]),
+        r = await ask({ js: `return (${crowd.toString()})(dev, ${JSON.stringify(list)}, ${draft ? 192 : SIZE}, ${MAX_BYTES})` });
+      if (!r.value) throw new Error(r.error ?? `no ${who}`);
+      const data = Buffer.from(r.value.split(",")[1], "base64");
+      fs.writeFileSync(path.join(outDir, `${who}.webp`), data);
+      console.log(`${who.padEnd(8)} ${(data.length / 1024).toFixed(1).padStart(5)} KB  put together from ${GROUP[who].map((q) => q[0]).join(", ")}`);
+      continue;
+    }
     if (!fs.existsSync(path.join(ROOT, `public/models/${LOOKS[who]?.file ?? LOOKS[who]?.cast ?? who}.mdl`))) {
       console.log(`${who.padEnd(8)} has no model yet, left out`);
       continue;
@@ -577,7 +658,7 @@ try {
     if (veil > 1) console.log(`         look at this one: ${veil} % of it is a hardly visible veil, the background should be empty`);
   }
   if (sheetTo) {
-    const list = Object.keys(LOOKS)
+    const list = [...Object.keys(LOOKS), ...Object.keys(GROUP)]
       .map((who) => [who, path.join(outDir, `${who}.webp`)])
       .filter(([, f]) => fs.existsSync(f))
       .map(([who, f]) => {

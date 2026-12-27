@@ -3,7 +3,7 @@
 import * as THREE from "three";
 import { G } from "../render/globals.js";
 import { Fx, BlobShadows, TILE } from "../render/fx.js";
-import { Prints } from "../render/prints.js";
+import { Prints, Blots } from "../render/prints.js";
 import { Scheduler, Task, all, over } from "../core/co.js";
 import { clamp, damp, lerp, smooth, wrapAngle, ease } from "../core/math.js";
 import { REGIONS, REGION_IDS } from "../world/map.js";
@@ -20,6 +20,7 @@ import { cast } from "../actors/cast.js";
 import { Actor } from "../actors/actor.js";
 import { LINES, VOICES } from "../content/lines.js";
 import { Mood } from "./mood.js";
+import { Flow } from "./flow.js";
 import { aerial } from "./aerial.js";
 
 const v3 = (x, y, z) => new THREE.Vector3(x, y, z);
@@ -42,7 +43,9 @@ export class Game {
     this.sceneEnd = -9;
     this.fast = false; // tests: lines and waits take no time
     this.rush = 1;
+    this.dents = new Set(); // see tread()
     this.still = 1; // 0 stops everybody in the middle of a jump, as in a photograph
+    this.flow = new Flow(this); // how time runs for everybody but the child
     this.goal = null;
     this.button = null; // a story can take over the big button: { icon, label }
     this.rideAct = null; // what it does up in the air
@@ -64,6 +67,7 @@ export class Game {
     this.fx = new Fx(this.root);
     this.shadows = new BlobShadows(this.root);
     this.prints = new Prints(this.root, this.world.ground);
+    this.blots = new Blots(this.root);
     this.spaces.island = new IslandSpace(this.world);
     this.space = this.spaces.island;
     this.nav = new Nav(this.spaces.island);
@@ -129,13 +133,15 @@ export class Game {
   step(dt) {
     Actor.onStage = this.cutscene > 0;
     this.time += dt;
+    const out = this.flow.step(dt); // what the rest of the world gets of it
     this.state.seconds += dt;
     this.player.step(dt, this.input);
     this.controls();
     for (const b of this.bodies) {
       if (b.space !== this.space.id && !b.always) continue;
       if (!b.always && b.dist(this.player.pos) > b.reach) continue;
-      b.step(dt);
+      const h = b.timeless ? dt : out;
+      if (h > 0) b.step(h);
     }
     this.stepWorld?.(dt);
     this.help.update(dt);
@@ -148,7 +154,8 @@ export class Game {
     const p = this.player,
       cam = this.engine.camera,
       indoors = !this.space.outside,
-      move = dt * this.still;
+      move = dt * this.still,
+      flow = this.flow.now;
     p.present(move);
     this.brush.update(dt);
     for (const b of this.bodies) {
@@ -158,7 +165,7 @@ export class Game {
         b.wasNear = near;
         if (!b.hidden) b.actor.shown = near;
       }
-      if (near && !b.hidden) b.present(move, cam);
+      if (near && !b.hidden) b.present(b.timeless ? move : move * flow, cam);
     }
     if (p.ride?.seat) {
       p.ride.seat(dt);
@@ -167,8 +174,8 @@ export class Game {
       this.hero.grounded = true;
       this.hero.update(dt);
     }
-    for (const q of this.props) if (q.near === undefined || q.near(this.cam.target)) q.update(dt, this.time, this.cam.target);
-    this.fx.update(move);
+    for (const q of this.props) if (q.near === undefined || q.near(this.cam.target)) q.update(flow === 1 ? dt : this.flow.of(q, dt), this.flow.clock, this.cam.target);
+    this.fx.update(move, flow);
     this.cam.update(dt, this.input);
     cam.updateMatrixWorld(); // so that a new shot shows the right pieces of ground at once
     this.crumbs.update(dt);
@@ -176,15 +183,17 @@ export class Game {
     this.focus.copy(this.cam.shot && this.cam.mix > 0.5 ? this.cam.shot.look : p.pos);
     this.engine.focus.copy(this.focus);
     this.mood.update(dt);
+    this.flow.present(dt);
     if (indoors) {
-      G.uTime.value = this.time;
+      G.uTime.value = this.flow.clock;
       this.space.room.light(dt, this.world.sky.hour, this.space.night);
-      this.space.room.update(dt, this.time, this.focus);
+      this.space.room.update(dt * flow, this.flow.clock, this.focus);
       this.world.ground.step(dt);
-    } else this.world.update(dt, this.time, this.focus);
+    } else this.world.update(dt, this.flow.clock, this.focus);
     this.portrait(dt);
     this.prints.update(this.space.outside);
     this.footShadows();
+    this.tread();
     this.loops();
     this.audio.update(real, cam);
     this.ui.update?.(real, this);
@@ -209,7 +218,7 @@ export class Game {
       p = this.player.pos,
       see = cam.shot && cam.mix > 0.5 ? cam.shot.look : null;
     if (see) G.uPeek.value.set(see.x, see.y, see.z, this.engine.camera.position.distanceTo(see) < 16 ? (cam.wide ?? 0.9) : 0);
-    else G.uPeek.value.set(p.x, p.y + 0.75, p.z, 1.25);
+    else G.uPeek.value.set(p.x, p.y + 0.75 * this.player.size, p.z, 1.25 * this.player.size);
     G.uThrough.value = this.space.outside && (see ? cam.faces : !cam.preset?.at) ? 1 : 0;
   }
   /** The circle of colour that follows the child. */
@@ -250,11 +259,29 @@ export class Game {
         ny = n.y;
         nz = n.z;
       }
-      s.add(x, f + 0.02, z, r * (1 + h * 0.06), 0.5 * k * (h < 0.3 ? 0.75 : 1) * (1 - smooth(5, 14, h) * 0.6), nx, ny, nz);
+      s.add(x, f + 0.02, z, r * Math.max(1, a.scaleNow) * (1 + h * 0.06), 0.5 * k * (h < 0.3 ? 0.75 : 1) * (1 - smooth(5, 14, h) * 0.6), nx, ny, nz);
     };
     put(this.hero, 0.34, 1);
     for (const b of this.bodies) if (b.wasNear && !b.hidden && b.dist(this.player.pos) < 30) put(b.actor, (b.actor.radius ?? b.r ?? 0.3) * 1.15, 0.9);
     s.end();
+  }
+
+  /** Whoever walks through the grass presses it down; `dents` are what a story has put there: {x, y, z, r}. */
+  tread() {
+    const list = G.uPush.value,
+      p = this.player,
+      o = p.pos;
+    let i = 0;
+    const put = (x, y, z, r) => i < list.length && list[i++].set(x, y, z, r);
+    if (this.space.outside) {
+      if (this.hero.shown && p.grounded) put(o.x, o.y, o.z, 0.46 * p.size);
+      for (const d of this.dents) put(d.x, d.y, d.z, d.r);
+      for (const b of this.bodies) {
+        if (i >= list.length) break;
+        if (b.wasNear && !b.hidden && b.grounded && b.actor.shown && b.dist(o) < 11) put(b.pos.x, b.pos.y, b.pos.z, 0.2 + (b.actor.radius ?? 0.3) * 0.8 * Math.max(1, b.actor.scaleNow));
+      }
+    }
+    while (i < list.length) list[i++].set(0, -999, 0, 0);
   }
 
   // --- What the big button does ------------------------------------------------------------
@@ -316,11 +343,14 @@ export class Game {
     if (p.bush && i.pressed.has("jump")) p.setBush(false);
     if (i.pressed.has("shell") && this.shell) this.ringHome();
     if (i.pressed.has("post")) this.story.post?.call();
+    if (i.pressed.has("hq")) this.story.hq?.call();
+    if (i.pressed.has("power")) this.story.powers?.call();
   }
   doAction(a) {
     if (a.busy) return;
     a.busy = true;
     a.count = (a.count ?? 0) + 1;
+    this.flow.touched(typeof a.pos === "function" ? a.pos() : a.pos);
     const g = a.run?.(a);
     if (g?.next) this.sched.run(g, a.label).onEnd(() => (a.busy = false));
     else a.busy = false;

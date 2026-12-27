@@ -104,6 +104,7 @@ export class Home {
     const here = this.game.space.id;
     if (here === "island") return this.outDoor;
     if (here === "house") return this.story.house.room.spot("arrive");
+    if (here === "hq") return this.story.hq.room.spot("doorIn");
     if (here === "shop" && space === "house") return this.shop.spot("stairs");
     return here === "cellar" ? this.cellar.spot("ladder") : this.shop.spot(space === "cellar" ? "hatch" : "doorIn");
   }
