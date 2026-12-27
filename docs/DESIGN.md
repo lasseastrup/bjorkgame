@@ -144,8 +144,12 @@ Nobody tells you about these. They are there for the child who stands still, tur
 - **How one gets onto a dragon:** he bows, lifts the child on his forehead, and down his neck it goes as on a slide. The
   first time back to front.
 - **In December** there is snow on the hill, something to shake under the tree and a little steam train around it. On the
-  24th Mormor gives the word. Two hats to wear, and in the biggest present a fountain of light that paints the evening sky,
-  also when the world is still a drawing. It snows, everybody dances round the tree, faster and faster, and then: into the
+  24th Mormor gives the word. There are seven presents, and each is opened by hand (`src/story/unwrap.js`): the bow is
+  pulled, the paper comes off in four long strips with white torn edges, one peeps under the lid, the lid flies through the
+  air and lands on Muffin ("Hov! Hvem slukkede lyset?"), and there it lies in the tissue paper. Two hats, a superhero's cape
+  that really is cloth (`src/game/cape.js`), boots with lamps in them, a gingerbread heart somebody has already tasted, and a
+  soft little Muffin. In the biggest one is a fountain of light that paints the evening sky, also when the world is still a
+  drawing. It snows, everybody dances round the tree, faster and faster, and then: into the
   picture, the smallest in front and the two giants at the back.
 - **On the 31st** Mormor has put the chairs out in the grass, for in Denmark one jumps into the new year. First goggles for
   everybody ("Briller på!"), also for the dragon. Then the sky counts down from ten in figures of fire, the clock strikes,

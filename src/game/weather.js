@@ -124,7 +124,16 @@ export class Weather {
     G.uRain.value.set(n.rain * here * this.scene, this.wet * here, cold, this.colours);
     this.view.update(g.engine.camera, g.engine.tier, out && G.uRain.value.x > 0.01);
     this.sounds(out, n.rain * here, cold);
-    if (this.high || this.arch > 0) sky.rainbow = this.arch = held ? 0 : Math.max(0, this.arch + (this.high && w.bow && n.open > 0.4 ? dt / 5 : -dt / 5) * (this.arch < 1 || !w.bow ? 1 : 0));
+    if (this.high || this.arch > 0) {
+      if (held) {
+        // The story takes over the sky, and it has a rainbow of its own
+        if (this.arch > 0) sky.rainbow = 0;
+        this.high = this.arch = 0;
+      } else {
+        sky.rainbow = this.arch = clamp(this.arch + (this.high && w.bow && n.open > 0.4 ? dt : -dt) / 5);
+        if (!w.bow && !this.arch) this.high = 0;
+      }
+    }
     this.stand(dt, out);
     // While a rainbow stands there the picture shows a little more of the sky
     g.cam.sky = damp(g.cam.sky ?? 0, this.foot?.go && w.bow && out ? 0.17 : 0, 0.8, dt);

@@ -21,6 +21,8 @@ import { Fruit } from "./fruit.js";
 import { Weather } from "../game/weather.js";
 import { ROUTES } from "./routes.js";
 import { makeHat, onHead, HATS } from "../content/hats.js";
+import { CAPES } from "../content/capes.js";
+import { Cape } from "../game/cape.js";
 import { Goggles } from "../content/goggles.js";
 import { REGIONS } from "../world/map.js";
 import { Task, against, all, over, until, beat, flat, want, clamp, ease, v3, TILE } from "./kit.js";
@@ -126,6 +128,25 @@ export class Story {
     g.chatty = !!d.hill;
     g.allColour = 0;
     this.wearHat(g.state.look.hat);
+    this.wearCape(g.state.look.cape);
+  }
+  /** A cape on the back; null takes it off. */
+  wearCape(id) {
+    const g = this.game;
+    this.cape?.remove();
+    this.cape = null;
+    if (!CAPES[id]) return;
+    const c = (this.cape = new Cape(g, g.hero, id, { held: () => g.brush.mesh.visible && g.brush.t >= 0.62 && !g.brush.inHand }));
+    c.drawn = () => g.player.drawnNow;
+    this.capeProp ??= g.prop({
+      update: (dt) => {
+        const c = this.cape;
+        if (!c) return;
+        c.away = g.player.bush;
+        c.update(dt);
+      },
+    });
+    return c;
   }
   wearHat(id) {
     const g = this.game;
@@ -342,6 +363,14 @@ export class Story {
     this.place.wake();
     this.gate = new Gate(this);
     this.fruit = new Fruit(this);
+    // Boots with lamps in them
+    const lamps = (side, n, size) => {
+      const c = this.game.hero.flash(side),
+        { pos: p, yaw: w } = this.game.player;
+      if (c && !this.game.fast) this.game.fx.burst({ x: p.x + Math.cos(w) * 0.075 * side, y: p.y, z: p.z - Math.sin(w) * 0.075 * side }, n, { y: 0.04, tile: [TILE.star, TILE.spark], colors: [c, "#ffffff"], size, speed: 1.2, life: 0.45, spread: 0.05, add: 1 });
+    };
+    this.game.on("step", (_, speed, side) => lamps(side, 2, 0.09));
+    this.game.on("land", (force) => lamps(0, 5 + Math.round(force * 6), 0.13));
     this.weather.wake();
     this.nisser.wake();
     this.jul?.wake();

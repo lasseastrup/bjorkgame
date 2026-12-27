@@ -10,12 +10,13 @@ export function freshState() {
   return {
     version: 2,
     name: "Bjørk",
-    look: { style: "buns", outfit: "#8f76d6", hair: "#6a4632", skin: "#efb78b", shoes: "#f7c325", hat: null },
+    look: { style: "buns", outfit: "#8f76d6", hair: "#6a4632", skin: "#efb78b", shoes: "#f7c325", hat: null, cape: null },
     done: {}, // story beats that have been seen
     friends: {}, // id → true
     cared: {}, // pet → times
     nisser: [],
     hats: [],
+    capes: [],
     dabs: [],
     seconds: 0,
     stats: { jumps: 0, farts: 0, painted: 0, pets: 0, bush: 0 },
@@ -31,13 +32,13 @@ export function repair(raw) {
   const l = raw.look ?? {};
   for (const k of ["outfit", "hair", "skin", "shoes"]) if (HEX.test(l[k] ?? "")) s.look[k] = l[k];
   if (["buns", "short", "long"].includes(l.style)) s.look.style = l.style;
-  if (typeof l.hat === "string") s.look.hat = l.hat;
+  for (const k of ["hat", "cape"]) if (typeof l[k] === "string") s.look[k] = l[k];
   const flags = (o) => Object.fromEntries(Object.entries(o && typeof o === "object" ? o : {}).filter(([, v]) => v).map(([k, v]) => [k, typeof v === "number" ? v : true]));
   s.done = flags(raw.done);
   s.friends = Object.fromEntries(FRIENDS.filter((f) => raw.friends?.[f]).map((f) => [f, true]));
   s.cared = flags(raw.cared);
   s.nisser = Array.isArray(raw.nisser) ? [...new Set(raw.nisser.filter((n) => Number.isInteger(n) && n >= 0 && n < 24))] : [];
-  s.hats = Array.isArray(raw.hats) ? [...new Set(raw.hats.filter((h) => typeof h === "string"))] : [];
+  for (const k of ["hats", "capes"]) s[k] = Array.isArray(raw[k]) ? [...new Set(raw[k].filter((h) => typeof h === "string"))] : [];
   s.dabs = Array.isArray(raw.dabs) ? raw.dabs.filter((d) => Array.isArray(d) && d.length === 3 && d.every(Number.isFinite)).slice(-400) : [];
   s.seconds = Number.isFinite(raw.seconds) ? raw.seconds : 0;
   for (const [k, v] of Object.entries(raw.stats && typeof raw.stats === "object" ? raw.stats : {})) if (Number.isFinite(v)) s.stats[k] = v; // also what is only counted once it happens: hands on the stone, ice creams

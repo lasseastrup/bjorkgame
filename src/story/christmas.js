@@ -4,7 +4,9 @@
 import { G } from "../render/globals.js";
 import { garland } from "../world/props.js";
 import { Train } from "../world/train.js";
-import { makeHat, HATS } from "../content/hats.js";
+import { Parcel } from "../game/parcel.js";
+import { PRESENTS } from "../content/presents.js";
+import { present, unwrap } from "./unwrap.js";
 import { beat, clamp, damp, dampAngle, ease, lerp, over, pick, smooth, v3, want, yawTo, TAU, TILE } from "./kit.js";
 import { Cue } from "./song.js";
 import { firework } from "./fireworks.js";
@@ -15,12 +17,20 @@ const HALF = Math.PI / 2,
 const BEAT = 60 / 220, // "Jingle Bells", as the village band plays it
   BAR = BEAT * 4,
   R = 2.55; // the ring round the tree
-// Presents: x, z, heading, size, ribbon, and what is inside
-const GIFTS = [
-  { x: -4.5, z: 4.9, yaw: 0.6, scale: 1.15, accent: "#e2453c", hat: "strik" },
-  { x: -5.2, z: 3.9, yaw: -0.25, scale: 1, accent: "#4aa85a", hat: "gevir" },
-  { x: -4.55, z: 6.15, yaw: 1.2, scale: 1.7, accent: "#ffc52e" },
+// Presents: x, z, heading, size, and what is inside. The third is the big one, and it is not like the others.
+export const GIFTS = [
+  { x: -4.5, z: 4.9, yaw: 0.6, scale: 1.15, id: "strik" },
+  { x: -5.2, z: 3.9, yaw: -0.25, scale: 1, id: "gevir" },
+  { x: -4.55, z: 6.15, yaw: 1.2, scale: 1.7, wrap: "yellow" },
+  { x: -5.5, z: 6.95, yaw: 0.2, scale: 1.1, id: "helt" },
+  { x: -6.65, z: 6.72, yaw: -0.5, scale: 1, id: "blink" },
+  { x: -6.35, z: 3.72, yaw: 2.9, scale: 0.8, id: "hjerte" },
+  { x: -7.35, z: 4.45, yaw: 4.4, scale: 1.05, id: "bamse" },
 ];
+// The order in which they call: the big one last of all
+export const ORDER = [3, 4, 0, 6, 1, 5, 2];
+// Where they are opened: on the lawn in front of the tree, with the front of the parcel towards the lens
+const SPOT = { x: -2.9, z: 5.15, yaw: HALF };
 
 export class Christmas {
   constructor(story) {
@@ -39,13 +49,18 @@ export class Christmas {
   got(i) {
     return this.game.state.done[`gave_${i + 1}`] === this.year;
   }
+  /** Where a present stands under the tree: x, y, z, yaw. */
+  home(i) {
+    const { x, z, yaw } = GIFTS[i];
+    return [x, this.game.world.ground.heightAt(x, z), z, yaw];
+  }
   /** Mormor's word that they may be opened: it is only Christmas Eve on Christmas Eve. */
   get word() {
     return this.day > 24 ? "jul_11" : "jul_4";
   }
   /** The next present to open, once Mormor has said that it is time. */
   get next() {
-    return this.eve && this.story.giftsTold ? [0, 1, 2].find((n) => this.gifts[n] && !this.got(n)) : undefined;
+    return this.eve && this.story.giftsTold ? ORDER.find((n) => this.gifts[n] && !this.got(n)) : undefined;
   }
   /** What December wants just now; undefined when it can wait. */
   get due() {
@@ -57,10 +72,10 @@ export class Christmas {
     const g = this.game,
       i = this.next;
     if (i === undefined) return false;
-    if (g.goal?.gift !== i) {
+    if ((g.goal?.gift !== i || !g.want) && !g.cutscene) {
       const { x, z } = this.gifts[i].root.position;
       g.goalLine = this.word;
-      g.setGoal({ icon: "present", gift: i, x, z, count: i, total: 3 });
+      g.setGoal({ icon: "present", gift: i, x, z, count: this.gifts.filter((_, n) => this.got(n)).length, total: this.gifts.length });
       want(g, { pos: { x, z }, r: 1.25, press: "act", space: "island" });
     }
     return true;
@@ -70,7 +85,8 @@ export class Christmas {
       st = this.story;
     st.home.shop.christmas?.(true);
     st.home.cellar.christmas?.(true);
-    this.gifts = await Promise.all(GIFTS.map((q, i) => st.place.oneOf({ id: "present", name: `present${i}`, ...q, opts: { accent: q.accent, open: this.got(i) ? 1 : 0 } })));
+    this.gifts = GIFTS.map((q, i) => new Parcel(g, { size: q.scale, wrap: q.wrap ?? PRESENTS[q.id].wrap, opened: this.got(i) }).at(...this.home(i)));
+    g.spaces.island.solids.add(GIFTS.map((q, i) => ({ x: q.x, z: q.z, r: 0.25 * q.scale, y0: this.home(i)[1] - 0.3, y1: this.home(i)[1] + 0.31 * q.scale })));
     const y = (x, z) => g.world.ground.heightAt(x, z) + 2.05;
     const hearts = await garland("heart_garland", g.engine, [[-2.6, y(-2.6, 8.6), 8.6], [2.6, y(2.6, 8.6), 8.6]], { sag: 0.42, step: 0.5 }, g.base).catch(() => null);
     if (hearts) hearts.add(g.root), g.props.add(hearts);
@@ -205,7 +221,7 @@ export class Christmas {
         const hop = g.sched.run(
           function* () {
             for (let n = 0; ; n++) {
-              const q = this.gifts[n % 3];
+              const q = this.gifts[n % this.gifts.length];
               q.jiggle(1.3);
               g.audio.sfx(["mos_giggle_1", "mos_giggle_3", "mos_giggle_2"][n % 3], { rate: 1.7, gain: 0.35 });
               g.fx.burst(q.root.position, 5, { y: 0.5 * q.root.scale.x, spread: 0.2, speed: 1.2, size: 0.12, tile: [TILE.star, TILE.spark], colors: ["#ffe27a", "#ffffff"], life: 0.8 });
@@ -242,63 +258,39 @@ export class Christmas {
     m.mode = "follow";
     if (near) this.view();
   }
+  /** It is carried out on the lawn, and there it is opened, with ribbon and paper and everything. */
   *open(i, off) {
     const g = this.game,
       p = this.gifts[i],
-      q = GIFTS[i],
-      at = p.root.position,
-      w = yawTo(this.tree, at),
-      k = p.root.scale.x;
+      id = GIFTS[i].id,
+      home = this.home(i),
+      n = this.gifts.filter((_, k) => this.got(k)).length;
     if (this.got(i)) return;
     g.mark(`gave_${i + 1}`, this.year);
     off();
+    // Muffin does not say the same every time
+    const words = [[1, 2, 3, 4], [2], [3, 4], [1], [2, 3], [4], [1, 2, 3]][n] ?? [2];
     yield* g.scene(
       function* () {
-        const tall = g.cam.portrait,
-          d = 0.62 + 0.42 * k,
-          t = i === 2 ? -1 : 1, // the side where there is room beside it
-          // `out` from the tree, `by` its side
-          spot = (out, by) => ({ x: at.x + Math.sin(w) * out + Math.cos(w) * by * t, z: at.z + Math.cos(w) * out - Math.sin(w) * by * t }),
-          h = tall ? spot(0.12, 0.36 + 0.24 * k) : spot(d, 0),
-          mq = tall ? spot(0.62 + 0.1 * k, 0.3 + 0.2 * k) : { x: at.x + Math.sin(w + 1.25) * (d + 0.1), z: at.z + Math.cos(w + 1.25) * (d + 0.1) };
-        g.player.place(h.x, h.z, yawTo(h, at));
-        g.muffin.mode = "scene";
-        g.muffin.place(mq.x, mq.z, yawTo(mq, at) + (tall ? 0.5 * t : 0), null, "island");
-        if (tall) {
-          // A Christmas card: she stands beside it, Muffin in front of her, and the tree fills the rest
-          const from = (far) => { const q = spot(far, -0.32 * far); return [q.x, at.y + 1.25, q.z]; }, // prettier-ignore
-            see = (far, up) => { const q = from(far); return [q, g.cam.fit(q, [[h.x, at.y + 0.02, h.z, 0.3], [at.x, at.y + 0.3 * k, at.z, 0.27 * k], [at.x, at.y + up, at.z, 0.2]])]; }, // prettier-ignore
-            [a, A] = see(3.5 + 0.35 * k, 1.9),
-            [b, B] = see(3.05 + 0.35 * k, 1.8);
-          g.cam.cut(a, A.look, A.fov);
-          g.sched.run(g.cam.move(b, B.look, { time: 4, fov: B.fov }));
-        } else {
-          const side = w - 1.05;
-          g.cam.cut([at.x + Math.sin(side) * (1.7 + k * 0.7), at.y + 0.85 + k * 0.2, at.z + Math.cos(side) * (1.7 + k * 0.7)], [at.x + Math.sin(w) * 0.42, at.y + 0.5 + k * 0.12, at.z + Math.cos(w) * 0.42], 42);
-          g.sched.run(g.cam.move([at.x + Math.sin(side + 0.15) * (1.55 + k * 0.6), at.y + 0.75 + k * 0.2, at.z + Math.cos(side + 0.15) * (1.55 + k * 0.6)], [at.x + Math.sin(w) * 0.4, at.y + 0.68 + k * 0.12, at.z + Math.cos(w) * 0.4], { time: 5, fov: 42 }));
+        const { x, z, yaw } = SPOT;
+        p.at(x, g.world.ground.heightAt(x, z), z, yaw);
+        p.floor = (x, z) => g.world.ground.heightAt(x, z);
+        if (id) return yield* present(this.story, p, id, { words, home });
+        try {
+          const { drop } = yield* unwrap(g, p, { words, light: true });
+          drop?.();
+          yield* this.big(p, p.root.position.clone(), home);
+        } finally {
+          p.lid.removeFromParent();
+          p.stand();
+          p.at(...home);
         }
-        g.cam.faces = true;
-        g.hero.feel("surprised");
-        g.muffin.actor.feel("happy");
-        yield beat(g, 0.4);
-        g.hero.gesture("pet");
-        p.jiggle(1.6);
-        g.audio.sfx("cloth_flap", { gain: 0.6, rate: 1.2 });
-        g.audio.sfx("sleigh_bells", { gain: 0.4, rate: 1.3 });
-        yield beat(g, 1.1);
-        p.open = 1;
-        for (let n = 0; n < 6; n++) g.audio.sfx(`stardust_${1 + n}`, { gain: 0.5, delay: n * 0.07 });
-        g.fx.burst(at, 46, { y: 0.35 * k, spread: 0.25 * k, speed: 3, size: 0.17, tile: [TILE.star, TILE.spark, TILE.flake], colors: ["#ffe27a", "#ffffff", q.accent], life: 1.3, g: 1.2, add: 1 });
-        g.hero.feel("joy");
-        g.hero.gesture("gasp");
-        if (q.hat) yield* this.hat(i, q.hat, w);
-        else yield* this.big(p, at);
       }.call(this),
     );
     g.cam.faces = false;
     g.muffin.mode = "follow";
     this.view();
-    if (q.hat) return;
+    if (id) return;
     // Whatever was skipped
     this.white(1);
     g.world.ground.growYard(64);
@@ -307,78 +299,8 @@ export class Christmas {
   view() {
     this.game.cam.behind(yawTo(this.game.player.pos, this.tree));
   }
-  /** Out of the box, a turn in the air, and down on the head it was made for. */
-  *hat(i, id, w) {
-    const g = this.game,
-      at = this.gifts[i].root.position,
-      h = g.hero,
-      m = makeHat(id),
-      glint = (n) => {
-        for (let j = 0; j < n; j++) g.fx.add({ x: m.position.x + (Math.random() - 0.5) * 0.3, y: m.position.y + Math.random() * 0.3, z: m.position.z + (Math.random() - 0.5) * 0.3, vy: 0.3, life: 0.8, size: 0.12, tile: TILE.star, color: "#ffe27a", add: 1, spin: 4 });
-      };
-    g.root.add(m);
-    try {
-      g.audio.sting("sting_nisse", { duck: 0.4 });
-      yield* over(beat(g, 1), (t) => {
-        m.position.set(at.x, at.y + 0.2 + 0.85 * ease.out(t), at.z);
-        m.scale.setScalar(0.3 + 0.7 * t);
-        m.rotation.y = t * 5;
-        glint(1);
-      });
-      const said = g.sched.run(g.say(id === "strik" ? "jul_7" : "jul_6", { actor: null, far: true }));
-      yield* over(beat(g, 1.5), (t) => ((m.rotation.y = 5 + t * 6), (m.position.y = at.y + 1.05 + 0.04 * Math.sin(t * 9))));
-      const a = m.position.clone();
-      yield* over(beat(g, 0.7), (t) => {
-        m.position.lerpVectors(a, h.pos, ease.inOut(t));
-        m.position.y = lerp(a.y, h.pos.y + 1.06, t) + Math.sin(t * Math.PI) * 0.35;
-        m.rotation.y = 11 * (1 - t);
-        glint(1);
-      });
-      m.removeFromParent();
-      g.state.look.hat = id;
-      if (!g.state.hats.includes(id)) g.state.hats.push(id);
-      this.story.wearHat(id);
-      g.keep();
-      h.hopStretch(1);
-      // She turns round to show it, and there is the tree behind her
-      g.player.yaw = h.yaw = w + 0.1;
-      h.yawGoal = null;
-      h.fresh = true;
-      const near = (out, by) => ({ x: h.pos.x + Math.sin(w) * out + Math.cos(w) * by, z: h.pos.z + Math.cos(w) * out - Math.sin(w) * by }),
-        y = h.pos.y;
-      if (g.cam.portrait) {
-        // Muffin at her knee
-        const q = near(0.42, 0.34),
-          e = near(3.5, -0.5),
-          { look, fov } = g.cam.fit([e.x, y + 0.95, e.z], [[h.pos.x, y, h.pos.z, 0.3], [h.pos.x, y + 1.35, h.pos.z, 0.3], [q.x, y, q.z, 0.27]]); // prettier-ignore
-        g.muffin.place(q.x, q.z, w - 0.15, null, "island");
-        g.cam.cut([e.x, y + 0.95, e.z], look, fov);
-        g.cam.faces = true;
-        g.cam.film(3.5, 0.7);
-      } else {
-        const m = g.muffin.actor;
-        m.yaw = w - 0.4;
-        m.yawGoal = null;
-        m.fresh = true;
-        g.cam.close(h, { yaw: 0.25, dist: 1.1 });
-      }
-      g.muffin.actor.feel("joy");
-      h.gesture("cheer");
-      h.feel("love");
-      g.audio.sfx("ui_star");
-      g.fx.confetti(h.pos, 40, 1.4, 2.4);
-      g.ui.toast({ ic: "hat", text: HATS[id].name, sub: "Glædelig jul!" });
-      yield said;
-      yield beat(g, 1.2);
-    } finally {
-      m.removeFromParent();
-      g.state.look.hat = id;
-      if (!g.state.hats.includes(id)) g.state.hats.push(id);
-      this.story.wearHat(id);
-    }
-  }
   /** What can be in the biggest one? */
-  *big(p, at) {
+  *big(p, at, home) {
     const g = this.game,
       C = this.tree,
       tall = g.cam.portrait,
@@ -415,6 +337,8 @@ export class Christmas {
       m = g.muffin.actor,
       q = tall ? { x: -2.45, z: 5.0 } : { x: -2.95, z: 4.5 }; // Muffin
     this.candles(1);
+    p.stand();
+    p.at(...home);
     g.player.place(tall ? -2.95 : -2.75, 5.6, HALF);
     g.muffin.place(q.x, q.z, HALF, null, "island");
     if (tall) {

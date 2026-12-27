@@ -87,7 +87,7 @@ huge things −14. Loops follow the same padding rule as music.
 Delivered as single files in `public/audio/sfx/<id>.mp3` with `public/audio/sfx/manifest.json`:
 `{ id: { file, duration, loop: seconds|null } }`. Numbered variations are separate ids (`step_grass_1`).
 
-- **UI**: ui_tap, ui_back, ui_open (storybook opens), ui_close, ui_page_1..3, ui_star, ui_paint (soft brush stroke), shutter (an old instant camera and its little motor)
+- **UI**: ui_tap, ui_back, ui_open (storybook opens), ui_close, ui_page_1..3, ui_star, ui_paint (soft brush stroke), ribbon_pull, paper_rip_1..4, box_peek, box_open, tissue_1..2 (a present is opened), shutter (an old instant camera and its little motor)
 - **Movement**: step_grass_1..5, step_wood_1..5, step_stone_1..4, step_sand_1..4, step_snow_1..5, step_water_1..4, jump_1..2, land_soft_1..2, land_hard, splash_big, swim_loop, superrun_loop, glide_loop, bounce_1..3 (rubbery boing), slide_loop, cloth_flap
 - **Magic**: brush_swing_1..3, paint_splash_1..4, bubble_shoot, bubble_wobble, bubble_pop_1..3, capture (bubble closes round a monster, joyful), stardust_1..8 (one sparkle per note of a D major pentatonic, rising), brush_full, color_wave (3.5 s whoosh with shimmer and paint), sketch_wipe (colour being sucked away), glow_loop
 - **Pets**: rabbit_munch_1..3, rabbit_squeak, cat_meow_1..2, cat_purr_loop, dog_bark_1..3, dog_pant_loop, guinea_wheek_1..3, parrot_squawk_1..2, scrub_1..3, water_pour, ball_bounce, heart_pop, lick_1..2, cone (the last bite of an ice cream), burp (a very small one), sniff, rummage (a dog with his head in a toy box), rubber_duck, fluff_1..3 (a dust bunny wakes, is surprised, is happy)

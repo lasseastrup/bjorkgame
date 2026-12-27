@@ -45,7 +45,7 @@ Things worth knowing:
   can be spat. Jump in the puddles when it rains, and when the sun shines at the same time, run to where the rainbow ends. Buy an ice cream by the sea, and
   keep an eye on the gulls. Walk behind the waterfall. Ask what hangs on the wall of the shop that you never see. Brush the
   cat, and then look under the furniture.
-- **In December** the island celebrates Christmas, and on the 24th there are three presents under the tree. In a new
+- **In December** the island celebrates Christmas, and on the 24th there are seven presents under the tree. In a new
   story Mormor says when they may be opened: as soon as the hill has its colours back. On the 31st there are chairs in the
   grass outside, because in Denmark one jumps into the new year. Curious grown-ups can try `?jul=24` and `?jul=31` at the
   end of the address, or `?vejr=regn` and `?vejr=begge` if they cannot wait for the rain.

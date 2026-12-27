@@ -105,7 +105,7 @@ export const FACE_GLSL = /* glsl */ `
 `;
 
 const BODY_F = /* glsl */ `
-  uniform vec3 uOutfit, uHair, uSkin, uAccent, uShoes, uGlow; uniform float uGrey, uDrawn, uFill, uHurt, uScale, uScalp;
+  uniform vec3 uOutfit, uHair, uSkin, uAccent, uShoes, uShoesR, uGlow; uniform float uGrey, uDrawn, uFill, uHurt, uScale, uScalp;
   uniform vec3 uZenith, uHorizon;
   varying vec3 vBind, vBindN, vW, vN; varying vec4 vCol, vMat;
   float tri(sampler2D t, vec3 p, vec3 n){ vec3 w = pow(abs(n), vec3(4.0)); w /= w.x + w.y + w.z; return texture2D(t, p.zy).a * w.x + texture2D(t, p.xz).a * w.y + texture2D(t, p.xy).a * w.z; }
@@ -126,7 +126,10 @@ const BODY_F = /* glsl */ `
     vec3 n = normalize(vN), v = normalize(cameraPosition - vW);
     vec3 alb = pow(vCol.rgb, vec3(2.2)); float ao = vCol.a, gloss = vMat.y; vec3 trans = vec3(vMat.z); float rim = 0.55; vec3 emit = vec3(0.0);
     if (id == 2) alb *= uOutfit; else if (id == 3) alb *= uHair; else if (id == 4 || id == 1) alb *= uSkin; else if (id == 15) alb *= uAccent;
-    else if (id == 48) alb = mix(uShoes, vec3(1.0, 0.89, 0.62), smoothstep(0.60, 0.82, vCol.r)); // rubber boots with a pale edge and a pale sole
+    else if (id == 48) { // rubber boots with a pale edge and a pale sole; brighter than one: there is a lamp in it
+      vec3 b = vBind.x > 0.0 ? uShoes : uShoesR; float e = smoothstep(0.60, 0.82, vCol.r);
+      alb = mix(min(b, vec3(1.0)), vec3(1.0, 0.89, 0.62), e); emit = max(b - 1.0, vec3(0.0)) * (1.0 - 0.35 * e);
+    }
     float d = tri(uNoise, vBind * 1.6 / max(uScale, 0.3) , vBindN) - 0.5;
     alb *= 1.0 + d * 0.16;
     if (id == 3) { float a = atan(vBind.x, vBind.z); float s = texture2D(uNoise, vec2(a * 2.3 + vBind.y * 0.6, vBind.y * 0.35)).a; alb *= 0.74 + 0.52 * s; }
@@ -162,6 +165,7 @@ const BODY_F = /* glsl */ `
         float f = pow(1.0 - sat(dot(n, v)), 2.0); c = mix(c * 0.78, alb * (uSkyCol * 1.1 + uSunCol * 0.55 * sh), 0.45) + alb * (0.25 + f * 1.1) * (uSkyCol * 0.7 + uSunCol * 0.35);
       }
     }
+    if (id == 48) c += emit;
     if (id == 8) { emit = alb * uGlow; c = mix(c, emit, sat(max(uGlow.r, max(uGlow.g, uGlow.b)))); }
     float gl = dot(c, vec3(0.3, 0.6, 0.1)); c = mix(c, vec3(gl) * vec3(0.96, 0.98, 1.04), uGrey);
     c = mix(c, vec3(1.4, 1.3, 1.1), uHurt);
@@ -276,7 +280,8 @@ export function characterMaterials(data, { pattern = "", colours = {}, shells = 
     uHair: { value: lin(colours.hair ?? "#ffffff") },
     uSkin: { value: lin(colours.skin ?? "#ffffff") },
     uAccent: { value: lin(colours.accent ?? "#ffffff") },
-    uShoes: { value: lin(colours.shoes ?? "#ffffff") },
+    uShoes: { value: lin(colours.shoes ?? "#ffffff") }, // left
+    uShoesR: { value: lin(colours.shoes ?? "#ffffff") },
     uGlow: { value: new THREE.Color(1.6, 1.5, 1.2) },
     uGrey: { value: 0 },
     uDrawn: { value: 0 },

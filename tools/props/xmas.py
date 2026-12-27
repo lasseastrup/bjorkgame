@@ -74,18 +74,6 @@ def snowman():
     with m.at(0, 1.36, 0, rx=-6, rz=9, joint="hat"): m.add(lathe([(.10, -.02), (.255, -.008), (.265, .0), (.258, .010), (.165, .022), (.152, .20), (.158, .262), (.150, .275), (0, .275)], 22, crease=45), "cloth", "#3a3844"); m.add(lathe([(.166, .024), (.160, .072), (.150, .074)], 22), "cloth", RED); m.add(leaves([(.10, .06, .13)] * 3, [(.9, .3, .3), (.5, .9, .2), (.8, .8, .5)], [(.4, .2, 1)] * 3, .10, "ivy"), "leaf", "#3f7a3a", shade=False); [m.add(ball(.014, 6, 4).move(.115 + dx, .062 + dy, .142), "plain", "#d8262c", gloss=.7) for dx, dy in ((0, 0), (.020, .012), (.006, .024))]
     m.circle(0, 0, .42, 0, 1.4, noTop=True); m.spot("face", 0, 1.2, .4, 0, "head"); m.build(near=.2, far=1.1)
 
-def present():
-    """.40 m, tinted paper, cream ribbon. Joint lid (open 0..1); lamp 0: what shines out of it."""
-    m = Build("present"); W, H = .40, .30; m.joint("lid", "root", (0, H, -W / 2)); m.joint("bow", "lid", (0, H + .075, 0)); T = .012
-    for a in range(4): m.add(block(W, H, T, .004).move(0, H / 2, W / 2 - T / 2).rot(0, a * 90, 0), "accent", "#f4efe8", gloss=.15); m.add(block(.055, H, .004, 0).move(0, H / 2, W / 2 + .001).rot(0, a * 90, 0), "cloth", CREAM, gloss=.4)
-    for a in range(4): [m.add(prism(star(5, .022, .010, k), .003, 0, back=False).move(x, y, W / 2 + .001).rot(0, a * 90, 0), "paint", GOLD, shade=False) for k, (x, y) in enumerate(((-.12, .07), (.11, .20), (-.10, .23), (.13, .06)))]
-    m.add(block(W - .02, .01, W - .02, 0).move(0, .10, 0), "lamp", "#f2d98a", accent=0)
-    with m.at(joint="lid"): m.add(block(W + .03, .065, W + .03, .008).move(0, H + .032, 0), "accent", "#fffaf2", gloss=.15); [m.add(block(W + .034, .067, .055, .003).rot(0, a, 0).move(0, H + .033, 0), "cloth", CREAM, gloss=.4) for a in (0, 90)]
-    with m.at(0, H + .068, 0, joint="bow"):
-        for s in (-1, 1): g = tube([(0, .012, 0), (s * .07, .075, .01), (s * .135, .060, 0), (s * .10, .012, -.01), (0, .010, 0)], .024, 4, smooth=14, caps=False, up=(0, 0, 1), squash=.16); g.v[:, 2] *= 1.0; m.add(g, "cloth", CREAM, gloss=.4); m.add(tube([(0, .012, 0), (s * .07, .010, .07), (s * .12, .004, .13)], [.022, .024, .026], 4, squash=.16, smooth=6), "cloth", CREAM, gloss=.4)
-        m.add(ball((.026, .022, .024), 9, 6).move(0, .018, 0), "cloth", CREAM, gloss=.4)
-    m.solid(0, 0, W / 2, W / 2, 0, H + .06); m.spot("inside", 0, .2, 0); m.build(near=.06, far=.4)
-
 def advent_wreath():
     """Wreath for a table, r .30, four candles (lamps 1-4) and red ribbons."""
     m = Build("advent_wreath"); R0 = .235; m.add(tube([(sin(a) * R0, .045, cos(a) * R0) for a in np.linspace(0, TAU, 25)], .042, 7, caps=False), "leaf", "#24482c"); n = 230; a = (np.arange(n) / n * TAU * 5 + rng.normal(0, .06, n)) % TAU; b = np.repeat(np.linspace(-.35, pi + .35, 5), n // 5) + rng.normal(0, .15, n); c = np.c_[np.sin(a), 0 * a, np.cos(a)]; N = c * np.cos(b)[:, None] + np.array([0, 1, 0]) * np.sin(b)[:, None]; P = c * R0 + [0, .045, 0] + N * .036; D = np.c_[np.cos(a), 0 * a, -np.sin(a)] + N * .55 + rng.normal(0, .18, (n, 3)); l = leaves(P, D, N, rng.uniform(.085, .125, n), "spruce", fold=.2, rib=False); l.c = mixc(SPRUCE[0], SPRUCE[1], l.seed * .9)
@@ -97,5 +85,5 @@ def advent_wreath():
         for s in (-1, 1): q2 = q + s * .32; m.add(lathe([(0, -.02), (.018, -.012), (.022, .005), (.014, .026), (0, .034)], 8).rot(R(20, 60), R(0, 360), 0).move(sin(q2) * (R0 + .02), .092, cos(q2) * (R0 + .02)), "bark", "#8a5a34"); [m.add(ball(.009, 6, 4).move(sin(q2 + d) * (R0 - .01), .098, cos(q2 + d) * (R0 - .01)), "plain", "#d8262c", gloss=.7, shade=False) for d in (.10, .16, .22)]
     m.spot("top", 0, .25, 0); m.build(near=.04, far=.25)
 
-ALL = dict(christmas_tree=christmas_tree, heart_garland=heart_garland, snowman=snowman, present=present, advent_wreath=advent_wreath)
+ALL = dict(christmas_tree=christmas_tree, heart_garland=heart_garland, snowman=snowman, advent_wreath=advent_wreath)
 if __name__ == "__main__": [ALL[k]() for k in (sys.argv[1:] or ALL)]

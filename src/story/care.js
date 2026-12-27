@@ -4,21 +4,23 @@ import { item, hold, toss } from "../game/items.js";
 import { foam } from "../game/foam.js";
 import { against, want, beat, yawTo, over, until, v3, V, THREE, TILE, ease, damp, lerp, clamp } from "./kit.js";
 
-const QUIET = { icon: "", solo: true }; // a picture without any buttons
+export const QUIET = { icon: "", solo: true }; // a picture without any buttons
 const MUNCH = ["rabbit_munch_1", "rabbit_munch_2", "rabbit_munch_3"];
 
 /**
  * Do it yourself: every press counts, and so does rubbing with a finger, the mouse, the stick or the arrow keys.
  * `stroke(i)` is called for each of the `n` times; `gap` is how long one of them takes.
  */
-export function* strokes(g, { n, icon, label, gap = 0.36, nudge = 6, stroke }) {
+export function* strokes(g, { n, icon, label, gap = 0.36, nudge = 6, back = true, stroke }) {
   const I = g.input,
-    touch = I.mode === "touch";
+    touch = I.mode === "touch",
+    before = g.button;
   let from = I.rub,
     next = false,
     since = 9,
     idle = 0,
-    told = false;
+    told = false,
+    now = -1;
   g.button = { icon, label, pulse: true, solo: true };
   want(g, { press: "act", song: true });
   try {
@@ -26,18 +28,20 @@ export function* strokes(g, { n, icon, label, gap = 0.36, nudge = 6, stroke }) {
       yield (dt) => {
         since += dt;
         idle += dt;
-        if (I.pressed.has("act") || I.pressed.has("jump") || I.rub - from > 0.3) (next = true), (from = I.rub);
+        // A hand that strokes goes there and `back`: that is two for one press
+        if ((back || g.time !== now) && (I.pressed.has("act") || I.pressed.has("jump") || I.rub - from > 0.3)) (next = true), (from = I.rub);
         if (!told && idle > 1.1) (told = true), g.ui.hint(touch && n > 1 ? "rub" : "act");
         if (idle > nudge || (g.fast && idle > 0.03)) next = true; // nobody has to wait for ever
         return next && since > gap;
       };
       next = false;
       since = idle = 0;
+      now = g.time;
       g.ui.hint(null);
       stroke(i);
     }
   } finally {
-    g.button = QUIET;
+    g.button = before;
     g.ui.hint(null);
     want(g, null);
   }

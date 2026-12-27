@@ -1,6 +1,8 @@
 // Small things to hold, throw, roll and give. Built from simple shapes, always in colour.
 import * as THREE from "three";
+import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
 import { toyMaterial, paintGeo, mergeToys } from "./brush.js";
+import { CAPES } from "../content/capes.js";
 import { TAU } from "../core/math.js";
 
 const sph = (r, x = 0, y = 0, z = 0, sx = 1, sy = 1, sz = 1, seg = 14) => new THREE.SphereGeometry(r, seg, Math.max(8, seg - 4)).scale(sx, sy, sz).translate(x, y, z);
@@ -166,6 +168,90 @@ const sprout = () => [
   ...[0.4, 3.5].map((a) => P(sph(0.055, 0.055, 0, 0, 1.1, 0.2, 0.62, 10).rotateZ(0.45).rotateY(a).translate(0, 0.155, 0), "#8ecb4f")),
 ];
 
+const starOf = (r, depth) => {
+  const s = new THREE.Shape();
+  for (let i = 0; i < 10; i++) {
+    const a = (i / 10) * TAU + PI / 2,
+      k = i % 2 ? r * 0.46 : r;
+    s[i ? "lineTo" : "moveTo"](Math.cos(a) * k, Math.sin(a) * k);
+  }
+  return new THREE.ExtrudeGeometry(s, { depth, bevelEnabled: false });
+};
+function paintBy(g, f) {
+  const p = g.attributes.position,
+    a = new Float32Array(p.count * 4),
+    c = new THREE.Color();
+  for (let i = 0; i < p.count; i += 3) {
+    c.set(f((p.getX(i) + p.getX(i + 1) + p.getX(i + 2)) / 3, 0, (p.getZ(i) + p.getZ(i + 1) + p.getZ(i + 2)) / 3)); // one colour for each triangle
+    for (let k = 0; k < 3; k++) a.set([c.r, c.g, c.b, 0], (i + k) * 4);
+  }
+  g.setAttribute("aCol", new THREE.BufferAttribute(a, 4));
+  return g;
+}
+/** A gingerbread heart with icing. `bites`: [x, y, r] of what somebody has already tasted, with the marks of teeth. */
+function hjerte(bites) {
+  const at = (a, k = 1) => {
+      // How far from the middle the edge is in this direction: the heart, or the nearest bite
+      const t = heartAt(a);
+      let r = t;
+      const x = Math.cos(a),
+        y = Math.sin(a);
+      for (const [bx, by, br] of bites) {
+        const w = br * (1 + 0.07 * Math.cos(Math.atan2(y * t - by, x * t - bx) * 9)),
+          b = x * bx + y * by,
+          c = bx * bx + by * by - w * w,
+          d = b * b - c;
+        if (d > 0 && b > 0) r = Math.min(r, Math.max(0.012, b - Math.sqrt(d)));
+      }
+      return { r: r * k, bitten: r < t - 1e-4 };
+    },
+    s = new THREE.Shape(),
+    N = 150,
+    whole = [];
+  for (let i = 0; i < N; i++) {
+    const a = (i / N) * TAU + PI / 2 + 0.001,
+      { r, bitten } = at(a);
+    s[i ? "lineTo" : "moveTo"](Math.cos(a) * r, Math.sin(a) * r);
+    whole.push(!bitten);
+  }
+  const list = [P(new THREE.ExtrudeGeometry(s, { depth: 0.016, bevelSize: 0.006, bevelThickness: 0.007, bevelSegments: 3 }).translate(0, 0, -0.008), "#a8642c")];
+  // White icing in waves along the edge, where there still is an edge
+  for (let i = 0; i < N; i += 2) {
+    const a = (i / N) * TAU + PI / 2;
+    if (whole[i] && whole[(i + 3) % N] && whole[(i + N - 3) % N]) {
+      const r = heartAt(a) * 0.86 + 0.004 * Math.sin(i * 1.1);
+      list.push(P(sph(0.0062, Math.cos(a) * r, Math.sin(a) * r, 0.0155, 1, 1, 0.6, 7), "#fffaf0"));
+    }
+  }
+  const free = (x, y) => bites.every(([bx, by, br]) => Math.hypot(x - bx, y - by) > br + 0.012);
+  // A smile, and two eyes of sweets
+  for (const [x, y, c] of [[-0.03, 0.022, "#4fa3e8"], [0.03, 0.022, "#4fa3e8"]]) if (free(x, y)) list.push(P(sph(0.0105, x, y, 0.017, 1, 1, 0.6, 12), c));
+  for (let i = 0; i <= 10; i++) {
+    const a = PI * 1.18 + (i / 10) * PI * 0.64,
+      x = Math.cos(a) * 0.036,
+      y = Math.sin(a) * 0.036 + 0.004;
+    if (free(x, y)) list.push(P(sph(0.0055, x, y, 0.0155, 1, 1, 0.6, 7), "#e8303c"));
+  }
+  return list;
+}
+/** The edge of a heart, seen from its middle. */
+function heartAt(a) {
+  let lo = 0,
+    hi = 0.2;
+  const inside = (r) => {
+    const x = (Math.cos(a) * r) / 0.098,
+      y = (Math.sin(a) * r) / 0.098 + 0.06,
+      q = x * x + y * y - 0.78;
+    return q * q * q - x * x * y * y * y * 1.25 < 0;
+  };
+  for (let i = 0; i < 24; i++) {
+    const m = (lo + hi) / 2;
+    if (inside(m)) lo = m;
+    else hi = m;
+  }
+  return lo;
+}
+
 const MAKE = {
   jug: () => [P(lathe([[0.001, -0.1], [0.05, -0.1], [0.078, -0.04], [0.074, 0.02], [0.05, 0.07], [0.062, 0.11], [0.054, 0.11], [0.044, 0.07], [0.001, 0.06]]), "#3f74a8"), P(new THREE.TorusGeometry(0.042, 0.009, 7, 16, Math.PI).rotateZ(-Math.PI / 2).translate(0.064, 0.025, 0), "#3f74a8"), P(ring(0.057, 0.007, 0.11), "#f4efe2")],
   ice3: () => ice(3),
@@ -276,10 +362,90 @@ const MAKE = {
     };
     return [side(false), side(true), P(cyl(0.012, 0.02, 0.16, 0.12, 8).rotateZ(-0.35), "#9ccb6a")];
   },
+  // A gingerbread heart, whole, and with bites taken out of it
+  hjerte: () => hjerte([]),
+  hjerte2: () => hjerte([[0.075, 0.075, 0.06]]),
+  hjerte1: () => hjerte([[0.075, 0.075, 0.06], [-0.08, 0.07, 0.066], [0, 0.085, 0.05]]),
+  // Muffin herself, to take to bed
+  bamse: () => {
+    const cup = new THREE.CylinderGeometry(0.095, 0.068, 0.095, 28, 1).translate(0, 0.048, 0).toNonIndexed(),
+      stripe = paintBy(cup, (x, y, z) => (Math.floor((Math.atan2(x, z) / TAU + 1) * 16) % 2 ? "#fff6ec" : "#e2453c")),
+      eye = (s) => [P(sph(0.0165, s * 0.034, 0.142, 0.083, 1, 1.18, 0.5, 14), "#2a2030"), P(sph(0.0052, s * 0.034 + 0.006, 0.149, 0.0905, 1, 1, 0.6, 8), "#ffffff", 0.3)];
+    return [
+      stripe,
+      P(sph(0.108, 0, 0.12, 0, 1, 0.5, 1, 24), "#ff8cc0"),
+      P(sph(0.088, 0.006, 0.17, 0, 1, 0.48, 1, 22), "#ff9cca"),
+      P(sph(0.062, -0.004, 0.213, 0, 1, 0.52, 1, 20), "#ffabd3"),
+      P(sph(0.034, 0.008, 0.252, 0, 1, 0.8, 1, 16), "#ffbadb"),
+      P(new THREE.CylinderGeometry(0.0035, 0.0035, 0.07, 6).rotateZ(-0.5).translate(0.034, 0.292, 0), "#d9628f"),
+      P(sph(0.021, 0.054, 0.325, 0, 1, 1, 1, 14), "#ffd23c", 0.15),
+      ...eye(1),
+      ...eye(-1),
+      ...[-1, 1].map((s) => P(sph(0.012, s * 0.058, 0.118, 0.085, 1, 0.7, 0.35, 10), "#ff5f96")),
+      P(new THREE.TorusGeometry(0.0125, 0.0032, 6, 14, Math.PI).rotateZ(Math.PI).translate(0, 0.124, 0.101), "#8a2f55"),
+      // Arms that would like a hug, and a seam where she was stuffed
+      ...[-1, 1].map((s) => P(sph(0.026, 0, 0, 0, 0.72, 1.6, 0.72, 12).rotateZ(s * 0.85).translate(s * 0.115, 0.115, 0.02), "#ff8cc0")),
+      ...[0.3, 0.6, 0.9].map((a) => P(new THREE.BoxGeometry(0.018, 0.0035, 0.0035).rotateY(Math.PI + a).translate(Math.sin(Math.PI + a) * 0.106, 0.128, Math.cos(Math.PI + a) * 0.106), "#c9437a")),
+    ];
+  },
+  // A pair of white boots with lamps in the soles
+  blinkesko: () => [-1, 1].flatMap((s) => {
+    const x = s * 0.058;
+    return [
+      P(lathe([[0.001, 0.02], [0.044, 0.02], [0.046, 0.075], [0.049, 0.165], [0.053, 0.172], [0.049, 0.18], [0.041, 0.178], [0.038, 0.1], [0.001, 0.09]], 20).translate(x, 0, -0.02), "#f7f8ff"),
+      P(ring(0.051, 0.0085, 0.172).translate(x, 0, -0.02), "#ffd9ec"),
+      P(sph(0.052, x, 0.042, 0.03, 0.9, 0.72, 1.42, 20), "#f7f8ff"),
+      P(sph(0.056, x, 0.012, 0.014, 0.94, 0.26, 1.62, 20), "#dfe6ff"),
+      ...["#ff4d5e", "#ffb02e", "#ffe93b", "#5be36a", "#3fd6ff", "#7a7dff", "#ff6fd8", "#ffb02e"].map((c, i) => P(sph(0.0105, x + Math.sin((i / 8) * TAU) * 0.052, 0.014, 0.014 + Math.cos((i / 8) * TAU) * 0.089, 1, 1, 1, 10), c, 0.75)),
+      P(starOf(0.024, 0.006).rotateY(s * (Math.PI / 2)).translate(x + s * 0.045, 0.115, -0.02), "#ffd23c", 0.4),
+    ];
+  }),
   letter: () => [P(new THREE.BoxGeometry(0.2, 0.01, 0.14), "#fff6e2"), P(sph(0.018, 0, 0.007, 0, 1, 0.4, 1), "#d9483f")],
   stump: () => [P(cyl(0.42, 0.5, 0.46, 0.2, 14), "#8a6242"), P(cyl(0.4, 0.42, 0.03, 0.44, 14), "#e2bd88"), P(new THREE.TorusGeometry(0.24, 0.012, 5, 22).rotateX(Math.PI / 2).translate(0, 0.457, 0), "#b98c58"), P(new THREE.TorusGeometry(0.12, 0.01, 5, 16).rotateX(Math.PI / 2).translate(0, 0.457, 0), "#b98c58"), ...[0.4, 2.3, 4.1].map((a) => P(sph(0.17, Math.cos(a) * 0.45, 0.03, Math.sin(a) * 0.45, 1.3, 0.7, 0.8), "#7a5438"))],
   balloon: () => [P(sph(0.16, 0, 0.35, 0, 1, 1.2, 1, 18), "#ff5c6c"), P(cyl(0.003, 0.003, 0.35, 0, 4), "#fff6e2")],
 };
+/** The sign on a cape, cut out of thick cloth. It stands in the x-y plane and is about `r` big. */
+const SIGN = {
+  star: (r) => [starOf(r, 0.006)],
+  heart: (r) => {
+    const s = new THREE.Shape();
+    for (let i = 0; i < 60; i++) {
+      const a = (i / 60) * TAU + PI / 2 + 0.001,
+        k = (heartAt(a) * r) / 0.095;
+      s[i ? "lineTo" : "moveTo"](Math.cos(a) * k, Math.sin(a) * k);
+    }
+    return [new THREE.ExtrudeGeometry(s, { depth: 0.006, bevelEnabled: false })];
+  },
+  moon: (r) => {
+    const s = new THREE.Shape();
+    s.absarc(0, 0, r, 0.75, TAU - 0.75, false);
+    s.absarc(r * 0.42, 0, r * 0.75, TAU - 1.12, 1.12, true);
+    return [new THREE.ExtrudeGeometry(s, { depth: 0.006, bevelEnabled: false })];
+  },
+  bolt: (r) => {
+    const s = new THREE.Shape([[0.25, 1], [-0.62, -0.18], [-0.08, -0.18], [-0.3, -1], [0.62, 0.24], [0.08, 0.24]].map(([x, y]) => new THREE.Vector2(x * r, y * r)));
+    return [new THREE.ExtrudeGeometry(s, { depth: 0.006, bevelEnabled: false })];
+  },
+  paw: (r) => [[0, -0.3, 0.5], [-0.72, 0.25, 0.24], [-0.27, 0.66, 0.26], [0.27, 0.66, 0.26], [0.72, 0.25, 0.24]].map(([x, y, k]) => new THREE.CylinderGeometry(k * r, k * r, 0.006, 18).rotateX(PI / 2).translate(x * r, y * r, 0.003)),
+};
+/** A cape, neatly folded, with its sign on top. */
+export function foldedCape(id) {
+  const c = CAPES[id],
+    cloth = id === "regnbue" ? ["#ef5a5a", "#ffd23c", "#63c063", "#4fa3e8"] : [c.cloth],
+    key = `cape_${id}`;
+  MAKE[key] ??= () => {
+    const list = [];
+    for (let i = 0; i < 4; i++) {
+      const box = (w, h, d, y) => new RoundedBoxGeometry(w, h, d, 3, h * 0.48).rotateY((i % 2 ? 1 : -1) * 0.035).translate(i % 2 ? 0.003 : -0.003, y, 0);
+      list.push(P(box(0.267 - i * 0.003, 0.008, 0.231, 0.004 + i * 0.026), c.lining), P(box(0.262 - i * 0.003, 0.025, 0.226, 0.018 + i * 0.026), cloth[i % cloth.length]));
+    }
+    const lay = (g) => g.rotateX(-PI / 2).translate(0, 0.106, 0);
+    list.push(P(new THREE.CylinderGeometry(0.079, 0.079, 0.006, 32).translate(0, 0.106, 0), c.patch ?? c.lining));
+    for (const g of SIGN[c.sign](0.064)) list.push(P(lay(g), c.ink ?? c.cloth, id === "helt" ? 0 : 0.1));
+    return list;
+  };
+  return item(key);
+}
 let mat = null;
 const geos = {};
 /** A mesh of its own; put it anywhere. */

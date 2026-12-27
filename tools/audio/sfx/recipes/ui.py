@@ -109,3 +109,78 @@ def ui_paint(r):
     wet = bubbles(d, 260 * push_ + 1, r, 420, 2400, rise=.3, big=.4, heavy=.7)
     soft = bp(noise(n, r, -3), 160, 650) * push_
     return space(rms1(y) + .5 * rms1(wet) + .30 * rms1(soft), 'near', -14)
+
+
+# ---------------------------------------------------------------- opening a present
+
+from .world import creak  # noqa: E402
+
+@sound('ribbon_pull', 'foley')
+def ribbon_pull(r):
+    """Satin through a knot: zzzwip, and the loops are gone."""
+    y = Tape(.7)
+    d = .34
+    silk = svf(noise(N(d), r, -1.5, 300, 14000), curve(d, (0, 900), (.2, 2300), (d, 5200), shape='exp'), 1.1, 'bp') * swell(d, .72, 1.6, .7)
+    y.add(rms1(silk * np.clip(1 + .5 * wander(N(d), 90, r), .3, 2)), 0, .34)
+    y.add(rms1(slips(d, curve(d, (0, 60), (d, 420), shape='exp'), r, .25, .5)) * swell(d, .7, 1.4, .8), 0, .07)
+    y.add(bloop(300, 720, .07, 1.4, hollow=.1), .30, .30).add(thump(150, .12, .4, .05), .31, .30)              # it lets go
+    for k, at in enumerate((.36, .45)):
+        m = .12
+        y.add(rms1(svf(noise(N(m), r, -2.5), curve(m, (0, 500), (m * .4, 1700), (m, 500), shape='exp'), .8, 'bp')) * swell(m, .35, 1.4, 1.6), at, .16 - .06 * k)
+    return space(y.x, 'near', -17)
+
+
+@sound('paper_rip', 'foley', 4)
+def paper_rip(r, i):
+    """Wrapping paper gives way: a long rip that opens up, and a flutter when the strip comes off."""
+    d = (.46, .38, .52, .42)[i - 1]
+    y = Tape(d + .32)
+    n = N(d)
+    move = curve(d, (0, .15), (.05, .8), (d * .5, .65), (d * .85, 1), (d, 0))
+    # Every fibre is a tiny snap; they come so fast that they become a tone which rises with the hand
+    snaps = dust(d, 5200 * move + 60, r, 1500, 10500, (.5, 1.8), 1.0)
+    tone = svf(noise(n, r, -.5), curve(d, (0, 950), (d * .3, 1500), (d, 3400 + 300 * i), shape='exp'), 1.5, 'bp') * np.clip(1 + .8 * wander(n, 120, r), .1, 2.6)
+    body = bp(noise(n, r, -2.5), 250, 900) * np.clip(1 + .6 * wander(n, 45, r), .2, 2.2)
+    y.add(rms1(snaps) * move ** .7, 0, .36).add(rms1(tone) * move, 0, .30).add(rms1(body) * move, 0, .13)
+    y.add(click(r, 2600, .004), .004, .35)
+    f = .22
+    y.add(paper(f, r, swell(f, .3, 1.2, 1.4), .9 + .08 * i), d - .03, .26)
+    y.add(thump((150, 170, 140, 160)[i - 1], .1, .4, .04), d - .02, .16)
+    return space(y.x, 'near', -18)
+
+
+@sound('box_peek', 'foley')
+def box_peek(r):
+    """A tight cardboard lid: it squeaks up a little, and drops back on."""
+    y = Tape(.95)
+    d = .30
+    y.add(creak(r, d, curve(d, (0, 70), (d, 165), shape='exp'), [640, 1180, 2100], swell(d, .6)), 0, .24)
+    y.add(rms1(paper(d, r, swell(d, .5), .6)), 0, .07)
+    y.add(strike('box', 210, .16, r, .003, .5), .52, .55).add(thump(120, .14, .4, .06), .52, .5)
+    y.add(paper(.08, r, hit(.08, .001, .06), .7), .52, .12)
+    return space(y.x, 'near', -17)
+
+
+@sound('box_open', 'foley')
+def box_open(r):
+    """Thop! says the box, and the lid is in the air."""
+    y = Tape(1.2)
+    y.add(creak(r, .12, curve(.12, (0, 120), (.12, 260), shape='exp'), [640, 1180, 2100], swell(.12, .7)), 0, .22)
+    y.add(bloop(150, 430, .10, 1.5, hollow=.2), .10, .62).add(strike('box', 175, .3, r, .003, .8), .10, .5)
+    d = .5
+    y.add(rms1(whoosh(d, curve(d, (0, 420), (.2, 1300), (d, 700), shape='exp'), r, 1.0, swell(d, .4), -2.5, .1)), .12, .11)
+    for k, at in enumerate((.20, .32, .43)):                                                               # tissue paper
+        y.add(paper(.16, r, swell(.16, .4, 1.3, 1.4), 1.5 + .12 * k), at, .10)
+    return space(y.x, 'near', -16)
+
+
+@sound('tissue', 'foley', 2)
+def tissue(r, i):
+    """A hand down among the tissue paper."""
+    d = (.5, .42)[i - 1]
+    y = Tape(d + .1)
+    n = N(d)
+    move = np.clip(swell(d, .45, 1, 1.2) * (1 + .5 * wander(n, 14, r)), 0, 1)
+    y.add(rms1(dust(d, 2400 * move + 20, r, 3000, 12000, (.5, 1.4), .8)) * move, 0, .24)
+    y.add(paper(d, r, move * .7, 1.7), 0, .12)
+    return space(y.x, 'near', -18)

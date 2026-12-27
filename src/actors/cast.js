@@ -1,5 +1,5 @@
 // The cast list: which model, which kind of body, which face.
-import { Vector3 } from "three";
+import { Vector3, Color } from "three";
 import { loadModel } from "./rig.js";
 import { Humanoid, Hopper } from "./actor.js";
 import { clamp, damp } from "../core/math.js";
@@ -14,9 +14,13 @@ export const LOOK = {
   shoes: ["#f7c325", "#e0483f", "#3f8fd6", "#56a84f", "#f08bbd"],
   styles: ["buns", "short", "long"],
 };
+/** Boots with lamps in them: they light up with every step. (Not a colour one could choose by accident.) */
+export const BLINK = "#fffffe";
+const LAMPS = ["#ff4d5e", "#ffb02e", "#ffe93b", "#5be36a", "#3fd6ff", "#7a7dff", "#ff6fd8"];
 const irisFor = { "#6a4632": "#5a3820", "#2c2523": "#3a2416", "#c9964a": "#3f7f9c", "#e2cd9a": "#3b83b5", "#b4603a": "#3f8a5a" };
 
-const tmp = new Vector3();
+const tmp = new Vector3(),
+  lamp = new Color();
 
 export class Hero extends Humanoid {
   constructor(data, look, opts = {}) {
@@ -41,10 +45,18 @@ export class Hero extends Humanoid {
     u.uOutfit.value.set(look.outfit);
     u.uHair.value.set(look.hair);
     u.uSkin.value.set(look.skin);
-    u.uShoes.value.set(look.shoes ?? LOOK.shoes[0]);
+    for (const k of ["uShoes", "uShoesR"]) u[k].value.set(look.shoes ?? LOOK.shoes[0]);
     u.uBrowCol.value.set(look.hair).multiplyScalar(0.7);
     u.uIris.value.set(irisFor[look.hair] ?? "#4a2f1c");
     this.puppet.show(["base", look.style], this.opts);
+  }
+  /** A step in boots with lamps in them: 1 the left one, -1 the right one, 0 both. Returns the colour. */
+  flash(side = 0, power = 1) {
+    if (this.look.shoes !== BLINK) return null;
+    const f = (this.lamps ??= { 1: { k: 0, i: 0 }, "-1": { k: 0, i: 3 } });
+    this.nth = ((this.nth ?? 0) + 1) % LAMPS.length;
+    for (const s of side ? [side] : [1, -1]) (f[s].k = power), (f[s].i = (this.nth + (s > 0 ? 0 : 3 * !side)) % LAMPS.length);
+    return LAMPS[this.nth];
   }
   /** A hand on something in the world, a back to stroke or a foamy head: `at` says where it is; null lets go. */
   hand(side, at) {
@@ -66,6 +78,14 @@ export class Hero extends Humanoid {
       if (h.at) h.p.copy(h.at());
       if (h.w > 0.003) reach(this, s, chest.worldToLocal(tmp.copy(h.p)).add(chest.userData.bind), h.w, { pole: [s === "L" ? 0.8 : -0.8, -0.7, -0.35], stretch: 1.75 });
     }
+    if (this.look.shoes === BLINK)
+      for (const s of [1, -1]) {
+        const l = (this.lamps ??= { 1: { k: 0, i: 0 }, "-1": { k: 0, i: 3 } })[s],
+          k = (l.k = Math.max(0, l.k - dt * 2.3));
+        lamp.set(LAMPS[l.i]);
+        // White rubber in which the last colour can still be guessed, and light that dies away
+        this.puppet.u[s > 0 ? "uShoes" : "uShoesR"].value.setRGB(...[lamp.r, lamp.g, lamp.b].map((c) => 0.62 + 0.3 * c + k * k * (c * 2.1 - 0.62 * (1 - c))));
+      }
     // The coat skirt opens for the legs when running.
     const h = this.j.hem,
       a = Math.max(Math.abs(this.j.legL.rotation.x), Math.abs(this.j.legR.rotation.x));

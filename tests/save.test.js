@@ -2,6 +2,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { Save, repair, fromOld, freshState, cleanName } from "../src/core/save.js";
+import { BLINK } from "../src/actors/cast.js";
 
 class Store {
   constructor(o = {}) {
@@ -31,6 +32,9 @@ test("a story is saved and found again", () => {
   a.state.nisser.push(3, 7);
   a.state.hats.push("nisse");
   a.state.look.hat = "nisse";
+  a.state.capes.push("helt");
+  a.state.look.cape = "helt";
+  a.state.look.shoes = BLINK;
   a.state.dabs.push([1, 2, 3]);
   a.state.where = { x: 4, z: -5, yaw: 1 };
   a.state.stats.farts = 12;
@@ -38,7 +42,7 @@ test("a story is saved and found again", () => {
   a.write();
   const b = new Save(store).load();
   assert.equal(b.exists, true);
-  for (const k of ["done", "friends", "nisser", "hats", "look", "dabs", "where", "name", "stats"]) assert.deepEqual(b.state[k], a.state[k], k);
+  for (const k of ["done", "friends", "nisser", "hats", "capes", "look", "dabs", "where", "name", "stats"]) assert.deepEqual(b.state[k], a.state[k], k);
 });
 
 test("somebody who only chose clothes has not begun yet", () => {

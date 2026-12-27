@@ -1,7 +1,7 @@
 // Paper on top of the painted world: buttons, speech, title, storybook. Everything a child
 // must understand is shown with a picture and spoken; the words are there to be read along.
 import { icon, blob, HAIR, PICK } from "./icons.js";
-import { LOOK } from "../actors/cast.js";
+import { LOOK, BLINK } from "../actors/cast.js";
 import { cleanName } from "../core/save.js";
 import { clamp, smooth } from "../core/math.js";
 import { Book } from "./book.js";
@@ -375,8 +375,8 @@ export class UI {
     this.frame = text ? el(`<div class="polaroid"><p>${esc(text)}</p></div>`) : null;
     if (text) this.root.append(this.frame), this.sfx("ui_star"), this.scene(true, { frame: false, skip: false });
   }
-  toast({ img, ic = "star", text, sub = "", seconds = 3.2 }) {
-    const t = el(`<div class="toast">${blob(31, { w: 300, h: 84, r: 0.28 })}${img ? `<img src="${this.img(img)}" alt="" />` : icon(ic)}<div><b>${esc(text)}</b>${sub ? `<span>${esc(sub)}</span>` : ""}</div></div>`);
+  toast({ img, svg, ic = "star", text, sub = "", seconds = 3.2 }) {
+    const t = el(`<div class="toast">${blob(31, { w: 300, h: 84, r: 0.28 })}${img ? `<img src="${this.img(img)}" alt="" />` : (svg ?? icon(ic))}<div><b>${esc(text)}</b>${sub ? `<span>${esc(sub)}</span>` : ""}</div></div>`);
     this.e.toasts.append(t);
     setTimeout(() => t.classList.add("out"), seconds * 1000);
     setTimeout(() => t.remove(), seconds * 1000 + 600);
@@ -597,19 +597,21 @@ export class UI {
     this.open(n, { pause: false });
   }
   /** Dress the hero. `onChange(look)` updates the figure in the world. */
-  dressUp({ look, name, hats = [], onChange, onDone, first = true }) {
+  dressUp({ look, name, hats = [], capes = [], blink = false, onChange, onDone, first = true }) {
     const L = { ...look };
-    const sw = (k, title, list, names) => `<div class="pick" style="--c:${L[k]}">${PICK[k]}<div class="sw" role="radiogroup" aria-label="${title}" data-k="${k}">${list.map((c, i) => `<button role="radio" aria-checked="${L[k] === c}" data-v="${c}" style="--c:${c}" aria-label="${names[i]}"></button>`).join("")}</div></div>`;
+    const sw = (k, title, list, names) => `<div class="pick" style="--c:${L[k]}">${PICK[k]}<div class="sw${list.length > 5 ? " six" : ""}" role="radiogroup" aria-label="${title}" data-k="${k}">${list.map((c, i) => `<button role="radio" aria-checked="${L[k] === c}" data-v="${c}" style="--c:${c}" aria-label="${names[i]}"></button>`).join("")}</div></div>`;
     const styles = [["buns", "Knolde"], ["short", "Kort"], ["long", "Langt"]];
-    const n = el(`<div class="dress"><div class="sheet side ${hats.length ? "hatty" : ""}">${blob(71, { w: 420, h: 520, r: 0.1, wob: 0.01 })}
+    const worn = (k, title, list) => (list.length ? `<div class="styles hats" role="radiogroup" aria-label="${title}" data-k="${k}"><button role="radio" aria-checked="${!L[k]}" data-v="">${icon("close")}<span>Ingen</span></button>${list.map((h) => `<button role="radio" aria-checked="${L[k] === h.id}" data-v="${h.id}">${h.svg}<span>${h.name}</span></button>`).join("")}</div>` : "");
+    const n = el(`<div class="dress"><div class="sheet side ${hats.length ? "hatty" : ""} ${capes.length ? "capy" : ""}">${blob(71, { w: 420, h: 520, r: 0.1, wob: 0.01 })}
       <h1>${first ? "Hvem er du?" : "Skift tøj"}</h1>
       <label class="name"><input value="${esc(name)}" maxlength="14" autocomplete="off" spellcheck="false" aria-label="Dit navn" /></label>
       <div class="styles" role="radiogroup" aria-label="Frisure" data-k="style">${styles.map(([v, t]) => `<button role="radio" aria-checked="${L.style === v}" data-v="${v}">${HAIR[v]}<span>${t}</span></button>`).join("")}</div>
       ${sw("hair", "Hår", LOOK.hairs, ["Brunt", "Sort", "Mørkeblondt", "Lyst", "Rødt"])}
       ${sw("skin", "Hud", LOOK.skins, ["Lys", "Fersken", "Gylden", "Brun", "Mørk"])}
       ${sw("outfit", "Regnjakke", LOOK.outfits, ["Lilla", "Rød", "Grøn", "Blå", "Gul"])}
-      ${sw("shoes", "Støvler", LOOK.shoes, ["Gule", "Røde", "Blå", "Grønne", "Lyserøde"])}
-      ${hats.length ? `<div class="styles hats" role="radiogroup" aria-label="Hat" data-k="hat"><button role="radio" aria-checked="${!L.hat}" data-v="">${icon("close")}<span>Ingen</span></button>${hats.map((h) => `<button role="radio" aria-checked="${L.hat === h.id}" data-v="${h.id}">${h.svg}<span>${h.name}</span></button>`).join("")}</div>` : ""}
+      ${sw("shoes", "Støvler", blink ? [...LOOK.shoes, BLINK] : LOOK.shoes, ["Gule", "Røde", "Blå", "Grønne", "Lyserøde", "Blinkende"])}
+      ${worn("hat", "Hat", hats)}
+      ${worn("cape", "Kappe", capes)}
       <button class="go" data-ok>${icon("play")}<span>Det er mig!</span></button></div></div>`);
     n.addEventListener("click", (e) => {
       const b = e.target.closest("[data-v]");
@@ -630,6 +632,7 @@ export class UI {
       }
     });
     n.style.setProperty("--hair", L.hair);
+    requestAnimationFrame(() => n.querySelectorAll(".hats [aria-checked=true]").forEach((b) => (b.parentNode.scrollLeft = b.offsetLeft - b.parentNode.clientWidth / 2 + b.offsetWidth / 2)));
     n.style.setProperty("--skin", L.skin);
     this.open(n, { pause: false });
   }

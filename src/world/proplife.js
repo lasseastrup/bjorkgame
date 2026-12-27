@@ -667,27 +667,6 @@ PROPS.snowman = {
     return true;
   },
 };
-// Present: open 0..1, light shines out of it; jiggle(v): somebody is in there.
-PROPS.present = {
-  setup(p, o) {
-    p.lamp(0, "#ffd070", 0);
-    p.shaking = 0;
-    p.jiggle = (v = 1) => (p.shaking = v);
-    p.drive("open", o.open ?? 0, { k: 60, c: 7, max: 1 }, (v) => {
-      p.j.lid.rotation.x = -clamp(v, 0, 1.3) * 1.7;
-      p.lamp(0, null, clamp(v, 0, 1) * 1.2);
-    });
-  },
-  update(p, dt, t) {
-    if (!p.items && p.shaking > 0) {
-      p.shaking = Math.max(0, p.shaking - dt * 1.4);
-      p.j.root.rotation.z = Math.sin(t * 31) * 0.09 * p.shaking;
-      p.j.root.position.y = Math.abs(Math.sin(t * 17)) * 0.05 * p.shaking;
-      return true;
-    }
-    return false;
-  },
-};
 // Kransekage: eaten 0..12, from the lowest ring up. The tower drops a step, wobbles, and is still a tower.
 PROPS.kransekage = {
   setup(p, o) {

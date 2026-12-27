@@ -3,6 +3,7 @@
 import { TILE, V, clamp, damp, lerp, yawTo } from "./kit.js";
 import { LOOK } from "../actors/cast.js";
 import { HATS, hatIcon } from "../content/hats.js";
+import { CAPES, capeIcon } from "../content/capes.js";
 
 // Where the photographer stands: angle round the hill, distance from the middle, height over the
 // lawn. `feet` is how far away the group is; it always stands just above the buttons.
@@ -263,10 +264,13 @@ export class Title {
     const s = g.state;
     g.ui.dressUp({
       look: s.look, name: s.name, first: !g.did("prologue"),
-      hats: s.hats.map((h) => ({ id: h, name: HATS[h].name, svg: hatIcon(h) })),
+      hats: s.hats.filter((h) => HATS[h]).map((h) => ({ id: h, name: HATS[h].name, svg: hatIcon(h) })),
+      capes: s.capes.filter((c) => CAPES[c]).map((c) => ({ id: c, name: CAPES[c].name, svg: capeIcon(c) })),
+      blink: g.did("blink"),
       onChange: (l, k) => {
         g.hero.setLook(l);
-        this.story.wearHat(l.hat);
+        if (k === "cape") this.story.wearCape(l.cape);
+        else this.story.wearHat(l.hat);
         if (k === "shoes") return this.boots(l.shoes);
         g.hero.hopStretch(0.8);
         g.hero.gesture(k === "style" ? "nod" : pickOne(["cheer", "nod", "wave"]), { speed: 1.3 });
@@ -318,8 +322,9 @@ export class Title {
           const at = { x: p.x + Math.cos(g.player.yaw) * 0.08 * side, y: p.y, z: p.z - Math.sin(g.player.yaw) * 0.08 * side };
           g.audio.sfx([out ? "step_grass_1" : "step_wood_1", out ? "step_grass_3" : "step_wood_3"], { gain: 0.8 });
           g.audio.sfx("land_soft_1", { gain: 0.5, rate: 1.25 });
-          g.fx.burst(at, 14, { y: 0.05, tile: [TILE.splat, TILE.drop], colors: [color, color, "#ffffff"], size: 0.15, speed: 2.2, add: 0, spread: 0.12, g: 7, life: 0.7 });
-          g.fx.ring(at, color, 0.7, 0.03, 0.45);
+          const light = g.hero.flash(side) ?? color;
+          g.fx.burst(at, 14, { y: 0.05, tile: light === color ? [TILE.splat, TILE.drop] : [TILE.star, TILE.spark], colors: [light, light, "#ffffff"], size: 0.15, speed: 2.2, add: 0, spread: 0.12, g: 7, life: 0.7 });
+          g.fx.ring(at, light, 0.7, 0.03, 0.45);
         }
       })(),
     );
