@@ -45,7 +45,7 @@ export class Pinned {
     this.group = new THREE.Group();
     this.meshes = PLACES.map((p) => {
       const m = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), paper(p.pin));
-      m.position.set(4.948, p.y, p.z); // in the frame of the room
+      m.position.set(room.meta.x1 - 0.052, p.y, p.z); // on the wall to the right, in the frame of the room
       m.rotation.set(0, -Math.PI / 2, p.tilt, "YXZ");
       m.renderOrder = 31;
       m.visible = false;

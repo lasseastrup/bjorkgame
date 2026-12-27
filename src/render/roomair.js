@@ -128,6 +128,27 @@ export function makeHalos(u, list, strength = 0.16) {
   return m;
 }
 
+/** Fire in a fireplace: tongues that lick upwards. list: [x, y, z, width, height] */
+export function makeFire(u, list) {
+  const g = quadGeo();
+  g.setAttribute("aA", new THREE.InstancedBufferAttribute(new Float32Array(list.flatMap((l) => l.slice(0, 4))), 4));
+  g.setAttribute("aB", new THREE.InstancedBufferAttribute(new Float32Array(list.flatMap((l, i) => [l[4], (i * 0.618) % 1])), 2));
+  g.instanceCount = list.length;
+  return airMesh(
+    g,
+    { ...u, uFire: { value: 1 } },
+    /* glsl */ `
+    attribute vec4 aA; attribute vec2 aB; varying vec2 vQ; varying float vS;
+    void main(){ vec3 p = aA.xyz + uOrigin, d = cameraPosition - p; vec2 s = normalize(vec2(d.z, -d.x)); p.xz += s * position.x * aA.w; p.y += (position.y + 0.5) * aB.x; vQ = vec2(position.x * 2.0, position.y + 0.5); vS = aB.y; gl_Position = projectionMatrix * viewMatrix * vec4(p, 1.0); }`,
+    /* glsl */ `varying vec2 vQ; varying float vS; uniform float uFire;
+    void main(){
+      float t = uTime * 0.9 + vS * 9.0, y = vQ.y, n = texture2D(uNoise, vec2(vQ.x * 0.13 + vS, y * 0.20 - t * 0.33)).r, m = texture2D(uNoise, vec2(vQ.x * 0.34 + vS * 3.0, y * 0.42 - t * 0.62)).a;
+      float x = vQ.x + (n - 0.5) * 1.5 * y, wide = mix(0.86, 0.16, pow(y, 0.85)), f = 1.0 - abs(x) / wide; f = f * 1.15 + (m - 0.5) * (0.5 + 1.1 * y) - y * 0.42; f *= smoothstep(1.0, 0.75, abs(vQ.x)) * smoothstep(1.0, 0.8, y); float k = smoothstep(0.02, 0.35, f);
+      vec3 c = mix(vec3(0.85, 0.12, 0.015), vec3(1.0, 0.42, 0.05), smoothstep(0.05, 0.45, f)); c = mix(c, vec3(1.0, 0.80, 0.34), smoothstep(0.38, 0.85, f)); gl_FragColor = vec4(c * k * uFire * smoothstep(0.0, 0.07, y) * 1.9, 0.0); }`,
+    65,
+  );
+}
+
 /** Light and mist welling up from an opening in the floor. */
 export function makeWell(u, own, n = 16, sparks = 30) {
   const g = quadGeo(),

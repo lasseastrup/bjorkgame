@@ -243,9 +243,10 @@ export class Room {
     if (from) this.u.uFrom.value[i].set(from.x, from.y, from.z, dir ?? 1);
   }
   /** Sky and ground colour for the characters, from light gathered beforehand all over the floor. */
-  ambient(x, z, ka, kb) {
+  ambient(x, z, ka, kb, y = 0) {
     const P = this.meta.probes,
       g = this.head.groups.length,
+      storey = P.y ? P.y.findLastIndex((h, i) => !i || y > h - 1.3) * P.x.length * P.z.length : 0,
       L = this.u.uLit.value,
       gain = this.head.gain;
     const at = (list, v) => {
@@ -262,7 +263,7 @@ export class Room {
     for (let c = 0; c < 4; c++) {
       const wx = c & 1 ? fx - ix : 1 - fx + ix,
         wz = c & 2 ? fz - iz : 1 - fz + iz,
-        i = (iz + (c >> 1)) * n + ix + (c & 1),
+        i = storey + (iz + (c >> 1)) * n + ix + (c & 1),
         w = wx * wz,
         up = P.up[i],
         dn = P.down[i];
@@ -328,7 +329,7 @@ const blank = () => {
 
 // ------------------------------------------------------------------------------------------------
 // hour | sky through the window, strength | sun, strength | azimuth, height (degrees) | lamps | surroundings, below | day 0..1
-const DAY = [
+export const DAY = [
   [0, "#4a62b8", 0.3, "#a8c0ff", 0.5, 14, 34, 1, "#0a0e20", "#1a1420", 0.05],
   [4.8, "#55659f", 0.34, "#a8c0ff", 0.35, 24, 26, 1, "#0f1228", "#1f1826", 0.1],
   [5.6, "#c9a0b8", 0.6, "#ff9a62", 0.6, 30, 13, 0.75, "#241c34", "#3a2430", 0.4],
@@ -361,9 +362,11 @@ export class ShopRoom extends Room {
   static files = ["room_shop"];
   constructor(engine, files, art) {
     super(engine, "shop", new V3(2000, 0, 0), files, art);
-    this.half = 7.2;
+    const x1 = this.meta.x1; // the wall to the right
+    this.half = 8.3;
+    this.mid = (x1 - 5) / 2;
     this.camera = { yaw: 0, pitch: 0.42, dist: 7.4, height: 0.9, fov: 40, stage: true };
-    this.bounds = { minX: 1995.6, maxX: 2004.4, minZ: -3, maxZ: 13, maxY: 7 };
+    this.bounds = { minX: 1995.6, maxX: 1999.4 + x1, minZ: -3, maxZ: 13, maxY: 7 };
     this.lamp = null; // 0..1, or null: by the clock
     this.k = { sky: 2.6, sun: 1.5, lamps: 1.5, stove: 0.55, fill: 0.2 };
     this.day = { sky: new V3(), sun: new V3(), k: 1 };
@@ -409,14 +412,17 @@ export class ShopRoom extends Room {
     L.add("fire", -3.86, 0.6, -2.5, 3.0, "#ff7a30");
     L.add("reading", -4.5, 1.5, -1.8, 2.9, "#ffbf6e");
     L.add("window", -1.1, 1.7, -3.6, 4.4, "#cfe2f6", 0.8);
-    L.add("right", 4.6, 1.8, -0.9, 2.8, "#ffb45e", 0.7);
+    L.add("right", x1 - 0.4, 1.8, -0.9, 2.8, "#ffb45e", 0.7);
     L.add("front", 0, 2.6, 2.4, 5.2, "#ffc98a", 0.6);
+    L.add("front2", x1 - 1.6, 2.5, 1.6, 4.4, "#ffc98a", 0.55);
+    L.add("stairs", 6.5, 3.3, -3.2, 3.4, "#ffdca6", 1);
     L.add("hatch", -0.35, 0.5, 0.75, 3.0, "#ffffff", 2);
     L.add("wardrobe", -4.2, 1.5, 1.42, 2.2, "#ffd9a0", 1.4);
     L.add("tree", -0.9, 1.5, -3.5, 3.4, "#ffc27a", 0.9);
     // Everything that can be set from 0 to 1; the room moves there by itself.
     this.want = { door: 0, rug: 0, hatch: 0, wardrobe: 0, muffins: 1, christmas: 0, bumps: [0, 0, 0], drawers: new Float32Array(24), treasures: 0 };
     this.now = { door: new Spring(0, 60, 11), rug: new Spring(0, 90, 13), hatch: new Spring(0, 70, 12), wardrobe: new Spring(0, 60, 11), muffins: 1, bumps: [0, 1, 2].map(() => new Spring(0, 120, 11)), drawers: Array.from({ length: 24 }, () => new Spring(0, 140, 17)), treasures: Array.from({ length: 12 }, () => new Spring(0, 160, 11)) };
+    this.steps = Array.from({ length: this.meta.stairs.n }, () => new Spring(0, 420, 24));
     this.rugWave = new Spring(0, 30, 3.2);
     this.bell = new Spring(0, 90, 2.4);
     this.swing = new Spring(0, 9, 0.35);
@@ -483,9 +489,36 @@ export class ShopRoom extends Room {
     this.bell.kick(power * 6);
   }
   heightAt(x, z) {
-    const dx = x - this.origin.x - RUG.x,
-      dz = z - this.origin.z - RUG.z;
-    return this.origin.y + (this.want.rug < 0.5 && dx * dx + dz * dz < RUG.r * RUG.r ? 0.025 : 0);
+    const X = x - this.origin.x,
+      Z = z - this.origin.z,
+      dx = X - RUG.x,
+      dz = Z - RUG.z;
+    return this.origin.y + (Z < -2.2 && X > 4.7 ? this.climb(X, Z) : this.want.rug < 0.5 && dx * dx + dz * dz < RUG.r * RUG.r ? 0.025 : 0);
+  }
+  /** How high the stairs are here. A foot finds the next step a little before it is there: no jolts. */
+  climb(X, Z) {
+    const { n, x, run, rise, z1, post, low } = this.meta.stairs,
+      up = (d) => smooth(-0.1, 0, d);
+    let h = 0;
+    for (const [x0, xr, zf] of low) h += Z <= z1 ? up(X - x0) : up((1 - Math.hypot(X < post ? (post - X) / (post - x0) : (X - post) / (xr - post), (Z - z1) / (zf - z1))) * 0.45);
+    if (Z <= z1) for (let k = 2; k < n; k++) h += up(X - x - k * run);
+    return h * rise;
+  }
+  /** The step somebody stands on, 0 at the bottom; -1: not on the stairs. */
+  stepAt(p) {
+    const X = p.x - this.origin.x,
+      Z = p.z - this.origin.z;
+    if (Z > -2.2 || X < 4.7) return -1;
+    const k = Math.round(this.climb(X, Z) / this.meta.stairs.rise) - 1;
+    return p.y - this.origin.y > (k + 1.6) * this.meta.stairs.rise ? -1 : k;
+  }
+  /** Stairs are walked, not run. */
+  paceAt(x, z) {
+    return this.heightAt(x, z) > 0.1 + this.origin.y ? 0.62 : 1;
+  }
+  /** A step gives way a little under a foot, like the key of a piano. */
+  press(k) {
+    this.steps[k]?.kick(-9);
   }
   surfaceAt() {
     return "wood";
@@ -526,6 +559,7 @@ export class ShopRoom extends Room {
     this.lit("tree", TREE, xm * (0.5 + 0.6 * l), TREE_AT, 1);
     this.lit("hatch", this.hue(this.time * 0.05), clamp(this.now.hatch.x) * 1.4, HATCH, 1);
     this.lit("wardrobe", LAMP, clamp(this.now.wardrobe.x) * 1.5, WARDROBE, 1);
+    this.lit("stairs", UPSTAIRS, 2.0 + 0.6 * l, STAIRS, 1); // somebody has left the light on up there
     // What people get: the same light, gathered where the hero stands
     this.ambient(this.local.x, this.local.z, 0.85, 0.75);
     G.uSkyCol.value.r += 0.05 * w.x;
@@ -565,7 +599,8 @@ export class ShopRoom extends Room {
     L.counter.power = 1.1 * l;
     L.reading.power = 0.9 * l;
     L.right.power = 0.55 * l;
-    L.front.power = 0.35 + 0.35 * l;
+    L.front.power = L.front2.power = 0.35 + 0.35 * l;
+    L.stairs.power = 1.3 + 0.4 * l;
     L.fire.power = (0.55 + 0.45 * l) * (0.6 + 0.6 * f);
     L.window.power = 0.75 * skyK * day;
     L.window.col.copy(sky);
@@ -575,7 +610,7 @@ export class ShopRoom extends Room {
     L.tree.power = xm * (0.4 + 0.5 * l);
     u.uX.value[0].set(-0.35, 0.35, 0.75, 3.4);
     u.uXCol.value[0].copy(L.hatch.col).multiplyScalar(2.4 * clamp(this.now.hatch.x));
-    this.engine.focus.set(this.origin.x, 0, this.origin.z);
+    this.engine.focus.set(this.origin.x + this.mid, 0, this.origin.z);
     const p = this.engine.post;
     p.exposure = 1;
     p.u.uBloom.value = 0.4;
@@ -624,6 +659,7 @@ export class ShopRoom extends Room {
     }
     this.show("treasure", tv);
     for (let i = 0; i < 24; i++) j[`drawer${i}`].position.z = j[`drawer${i}`].userData.rest.z + 0.17 * now.drawers[i].step(dt, want.drawers[i]);
+    this.steps.forEach((s, i) => (j[`step${i}`].position.y = j[`step${i}`].userData.rest.y + clamp(s.step(dt, 0), -1, 0.3) * 0.03));
     now.muffins = damp(now.muffins, want.muffins, 18, dt);
     j.muffins.scale.setScalar(Math.max(0.0001, now.muffins));
     // The clock
@@ -665,9 +701,11 @@ const HUE = new V3(),
   STOVE = new V3(-3.86, 0.6, -2.5),
   HATCH = new V3(-0.35, -1, 0.75),
   WARDROBE = new V3(-4.4, 1.7, 1.42),
+  STAIRS = new V3(6.5, 3.9, -3.3),
+  UPSTAIRS = C("#ffdca8"),
   TREE_AT = new V3(-1.0, 1.35, -3.7),
-  TREE = C("#ffc070"),
-  LAMP = C("#ffbd74"),
+  TREE = C("#ffc070");
+export const LAMP = C("#ffbd74"),
   FIRE = C("#ff7d34"),
   FLAME = C("#ffb050"),
   FAIRY = ["#ff5a4a", "#ffb53c", "#ffe9a8", "#5fc878", "#5aa8ff"].map((c) => C(c));

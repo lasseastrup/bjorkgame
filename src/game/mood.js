@@ -79,6 +79,7 @@ export class Mood {
     this.alert = damp(this.alert, g.danger ?? 0, (g.danger ?? 0) > this.alert ? 5 : 0.9, 0.12);
     if (this.tune) g.audio.music(this.tune.set, this.tune.gains ?? null, { fade: this.tune.fade ?? 1.4 });
     else if (g.space.id === "shop") g.audio.music("hub");
+    else if (g.space.id === "house") g.audio.music(g.story.house?.night ? "night" : "hub");
     else if (g.space.id === "cellar") {
       const gains = { cellar_base: 0.9, cellar_muffin: 0.8 };
       for (const f of ["boble", "mos", "sol", "fnug", "prut", "horn"]) gains[`cellar_${f}`] = g.state.friends[f] ? 0.85 : 0;
@@ -101,6 +102,7 @@ export class Mood {
       if (g.player.ride) amb.amb_high = 0.9;
     } else if (g.space.id === "cellar") amb.amb_cellar = 0.8;
     else if (g.space.id === "grey") amb.amb_grey = 0.8;
+    else if (g.space.id === "house") (amb.amb_hill = g.story.house?.night ? 0.05 : 0.16), (amb.cricket_loop = g.story.house?.night ? 0.12 : 0);
     g.audio.ambience(this.quietAmb ? {} : amb);
   }
 }

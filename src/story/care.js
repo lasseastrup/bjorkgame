@@ -57,7 +57,8 @@ const M = new THREE.Matrix4(),
 /** Where a joint was in the last picture, with every hop and lift. `off`: a point seen from the joint. */
 const spot = (j, x = 0, y = 0, z = 0) => v3(x, y, z).applyMatrix4(j.matrixWorld);
 /** Foam on somebody's head. It grows with every stroke, trembles like jelly, and is gone when it is rinsed off. */
-class Hat {
+/** Foam on somebody's head: it grows in jumps and wobbles. */
+export class Hat {
   constructor(g, actor, at, { joint = "head", size = 1, lean = 0 } = {}) {
     Object.assign(this, { g, actor, at, size, lean, joint: actor.j[joint], k: 0, goal: 0, v: 0, w: 0, wv: 0, mesh: foam("dab") });
     this.mesh.matrixAutoUpdate = false;

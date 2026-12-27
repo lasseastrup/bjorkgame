@@ -312,8 +312,8 @@ class Set:
             out.append((name, ms))
         return out
     def probes(s, xs, zs, y=.7):
-        """Where people walk: how much of every group arrives from above and from below."""
-        s.probe = (list(xs), list(zs), y); return s
+        """Where people walk: how much of every group arrives from above and from below. y: one height, or one per storey."""
+        s.probe = (list(xs), list(zs), [float(v) for v in np.atleast_1d(y)]); return s
     def bake(s, spp=16, bounces=3, per=3, env=0., env_group=None, weights=None, ao=.45, blur=2, only=None):
         t0 = time.time(); ex = s.expand(); allm = [m for _, ms in ex for m in ms]; full = allm + s.extra; ng = len(s.groups)
         V = np.concatenate([m.v[m.f].reshape(-1, 9) for m in full]); fl = np.concatenate([m.fl for m in full]); alb = np.concatenate([(m.c[m.f].mean(1)) for m in full]) ** 2.2
@@ -326,7 +326,7 @@ class Set:
                 P.append(m.v + d + m.n * .0035); D.append(m.n)
         npb = 0
         if getattr(s, "probe", None):
-            xs, zs, y = s.probe; U = np.array([[x, y, z] for z in zs for x in xs], np.float32); reps = 24; dirs = [(0, 1, 0), (0, .3, 1), (0, .3, -1), (1, .3, 0), (-1, .3, 0), (0, -1, 0)]
+            xs, zs, ys = s.probe; U = np.array([[x, y, z] for y in ys for z in zs for x in xs], np.float32); reps = 24; dirs = [(0, 1, 0), (0, .3, 1), (0, .3, -1), (1, .3, 0), (-1, .3, 0), (0, -1, 0)]
             for d in dirs: d = np.array(d, np.float32) / np.linalg.norm(d); P.append(np.repeat(U, reps, 0) + R.normal(0, .06, (len(U) * reps, 3))); D.append(np.tile(d, (len(U) * reps, 1)))
             npb = len(U) * reps * len(dirs)
         P, D = np.concatenate(P).astype(np.float32), np.concatenate(D).astype(np.float32); L = np.array(s.lights, np.float32).reshape(-1, 18); gw = np.ones(ng, np.float32) if weights is None else np.array([weights.get(g, 1.) for g in s.groups], np.float32)
@@ -339,7 +339,7 @@ class Set:
         for m in allm:
             n = len(m.v); q = out[at:at + n * per].reshape(per, n, -1); at += n * per; ok = (q[..., -1] < .28).astype(np.float32) + 1e-5; r = (q * ok[..., None]).sum(0) / ok.sum(0)[:, None]; bad = ok.max(0) < .5
             r = s.settle(m, r, bad, blur); s.lit.append(r)
-        if npb: q = out[-npb:].reshape(len(dirs), -1, reps, ng + 5)[..., :ng].mean(2); up, dn = q[:5].mean(0), q[5]; s.meta["probes"] = dict(x=[round(float(v), 3) for v in xs], z=[round(float(v), 3) for v in zs], up=[[round(float(v), 4) for v in r] for r in up], down=[[round(float(v), 4) for v in r] for r in dn])
+        if npb: q = out[-npb:].reshape(len(dirs), -1, reps, ng + 5)[..., :ng].mean(2); up, dn = q[:5].mean(0), q[5]; s.meta["probes"] = dict(x=[round(float(v), 3) for v in xs], z=[round(float(v), 3) for v in zs], **(dict(y=[round(v, 3) for v in ys]) if len(ys) > 1 else {}), up=[[round(float(v), 4) for v in r] for r in up], down=[[round(float(v), 4) for v in r] for r in dn])
         s.ex = ex; print(f"  light: {len(V)} tris, {len(P)} points, {len(L)} lamps, {time.time() - t0:.0f} s"); return s
     def see(s, cams, solid, leave=()):
         """Which triangles of every mesh can be seen from any of these places, with their neighbours, so that no edge is

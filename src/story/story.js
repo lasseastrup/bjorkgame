@@ -21,6 +21,7 @@ import { Nisser } from "./nisser.js";
 import { Gate } from "./gate.js";
 import { Fruit } from "./fruit.js";
 import { Captive } from "./captive.js";
+import { House } from "./house.js";
 import { Weather } from "../game/weather.js";
 import { ROUTES } from "./routes.js";
 import { makeHat, onHead, HATS } from "../content/hats.js";
@@ -76,7 +77,8 @@ export class Story {
     if (this.place.xmas) this.jul = new Christmas(this);
     this.post = new Post(this);
     this.talk = new Talk(this);
-    await Promise.all([...FIVE.map((r) => this.quests[r].load?.()), this.place.swarm(), this.nisser.load(), this.post.load(), this.jul?.load(), ...(g.did("hill") ? this.addDrones() : [])]);
+    this.house = new House(this);
+    await Promise.all([...FIVE.map((r) => this.quests[r].load?.()), this.place.swarm(), this.nisser.load(), this.post.load(), this.house.load(), this.jul?.load(), ...(g.did("hill") ? this.addDrones() : [])]);
     this.loaded = true;
   }
   addDrones() {
@@ -453,6 +455,7 @@ export class Story {
     const g = this.game;
     this.drones?.step(dt);
     this.place?.step?.(dt);
+    if (this.loaded) this.house.step(dt);
     this.pause(dt);
     if (!this.roaming || this.locked) return;
     if (g.space.id !== "island") return this.indoors();
@@ -519,13 +522,12 @@ export class Story {
     g.setGoal({ icon: "map", quest: this.aimed, x: at.x, z: at.z, text: REGIONS[this.aimed].title });
     want(g, { pos: at, r: 4, space: "island" });
   }
-  /** At home between two adventures: the door (or the ladder) is the way on. */
+  /** At home between two adventures: the door (or the ladder, or the stairs) is the way on. */
   indoors() {
     const g = this.game;
     if (g.cutscene || this.locked || this.post?.calls()) return;
-    const cellar = g.space.id === "cellar",
-      at = cellar ? this.home.cellar.spot("ladder") : this.home.shop.spot("doorIn");
     if (g.want?.out === g.space.id) return;
+    const at = this.home.way("island");
     want(g, { pos: at, press: "act", r: 1.1, space: g.space.id, out: g.space.id });
     const r = this.aimed && !g.state.friends[MONSTER[this.aimed]] ? this.aimed : FIVE.find((k) => !g.state.friends[MONSTER[k]]);
     g.setGoal(r ? { icon: "map", x: at.x, z: at.z, space: g.space.id, text: REGIONS[r].title, quest: null } : null);

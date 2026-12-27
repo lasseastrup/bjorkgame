@@ -234,6 +234,10 @@ export class RoomSpace {
   slope() {
     return 0;
   }
+  /** Stairs slow one down. */
+  pace(x, z, y) {
+    return this.room.paceAt?.(x, z, y) ?? 1;
+  }
   surface(x, z, y) {
     return this.room.surfaceAt?.(x, z, y) ?? (this.id === "shop" ? "wood" : "stone");
   }

@@ -103,6 +103,8 @@ export class Home {
   way(space) {
     const here = this.game.space.id;
     if (here === "island") return this.outDoor;
+    if (here === "house") return this.story.house.room.spot("arrive");
+    if (here === "shop" && space === "house") return this.shop.spot("stairs");
     return here === "cellar" ? this.cellar.spot("ladder") : this.shop.spot(space === "cellar" ? "hatch" : "doorIn");
   }
   *goOut() {
@@ -208,7 +210,7 @@ export class Home {
     yield 1.4;
     if (g.space.id !== "shop" || g.cutscene || g.talking) return;
     g.mark("photo_seen", p.when);
-    const at = { x: this.shop.origin.x + 4.8, y: 1.9, z: this.shop.origin.z + 0.8 };
+    const at = { x: this.shop.origin.x + this.shop.meta.x1 - 0.2, y: 1.9, z: this.shop.origin.z + 0.8 };
     m.lookAt(at);
     g.hero.lookAt(at);
     g.fx.burst(at, 22, { y: 0, tile: [TILE.star, TILE.heart], size: 0.13, speed: 1.4, add: 0.6 });
@@ -306,7 +308,9 @@ export class Home {
     const g = this.game,
       m = this.mormor.actor,
       p = g.player,
-      at = this.shop.spot("mormorTalk"),
+      up = this.mormor.space === "house", // upstairs she sits in her rocking chair
+      yaw = (m.seatYaw ?? m.yaw) - 0.58, // … and the child a little to the side, so that we see both faces
+      at = up ? v3(m.pos.x + 0.92 * Math.sin(yaw), 0, m.pos.z + 0.92 * Math.cos(yaw)) : this.shop.spot("mormorTalk"),
       id = this.story.talk.next();
     yield* g.scene(
       function* () {

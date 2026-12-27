@@ -298,7 +298,7 @@ export class Talk {
   }
   *home() {
     const g = this.game;
-    if (g.cutscene || g.story.locked || g.space.id === "shop") return;
+    if (g.cutscene || g.story.locked || g.space.id === "shop" || g.space.id === "house") return;
     g.sched.run(g.story.goHome());
   }
   *shake() {

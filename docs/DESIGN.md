@@ -148,6 +148,19 @@ Nobody tells you about these. They are there for the child who stands still, tur
   himself. He knows the child the next time ("Åh nej. Ikke det barn!"), and then all of it goes faster. After the end of the story it is a
   game that everybody plays together: one asks a friendly vacuum cleaner, and Georg puts on his cross face first.
   Whoever hangs from something is a `Swing` (`src/game/swing.js`): the hood in the hose, and the small hand round the boot.
+- **The house over the shop** (the rooms: `src/world/houseroom.js`, who is in: `src/story/house.js`). In the corner of the shop a
+  staircase in the colours of the rainbow leads up to it. Every step is a note, and whoever walks there plays: Muffin an octave higher,
+  Mormor an octave lower. The house is a doll's house without a front, so that one always sees all of it: kitchen, living room and bathroom,
+  and under the roof Mormor's bedroom and a room of one's own, with a ladder, a bed in a tree and a slide. The name on the board is the
+  child's, the walls have the colour it has told Mormor it likes best, and on the sill stands something from every friend. In here the
+  child decides what time it is: turn the hands of the tall clock, and the sun goes down outside. At night Mormor sleeps, and her teeth
+  chatter in a glass beside the bed.
+  What one does there is done by hand, one button at a time (`src/story/stage.js`: a picture, two hands, and everything put back
+  afterwards). In the kitchen: pancakes in the shape of a heart, a star or a cat, and the second one always sticks to the ceiling until
+  Muffin looks up. The fridge, seen from inside, where Fnug lives in the summer. In the bathroom: a tub with a hat of foam for everybody, teeth in
+  front of a real looking glass, and a chain to pull, and one never knows who comes up. In the living room the floor is lava
+  (`src/story/living.js`): cushions are thrown, the carpet is a raft, five biscuits lie where only somebody who jumps can reach them,
+  and Mormor sits in the middle of the volcano and knits. The gramophone knows a tune from every friend, and whoever it belongs to comes and dances.
 - **The garden gate** swings away from whoever opens it, can be shut again, and does not trap a small round friend who is in the way.
 - **Ice cream by the sea**, with guf and a flødebolle, and three gulls who know about it. They come closer behind your back
   and stand quite still when you turn round. No gull has ever stolen from a bush.

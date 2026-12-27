@@ -1,15 +1,17 @@
-"""The pet shop from the inside, with grandmother's corner. About 10 x 7.5 metres.
+"""The pet shop from the inside, with grandmother's corner. About 13 x 7.5 metres.
 
-Seen like a doll's house from +z. The back wall has the bay window, the front door and the shelves."""
+Seen like a doll's house from +z. The back wall has the bay window, the front door and the shelves, and in the
+corner to the right the stairs go up to the house (house.py)."""
 import sys
 from things import *
 from shopfit import *
 import kit
 seed(11)
-W, D, H = 10., 7.5, 2.9; X0, X1, Z0, Z1 = -5., 5., -3.75, 3.75
+E = 2.8; OLD = 5.  # the room was ten metres long until the stairs were built: what stands along the right wall moved out with it
+W, D, H = 10. + E, 7.5, 2.9; X0, X1, Z0, Z1 = -5., OLD + E, -3.75, 3.75
 BLUE, WHITE, PINE, HONEY, DARK = "#3a6a96", "#e6dcc4", "#b0743e", "#c08544", "#6d4527"
-s = Set("room_shop", ["sky", "sun", "lamps", "stove", "fill", "door", "tree", "hatch", "wardrobe"])
-BAY = (-2.4, .2, .48, 2.5); DOOR = (.6, 1.65, 2.2); HOLE = (-.9, .2, .2, 1.3)  # x0 x1 z0 z1
+s = Set("room_shop", ["sky", "sun", "lamps", "stove", "fill", "door", "tree", "hatch", "wardrobe", "stairs"])
+BAY = (-2.4, .2, .48, 2.5); DOOR = (.6, 1.65, 2.2); HOLE = (-.9, .2, .2, 1.3); WELL = (5.55, 7.45, -2.9)  # x0 x1 z0 z1; the opening over the stairs: x0 x1 z1
 
 # --- Shell -------------------------------------------------------------------------------------
 def plaster(w, h, holes=(), step=.24, lump=.014, c=WHITE, kind="plaster"):
@@ -31,7 +33,7 @@ s.add(plaster(W, H, holes), "shell", (X0, 0, Z0))
 s.add(plaster(D, H), "shell", (X0, 0, Z1), yaw=90)
 s.add(plaster(D, H), "shell", (X1, 0, Z0), yaw=-90)
 s.add(plaster(W, H), "front", (X1, 0, Z1), yaw=180)
-ceil = plaster(W, D, c="#d8ccb2", kind="paint", step=.4, lump=.004).turn(90); s.add(ceil, "roof", (X0, H, Z0))
+ceil = plaster(W, D, [(WELL[0] - X0, WELL[1] - X0, 0, WELL[2] - Z0)], c="#d8ccb2", kind="paint", step=.4, lump=.004).turn(90); s.add(ceil, "roof", (X0, H, Z0))
 # Tops of the cut walls
 for a, b, w in (((X0 - .09, Z0 - .2), (X0 - .09, Z1), .18), ((X1 + .09, Z0 - .2), (X1 + .09, Z1), .18), ((X0 - .18, Z0 - .1), (X1 + .18, Z0 - .1), .2)):
     q = beam((a[0], H, a[1]), (b[0], H, b[1]), w, .05, .008, c="#8b5e3a"); s.add(q, "shell", (0, -.02, 0))
@@ -42,11 +44,11 @@ s.add(slab(W + .4, D + 1.4).turn(90), "_blind", (X0 - .2, H + .08, Z0 - 1.2))
 
 # Floor: broad old boards towards the window, a trapdoor cut from the same boards
 x = X0; boards = []
-while x < X1 - .01:
+while x < OLD - .01:
     w = rnd(.19, .27)
     for e in (HOLE[0], HOLE[1]):
         if x < e - .01 and x + w > e - .10: w = e - x
-    w = min(w, X1 - x); w = X1 - x if X1 - x - w < .1 else w; boards.append((x, x + w)); x += w
+    w = min(w, OLD - x); w = OLD - x if OLD - x - w < .1 else w; boards.append((x, x + w)); x += w
 def board(a, b, z0, z1, tone=None, full=False):
     L = z1 - z0; q = box(b - a - .005, .03, L - .004, .0045, (1, 1, max(1, round(L / .42))), c=vary(tone or pick(["#b9834a", "#b9834a", "#ad7440", "#c08d55", "#a87444"]), .08, .015), gloss=.42, par=.5); q.v[:, 1] += rnd(-.002, .002) + np.sin(q.v[:, 2] * rnd(1, 3) + rnd(0, 6)) * .0015
     q.crease(60); keep = full | (q.n[q.f].mean(1)[:, 1] > .2); q.f, q.fl = q.f[keep], q.fl[keep]; return q.move((a + b) / 2, -.015, (z0 + z1) / 2)
@@ -237,17 +239,17 @@ s.spot("drawers", DX - .05, 0, -2.70, 180); s.add(globe(), "right", (DX + .18, 1
 s.bone("lamp", (3.36, 2.9, KZ + .06)); s.add(pendant("#3f7a5a", .235, .72), "right", (3.36, 1.93, KZ + .06), bone="lamp"); s.lamp("lamps", (3.36, 1.93, KZ + .06), 1.5, .05)
 
 # --- Parrot, food ------------------------------------------------------------------------------------
-s.add(perch(), "right", (4.36, 0, -.72), yaw=-28); solid(4.36, -.72, .26, y1=1.2); s.spot("kaptajn", 4.36, 1.195, -.72, -32); s.spot("kaptajnView", 3.62, 0, -.42, 118)
-for x, z, r, h in ((4.60, .02, .25, .60), (4.10, .14, .23, .52)): s.add(barrel(r, h), "right", (x, 0, z)); solid(x, z, r, y1=h)
-for k in range(13): a = k * 2.4; e = .16 * ((k + .5) / 13) ** .5; P("carrot", (4.10 + sin(a) * e, .36 + .05 * (1 - e / .16), .14 + cos(a) * e), 0, rnd(.95, 1.15), None, "right", turn=(rnd(-24, 24), rnd(0, 360), rnd(-24, 24)))
-s.add(turned([(.20, .50), (.1, .55), (0, .565)], 14, c="#b5814a", cap=False).wobble(.02, 22).mottle(.5, 70), "right", (4.60, 0, .02)); s.add(scoop().turn(-22, 120), "right", (4.62, .56, .06))
-s.add(sack(.18, .40, "#c2a06c", "#e0c060", icon=10), "right", (4.66, 0, .50), yaw=-62); s.add(sack(.15, .33, "#a87f58", "#8f6a3a", icon=1), "right", (4.32, 0, .56), yaw=-40); solid(4.62, .50, .2, y1=.4); solid(4.32, .56, .16, y1=.33); s.spot("food", 3.62, 0, .22, 92)
+s.add(perch(), "right", (4.36 + E, 0, -.72), yaw=-28); solid(4.36 + E, -.72, .26, y1=1.2); s.spot("kaptajn", 4.36 + E, 1.195, -.72, -32); s.spot("kaptajnView", 3.62 + E, 0, -.42, 118)
+for x, z, r, h in ((4.60 + E, .02, .25, .60), (4.10 + E, .14, .23, .52)): s.add(barrel(r, h), "right", (x, 0, z)); solid(x, z, r, y1=h)
+for k in range(13): a = k * 2.4; e = .16 * ((k + .5) / 13) ** .5; P("carrot", (4.10 + E + sin(a) * e, .36 + .05 * (1 - e / .16), .14 + cos(a) * e), 0, rnd(.95, 1.15), None, "right", turn=(rnd(-24, 24), rnd(0, 360), rnd(-24, 24)))
+s.add(turned([(.20, .50), (.1, .55), (0, .565)], 14, c="#b5814a", cap=False).wobble(.02, 22).mottle(.5, 70), "right", (4.60 + E, 0, .02)); s.add(scoop().turn(-22, 120), "right", (4.62 + E, .56, .06))
+s.add(sack(.18, .40, "#c2a06c", "#e0c060", icon=10), "right", (4.66 + E, 0, .50), yaw=-62); s.add(sack(.15, .33, "#a87f58", "#8f6a3a", icon=1), "right", (4.32 + E, 0, .56), yaw=-40); solid(4.62 + E, .50, .2, y1=.4); solid(4.32 + E, .56, .16, y1=.33); s.spot("food", 3.62 + E, 0, .22, 92)
 s.add(box(1.30, .03, .22, .008, (4, 1, 1), c=HONEY, gloss=.35, base=True) + join([cutout([(0, 0), (.17, 0), (.16, -.03), (.05, -.08), (0, -.18)], .025, .004, c="#3a6a96", kind="paint").turn(0, -90).move(x, 0, -.10) for x in (-.5, 0, .5)]), "right", (X1 - .13, 1.22, .10), yaw=-90)
 for k, cc in enumerate(("#c0483a", "#e0a83a", "#5f9a5a", "#3f86a8", "#8a5a9a", "#e07a9a")): P("bowl", (X1 - .14, 1.25, -.44 + k * .21), 0, 1.02, cc, "right"); 
 for k, z in enumerate((-.32, -.08, .16, .40)): s.add(tube([(X1, 1.12, z), (X1 - .06, 1.12, z), (X1 - .07, 1.15, z)], .007, 5, BRASS, "metal"), "right"); s.add(tube(curve([(X1 - .06, 1.12, z), (X1 - .05, .92, z - .05), (X1 - .05, .80, z), (X1 - .05, .92, z + .05), (X1 - .06, 1.12, z + .004)], .06), .008, 5, ["#b8433a", "#3f7fa8", "#d59a2c", "#5f8f4a"][k], "rope"), "right")
 
 # --- Guinea pigs, rabbit ----------------------------------------------------------------------------
-GX, GZ = 4.36, 1.72; s.add(table(1.24, .86, .46, "#a8743f"), "right", (GX, 0, GZ), yaw=-90); s.add(castle(), "right", (GX, .46, GZ), yaw=-90); solid(GX, GZ, hx=.45, hz=.64, y1=.6); s.spot("pip", 4.10, .535, 1.42, -78); s.spot("pop", 4.08, .535, 1.98, -100); s.spot("castle", 3.40, 0, GZ, 90)
+GX, GZ = 4.36 + E, 1.72; s.add(table(1.24, .86, .46, "#a8743f"), "right", (GX, 0, GZ), yaw=-90); s.add(castle(), "right", (GX, .46, GZ), yaw=-90); solid(GX, GZ, hx=.45, hz=.64, y1=.6); s.spot("pip", 4.10 + E, .535, 1.42, -78); s.spot("pop", 4.08 + E, .535, 1.98, -100); s.spot("castle", 3.40 + E, 0, GZ, 90)
 NX, NZ = 3.32, 3.06; g = [picket(1.98, .38).move(NX, 0, NZ - .58), picket(1.98, .30).move(NX, 0, NZ + .60)] + [picket(1.10, .38).turn(0, 90).move(NX + sx * 1.0, 0, NZ) for sx in (-1, 1)] + [fencepost(.44).move(NX + sx * 1.0, 0, NZ + sz) for sx in (-1, 1) for sz in (-.58, .60)]; s.add(join(g), "front_low")
 for sx in (-1, 1): solid(NX + sx * 1.0, NZ, hx=.05, hz=.6, y1=.42)
 solid(NX, NZ - .58, hx=1.0, hz=.05, y1=.42); solid(NX, NZ + .60, hx=1.0, hz=.05, y1=.42)
@@ -282,7 +284,7 @@ s.lamp("hatch", (hx, -.95, hz + .05), 1.5, .16); s.spot("hatch", hx, 0, HOLE[3] 
 def hang(m, x, y, z, yaw, chunk="shell", tilt=0): s.add(m.turn(0, 0, tilt), chunk, (x, y, z), yaw=yaw)
 hang(framed("map", .62, .60, HONEY, .035), X0 + .025, 1.62, -.62, 90); hang(framed("sol", .27, .27, "#c0483a"), X0 + .025, 1.92, .32, 90, tilt=2); hang(taped("muffin", .26), X0 + .018, 1.60, -1.62, 90, tilt=-3); hang(framed("boble", .24, .24, "#3f86a8"), X0 + .025, 2.16, -1.62, 90, tilt=1.5); hang(taped("prut", .24), X0 + .018, 2.05, 2.36, 90, tilt=3); hang(framed("fnug", .27, .27, "#e6dcc4"), X0 + .025, 1.92, 2.82, 90, tilt=-2)
 hang(framed("georg", .34, .34, "#8a5a30", .034, mat=.03), X1 - .025, 1.62, .10, -90, tilt=-1.5); hang(taped("mos", .27, "#b8433a"), X1 - .018, 1.58, 1.62, -90, tilt=3); hang(taped("party", .29, "#d59a2c"), X1 - .018, 1.90, 2.04, -90, tilt=-2); hang(framed("hill", .28, .28, "#5f8f4a"), X1 - .025, 1.52, 2.52, -90, tilt=1.5); hang(taped("horn", .27, "#3f7fa8"), X1 - .018, 1.92, 1.44, -90, tilt=2.5)
-s.spot("drawing", X1 - .05, 1.82, .10, -90); s.spot("drawingView", 3.30, 0, .30, 90) # alone on the wall over the bowls, well clear of the posts at -1.3 and 1.15
+s.spot("drawing", X1 - .05, 1.82, .10, -90); s.spot("drawingView", 3.30 + E, 0, .30, 90) # alone on the wall over the bowls, well clear of the posts at -1.3 and 1.15
 hang(join([box(.42, .02, .13, .005, (2, 1, 1), c=HONEY, base=True), candle(.11, .016).move(-.14, .02, .07), crock(.04, .07, "#8fbcc4").move(.02, .02, .07), candle(.08, .016).move(.14, .02, .07)]), X1 - .01, 1.38, 3.02, -90); s.lamp("lamps", (X1 - .12, 1.6, 3.02), .10, .03); hang(lantern(BRASS, .28, .085, 3), X1 - .16, 1.78, -.98, 0); s.add(tube(curve([(X1, 2.24, -.98), (X1 - .10, 2.26, -.98), (X1 - .16, 2.18, -.98), (X1 - .16, 2.12, -.98)], .05), .008, 6, IRON, "metal"), "shell"); s.lamp("lamps", (X1 - .22, 1.92, -.98), .16, .03)
 s.add(bunting((X1 - .06, 2.55, -1.25), (X1 - .06, 2.55, 3.6), .20, colours=(RED, CREAM)), "shell"); s.add(bunting((X0 + .06, 2.62, 3.6), (X0 + .06, 2.62, -2.5), .16), "shell")
 
@@ -300,9 +302,7 @@ s.add(lantern(COPPER, .27, .085, 3), "hang", (.24, hook(.24, .02) - .33, HZ)); s
 FL = []
 def lights(pts, chunk="hang", **o): m, at = fairy(pts, **o); s.add(m, chunk); FL.extend(at)
 sag = lambda a, b, n, d, z0, z1: [(a + (b - a) * t, HY - .02 - d * abs(sin(t * n * pi)), z0 + (z1 - z0) * t) for t in np.linspace(0, 1, n * 4 + 1)]
-lights(sag(X0 + .15, X1 - .15, 9, .17, HZ + .10, HZ + .10), every=.25); lights([(BAY[0] - .20, .55, Z0 + .10), (BAY[0] - .22, 1.6, Z0 + .10), (BAY[0] - .16, 2.60, Z0 + .10), (-1.1, 2.72, Z0 + .10), (BAY[1] + .14, 2.60, Z0 + .10), (BAY[1] + .17, 1.6, Z0 + .10), (BAY[1] + .15, .55, Z0 + .10)], every=.26); lights([(L0 - .02, 2.50, Z0 + .36), (SX - .5, 2.40, Z0 + .37), (SX, 2.48, Z0 + .37), (SX + .5, 2.40, Z0 + .37), (L1 + .02, 2.50, Z0 + .36)], "right", every=.2)
-s.meta["fairy"] = [[round(float(v), 3) for v in q] for q in FL]
-for x, y, z, g, _ in FL[::3]: s.lamp("lamps", (x, y, z), .045, .02)
+lights(sag(X0 + .15, OLD - .15, 9, .17, HZ + .10, HZ + .10), every=.25); lights([(BAY[0] - .20, .55, Z0 + .10), (BAY[0] - .22, 1.6, Z0 + .10), (BAY[0] - .16, 2.60, Z0 + .10), (-1.1, 2.72, Z0 + .10), (BAY[1] + .14, 2.60, Z0 + .10), (BAY[1] + .17, 1.6, Z0 + .10), (BAY[1] + .15, .55, Z0 + .10)], every=.26); lights([(L0 - .02, 2.50, Z0 + .36), (SX - .5, 2.40, Z0 + .37), (SX, 2.48, Z0 + .37), (SX + .5, 2.40, Z0 + .37), (L1 + .02, 2.50, Z0 + .36)], "right", every=.2)
 s.lamp("lamps", (-4.60, 1.57, -1.92), .75, .07); s.lamp("lamps", (-3.1, 1.95, Z0 + .72), .34, .06)
 
 # --- December: a tree in the window, wreath, hearts, fir along the beam ----------------------------------
@@ -312,12 +312,78 @@ def xm(m, at, yaw=0, fl=()):
     for x, y, z in fl: XF.append([round(float(v), 3) for v in (at[0] + x * cos(a) + z * sin(a), at[1] + y, at[2] - x * sin(a) + z * cos(a))])
 m, fl = yuletree(1.26, .43); xm(m, (-1.1, .60, -4.18), 0, fl); xm(turned([(.13, 0), (.16, .20), (.145, .20), (.14, .17), (0, .17)], 14, c="#b8433a", kind="paint", gloss=.3) + bow(.15, "#efe6d2").move(0, .12, .165), (-1.1, .50, -4.18))
 m, fl = wreath(.25); xm(m, (-.42, HY - .62, HZ), 20, fl)
-g = [(x, HY + .06 + .03 * sin(x * 5), HZ + .085) for x in np.linspace(X0 + .3, X1 - .3, 40)]; xm(spruce(g, .055, 105, "#2f6a3c", .14, .075), (0, 0, 0)); [xm(bow(.17), (x, HY + .05, HZ + .15)) for x in (-3.9, -2.72, .80, 2.40, 3.6)]
+g = [(x, HY + .06 + .03 * sin(x * 5), HZ + .085) for x in np.linspace(X0 + .3, OLD - .3, 40)]; xm(spruce(g, .055, 105, "#2f6a3c", .14, .075), (0, 0, 0)); [xm(bow(.17), (x, HY + .05, HZ + .15)) for x in (-3.9, -2.72, .80, 2.40, 3.6)]
 [xm(heartbag(.060 + .008 * (k % 2)), (BAY[0] + .28 + k * .34, 2.20 - .04 * abs(3 - k), Z0 + .20), rnd(-14, 14)) for k in range(7)]; xm(flags([(X0 + .1, 2.30, -.9), (X0 + .5, 2.12, -1.6), (-3.55, 2.22, -2.75)], .075, .13), (0, 0, 0)); xm(flags([(X1 - .1, 2.35, 2.6), (X1 - .22, 2.10, 1.3), (X1 - .1, 2.35, .1)], .075, .13), (0, 0, 0))
 [xm(stocking(c), (x, .74, CZ + .10), 0) for x, c in ((-3.52, "#c8322c"), (-3.18, "#3f7a5a"), (-2.84, "#3f74a8"))]
 for x, z, w, h, d, c, r, yaw in ((-1.62, -3.36, .30, .20, .24, "#c8322c", "#efe6d2", 12), (-1.24, -3.28, .22, .14, .20, "#3f7a5a", "#e8c25a", -18), (-1.60, -3.38, .18, .12, .15, "#e8c25a", "#c8322c", 30), (-.86, -3.36, .26, .26, .22, "#4f6fa8", "#efe6d2", 6)): xm(parcel(w, h, d, c, r), (x, .20 if (x, z) == (-1.60, -3.38) else 0, z), yaw)
 xm(spruce([(1.12 + sin(a) * .17, 1.60 + cos(a) * .17, 0) for a in np.linspace(0, 2 * pi, 15)], .032, 210, "#2f6a3c", .06, .045) + bow(.13).move(1.12, 1.45, .045), (0, 0, Z0 + .085))
 s.lamp("tree", (-1.1, 1.25, -3.72), .55, .10); s.lamp("tree", (-.42, HY - .40, HZ), .30, .08); s.meta["xmasFlames"] = XF
+
+# --- The stairs up to the house: every step has a colour and a note of its own ----------------------------
+dice = kit.R.bit_generator.state; kit.R.bit_generator.state = np.random.default_rng(21).bit_generator.state  # all of the above stays as it was
+x = OLD; more = []
+while x < X1 - .01:
+    w = min(rnd(.19, .27), X1 - x); w = X1 - x if X1 - x - w < .1 else w; j = rnd(-2.2, 2.4); more += [board(x, x + w, Z0, j), board(x, x + w, j, Z1)]; x += w
+s.add(join(more), "floor")
+s.add(join([post(4.985, Z0 + .02), post(6.42, Z0 + .02)]), "shell"); [s.add(beam((x, H - .16, z0), (x, H - .16, Z1), .17, .20, .022, c=vary("#7a5230", .06), wonk=.015), "roof") for x, z0 in ((4.95, Z0), (6.5, WELL[2] - .02))]
+lights(sag(OLD - .15, X1 - .15, 3, .17, HZ + .10, HZ + .10), every=.25)
+STEPS, S0, RUN = 14, 5.0, .175; RISE = H / STEPS; SA, SB = Z0 + .03, -2.93; SM = (SA + SB) / 2; SD = SB - SA
+RAINBOW = ["#c9423a", "#d8662f", "#e08f2e", "#e6b93a", "#b9bb45", "#7fae4c", "#4d9a5a", "#3f9a8a", "#3f8fb0", "#4a74b0", "#6a62ae", "#8d58a6", "#b4559a", "#c94f78"]
+arch = lambda x: 1.06 + .13 * (1 - min(1, abs(x - 6.75) / .52) ** 2.4) if 6.23 < x < 7.27 else 0.
+sq = dict(kind="paint", par=.75, gloss=.28)
+def invite(x0, xr, zf, y0, y1, c, grow=0.):
+    """The two lowest steps go round the post: one can step up from the front as well."""
+    a = np.linspace(0, pi / 2, 9); px = 5.32; q = [(x0 - grow, SA), (x0 - grow, SB)] + [(px - (px - x0 + grow) * cos(t), SB + (zf - SB + grow) * sin(t)) for t in a[1:]] + [(px + (xr - px + grow) * sin(t), SB + (zf - SB + grow) * cos(t)) for t in a[1:]] + [(xr + grow, SA)]
+    return flat(q, y1 - y0, (y0 + y1) / 2, c=c, kind="paint", par=.75, gloss=.28)
+SHAPES = ((4.90, 5.66, -2.42), (5.10, 5.54, -2.66)); bal = turned(soft([(.016, 0), (.012, .10), (.017, .30), (.022, .42), (.013, .56), (.012, .74)], 12), 8, c="#e6dcc4", kind="paint", par=.5, gloss=.3); s.proto("bal", bal)
+rail = lambda x: (x - S0) / RUN * RISE + RISE * .5 + .80
+for k, c in enumerate(RAINBOW):
+    x, y = S0 + k * RUN, (k + 1) * RISE; s.bone(f"step{k}", (x + RUN / 2, y, SM)); wood = vary("#b9834a", .07, .012)
+    if k < 2: x0, xr, zf = SHAPES[k]; s.add(invite(x0, xr, zf, k * RISE - .002, y - .034, c), "stairs"); t = invite(x0, xr, zf, y - .036, y, wood, .022).kind("wood", .45, .5); t.uv = t.v[:, [2, 0]].copy(); s.add(t, "stairs", bone=f"step{k}"); continue
+    s.add(box(RUN + .034, .036, SD + .05, .010, (1, 1, 4), c=wood, gloss=.45, par=.5, at=(x + RUN / 2 - .015, y - .018, SM + .02)), "stairs", bone=f"step{k}")
+    s.add(box(.022, RISE - .034, SD, .003, (1, 1, 3), c=c, at=(x + .012, y - .034 - (RISE - .034) / 2, SM), **sq), "stairs")
+    a = arch(x + RUN / 2); q = box(RUN - .006, y - .034 - a, .034, .006, (1, 4, 1), c=vary(c, .05, .01), at=(x + RUN / 2, a, SB - .004), base=True, **sq)
+    if a: q.v[:, 1] += np.where(q.v[:, 1] < a + .05, np.array([arch(v) or 1.06 for v in q.v[:, 0]]) - a, 0); q.crease(50)
+    s.add(q, "stairs"); my = (max(a, .10) + y) / 2 if k > 2 else y - .24
+    s.add(cutout([star(.042), heart(.038), disc(.030), star(.040, 6, .62)][k % 4], .008, .002, c="#efe3c8", kind="paint", par=.4, gloss=.25), "stairs", (x + RUN / 2, my, SB + .015))
+    if rail(x + RUN / 2) < H - .02 and k % 2 == 0: P("bal", (x + RUN / 2, y, SB + .012), 0, (1, (rail(x + RUN / 2) - .02 - y) / .74, 1), None, "stairs")
+xe = S0 + (H - .03 - .80 - RISE * .5) / RISE * RUN; s.add(beam((5.30, rail(5.30), SB + .012), (xe, rail(xe), SB + .012), .062, .046, .018, 10, c=HONEY, gloss=.5, wonk=.0), "stairs"); s.add(beam((xe + .02, (xe - S0) / RUN * RISE, SB + .012), (xe + .02, H, SB + .012), .075, .075, .014, 5, c=BLUE, kind="paint", par=1, gloss=.18, wonk=0), "stairs")
+s.add(turned(soft([(.052, 0), (.052, .10), (.036, .14), (.040, .34), (.052, .46), (.034, .58), (.034, .66), (.056, .70), (.056, .73)], 22), 14, c="#3a6a96", kind="paint", par=.9, gloss=.3) + turned([(.080, .73), (.086, .745), (.080, .76), (0, .76)], 14, c="#e0b04c", kind="paint", gloss=.35), "stairs", (5.32, RISE * 2, SB)); s.add(lantern(BRASS, .26, .072, 3), "stairs", (5.32, RISE * 2 + .76, SB), yaw=18); s.lamp("lamps", (5.32, RISE * 2 + .90, SB + .02), .16, .03)
+s.add(tube([(x, arch(x) - .006, SB + .016) for x in np.linspace(6.24, 7.26, 15)], .015, 7, "#efe3c8", "paint", .3), "stairs"); s.add(join([box(.03, 1.06, .04, .006, (1, 3, 1), c="#efe3c8", at=(x, 0, SB + .008), base=True, **sq) for x in (6.235, 7.265)]), "stairs")
+# Under them: the best place in the shop to read, or to be a fox in
+nook = dict(c="#8a5a34", kind="wood", gloss=.2); s.add(box(.02, 1.3, SD, .003, (1, 4, 3), at=(6.215, 0, SM), base=True, **nook) + box(.02, 1.3, SD, .003, (1, 4, 3), at=(7.285, 0, SM), base=True, **nook) + box(1.05, .02, SD, .003, (3, 1, 3), at=(6.75, 1.24, SM), **nook) + box(1.05, 1.24, .02, .003, (3, 4, 1), c="#6f8f9a", kind="paint", par=.6, at=(6.75, 0, SA - .012), base=True), "stairs")
+s.add(pouf(.40, .15, "#c0483a", GINGHAM, seg=22).size(1.12, 1, .84), "stairs", (6.78, 0, SM + .03)); s.add(cushion(.36, .12, .36, "#e0b04c", DOTS, seg=7).turn(66, 0, 0), "stairs", (6.56, .27, SA + .16), yaw=14); s.add(cushion(.32, .11, .32, "#3f86a8", FLOWERS, seg=7).turn(64, 0, 6), "stairs", (6.94, .26, SA + .17), yaw=-16)
+P("rabbit" if "rabbit" in s.protos else "cat", (7.10, .13, SM + .12), -26, 1.25, None, "stairs"); s.add(lantern(COPPER, .20, .06, 3), "stairs", (6.38, 0, SM + .24), yaw=30); s.lamp("lamps", (6.42, .20, SM + .22), .13, .03)
+for k, (c, a) in enumerate((("#2f5f86", 12), ("#d59a2c", -10), ("#a93b2f", 6))): s.add(book(.036, .24, .17).color(c).turn(0, 0, 90).turn(0, a).move(.12, 0, 0), "stairs", (6.40, .02 + k * .038, SM - .06))
+s.add(drape(.34, 1.08, 3, .035, "#5f8f6a", STRIPE, .4, ny=7, gather=.35, sway=-.05), "stairs", (6.36, .03, SB + .035))
+# A sign that anybody can read: a house, and up
+SG = (5.42, 2.14, HZ + .02); s.add(box(.62, .40, .030, .012, (4, 2, 1), c="#c08544", kind="wood", gloss=.35) + join([tube([(x, .19, 0), (x * .96, .40, 0)], .006, 5, "#d8c08a", "rope") for x in (-.24, .24)]), "stairs", SG)
+sg = lambda poly, c, z=.020, x=0., y=0.: s.add(cutout(poly, .012, .003, c=c, kind="paint", par=.4, gloss=.3), "stairs", (SG[0] + x, SG[1] + y, SG[2] + z))
+sg([(-.10, -.12), (.10, -.12), (.10, .03), (-.10, .03)], "#efe3c8", x=-.12); sg([(-.145, .02), (.145, .02), (.07, .135), (-.07, .135)], "#b5402f", .023, -.12); sg([(-.03, -.12), (.03, -.12), (.03, -.02), (0, .0), (-.03, -.02)], "#3a6a96", .027, -.12); [sg([(x - .022, -.045), (x + .022, -.045), (x + .022, -.005), (x - .022, -.005)], "#f0c24a", .027, -.12) for x in (-.066, .066)]
+sg([(-.028, -.11), (.028, -.11), (.028, .02), (.075, .02), (0, .125), (-.075, .02), (-.028, .02)], "#4d8f5a", .021, .17)
+for n, w, c, x, y, r in (("tulip", .20, "#c0483a", 5.62, 1.72, 2), ("moonpic", .20, "#3f86a8", 6.02, 2.16, -2)): hang(framed(n, w, None, c, .026), x, y, Z0 + .024, 0, "stairs", r)
+# The way to them, and food for a whole month
+def ragrug(L, w, colours, row=.075):
+    """Woven from everybody's old clothes: a stripe of each."""
+    n = round(L / row); m = sheet([[(x + .02 * sin(z * 3), .010 + .004 * sin(x * 11 + z * 5), z) for x in np.linspace(-w / 2, w / 2, 6)] for z in np.repeat(np.linspace(L / 2, -L / 2, n + 1), 2)[1:-1]], kind="knit", two=False); r = np.arange(len(m.v)); k = np.clip(((L / 2 - m.v[m.f].mean(1)[:, 2]) / row).astype(int), 0, n - 1)
+    m = join([Mesh(m.v[m.f[k == i]].reshape(-1, 3), np.arange(3 * int((k == i).sum())).reshape(-1, 3), m.uv[m.f[k == i]].reshape(-1, 2), c=vary(pick(colours) if i % 3 else "#e6dcc4", .08, .02), kind="knit") for i in range(n)]); fr = [box(.012, .004, .07, .001, c="#e6dcc4", kind="rope", at=(x, .006, sz * (L / 2 + .03))) for x in np.linspace(-w / 2 + .02, w / 2 - .02, 15) for sz in (-1, 1)]; return m + join(fr)
+s.add(ragrug(3.4, .78, ["#a8433a", "#3f7fa8", "#d59a2c", "#5f8f4a", "#8a5a9a", "#c9667a", "#2f7a74"]), "floor", (5.72, 0, -.35), yaw=2)
+# Everybody's coats, where the draught from the stairs can dry them
+def coat(c, h=.62, lining="#e6dcc4"):
+    a = [(-.13, 0), (.13, 0), (.115, .66), (.20, .34), (.27, .38), (.17, .82), (.07, .93), (0, .90), (-.07, .93), (-.17, .82), (-.27, .38), (-.20, .34), (-.115, .66)]; m = cutout([(x * h * 1.25, y * h) for x, y in a], .085, .034, c=c, kind="cloth", gloss=.5); m.warp(lambda v: v + np.stack([0 * v[:, 0], 0 * v[:, 0], .016 * np.sin(v[:, 0] * 38) * (1 - v[:, 1] / h)], 1), 50)
+    return m + cutout([(-.055 * h, .80 * h), (.055 * h, .80 * h), (.075 * h, 1.02 * h), (0, 1.13 * h), (-.075 * h, 1.02 * h)], .10, .04, c=shade(c, .92), kind="cloth", gloss=.5).move(0, 0, .012) + join([orb((.013, .013, .006), 7, 4, lining, gloss=.6, at=(.012, y * h, .046)) for y in (.22, .42, .62)])
+s.add(box(1.36, .10, .026, .008, (6, 1, 1), c="#5f8f6a", kind="paint", par=.8, gloss=.25).turn(0, -90).move(X1 - .014, 1.56, -2.34) + join([tube([(X1 - .02, 1.56, z), (X1 - .09, 1.55, z), (X1 - .115, 1.59, z)], .011, 6, BRASS, "metal") + orb(.017, 7, 5, BRASS, "metal", at=(X1 - .117, 1.597, z)) for z in np.linspace(-2.90, -1.78, 5)]), "stairs")
+for z, c, h in ((-2.90, "#e2b22c", .58), (-2.62, "#4d8f7a", .92), (-2.34, "#c0483a", .54), (-1.78, "#6a7fb0", .60)): s.add(coat(c, h), "stairs", (X1 - .115, 1.56 - 1.0 * h, z), yaw=-90 + rnd(-6, 6))
+s.add(tube([(0, 0, 0), (.02, .62, 0)], .010, 6, HONEY, "wood") + turned(soft([(.018, .06), (.050, .30), (.030, .54), (.012, .62)], 9), 10, c="#3f7fa8", kind="cloth", gloss=.4) + tube(curve([(.02, .62, 0), (.02, .74, 0), (.05, .78, 0), (.085, .75, 0)], .03), .012, 6, "#8a5730", "wood"), "stairs", (X1 - .14, 0, -1.62), yaw=20)
+for k, (c, z, kk) in enumerate((("#e2b22c", -2.86, .80), ("#e2b22c", -2.74, .80), ("#4d8f7a", -2.56, 1.2), ("#4d8f7a", -2.40, 1.2), ("#c0483a", -2.20, .72), ("#c0483a", -2.09, .72))): P("boot", (X1 - .20 - .03 * (k % 2), 0, z), -96 + rnd(-9, 9), kk, c, "stairs")
+for x, z, r, h, c, f, i, yaw in ((7.34, 3.18, .22, .46, "#c2a06c", "#e0c060", 10, 150), (6.86, 3.32, .19, .40, "#a87f58", "#8f6a3a", 1, 190), (7.40, 2.72, .17, .36, "#b9986a", "#d98f4a", 0, 120)): s.add(sack(r, h, c, f, icon=i), "front_low", (x, 0, z), yaw=yaw); solid(x, z, r, y1=h)
+kit.R.bit_generator.state = dice
+# What there is to see through the opening in the ceiling: only from inside, when the ceiling is there
+up = 1.25; w0, w1, wz = WELL; s.add(plaster(w1 - w0, up, c="#e9dcc0").move(w0, H, Z0), "roof"); s.add(plaster(wz - Z0, up, c="#e9dcc0").turn(0, 90).move(w0, H, wz), "roof"); s.add(plaster(wz - Z0, up, c="#e9dcc0").turn(0, -90).move(w1, H, Z0), "roof"); s.add(plaster(w1 - w0, up, c="#e9dcc0").turn(0, 180).move(w1, H, wz), "roof"); s.add(plaster(w1 - w0, wz - Z0, c="#f0e2c4").turn(90).move(w0, H + up, Z0), "roof")
+s.pane("stairs", ((w0 + w1) / 2, H + up - .03, (Z0 + wz) / 2), (0, -1, 0), ((w1 - w0) / 2, 0, 0), (0, 0, (wz - Z0) / 2), 4 * (w1 - w0) * (wz - Z0) / 4 / np.pi * 3.2 * 2.2)
+solid((5.38 + 7.5) / 2, SB, hx=(7.5 - 5.38) / 2, hz=.05, y1=3.2); s.spot("stairs", 5.02, 0, -2.18, 180); s.spot("stairUp", S0 + 8.2 * RUN, RISE * 8.6, SM, 90); s.spot("stairFoot", 4.98, 0, -3.02, 90)
+s.meta["fairy"] = [[round(float(v), 3) for v in q] for q in FL]; [s.lamp("lamps", q[:3], .045, .02) for q in FL[::3]]
+s.meta["stairs"] = dict(n=STEPS, x=S0, run=RUN, rise=round(RISE, 5), z0=round(SA, 3), z1=SB, post=5.32, low=[list(q) for q in SHAPES]); s.meta["x1"] = X1
 
 # --- Walls to bump into ------------------------------------------------------------------------------------
 for a, b, z in ((X0 - .3, BAY[0], Z0 - .12), (BAY[1], X1 + .3, Z0 - .12), (X0 - .3, X1 + .3, Z1 + .12)): solid((a + b) / 2, z, hx=(b - a) / 2, hz=.14, y1=3)
@@ -329,18 +395,18 @@ path = curve([(1.15, 0, -2.9), (.9, 0, -2.2), (.2, 0, -1.9), (-.9, 0, -2.0), (-1
 for i, p in enumerate(path[:-1]): d = path[i + 1] - p; a = np.degrees(np.arctan2(d[0], d[2])) + 180; n = np.array([d[2], 0, -d[0]]) / (np.linalg.norm(d) + 1e-6) * (.045 if i % 2 else -.045); P("paw", (p[0] + n[0], .0035, p[2] + n[2]), a, rnd(.9, 1.1), None, "floor")
 s.spot("door", 1.12, 0, -3.12, 180); s.spot("doorIn", 1.12, 0, -2.35, 0); s.spot("doorOut", 1.12, 0, -4.7, 0); s.spot("cuckoo", .445, 2.0, Z0 + .2)
 
-s.pane("fill", (0, 2.84, .1), (0, -1, 0), (4.9, 0, 0), (0, 0, 3.6), 4 * 4.9 * 3.6 / np.pi * 3.2)
+s.pane("fill", (0, 2.84, .1), (0, -1, 0), (4.9, 0, 0), (0, 0, 3.6), 4 * 4.9 * 3.6 / np.pi * 3.2); s.pane("fill", (OLD + E / 2, 2.84, .5), (0, -1, 0), (E / 2 - .1, 0, 0), (0, 0, 3.2), 4 * (E / 2 - .1) * 3.2 / np.pi * 3.2)
 # --- Light --------------------------------------------------------------------------------------------
 s.sun("sun", (-.25, .42, -.87), 3.0); s.lamp("stove", (-3.92, .52, -2.60), .42, .08); s.lamp("stove", (-4.27, .5, -3.06), .0001, .01)
 s.pane("door", ((dx0 + dx1) / 2, dh / 2, Z0 - .12), (0, 0, 1), (dw / 2, 0, 0), (0, dh / 2, 0), 4 * (dw / 2) * (dh / 2) / np.pi * 3.2)
-s.probes(np.linspace(-4.2, 4.2, 9), np.linspace(-3.2, 3.2, 7)); s.meta.update(door=[dx0, dx1, dh], z0=Z0, pendant=[3.36, 1.93, KZ + .06], reading=[-4.60, 1.57, -1.92], flames=[[round(float(v), 3) for v in q] for q in ((LX - .47, .27, LZ - .06), (X1 - .16, 1.9, -.98), (.24, 2.22, HZ), (X1 - .10, 1.54, 2.88), (X1 - .10, 1.51, 3.16))])
+s.probes(np.linspace(-4.2, X1 - .8, 12), np.linspace(-3.2, 3.2, 7)); s.meta.update(door=[dx0, dx1, dh], z0=Z0, pendant=[3.36, 1.93, KZ + .06], reading=[-4.60, 1.57, -1.92], flames=[[round(float(v), 3) for v in q] for q in ((LX - .47, .27, LZ - .06), (X1 - .16, 1.9, -.98), (.24, 2.22, HZ), (X1 - .10, 1.54, 2.88), (X1 - .10, 1.51, 3.16), (5.32, RISE * 2 + .90, SB + .02), (6.42, .17, SM + .22))])
 def lenses(step=.8):
     """Everywhere a lens can be: the room, and in front of it, looking in as into a doll's house."""
-    dice = np.random.default_rng(3); g = np.stack(np.meshgrid(np.arange(-4.7, 4.8, step), np.concatenate([np.arange(.15, 3, .55), np.arange(3.4, 7.2, .9)]), np.arange(-3.5, 13.1, step)), -1).reshape(-1, 3); return g + dice.uniform(-.5, .5, g.shape) * [step, .2, step]
+    dice = np.random.default_rng(3); g = np.stack(np.meshgrid(np.arange(-4.7, X1 - .2, step), np.concatenate([np.arange(.15, 3, .55), np.arange(3.4, 7.2, .9)]), np.arange(-3.5, 13.1, step)), -1).reshape(-1, 3); return g + dice.uniform(-.5, .5, g.shape) * [step, .2, step]
 def suns(n=120):
     """Where the sun and the moon stand from hour to hour, as in rooms.js."""
     day = np.array([(0, 14, 34), (4.8, 24, 26), (5.6, 30, 13), (7, 27, 17), (9.5, 18, 25), (13, 2, 33), (16.5, -14, 25), (18.8, -26, 15), (20.3, -31, 10), (21.4, -4, 36), (24, 14, 34)], float); h = np.linspace(0, 24, n)
     az, el = (np.radians(np.interp(h, day[:, 0], day[:, i])) for i in (1, 2)); return np.stack([-np.sin(az) * np.cos(el), np.sin(el), -np.cos(az) * np.cos(el)], 1)
 if __name__ == "__main__":
     q = "-q" in sys.argv
-    s.bake(spp=4 if q else 24, bounces=3 if q else 4, per=2 if q else 4).look(lenses(), ("shell", "floor", "window", "left", "right", "front_low"), leave=("_blind", "window", "door", "left", "front_low", "hatch")).shade(suns(), ("window", "left", "front_low"), ("_blind", "window", "left", "front_low")).write(f"{ROOT}/public/models/room_shop.mdl", skip=["xmas"]); s.write(f"{ROOT}/public/models/room_shop_xmas.mdl", only=["xmas"])
+    s.bake(spp=4 if q else 24, bounces=3 if q else 4, per=2 if q else 4).look(lenses(), ("shell", "floor", "window", "left", "right", "front_low", "stairs"), leave=("_blind", "window", "door", "left", "front_low", "hatch")).shade(suns(), ("window", "left", "front_low"), ("_blind", "window", "left", "front_low")).write(f"{ROOT}/public/models/room_shop.mdl", skip=["xmas"]); s.write(f"{ROOT}/public/models/room_shop_xmas.mdl", only=["xmas"])

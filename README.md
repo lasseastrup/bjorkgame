@@ -45,6 +45,8 @@ Things worth knowing:
 - **The camera** (pause → *Foto*) lets the hero pose with the friends. The best pictures hang on Mormor's wall.
 - **When the letterbox shows up at the side** there is post. Fetch it and take it to Mormor, she reads it aloud. Everybody on the island
   writes sooner or later, and now and then it is a parcel.
+- **There is a whole house over the pet shop.** The staircase in the corner leads up to it: a kitchen where pancakes can be made, a
+  bathroom, a living room, Mormor's bedroom, and a room of one's own with a slide. The tall clock on the landing decides whether it is day or night.
 - **There are things nobody tells you about.** Stand still as a bush where the birds are. Shake a fruit tree. See how far a cherry stone
   can be spat. Jump in the puddles when it rains, and when the sun shines at the same time, run to where the rainbow ends. Buy an ice cream by the sea, and
   keep an eye on the gulls. Walk behind the waterfall. Ask what hangs on the wall of the shop that you never see. Brush the

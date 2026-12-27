@@ -172,6 +172,7 @@ export class Player {
     if (this.drawn > 0) max = Math.min(max, 3.4);
     if (this.swimming) max = Math.min(max, 3.7);
     if (this.carrying) max = Math.min(max, 3.9);
+    if (sp.pace) max *= sp.pace(p.x, p.z, p.y);
     const slope = this.grounded ? sp.slope(p.x, p.z) : 0;
 
     // --- Horizontal motion

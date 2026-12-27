@@ -29,8 +29,11 @@ export class Companion extends Body {
   beside() {
     const p = this.game.player,
       a = p.yaw + 2.3;
-    this.space = this.game.space.id;
-    this.place(p.pos.x + Math.sin(a) * 0.9, p.pos.z + Math.cos(a) * 0.9, p.yaw, null, this.game.space.id);
+    const s = this.game.space,
+      x = p.pos.x + Math.sin(a) * 0.9,
+      z = p.pos.z + Math.cos(a) * 0.9;
+    this.space = s.id;
+    this.place(x, z, p.yaw, s.outside ? null : s.floor(x, z, p.pos.y + 0.3), s.id); // indoors there may be another floor above
     this.up = 0;
   }
   /** The lens looks at her: she stays where she is until the next picture. */
@@ -141,6 +144,7 @@ export class Companion extends Body {
       g.fx.puff(this.pos, { color: "#ffb0d6", n: 6, size: 0.3 });
       return;
     }
+    if (this.stairs(dt, dy)) return;
     // Hiding together
     if (p.bush) {
       this.target = null;
@@ -195,6 +199,36 @@ export class Companion extends Body {
       a.feel("neutral");
     }
     this.chatter(dt, still);
+  }
+  /** Up and down stairs in single file, in the hero's footsteps. */
+  stairs(dt, dy) {
+    const g = this.game,
+      p = g.player,
+      r = g.space.room;
+    if (!r?.stepAt) return false;
+    const way = (this.way ||= []),
+      last = way[way.length - 1];
+    if (last && last.distanceToSquared(p.pos) > 2) way.length = 0;
+    if (!last || last.distanceToSquared(p.pos) > 0.02) way.push(p.pos.clone()), way.length > 70 && way.shift();
+    if (Math.abs(dy) < 0.5 && r.stepAt(p.pos) < 0 && r.stepAt(this.pos) < 0) return (this.lostT = 0), false;
+    let i = -1,
+      near = 1.4;
+    way.forEach((c, k) => {
+      const e = c.distanceToSquared(this.pos);
+      if (e < near) (near = e), (i = k);
+    });
+    if (i < 0) {
+      if ((this.lostT = (this.lostT ?? 0) + dt) > 1.4) {
+        this.lostT = 0;
+        this.beside();
+        g.fx.puff(this.pos, { color: "#ffb0d6", n: 6, size: 0.3 });
+      }
+      return Math.abs(dy) > 1.2;
+    }
+    this.lostT = 0;
+    const c = way[Math.max(0, Math.min(i + 2, way.length - 4))];
+    this.target = { x: c.x, z: c.z, speed: clamp(1.1 + (way.length - i) * 0.14, 1.2, 4.2), near: 0.08, face: null, done: false, t: 0, timeout: 3, snap: false, own: true };
+    return true;
   }
   /** Small talk when nothing else is going on. */
   chatter(dt, still) {

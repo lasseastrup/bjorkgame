@@ -395,6 +395,7 @@ export class CameraRig {
    *  an upright phone always above and below. */
   backstage(pos, at) {
     const r = this.game.space.room;
+    if (r?.outward) return r.outward(pos, at);
     if (!r?.there || r.there("front", { x: pos[0] - r.origin.x, z: pos[2] - r.origin.z })) return 0;
     return this.portrait ? 1.6 : Math.abs(at.x - pos[0]) > 0.5 * Math.abs(at.z - pos[2]) ? 0.6 : 0;
   }
