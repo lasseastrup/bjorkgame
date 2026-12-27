@@ -345,6 +345,35 @@ export const HATS = {
     },
   },
 };
+/** For somebody who has tasted all the fruit there is on the island. */
+HATS.jordbaer = {
+  name: "Jordbærhat", at: 0, tuck: 1,
+  make: () => {
+    const R = [0.352, 0.41, 0.362],
+      l = [paintBy(dome(...R, { rows: 30, y: -0.03, shape: (a, u) => 1 - 0.1 * Math.exp(-((u / 0.2) ** 2)) + 0.02 * Math.sin(u * 9) }), (x, y) => (y > 0.16 ? "#f0473f" : "#dd2530"))];
+    // Seeds, thirteen one way and twenty-one the other, each in its own little hollow
+    for (let i = 0; i < 74; i++) {
+      const e = Math.PI / 2 - 0.45 - 0.83 * Math.sqrt((i + 0.5) / 74),
+        a = i * 2.39996,
+        n = new V((Math.sin(a) * Math.cos(e)) / R[0], Math.sin(e) / R[1], (Math.cos(a) * Math.cos(e)) / R[2]),
+        p = new V(Math.sin(a) * Math.cos(e) * R[0] * 1.004, C.y + Math.sin(e) * R[1] * 1.004, C.z + Math.cos(a) * Math.cos(e) * R[2] * 1.004);
+      l.push(P(face(ball(0.0135, 0, 0, 0, 0.72, 1.35, 0.45, 8), p, n), "#ffe08a"));
+    }
+    // The green star on top, a little too big, and the stalk by which it was picked
+    for (let i = 0; i < 7; i++) {
+      const g = flip(skin(12, 14, (u, k) => {
+        const t = u * 0.29,
+          w = 0.07 * Math.sin(Math.PI * Math.min(1, 0.14 + u * 0.88)) ** 0.8,
+          b = k * TAU;
+        return [Math.cos(b) * w, 0.028 - 1.42 * t * t + 0.05 * u ** 6 + Math.sin(b) * 0.016, t];
+      }));
+      g.rotateY((i / 7) * TAU + 0.2);
+      l.push(P(g.translate(0, C.y + R[1] * 0.915, C.z), i % 2 ? "#5db336" : "#7fd14a"));
+    }
+    l.push(P(sweep([[0, 0.27, C.z, 0.024], [0.004, 0.33, C.z, 0.02], [0.03, 0.39, C.z - 0.012, 0.019], [0.066, 0.42, C.z - 0.02, 0.022]], { seg: 12, steps: 12 }), "#6fae3f"));
+    return l;
+  },
+};
 /** Not a hat, but it lies on the same shelf: see goggles.js */
 HATS.briller = { name: "Nytårsbriller", at: 0, tuck: 0, eyes: true };
 let mat = null;
@@ -366,6 +395,7 @@ const o = 'stroke="#4a3426" stroke-width="3" stroke-linejoin="round" stroke-line
 const ICON = {
   nisse: `<path d="M12 44C16 22 30 8 50 16c-6 2-6 8-4 28z" fill="#d8322f" ${o}/><rect x="8" y="42" width="42" height="11" rx="5.5" fill="#fff" ${o}/><circle cx="52" cy="17" r="6" fill="#fff" ${o}/>`,
   flower: `<path d="M8 38c0 14 48 14 48 0" fill="none" stroke="#5fa040" stroke-width="6"/><circle cx="14" cy="38" r="8" fill="#ff8fb0" ${o}/><circle cx="32" cy="45" r="8" fill="#ffd23c" ${o}/><circle cx="50" cy="38" r="8" fill="#8fc4ff" ${o}/>`,
+  jordbaer: `<path d="M8 46C8 22 20 14 32 14s24 8 24 32c-12 6-36 6-48 0z" fill="#ee3f46" ${o}/><path d="M18 34h.1M28 30h.1M39 33h.1M48 40h.1M23 42h.1M34 42h.1M14 42h.1" stroke="#ffe08a" stroke-width="4.4" stroke-linecap="round"/><path d="M32 19c-6 5-13 4-16 0 4-3 8-4 11-3-2-4 0-8 5-10 5 2 7 6 5 10 3-1 7 0 11 3-3 4-10 5-16 0z" fill="#7cc653" ${o}/>`,
   crown: `<path d="M10 48V20l12 11L32 13l10 18 12-11v28z" fill="#ffc52e" ${o}/>`,
   pirate: `<path d="M5 44c4-26 50-26 54 0-14-7-40-7-54 0z" fill="#3a3448" ${o}/><circle cx="32" cy="32" r="6" fill="#fff"/>`,
   wizard: `<path d="M16 46L36 6l12 40z" fill="#5a49b8" ${o}/><ellipse cx="32" cy="48" rx="26" ry="7" fill="#6a58cc" ${o}/><path d="M33 24l2 4 4 .6-3 3 .8 4.4-3.8-2-3.8 2 .8-4.4-3-3 4-.6z" fill="#ffe27a"/>`,

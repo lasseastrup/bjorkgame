@@ -38,6 +38,7 @@ export const G = {
   uShadowInfo: { value: v4(1 / 1024, 1 / 1024, 1, 0) }, // texel near, texel far, strength, unused
   uPlayer: { value: v4(0, 0, 0, 7) }, // position, radius of the circle of colour
   uPush: { value: Array.from({ length: PUSHERS }, () => v4(0, -999, 0, 0)) },
+  uShake: { value: v4(0, 0, 0, 0) }, // x, z, how hard: the tree somebody is shaking
   uPointPos: { value: Array.from({ length: POINT_LIGHTS }, () => v4(0, -999, 0, 1)) },
   uPointCol: { value: Array.from({ length: POINT_LIGHTS }, () => col(0)) },
   uHill: { value: new THREE.Matrix4() },

@@ -24,13 +24,20 @@ const SPECIES = {
   beech: { h: 15, r: 0.42, bark: "#a59f90", barkTop: "#8c8a78", tile: 0, low: 5.4, wide: 4.3, blobs: 11, br: [2.0, 2.9], card: 1.28, dark: "#4a8434", light: "#86b042", tip: "#a9c552", spread: 0.95, lean: 0.4 },
   oak: { h: 11.5, r: 0.66, bark: "#7a6650", barkTop: "#6a5a48", tile: 1, low: 3.4, wide: 5.2, blobs: 12, br: [2.0, 2.8], card: 1.25, dark: "#4a7530", light: "#7a9c3c", tip: "#9db14e", spread: 1.15, lean: 0.7, gnarl: 1 },
   birch: { h: 12.5, r: 0.2, bark: "#ece7da", barkTop: "#d9cfbd", tile: 2, low: 3.6, wide: 2.3, blobs: 13, br: [1.15, 1.75], card: 1.0, dark: "#6f9a3e", light: "#a0be55", tip: "#c0ce70", spread: 0.8, lean: 0.9, barkTile: -3 },
-  apple: { h: 5.6, r: 0.24, bark: "#75634f", barkTop: "#6a5a48", tile: 3, low: 1.9, wide: 2.3, blobs: 8, br: [1.1, 1.5], card: 0.8, dark: "#4a8038", light: "#82ac48", tip: "#a6c25a", spread: 1.1, lean: 0.35, gnarl: 0.7, fruit: "#e2402c" },
+  apple: { h: 5.6, r: 0.24, bark: "#75634f", barkTop: "#6a5a48", tile: 3, low: 1.9, wide: 2.3, blobs: 8, br: [1.1, 1.5], card: 0.8, dark: "#4a8038", light: "#82ac48", tip: "#a6c25a", spread: 1.1, lean: 0.35, gnarl: 0.7, fruit: { r: 0.115, dark: "#d8b43a", light: "#e2402c", n: 7 } },
+  pear: { h: 6.2, r: 0.22, bark: "#6f6152", barkTop: "#63564a", tile: 3, low: 1.95, wide: 1.9, blobs: 8, br: [1.0, 1.4], card: 0.76, dark: "#3f7a40", light: "#7fae52", tip: "#a9c869", spread: 0.95, lean: 0.25, gnarl: 0.55, fruit: { r: 0.12, dark: "#b9b53a", light: "#f0dc58", neck: 1, n: 8 } },
+  plum: { h: 5.0, r: 0.2, bark: "#5e4f49", barkTop: "#574a46", tile: 3, low: 1.75, wide: 2.2, blobs: 8, br: [1.05, 1.4], card: 0.74, dark: "#47713c", light: "#86a551", tip: "#b3a65c", spread: 1.1, lean: 0.4, gnarl: 0.8, fruit: { r: 0.098, dark: "#6a3f9c", light: "#a483d8", long: 1.22, n: 11 } },
+  cherry: { h: 5.4, r: 0.22, bark: "#7a4c44", barkTop: "#69443d", tile: 0, low: 1.85, wide: 2.3, blobs: 8, br: [1.1, 1.5], card: 0.78, dark: "#3d7a35", light: "#83b04a", tip: "#aac65a", spread: 1.1, lean: 0.3, gnarl: 0.6, fruit: { r: 0.076, dark: "#a5122c", light: "#f03a48", twin: 1, n: 12 } },
 };
+
+/** Trees with something in them to eat. */
+export const ORCHARD = ["apple", "pear", "plum", "cherry"];
 
 /** Broad-leaved trees: a bent trunk, branches that reach for round masses of leaves. */
 export function broadleaf(name, seed) {
-  const s = SPECIES[name];
-  return [0, 1, 2].map((lod) => {
+  const s = SPECIES[name],
+    fruits = []; // where they hang, seen from the foot of the tree
+  const lods = [0, 1, 2].map((lod) => {
     const R = rng(seed * 977 + 13),
       b = new Builder();
     const H = s.h * R.range(0.92, 1.1),
@@ -97,15 +104,24 @@ export function broadleaf(name, seed) {
         const c = k < 0.75 ? mixc(dark, light, k / 0.75) : mixc(light, tip, (k - 0.75) * 2.2);
         b.leaf(p, nn, size * R.range(0.82, 1.14), s.tile, c, ao, R(), 1, 0.62);
       }
-      if (s.fruit && lod < 2 && bi)
-        for (let i = 0; i < (lod ? 2 : 5); i++) {
+      if (s.fruit && lod < 2 && bi) {
+        const f = s.fruit,
+          D = rgb(f.dark),
+          L = rgb(f.light),
+          put = (p, r, long = 1) => b.blob(p, long === 1 ? r * (lod ? 1.5 : 1) : [r, r * long, r].map((v) => v * (lod ? 1.5 : 1)), (n) => mixc(D, L, clamp(0.75 + n[1] * 0.5 + n[0] * 0.3)), { seg: lod ? 4 : 9, rings: lod ? 3 : 6, gloss: 0.5, flex: 0.8, fruit: true });
+        for (let i = 0; i < (lod ? 3 : f.n); i++) {
           const d = fib((i * 3 + bi) % 17, 17),
             p = add(o.c, [d[0] * o.r * 1.12, d[1] * o.r * 0.9 - 0.12, d[2] * o.r * 1.12]);
-          b.blob(p, 0.115 * (lod ? 1.5 : 1), (n) => mixc(rgb("#d8b43a"), rgb(s.fruit), clamp(0.75 + n[1] * 0.5 + n[0] * 0.3)), { seg: lod ? 4 : 9, rings: lod ? 3 : 6, gloss: 0.5, flex: 0.8, fruit: true });
+          if (!lod) fruits.push(p);
+          put(p, f.r, f.long);
+          if (f.neck) put(add(p, [0, f.r * 0.95, 0]), f.r * 0.62, 1.2); // a pear is a ball with an idea
+          if (f.twin && !lod) put(add(p, [f.r * 1.7, -f.r * 0.5, f.r * 0.4]), f.r);
         }
+      }
     }
     return { geo: b.build(), until: [26, 72, 1e4][lod] };
   });
+  return Object.assign(lods, { fruits });
 }
 
 export function spruce(seed, { h = 14, wide = 2.9, dark = "#1f4f3c", light = "#5d9a5c", bark = "#5c4636", snow = 0 } = {}) {
@@ -260,8 +276,9 @@ export function deadTree(seed) {
 }
 
 /** Hazel, rose hip, elder, heather: heaps of leaf clumps with optional dots of colour. */
-export function bush(seed, { size = 1, tall = 1, dark = "#3b7030", light = "#8db844", tip = "#c2d65c", dots = null, dotSize = 0.09, dotCount = 26, tile = 3, card = 0.62, until = [22, 55, 150], flat = 1 } = {}) {
-  return [0, 1, 2].map((lod) => {
+export function bush(seed, { size = 1, tall = 1, dark = "#3b7030", light = "#8db844", tip = "#c2d65c", dots = null, dotSize = 0.09, dotCount = 26, dotRound = 5, tile = 3, card = 0.62, until = [22, 55, 150], flat = 1 } = {}) {
+  const fruits = [];
+  const lods = [0, 1, 2].map((lod) => {
     const R = rng(seed * 313 + 7),
       b = new Builder(),
       D = rgb(dark),
@@ -289,11 +306,13 @@ export function bush(seed, { size = 1, tall = 1, dark = "#3b7030", light = "#8db
           const d = fib((i * 2 + bi) % 13, 13);
           if (d[1] < -0.25) continue;
           const p = add(o.c, [d[0] * o.r * 1.12, d[1] * o.r * tall * flat * 1.1 + 0.04, d[2] * o.r * 1.12]);
-          b.blob(p, dotSize * (lod ? 1.5 : 1), rgb(dots), { seg: 5, rings: 3, gloss: 0.25, flex: 0.8, trans: 0.4, ao: [0.75, 1], fruit: true });
+          if (!lod) fruits.push(p);
+          b.blob(p, dotSize * (lod ? 1.5 : 1), rgb(dots), { seg: lod ? 4 : dotRound, rings: lod || dotRound < 6 ? 3 : 5, gloss: 0.25, flex: 0.8, trans: 0.4, ao: [0.75, 1], fruit: true });
         }
     }
     return { geo: b.build(), until: until[lod] };
   });
+  return Object.assign(lods, { fruits });
 }
 
 export function fern(seed) {

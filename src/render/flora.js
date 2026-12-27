@@ -15,7 +15,7 @@ const VERT = /* glsl */ `
   attribute vec4 color; attribute vec4 aCard; attribute vec4 aMisc;
   attribute vec4 aI0; attribute vec4 aI1; // xyz scale | cos, sin, seed, tint
   varying vec3 vCol; varying vec4 vUvK; varying vec3 vW; varying vec3 vN; varying vec4 vM; varying vec3 vP;
-  uniform float uPop; uniform vec4 uPeek;
+  uniform float uPop; uniform vec4 uPeek, uShake;
   void main(){
     vec3 base = aI0.xyz; float sc = aI0.w, seed = aI1.z;
     mat3 R = mat3(aI1.x, 0.0, -aI1.y, 0.0, 1.0, 0.0, aI1.y, 0.0, aI1.x);
@@ -44,6 +44,8 @@ const VERT = /* glsl */ `
     float hh = max(op.y, 0.0) * sc;
     vec2 sway = uWind.xy * (g * 0.9 + 0.15 + 0.22 * sin(t)) * uWind.z;
     p.xz += sway * hh * hh * BEND;
+    float shook = uShake.z * smoothstep(0.7, 0.4, distance(base.xz, uShake.xy)); // somebody has hold of the trunk
+    if (shook > 0.001) p += vec3(sin(uTime * 31.0 + hh * 0.9), 0.35 * sin(uTime * 47.0 + position.x * 2.0), cos(uTime * 27.0 + hh * 1.1)) * shook * (0.020 * hh + 0.06 * flex);
     vec3 ph = p * 0.7 + seed * 9.0;
     p += vec3(sin(t * 1.9 + ph.x + ph.y), 0.55 * sin(t * 2.3 + ph.z * 1.3), cos(t * 1.7 + ph.z + ph.y)) * flex * (0.05 + 0.13 * g) * sc * uWind.z;
     #ifdef PUSHED

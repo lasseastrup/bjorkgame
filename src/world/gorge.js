@@ -208,7 +208,7 @@ export function gorge(ground, { items, colliders }) {
   };
   // … and two trees that stood right in front of the view
   for (const k of ["spruce0", "spruce1"]) items[k] = items[k].filter((i) => !(i[0] > -82 && i[0] < -72 && i[2] > -84 && i[2] < -75));
-  for (const k in items) items[k] = items[k].filter((i) => clear(i[0], i[2], /^(beech|oak|birch|apple|spruce|snowspruce|willow|dead|stone|mossy)/.test(k)));
+  for (const k in items) items[k] = items[k].filter((i) => clear(i[0], i[2], /^(beech|oak|birch|apple|pear|plum|cherry|spruce|snowspruce|willow|dead|stone|mossy)/.test(k)));
   colliders.splice(0, colliders.length, ...colliders.filter((c) => clear(c.x, c.z, true)));
 
   // --- The rock and the water's bed ---

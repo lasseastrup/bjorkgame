@@ -295,6 +295,57 @@ def lick(r, i):
     return space(y.x, 'near', -18)
 
 
+@sound('bite', 'foley', 3)
+def bite(r, i):
+    """Teeth through the skin of an apple: a crack, wet crumbs, and two or three chews behind closed lips."""
+    y = Tape(1.15)
+    d = (.13, .11, .15)[i - 1]
+    crack = crunch(d, r, 3600, 1700, 9000, shape=swell(d, .05, .5, 3.2))
+    y.add(crack * swell(d, .05, .5, 3.2), .004, 1)
+    y.add(strike('box', (880, 990, 810)[i - 1], .04, r, .0004, .4), .004, .55)
+    y.add(thump((240, 265, 225)[i - 1], .06, .4, .035), .004, .8)
+    juice = svf(noise(N(.12), r, -1.5), curve(.12, (0, 900), (.05, 2300), (.12, 1300)), 2.6, 'bp') * swell(.12, .3)
+    y.add(rms1(juice), .05, .34)
+    at = d + .16
+    for k in range((3, 2, 3)[i - 1]):
+        m = r.uniform(.09, .12)
+        soft = crunch(m, r, 1500, 700, 3600, shape=swell(m, .35))
+        y.add(soft * swell(m, .35), at, (.34, .27, .2)[k])
+        y.add(thump(r.uniform(180, 220), .05, .3, .04), at, .2)
+        at += r.uniform(.17, .21)
+    return space(y.x, 'near', -18)
+
+
+@sound('squish', 'foley', 2)
+def squish(r, i):
+    """A berry between tongue and gum: no crack, only juice."""
+    y = Tape(.75)
+    d = (.17, .14)[i - 1]
+    wet = svf(noise(N(d), r, -1.8), curve(d, (0, (420, 520)[i - 1]), (d * .5, 1700), (d, 700)), 3.4, 'bp') * swell(d, .35, 1.2, 1.6)
+    y.add(rms1(wet), .004, .8).add(click(r, 1500, .007, 1.8), .004, .5)
+    y.add(thump((310, 360)[i - 1], .07, 1.4, .04), .01, .7)
+    for k in range(5):
+        y.add(click(r, r.uniform(900, 2200), .006, 2.2), .02 + d * (k + r.uniform(0, .7)) / 5, r.uniform(.12, .3))
+    for k, at in enumerate((.29, .46)):
+        chew = svf(noise(N(.08), r, -2.2), curve(.08, (0, 500), (.04, 1200), (.08, 600)), 2.4, 'bp') * swell(.08, .5)
+        y.add(rms1(chew), at, (.3, .2)[k]).add(click(r, 1200, .006, 2), at + .03, .14)
+    return space(y.x, 'near', -18)
+
+
+@sound('spit', 'voice', offset=-2)
+def spit(r):
+    """Pt-fuit! A cherry stone on its way to a new record."""
+    y = Tape(.75)
+    y.add(click(r, 900, .006, 1.6), .004, 1).add(thump(260, .04, .6, .025), .004, .7)
+    y.add(rms1(breathe(.10, [(0, 'u'), (.1, 'y')], r, 1.8, hit(.10, .004, .05))), .006, .55)
+    d = .34
+    t = T(d)
+    whistle = np.sin(2 * np.pi * np.cumsum(curve(d, (0, 1500), (.08, 2500), (d, 1150))) / SR) * swell(d, .2, .8, 1.6)
+    y.add(whistle, .05, .16)
+    y.add(strike('marimba', 1500, .03, r, .0004, .1), .05 + d, .35).add(strike('marimba', 1700, .03, r, .0004, .1), .05 + d + .09, .18)
+    return space(y.x, 'outdoor', -17)
+
+
 @sound('cone', 'foley')
 def cone(r):
     """The last bit: three crisp bites of a waffle."""

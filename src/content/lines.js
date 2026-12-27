@@ -298,6 +298,18 @@ export const LINES = {
   muf_18: ["muffin", "Se! Derinde er en MUFFIN!", "[gasps, overjoyed, tiny cute voice]"],
   muf_19: ["muffin", "Der er to af dig!", "[amazed, giggling]"],
   // Ice cream by the sea, and those who would like some of it
+  // --- Fruit --------------------------------------------------------------------------------
+  fr_see: ["muffin", "Se, der er frugt! Tryk på den, så falder den ned.", "[excited, eager, tiny cute voice]"],
+  fr_apple: ["muffin", "Et æble! Knas, knas!", "[delighted, giggling]"],
+  fr_pear: ["muffin", "En pære! Den er lige så sød som dig.", "[sweet, happy]"],
+  fr_plum: ["muffin", "En blomme! Øh … man prutter af blommer.", "[happy, then hesitating, trying not to laugh]"],
+  fr_cherry: ["muffin", "Kirsebær! Kan du spytte stenen langt?", "[excited, daring]"],
+  fr_strawberry: ["muffin", "Et jordbær! Det er rødt helt ind i maven.", "[amazed, happy]"],
+  fr_raspberry: ["muffin", "Hindbær! De kilder på tungen.", "[giggling]"],
+  fr_bonk: ["muffin", "Av! … Mmm. Den smager godt!", "[a little ouch, then delighted, chewing]"],
+  fr_sprout: ["muffin", "Se! Der gror et lille træ!", "[amazed, delighted]"],
+  fr_all: ["muffin", "Nu har du smagt al frugten! Din mave er en frugtsalat.", "[proud, laughing]"],
+
   ice_1: ["muffin", "Is! Med guf! Og flødebolle!", "[gasps with delight, excited, tiny cute voice]"],
   ice_2: ["muffin", "Hov! Den måge tog din is!", "[shocked, then giggling]"],
   ice_3: ["muffin", "Spis den hurtigt! Mågerne kigger!", "[urgent whisper, thrilled]"],

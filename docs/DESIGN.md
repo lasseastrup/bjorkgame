@@ -102,6 +102,12 @@ Nobody tells you about these. They are there for the child who stands still, tur
 
 - **Birds only live in coloured lands.** They fly up when you run. Become a bush and stand still, and they come back one
   by one, right up to your feet and into the branches. Swallows fly along with anybody who flies.
+- **Fruit that can be eaten.** Apples, pears, plums, cherries, raspberries and a bed of strawberries (`src/story/fruit.js`). Under a tree
+  its fruit appears as a picture on the button: both hands on the trunk, the tree shakes, and one falls out of it *with its colours on*,
+  even where the land is still a drawing. Then it is picked up and eaten, a bite for every press, down to the core. The core goes over the
+  shoulder, and where it lands a very small tree comes up. Cherry stones can be spat (the record is kept). Plums are plums. Whoever has
+  tasted all six kinds gets a strawberry to wear.
+- **The garden gate** swings away from whoever opens it, can be shut again, and does not trap a small round friend who is in the way.
 - **Ice cream by the sea**, with guf and a flødebolle, and three gulls who know about it. They come closer behind your back
   and stand quite still when you turn round. No gull has ever stolen from a bush.
 - **The waterfall** in Himmelbjerget can be swum under, jumped from and walked behind. In there is a stone that somebody

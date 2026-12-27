@@ -373,6 +373,18 @@ def apple(r):
     return space(warm(y.x, 2), 'outdoor', -18)
 
 
+@sound('tree_shake', 'foley')
+def tree_shake(r):
+    """Two hands on a trunk: wood that gives a little, and the whole crown answers."""
+    y = Tape(1.3)
+    y.add(rustle(1.1, swell(1.1, .22, .8, 1.6), r, 1300, 7500, 1000, dry=.45) * swell(1.1, .22, .8, 1.6), 0, .8)
+    for k, at in enumerate((.02, .19, .36, .53)):
+        y.add(rustle(.16, swell(.16, .3), r, 1700, 8000, 1500, dry=.3) * swell(.16, .3), at, (.6, .7, .55, .35)[k])
+        y.add(thump(r.uniform(105, 130), .08, .3, .05), at, (.5, .45, .35, .2)[k])
+    y.add(creak(r, .4, curve(.4, (0, 190), (.2, 260), (.4, 170)), [480, 900, 1500], swell(.4, .4)), .05, .10)
+    return space(warm(y.x, 1.5), 'outdoor', -18)
+
+
 # ---------------------------------------------------------------- things to blow, ring and pull
 
 @sound('conch', 'magic', offset=-1)

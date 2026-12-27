@@ -41,7 +41,8 @@ Things worth knowing:
 - **Drones are bored by bushes.** Being a bush works everywhere.
 - **The five lands can be visited in any order.** Tap a sign on the map to have crumbs show the way.
 - **The camera** (pause → *Foto*) lets the hero pose with the friends. The best pictures hang on Mormor's wall.
-- **There are things nobody tells you about.** Stand still as a bush where the birds are. Buy an ice cream by the sea, and
+- **There are things nobody tells you about.** Stand still as a bush where the birds are. Shake a fruit tree. See how far a cherry stone
+  can be spat. Buy an ice cream by the sea, and
   keep an eye on the gulls. Walk behind the waterfall. Ask what hangs on the wall of the shop that you never see. Brush the
   cat, and then look under the furniture.
 - **In December** the island celebrates Christmas, and on the 24th there are three presents under the tree. In a new

@@ -25,6 +25,7 @@ const ONE = [
   { id: "flagpole", x: 12.0, z: -4.4, yaw: -0.4 },
   { id: "mailbox", x: 3.1, z: 5.4, yaw: 0.25 },
   { id: "well", x: -9.2, z: 3.6, yaw: 0.4 },
+  { id: "strawberry_bed", x: 8.3, z: 3.7, yaw: -0.32 },
   { id: "gate_small", x: 0, z: 9.6, yaw: 0 },
   { id: "nose_cave", x: 38, z: 4, yaw: HALF },
   { id: "windmill", x: P.windmill.x, z: P.windmill.z, yaw: 2.6 },

@@ -98,7 +98,7 @@ export class Birds {
     }
     // The topmost twig of a tree, a log, a stone
     for (const k of this.game.world.kinds) {
-      const tree = /^(beech|oak|birch|apple|spruce|willow)/.test(k.name);
+      const tree = /^(beech|oak|birch|apple|pear|plum|cherry|spruce|willow)/.test(k.name);
       if (tree || /^(stump|log|stone|mossy)/.test(k.name))
         for (const q of this.game.world.items[k.name] ?? [])
           if (Math.hypot(q[0] - x, q[2] - z) < (tree ? 0.9 : 0.5)) {

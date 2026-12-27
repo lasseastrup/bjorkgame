@@ -44,6 +44,15 @@ export const CLEAR = [
   [P.ruin.x, P.ruin.z, 20],
   [P.spring.x, P.spring.z - 4, 9],
 ];
+/** The fruit by the house, and raspberries where a path goes by: [kind, x, z, size]. */
+const GARDEN = [
+  ["cherry", 16.4, -8.4, 1], ["pear", -18.6, 11.6, 0.95], ["plum", -20.2, 0.6, 0.95],
+  ["raspberry", 12.6, 4.2, 0.95], ["raspberry", 13.4, 2.9, 1.05], ["raspberry", 13.7, 1.4, 0.9],
+  ["raspberry", 27.5, 85.6, 1], ["raspberry", 29, 84.9, 0.9], ["raspberry", 74, 102.4, 1.05], ["raspberry", 118.6, 79.4, 0.95],
+];
+/** What the farmer's apple trees really are, and where along the ways a raspberry bush would be welcome. */
+const FARM = [[36, 100, "pear"], [38, 90, "plum"], [58, 106, "cherry"], [62, 92, "cherry"]],
+  WILD = [[-42, 63], [-88, 34], [-91, 27], [-158, 17], [-93, -44]];
 const clearOf = (x, z, extra = 0) => CLEAR.every((c) => Math.hypot(x - c[0], z - c[1]) > c[2] + extra);
 export const inField = (x, z, pad = 0) => Math.abs(x - P.field.x) < P.field.w / 2 + pad && Math.abs(z - P.field.z) < P.field.d / 2 + pad;
 
@@ -298,10 +307,27 @@ export function scatter(ground, amount = 1) {
   const Q = P.squirrel,
     room = (x, z, r) => Math.hypot(x - Q.x, z - Q.z) < r;
   for (const k in out) out[k] = out[k].filter((i) => !room(i[0], i[2], /^(beech|oak|birch|log|stump|stone|mossy|bush)/.test(k) ? Q.r : 1.1));
-  const free = colliders.filter((c) => !room(c.x, c.z, Q.r));
+  const free = colliders.filter((c) => !room(c.x, c.z, Q.r)); // (a tree that is put up from here on goes into this list)
   put("stump0", Q.x, Q.z, 1, { yaw: 0.6, tint: 0.5 });
   const top = ground.heightAt(Q.x, Q.z);
   free.push({ x: Q.x, z: Q.z, r: 0.46, y0: top - 1, y1: top + 0.52 });
+  // Fruit. By the house a tree of every kind and a hedge of raspberries; on the farm the five apple trees become a real
+  // orchard; and here and there in the forest a bush that was a hazel turns out to have raspberries on it.
+  for (const [kind, x, z, s] of GARDEN) {
+    const hedge = kind === "raspberry";
+    for (const k in out) if (!/^(sunflower|lily)/.test(k)) out[k] = out[k].filter((i) => Math.hypot(i[0] - x, i[2] - z) > (hedge ? 0.8 : 1.2));
+    put(hedge ? kind : `${kind}${(R() * 2) | 0}`, x, z, s, { sink: hedge ? 0.06 : 0.05 });
+    if (!hedge) free.push({ x, z, r: 0.26 * s, y0: ground.heightAt(x, z) - 1, y1: ground.heightAt(x, z) + 6 });
+  }
+  const turn = (from, to, x, z, r) => {
+    let best = null;
+    for (const k of from) for (const i of out[k] ?? []) if (Math.hypot(i[0] - x, i[2] - z) < r) (r = Math.hypot(i[0] - x, i[2] - z)), (best = [k, i]);
+    if (!best) return;
+    out[best[0]].splice(out[best[0]].indexOf(best[1]), 1);
+    (out[to(best[0])] ||= []).push(best[1]);
+  };
+  for (const [x, z, kind] of FARM) turn(["apple0", "apple1"], (k) => kind + k.at(-1), x, z, 1);
+  for (const [x, z] of WILD) turn(["hazel", "elder"], () => "raspberry", x, z, 3);
   return { items: out, colliders: free };
 }
 
