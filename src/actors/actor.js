@@ -95,6 +95,12 @@ const G = {
   // Both hands on a trunk, and then to and fro
   shake: { len: 1.0, keys: [[0, {}], [0.13, { armL: [-1.4, 0, -0.32], armR: [-1.4, 0, 0.32], foreL: [-0.15, 0, 0], foreR: [-0.15, 0, 0], spine: [0.3, 0, 0], head: [-0.3, 0, 0] }], ...[0.24, 0.35, 0.46, 0.57].map((t, i) => [t, { armL: [i % 2 ? -1.4 : -1.15, 0, -0.32], armR: [i % 2 ? -1.4 : -1.15, 0, 0.32], foreL: [i % 2 ? -0.15 : -0.85, 0, 0], foreR: [i % 2 ? -0.15 : -0.85, 0, 0], spine: [i % 2 ? 0.3 : -0.08, 0, 0], head: [-0.3, 0, i % 2 ? 0.05 : -0.05] }]), [1.0, {}]] },
   pick: { len: 0.72, keys: [[0, {}], [0.24, { spine: [0.62, 0, 0], chest: [0.36, 0, 0], head: [-0.35, 0, 0], armR: [-1.0, 0, 0.12], foreR: [-0.12, 0, 0], armL: [0.4, 0, -0.2] }, -0.15], [0.36, { spine: [0.62, 0, 0], chest: [0.36, 0, 0], head: [-0.35, 0, 0], armR: [-1.05, 0, 0.16], foreR: [-0.3, 0, 0], armL: [0.4, 0, -0.2] }, -0.15], [0.72, {}]] },
+  // First the air has to get in, and one arm has to go up; then it is over, and one has not been tired at all
+  yawn: { len: 2.9, keys: [[0, {}], [0.55, { spine: [-0.16, 0, 0], chest: [-0.08, 0, 0], head: [-0.28, 0.05, 0.06], armL: [0, 0, 1.9], foreL: [0, 0, 0.9], armR: [-1.0, 0, 0.5], foreR: [-1.7, 0, 0] }, 0.02], [1.15, { spine: [-0.22, 0, 0.03], chest: [-0.12, 0, 0], head: [-0.42, 0.05, 0.08], armL: [0, 0, 2.45], foreL: [0, 0, 0.75], armR: [-1.12, 0, 0.56], foreR: [-1.82, 0, 0] }, 0.03], [1.95, { spine: [-0.2, 0, 0.03], chest: [-0.1, 0, 0], head: [-0.38, 0.05, 0.08], armL: [0, 0, 2.4], foreL: [0, 0, 0.85], armR: [-1.12, 0, 0.56], foreR: [-1.82, 0, 0] }, 0.02], [2.35, { spine: [0.08, 0, 0], head: [0.1, 0, 0], armL: [0, 0, 0.5], armR: [-0.4, 0, 0.1], foreR: [-0.6, 0, 0] }, -0.02], [2.9, {}]] },
+  // Asleep on one's feet: the head goes down, and down, and starts, and goes down
+  doze: { len: 4.0, loop: [0.9, 3.1], keys: [[0, {}], [0.9, { spine: [0.1, 0, 0.04], chest: [0.08, 0, 0], head: [0.42, 0.05, 0.12], armL: [0.12, 0, 0.02], armR: [0.12, 0, -0.02] }, -0.015], [2.0, { spine: [0.15, 0, -0.03], chest: [0.1, 0, 0], head: [0.55, 0.02, 0.04], armL: [0.16, 0, 0.02], armR: [0.16, 0, -0.02] }, -0.03], [3.1, { spine: [0.1, 0, 0.04], chest: [0.08, 0, 0], head: [0.42, 0.05, 0.12], armL: [0.12, 0, 0.02], armR: [0.12, 0, -0.02] }, -0.015], [4.0, {}]] },
+  // … and on the floor, with the hands in the lap
+  nap: { len: 4.0, loop: [0.7, 3.3], keys: [[0, {}], [0.7, { legL: [-1.5, 0, 0.16], legR: [-1.5, 0, -0.16], shinL: [0.2, 0, 0], shinR: [0.2, 0, 0], armL: [-0.55, 0, -0.18], foreL: [-0.35, 0, 0], armR: [-0.55, 0, 0.18], foreR: [-0.35, 0, 0], spine: [0.12, 0, 0.05], chest: [0.05, 0, 0.03], head: [0.24, 0.05, 0.3] }, -0.24], [2.0, { legL: [-1.5, 0, 0.16], legR: [-1.5, 0, -0.16], shinL: [0.2, 0, 0], shinR: [0.2, 0, 0], armL: [-0.55, 0, -0.18], foreL: [-0.35, 0, 0], armR: [-0.55, 0, 0.18], foreR: [-0.35, 0, 0], spine: [0.06, 0, 0.05], chest: [0.02, 0, 0.03], head: [0.16, 0.05, 0.27] }, -0.232], [3.3, { legL: [-1.5, 0, 0.16], legR: [-1.5, 0, -0.16], shinL: [0.2, 0, 0], shinR: [0.2, 0, 0], armL: [-0.55, 0, -0.18], foreL: [-0.35, 0, 0], armR: [-0.55, 0, 0.18], foreR: [-0.35, 0, 0], spine: [0.12, 0, 0.05], chest: [0.05, 0, 0.03], head: [0.24, 0.05, 0.3] }, -0.24], [4.0, {}]] },
   // Breathe in … and as far as it will go
   spit: { len: 1.0, keys: [[0, {}], [0.34, { spine: [-0.26, 0, 0], chest: [-0.12, 0, 0], head: [-0.26, 0, 0], armL: [0.45, 0, 0.3], armR: [0.45, 0, -0.3] }, 0.02], [0.44, { spine: [0.26, 0, 0], chest: [0.16, 0, 0], head: [0.12, 0, 0], armL: [0.7, 0, 0.35], armR: [0.7, 0, -0.35] }, -0.03], [0.62, { spine: [0.22, 0, 0], chest: [0.14, 0, 0], head: [0.02, 0, 0], armL: [0.6, 0, 0.3], armR: [0.6, 0, -0.3] }, -0.02], [1.0, {}]] },
   // New boots: one is held out to be looked at and comes down with a thump, and then the other
@@ -261,7 +267,7 @@ export class Actor {
   /** Everybody is in it: hips from side to side, and off the ground between the beats. `dances`: how much they care for it. */
   dance(dt) {
     const d = Math.hypot(this.pos.x - BEAT.x, this.pos.z - BEAT.z),
-      f = (this.beat = Math.max(0, BEAT.at - 0.012 * d)),
+      f = (this.tact = Math.max(0, BEAT.at - 0.012 * d)),
       s = Math.sin(Math.PI * f);
     this.groove = damp(this.groove ?? 0, d < 90 ? BEAT.k * (this.dances ?? 1) * (this.speed > 0.8 ? 0.4 : 1) : 0, 5, dt);
     this.lift += s * s * 0.075 * this.groove * this.size;
@@ -284,7 +290,7 @@ export class Actor {
       a.t += dt * a.speed;
       if (a.hold && a.g.loop && a.t > a.g.loop[1]) a.t = a.g.loop[0] + (a.t - a.g.loop[1]);
       // A dance goes by the music and not by the clock
-      if (a.g.beats && BEAT.k > 0 && a.t >= a.g.loop[0] && !a.out) a.t = a.g.loop[0] + ((this.beat % a.g.beats) / a.g.beats) * (a.g.loop[1] - a.g.loop[0]);
+      if (a.g.beats && BEAT.k > 0 && a.t >= a.g.loop[0] && !a.out) a.t = a.g.loop[0] + ((this.tact % a.g.beats) / a.g.beats) * (a.g.loop[1] - a.g.loop[0]);
       a.w = damp(a.w, a.out ? 0 : 1, 12, dt);
       if (a.t >= a.g.len) a.done = true;
       this.lift += sampleGesture(a.g, Math.min(a.t, a.g.len), this.pose, a.w * a.weight) * this.size;

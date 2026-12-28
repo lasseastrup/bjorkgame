@@ -476,3 +476,79 @@ def bum_kaempe(r):
         at = .22 + .085 * k + r.uniform(0, .04)
         y.add(strike(('glass', 'plate', 'can')[k % 3], r.uniform(1500, 3600), .25, r, .0012, .5), at, .055 * np.exp(-1.3 * (at - .2)))
     return space(warm(y.x, 1.3), 'hall', -13)
+
+
+# --- Gab, who yawns, and everybody who catches it -------------------------------------------------------------------------------
+def _yawn(r, notes, path, scale, dur, air=.5, smack=0, **kw):
+    """In with the air, out with the voice: the mouth goes from round to wide open to nearly shut, and the voice falls all the way down.
+
+    notes: [(second, Hz)] of the voice.  air: seconds of breath before it.  smack: how often the lips say njam afterwards."""
+    y = Tape(air + dur + .35 + .2 * smack)
+    y.add(breathe(air + .06, [(0, 'u'), (air * .5, 'ø'), (air, 'a')], r, scale, curve(air + .06, (0, 0), (air * .7, 1), (air, .5), (air + .06, 0)), -1.0, 1.9), 0, .16)
+    amp = curve(dur, (0, 0), (.10, .75), (dur * .34, 1), (dur * .62, .72), (dur * .86, .28), (dur, 0))
+    x = voice(glide(dur, *notes), path, r, scale, amp, vibrato=(4.3, .012), **kw)
+    y.add(rms1(x) , air, 1)
+    y.add(breathe(dur + .3, [(0, path[0][1]), (dur * .4, 'a'), (dur, 'ø'), (dur + .3, 'u')], r, scale, curve(dur + .3, (0, 0), (.12, .7), (dur * .5, .8), (dur * .9, 1), (dur + .3, 0)), -1.2, 1.9), air, .13)
+    for k in range(smack):
+        at = air + dur + .16 + .21 * k
+        y.add(click(r, 1500 / (1 + .2 * k), .006), at, .10).add(rms1(bp(noise(N(.05), r, -1), 500 * scale, 1900 * scale)) * curve(.05, (0, 0), (.006, 1), (.05, 0)), at, .10)
+    return y.x
+
+
+@sound('gab', 'voice', offset=2)
+def gab(r):
+    """The yawn itself: as large as a duvet and just as soft. It starts deep down in a stomach and comes rolling across the lawn."""
+    d = 2.3
+    kw = dict(oq=.71, tilt=1760, breath=.12, jitter=.015, shimmer=.085, sub=.50, wide=1.08)
+    x = _yawn(r, [(0, 130), (.18, 182), (.75, 236), (1.25, 213), (1.8, 148), (d, 94)], [(0, 'o'), (.25, 'å'), (.7, 'a'), (1.3, 'a'), (1.8, 'å'), (d, 'u')], .72, d, .30, 2, **kw)
+    y = Tape(len(x) / SR + .1).add(x, 0, 1)
+    f = np.interp(np.linspace(0, 1, N(1.9)), [0, .25, 1], [260, 620, 180])
+    y.add(whoosh(1.9, f, r, .9, curve(1.9, (0, 0), (.35, 1), (1.0, .6), (1.9, 0)), -2.6, .1), .34, .15)     # and what it takes with it
+    return space(warm(y.x, 2.0), 'outdoor', -11)
+
+
+@sound('gaab', 'voice', n=4, offset=-3)
+def gaab(r, i):
+    """It is catching. Four children: one who tries to stop it, one like a kitten, one with everything, and one who falls asleep on the way."""
+    kw = dict(oq=.62, tilt=3000, breath=.12, jitter=.010, shimmer=.05)
+    dur, air, sc, smack, notes, path = (
+        (.72, .22, 1.24, 0, [(0, 300), (.12, 392), (.34, 372), (.72, 262)], [(0, 'ə'), (.2, 'æ'), (.5, 'a'), (.72, 'm')]),
+        (.86, .30, 1.36, 1, [(0, 392), (.16, 545), (.40, 498), (.86, 300)], [(0, 'ø'), (.2, 'a'), (.55, 'æ'), (.86, 'ə')]),
+        (1.35, .34, 1.20, 1, [(0, 262), (.25, 415), (.62, 440), (.95, 330), (1.35, 215)], [(0, 'o'), (.25, 'a'), (.8, 'a'), (1.1, 'å'), (1.35, 'u')]),
+        (1.55, .26, 1.28, 0, [(0, 330), (.20, 392), (.55, 350), (1.05, 262), (1.55, 196)], [(0, 'a'), (.4, 'a'), (.9, 'å'), (1.55, 'm')]),
+    )[i - 1]
+    return space(_yawn(r, notes, path, sc, dur, air, smack, **kw), 'near', -17)
+
+
+@sound('klokke', 'magic', offset=-5)
+def klokke(r):
+    """The bell in the dream: Mester Jakob is played on it, so it is a D and nothing but a D, and it dies away like breath on a window."""
+    f = 587.33
+    y = Tape(3.0)
+    t = T(2.9)
+    for k, a, t60 in ((1, 1.0, 2.7), (2.0, .30, 1.7), (2.996, .16, 1.1), (4.07, .07, .7), (5.43, .035, .35)):
+        for s in (-.35, .35):                                                          # two that nearly agree: the light in it moves
+            y.add(np.sin(2 * np.pi * (f * k + s) * t) * np.exp(-6.9 * t / t60) * np.clip(t / .004, 0, 1), 0, .5 * a)
+    y.add(norm(glock(86, 1.6, .8)), 0, .20).add(norm(harp(74, 1.8, .9)), 0, .26)
+    y.add(rms1(bp(noise(N(.03), r, -1), 900, 2600)) * curve(.03, (0, 0), (.002, 1), (.03, 0)), 0, .02)   # felt
+    return space(y.x, 'magic', -9)
+
+
+@sound('hane', 'voice', offset=-1)
+def hane(r):
+    """Ky-ke-li-kyyy! Somewhere behind the bakery it is morning. (A beak is a short pipe: its first resonance lies where ours has the third.)"""
+    y, at, base = Tape(2.6), 0.0, 709
+    kw = dict(oq=.35, tilt=7700, breath=.20, jitter=.030, shimmer=.08, growl_hz=23, wide=1.41, extra=.07)
+    for d, notes, a, open_, gap, end in (
+        (.144, [(0, .62), (.4, .86), (1, .80)], .55, .95, .107, .94),
+        (.097, [(0, .76), (.4, .92), (1, .84)], .62, 1.0, .061, .94),
+        (.327, [(0, .78), (.5, 1.06), (1, .98)], .85, 1.1, .039, .94),
+        (.950, [(0, .92), (.12, 1.12), (.42, 1.038), (.72, 1.055), (1, .758)], 1.0, 1.05, 0, .80),
+    ):
+        last = not gap
+        beak = lambda k: tuple(f * k * open_ for f in (1470, 2539, 4565, 6707))
+        amp = curve(d, (0, 0), (.03, 1), (d * .45, .95), (d * .8, .5), (d, 0)) if last else curve(d, (0, 0), (.018, 1), (d * .6, .92), (d, 0))
+        y.add(rms1(voice(glide(d, *[(u * d, base * h) for u, h in notes]), [(0, beak(.92)), (d * .3, beak(1)), (d, beak(end))], r, amp=amp,
+                         sub=np.linspace(.087, .29, N(d)) if last else .087, growl=.34 if last else 0, **kw)), at, a)
+        at += d + gap
+    return space(y.x[:N(at + .25)], 'outdoor', -8.4)

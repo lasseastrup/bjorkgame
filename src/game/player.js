@@ -38,6 +38,7 @@ export class Player {
     this.auto = null; // { x, z, speed, near, done } cutscenes and helpers can walk the hero
     this.rail = null;
     this.ride = null;
+    this.weight = 1; // less than one: as slowly as one falls in dreams
     this.aloft = false; // somebody else moves the hero: hanging from a vacuum cleaner, or ("still") on an office chair
     this.swingT = 0;
     this.stepPhase = 0;
@@ -213,7 +214,7 @@ export class Player {
         g.onPrutJump?.();
       }
     }
-    if (!held && v.y > 3.2 && this.airTime < 0.35 && this.jumps === 1 && this.airTime > 0) v.y -= 34 * dt; // short hop
+    if (!held && v.y > 3.2 && this.airTime < 0.35 && this.jumps === 1 && this.airTime > 0) v.y -= 34 * this.weight * this.weight * dt; // short hop
 
     // --- Gliding in a bubble: hold jump while falling
     const canGlide = this.powers.glide && !this.grounded && !this.swimming && held && v.y < 1 && this.airTime > 0.22 && this.drawn <= 0 && !this.bush;
@@ -232,7 +233,7 @@ export class Player {
       if (this.gliding) {
         this.glideT += dt;
         v.y = damp(v.y, -1.15, 5, dt);
-      } else v.y -= (v.y > 0 ? 21 : 27) * dt;
+      } else v.y -= (v.y > 0 ? 21 : 27) * this.weight * dt;
       v.y = Math.max(v.y, -24);
     }
     if (this.push.lengthSq() > 1e-4) {

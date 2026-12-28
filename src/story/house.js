@@ -233,7 +233,7 @@ export class House {
     a.lookAt(null);
     a.offset?.set(0, 0, 0);
     M.space = "house";
-    this.asleep = this.night;
+    this.asleep = this.night && !this.nap; // `nap`: she has fallen asleep in her rocking chair
     if (this.asleep) {
       const b = r.spot("bedM");
       M.held = true;
@@ -250,8 +250,8 @@ export class House {
     a.tilt.set(0, 0, 0);
     const c = r.spot("rocker");
     M.place(c.x, c.z, c.yaw, c.y, "house");
-    a.knitting = 1;
-    a.feel("happy");
+    a.knitting = this.nap ? 0 : 1;
+    a.feel(this.nap ? "asleep" : "happy");
   }
   /** Whoever sits in a rocking chair rocks. */
   present(dt, time) {

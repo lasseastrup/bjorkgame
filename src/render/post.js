@@ -138,6 +138,7 @@ export class Post {
       uWarm: { value: 0 },
       uFlash: { value: 0 },
       uInk: { value: 1 }, // how hard the pencil is pressed
+      uLids: { value: new THREE.Vector4() }, // tired eyes: how far shut, how soft the picture gets, stars on the lids (src/game/lids.js)
     };
     this.composite = pass(
       GLSL_COMMON +
@@ -145,7 +146,7 @@ export class Post {
         /* glsl */ `
       uniform sampler2D tCol, tDepth, tBloom, tShaft, tPaint; uniform mat4 uInv; uniform vec3 uCam, uShaftCol, uFadeCol; uniform vec2 uPx; uniform float uStep;
       uniform float uExposure, uBloom, uHaze, uVignette, uSat, uDeep, uAllColour, uDraw, uFade, uAspect, uSkyMask, uWarm, uFlash, uInk;
-      uniform vec4 uIris, uDof, uStill, uAlive[14]; uniform float uClouded, uStillEdge;
+      uniform vec4 uIris, uDof, uStill, uAlive[14], uLids; uniform float uClouded, uStillEdge;
       varying vec2 vUv;
       float lum(vec3 c){ return dot(c, vec3(0.30, 0.59, 0.11)); }
       // Filmic curve that keeps greens and skin saturated.
@@ -235,6 +236,11 @@ export class Post {
             }
             col = s / tw;
           }
+        }
+        if (uLids.y > 0.01) { // whoever is tired sees everything softly, and a little of it twice
+          vec3 s = min(col, vec3(6.0)); vec2 two = vec2(0.010 * sin(uTime * 0.7), 0.004) * uLids.y;
+          for (int i = 0; i < 12; i++) { float a = float(i) * 2.399963, r = sqrt((float(i) + 0.5) / 12.0) * uLids.y * 0.014; s += min(texture2D(tCol, uv + two * float(i % 2 * 2 - 1) + vec2(cos(a) / uAspect, sin(a)) * r).rgb, vec3(6.0)); }
+          col = mix(col, s / 13.0, smoothstep(0.0, 0.25, uLids.y));
         }
         vec3 bloom = texture2D(tBloom, uv).rgb;
         vec3 shaft = vec3(0.0);
@@ -328,6 +334,20 @@ export class Post {
           o += vec3(1.0, 0.72, 0.28) * rim * 0.85;
         }
         o += uFlash;
+        if (uLids.x > 0.001) { // two lids with lashes sink over the picture, and on the inside of them it is night
+          float x = uv.x * 2.0 - 1.0, y = uv.y - 0.5, k = 1.0 - uLids.x, shut = -0.10 + 0.075 * x * x, soft = 0.010 + 0.030 * k;
+          float up = mix(shut - 0.02, 1.00 - 0.44 * x * x, k), low = mix(shut + 0.02, -0.92 + 0.38 * x * x, k);
+          float lid = max(smoothstep(up - soft, up + soft, y), smoothstep(low + soft, low - soft, y)), lash = 0.0, n = uAspect > 1.0 ? 10.0 : 5.5;
+          for (int i = 0; i < 2; i++) { // the lower ones are short, and there are fewer of them
+            float d = i == 0 ? up - y : y - low, u = x * (i == 0 ? n : n * 0.7), id = floor(u), L = (i == 0 ? 0.125 : 0.055) * (0.70 + 0.6 * hash12(vec2(id, 3.0 + float(i)))) * (1.0 - 0.40 * x * x), t = clamp(d / L, 0.0, 1.0);
+            float f = abs(fract(u) - 0.5 + 0.10 * (hash12(vec2(id, 9.0)) - 0.5) - 0.34 * (x + 0.25 * sin(id * 2.4)) * t * t), wd = 0.085 * pow(1.0 - t, 0.7); lash = max(lash, smoothstep(wd + 0.045, wd - 0.02, f) * smoothstep(-0.02, 0.0, d) * smoothstep(1.0, 0.82, t));
+            lash = max(lash, 0.85 * smoothstep(0.016, 0.0, d - 0.004 * hash12(vec2(floor(u * 6.0), 1.0))) * step(0.0, d));
+          }
+          float deep = y > shut ? y - up : low - y, grain = texture2D(uNoise, uv * vec2(uAspect, 1.0) * 0.8).r; vec2 q = uv * vec2(uAspect, 1.0) * 13.0, c = floor(q); float h = hash12(c + 7.0), r = length(fract(q) - 0.3 - 0.4 * vec2(h, hash12(c + 19.0)));
+          vec3 night = mix(vec3(0.080, 0.070, 0.27), vec3(0.014, 0.018, 0.095), smoothstep(-0.02, 0.26, deep + 0.10 * (grain - 0.5))) * (0.85 + 0.3 * grain);
+          night += uLids.z * vec3(1.0, 0.86, 0.55) * smoothstep(0.075, 0.02, r) * step(0.62, h) * (0.55 + 0.45 * sin(uTime * (1.5 + 2.0 * h) + h * 40.0)) * smoothstep(0.02, 0.12, deep);
+          o = mix(o, vec3(0.010, 0.010, 0.045), 0.92 * lash * (1.0 - lid) * smoothstep(0.0, 0.12, uLids.x)); o = mix(o, night, lid);
+        }
         if (uIris.w > 0.5) {
           vec2 d2 = (uv - uIris.xy) * vec2(uAspect, 1.0); float a = atan(d2.y, d2.x);
           float wob = texture2D(uNoise, vec2(a * 0.32, uIris.z * 0.3)).r - 0.5;

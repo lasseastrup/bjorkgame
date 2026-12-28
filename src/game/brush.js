@@ -284,6 +284,7 @@ export function makeBubble(order = 65, tint = null) {
           float film = f * 1.6 + 0.35 * sin(vO.y * 5.0 + uTime * 0.7 + 2.0 * sin(vO.x * 3.0 + uTime * 0.5));
           vec3 c = 0.55 + 0.45 * cos(6.2831 * (film + vec3(0.0, 0.33, 0.67)));
           vec3 h = normalize(uSunDir + v); float s = pow(max(dot(n, h), 0.0), 180.0) * 3.0 + pow(max(dot(reflect(-v, n), normalize(vec3(-0.4, 0.8, 0.3))), 0.0), 60.0) * 0.6;
+          s *= smoothstep(0.02, 0.30, f); // the gleam keeps to the rim: whoever is inside has a face
           float a = clamp(0.06 + r * 0.75, 0.0, 1.0) * uA; vec3 o = (c * (0.35 + r) * (uSkyCol + uSunCol * 0.35) + s) ;
           float fill = uTint.a * uA * (0.30 + 0.66 * pow(f, 1.3));
           gl_FragColor = vec4(o * (0.10 + r) * uA + s * uA + pow(uTint.rgb, vec3(1.3)) * (uSkyCol * 0.8 + uSunCol * 0.34) * fill, max(a * 0.75, fill)); }`,

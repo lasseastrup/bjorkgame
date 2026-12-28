@@ -97,7 +97,7 @@ h1, h2, .logo, .card, kbd, .go, .play { font-family: Grandstander, "Trebuchet MS
 .round.power.on .left { opacity: 1; }
 .round.power .left circle { fill: none; stroke: #ffb52e; stroke-width: 9; stroke-linecap: round; stroke-dasharray: 0 200; transition: stroke-dasharray 0.25s linear; }
 .hud .who { position: absolute; right: calc(var(--safe-r) + var(--u) * 7.6); bottom: calc(var(--safe-b) + var(--u) * 13); display: flex; flex-wrap: wrap; justify-content: flex-end; gap: calc(var(--u) * 0.9); max-width: calc(var(--u) * 6.75 * var(--n, 3)); }
-@media (max-height: 500px) { .hud .who { max-width: calc(var(--u) * 6.75 * 5); } } /* a phone lying down has more room beside the child than above */
+@media (max-height: 500px) { .hud .who { max-width: calc(var(--u) * 35); } } /* a phone lying down has more room beside the child than above */
 .hud .who button { animation: pop 0.35s cubic-bezier(0.3, 1.7, 0.5, 1) backwards; }
 .hud .who button:nth-child(n + 4) { animation-delay: 0.05s; }
 .hud .who img { position: absolute; inset: 8%; width: 84%; height: 84%; object-fit: cover; border-radius: 50%; }
@@ -364,6 +364,7 @@ select { font: inherit; padding: 0.25em 0.5em; border: 2.5px solid var(--ink); b
 /* Friends */
 .leaf:is(.friends, .team) { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
 .leaf .grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: calc(var(--u) * 0.85); align-content: center; padding: calc(var(--u) * 1.2) calc(var(--u) * 2.2) calc(var(--u) * 1.2) calc(var(--u) * 1.6); }
+.leaf .grid.many { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: calc(var(--u) * 0.75); }
 .mon { position: relative; display: grid; justify-items: center; align-content: start; border: 3px dashed rgba(74, 52, 38, 0.4); border-radius: 1.1em; padding: calc(var(--u) * 0.35) calc(var(--u) * 0.3) calc(var(--u) * 0.55); font: 700 calc(var(--u) * 1.16)/1.1 Grandstander; white-space: nowrap; transition: transform 0.15s, box-shadow 0.15s; }
 .mon img, .mon > .ic { width: 100%; height: auto; aspect-ratio: 1; object-fit: contain; display: block; }
 .mon img { filter: brightness(0) opacity(0.16); }
@@ -440,7 +441,7 @@ select { font: inherit; padding: 0.25em 0.5em; border: 2.5px solid var(--ink); b
   .book nav { right: calc(var(--u) * 5); left: calc(var(--u) * 2); top: auto; bottom: calc(100% - var(--u) * 1); display: flex; }
   .book nav button { flex: 0 1 calc(var(--u) * 9); min-width: 0; width: auto; padding: calc(var(--u) * 0.7) 0 calc(var(--u) * 2.3); border: 4px solid var(--ink); border-bottom: 0; border-radius: 1em 1em 0 0; translate: 0 calc(var(--u) * 0.8); }
   .leaf:is(.friends, .team), .leaf.nisser { grid-template-columns: minmax(0, 1fr); align-content: space-evenly; }
-  .leaf .grid { grid-template-columns: repeat(6, minmax(0, 1fr)); padding: calc(var(--u) * 1.4); gap: calc(var(--u) * 0.7); }
+  .leaf .grid, .leaf .grid.many { grid-template-columns: repeat(6, minmax(0, 1fr)); padding: calc(var(--u) * 1.4); gap: calc(var(--u) * 0.7); }
   .mon { font-size: calc(var(--u) * 1.05); letter-spacing: -0.02em; }
   .book .x { right: calc(var(--u) * -0.8); }
   .leaf article, .leaf.nisser section, .leaf.nisser section + section { padding: calc(var(--u) * 1.2) calc(var(--u) * 2); }
@@ -484,6 +485,8 @@ select { font: inherit; padding: 0.25em 0.5em; border: 2.5px solid var(--ink); b
 .photo .snap b { display: block; font-size: calc(var(--u) * 2.9); line-height: calc(var(--u) * 6); white-space: nowrap; }
 .photo .snap b.long { font-size: calc(var(--u) * 2.2); }
 .photo .snap.tall b.long { font-size: calc(var(--u) * 1.75); }
+.photo.tale { position: absolute; inset: 0; z-index: 12; }
+.photo .snap.down { transform: translateY(120vh); rotate: 14deg; }
 .photo .snap.home { transform: translate(var(--x), var(--y)) scale(0.08); rotate: 30deg; }
 @keyframes slip { from { transform: translateY(90vh); } }
 @keyframes develop { 0%, 12% { filter: grayscale(1) contrast(0.25) brightness(1.75); } 45% { filter: grayscale(1) contrast(1.35) brightness(1.3); } 100% { filter: none; } }
@@ -549,6 +552,16 @@ button.pola:hover { transform: scale(1.04); }
 .lyric { --u: min(var(--U), 2.1vh, 1.1vw); position: absolute; left: 50%; bottom: calc(7.5vh + var(--u) * 1.4); transform: translateX(-50%); font: 800 calc(var(--u) * 3.7)/1.15 Grandstander; white-space: nowrap; color: #fff; -webkit-text-stroke: 0.16em var(--ink); paint-order: stroke fill; }
 .lyric .sung { position: absolute; left: 0; top: 0; color: var(--c); animation: sung var(--t) linear both; }
 @keyframes sung { from { clip-path: inset(-20% 100% -20% 0); } to { clip-path: inset(-20% 0 -20% 0); } }
+/* Behind shut eyelids sheep jump over a fence, and somebody counts them */
+.herd { position: absolute; inset: 0; overflow: hidden; pointer-events: none; animation: herdin 0.25s both; }
+@keyframes herdin { from { opacity: 0; } }
+.herd .fence { position: absolute; left: 50%; top: 50%; width: calc(var(--u) * 15); transform: translateX(-50%); fill: #d9dcff; stroke: #22245e; stroke-width: 2.4; stroke-linejoin: round; }
+.herd .sheep { position: absolute; left: 50%; top: 50%; width: calc(var(--u) * 10); margin: calc(var(--u) * -3) 0 0 calc(var(--u) * -5); animation: herd 1.9s linear both; }
+.herd .sheep .ic { display: block; width: 100%; height: auto; animation: leap 1.9s linear both; }
+.herd b { position: absolute; left: 50%; top: calc(var(--u) * -13); translate: -50% 0; color: #fff3c4; font: 800 calc(var(--u) * 6)/1 Grandstander, "Trebuchet MS", sans-serif; text-shadow: 0 0.06em 0 #22245e; animation: counted 1.9s both; }
+@keyframes herd { from { transform: translateX(-62vw); } to { transform: translateX(62vw); } }
+@keyframes counted { 0%, 42% { opacity: 0; scale: 0.3; } 50% { opacity: 1; scale: 1.25; } 58%, 80% { opacity: 1; scale: 1; } 100% { opacity: 0; scale: 1; } }
+@keyframes leap { 0%, 100% { transform: none; } 6%, 94% { transform: translateY(-16%) rotate(-5deg); } 12%, 88% { transform: none; } 18%, 82% { transform: translateY(-16%) rotate(5deg); } 24%, 76% { transform: none; } 30%, 70% { transform: translateY(-20%); } 35% { transform: scale(1.1, 0.84); } 42% { transform: translateY(-58%) rotate(-16deg); } 50% { transform: translateY(-80%); } 58% { transform: translateY(-58%) rotate(16deg); } 65% { transform: scale(1.1, 0.84); } }
 @media (max-aspect-ratio: 1/1) {
   .bill, .lyric { --u: min(var(--U), 1.6vh, 2.6vw); }
   .bill, .bill.left, .bill.right, .bill.middle, .bill.sky { left: 50%; right: auto; top: 13%; width: 92vw; transform: translate(-50%, 0); }

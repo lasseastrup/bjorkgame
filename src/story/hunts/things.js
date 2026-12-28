@@ -2,6 +2,7 @@
 import * as THREE from "three";
 import { toyMaterial, mergeToys, paintGeo as P } from "../../game/brush.js";
 import { item } from "../../game/items.js";
+import { shader } from "../../render/globals.js";
 import { clamp, damp, dampAngle, wrapAngle, TAU } from "../kit.js";
 import { Spring } from "../../core/math.js";
 
@@ -665,3 +666,83 @@ const col = new THREE.Color(),
   s3 = new V(),
   q4 = new THREE.Quaternion(),
   e3 = new THREE.Euler();
+
+/** A piece of fence, as white as in every dream about sheep. */
+export const gaerde = () =>
+  toy([
+    ...[-0.36, 0, 0.36].flatMap((x) => [P(new THREE.CylinderGeometry(0.045, 0.05, 0.46, 10).translate(x, 0.23, 0), "#fff6e6"), P(sph(0.05, x, 0.47, 0, 1, 1.2, 1, 10), "#fff6e6")]),
+    ...[0.17, 0.35].map((y) => P(new THREE.BoxGeometry(1.0, 0.075, 0.04).rotateZ(0.02).translate(0, y, 0.045), "#f3e4c8")),
+  ]);
+/** A star: thick, soft at the edges, and with a light of its own. */
+export function stjerne(r = 0.16, col = "#ffd75e") {
+  const s = new THREE.Shape(),
+    at = (i, k) => [Math.cos((i / 10) * TAU + Math.PI / 2) * r * k, Math.sin((i / 10) * TAU + Math.PI / 2) * r * k];
+  s.moveTo(...at(9.5, 0.72));
+  for (let i = 0; i < 10; i++) s.quadraticCurveTo(...at(i, i % 2 ? 0.46 : 1.06), ...at(i + 0.5, 0.72));
+  const m = new THREE.Mesh(
+    new THREE.ExtrudeGeometry(s, { depth: r * 0.2, bevelEnabled: true, bevelThickness: r * 0.2, bevelSize: r * 0.16, bevelSegments: 5, curveSegments: 7 }).translate(0, 0, -r * 0.1),
+    shader({
+      uniforms: { uC: { value: new THREE.Color(col) }, uR: { value: r } },
+      vertex: `varying vec3 vN, vW, vO; void main(){ vO = position; vec4 w = modelMatrix * vec4(position, 1.0); vW = w.xyz; vN = normalize(mat3(modelMatrix) * normal); gl_Position = projectionMatrix * viewMatrix * w; }`,
+      fragment: `uniform vec3 uC; uniform float uR; varying vec3 vN, vW, vO; void main(){ vec3 n = normalize(vN), v = normalize(cameraPosition - vW); float f = 1.0 - sat(dot(n, v)), mid = 1.0 - smoothstep(0.0, uR, length(vO.xy));
+        vec3 c = uC * (1.25 + 0.45 * n.y) + vec3(1.0, 0.86, 0.55) * (0.95 * mid + 0.7 * f * f); gl_FragColor = vec4(c, 1.0); }`,
+    }),
+  );
+  m.renderOrder = 31;
+  return m;
+}
+/** A quilt over somebody who sits or lies down: soft hills, a white hem, and stars on it. `w`, `d`: how large. */
+export function dyne(w = 0.9, d = 0.8, { col = "#4d56c9", star = "#ffe08a", hill = 0.2 } = {}) {
+  const n = 26,
+    g = new THREE.PlaneGeometry(w, d, n, n).rotateX(-Math.PI / 2),
+    q = g.attributes.position,
+    high = (x, z) => {
+      const e = Math.min(1, Math.min(0.5 - Math.abs(x / w), 0.5 - Math.abs(z / d)) * 7);
+      return Math.sqrt(Math.max(0, 1 - (1 - e) ** 2)) * (0.05 + hill * Math.max(0, Math.cos((x / w) * Math.PI)) * Math.max(0, Math.cos((z / d) * Math.PI)) ** 0.7 + 0.016 * Math.sin(x * 15 + z * 5) + 0.012 * Math.sin(z * 19 - x * 7));
+    };
+  for (let i = 0; i < q.count; i++) q.setY(i, high(q.getX(i), q.getZ(i)));
+  g.computeVertexNormals();
+  const spots = [[-0.27, -0.2], [0.05, -0.3], [0.3, -0.12], [-0.1, 0.02], [0.2, 0.16], [-0.3, 0.18]].map(([x, z], i) => {
+    const R = (0.05 + 0.012 * (i % 3)) * Math.sqrt(w * d) * 1.15,
+      out = new THREE.Shape();
+    for (let k = 0; k < 10; k++) {
+      const f = k % 2 ? R * 0.52 : R,
+        v = (k / 10) * Math.PI * 2;
+      k ? out.lineTo(Math.sin(v) * f, Math.cos(v) * f) : out.moveTo(0, f);
+    }
+    const e = new THREE.ShapeGeometry(out).rotateX(-Math.PI / 2).rotateY(i * 1.3).translate(x * w, 0, z * d),
+      a = e.attributes.position;
+    for (let k = 0; k < a.count; k++) a.setY(k, high(a.getX(k), a.getZ(k)) + 0.006);
+    return P(e, star, 0.25);
+  });
+  const hem = new THREE.PlaneGeometry(w * 0.97, d * 0.16, n, 6).rotateX(-Math.PI / 2).translate(0, 0, -d * 0.4),
+    a = hem.attributes.position;
+  for (let i = 0; i < a.count; i++) a.setY(i, high(a.getX(i), a.getZ(i)) + 0.007);
+  hem.computeVertexNormals();
+  return toy([P(g, col), P(hem, "#fff4e2"), ...spots]);
+}
+/** A bed for somebody very small, with a moon cut out of its end. */
+export function seng() {
+  const wood = "#c98a4e",
+    dark = "#a86d38",
+    leg = (x, z, h) => P(new THREE.CylinderGeometry(0.035, 0.03, h, 10).translate(x, h / 2, z), dark),
+    knob = (x, z, y) => P(sph(0.045, x, y, z, 1, 1, 1, 12), wood),
+    end = (z, h) => {
+      const s = new THREE.Shape();
+      s.moveTo(-0.36, 0.14);
+      s.lineTo(-0.36, h * 0.78);
+      s.quadraticCurveTo(0, h * 1.24, 0.36, h * 0.78);
+      s.lineTo(0.36, 0.14);
+      const m = new THREE.Path();
+      m.absarc(0, h * 0.72, 0.075, 0, TAU, true);
+      s.holes.push(m);
+      return P(new THREE.ExtrudeGeometry(s, { depth: 0.035, bevelEnabled: true, bevelThickness: 0.008, bevelSize: 0.008, bevelSegments: 2, curveSegments: 14 }).translate(0, 0, z - 0.018), wood);
+    };
+  return toy([
+    ...[-0.36, 0.36].flatMap((x) => [leg(x, -0.62, 0.66), leg(x, 0.62, 0.46), knob(x, -0.62, 0.68), knob(x, 0.62, 0.48)]),
+    end(-0.62, 0.66), end(0.62, 0.44),
+    ...[-0.35, 0.35].map((x) => P(new THREE.BoxGeometry(0.035, 0.1, 1.22).translate(x, 0.2, 0), dark)),
+    P(sph(1, 0, 0.27, 0, 0.35, 0.09, 0.62, 22), "#fff4e2"),
+    P(sph(1, 0, 0.37, -0.42, 0.27, 0.07, 0.15, 18), "#ffffff"),
+  ]);
+}

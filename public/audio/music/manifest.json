@@ -44,5 +44,7 @@
   "dans_bas": {"file": "dans_bas.mp3", "duration": 34.10345, "loop": 33.103447, "pad": 0.5, "bpm": 116.0, "beatsPerBar": 4, "bars": 16, "group": "dans"},
   "dans_tromme": {"file": "dans_tromme.mp3", "duration": 34.10345, "loop": 33.103447, "pad": 0.5, "bpm": 116.0, "beatsPerBar": 4, "bars": 16, "group": "dans"},
   "jul": {"file": "jul.mp3", "duration": 41.26, "loop": null, "pad": 0, "bpm": 220.0, "beatsPerBar": 4, "bars": 36, "markers": {"chorus": 2.282, "second": 11.009, "verse": 19.736, "last": 28.464, "end": 38.282}},
-  "nytaar": {"file": "nytaar.mp3", "duration": 50.38, "loop": null, "pad": 0, "bpm": 108.0, "beatsPerBar": 4, "bars": 21, "markers": {"verse": 4.544, "chorus": 22.322, "tag": 40.143, "end": 42.76}}
+  "nytaar": {"file": "nytaar.mp3", "duration": 50.38, "loop": null, "pad": 0, "bpm": 108.0, "beatsPerBar": 4, "bars": 21, "markers": {"verse": 4.544, "chorus": 22.322, "tag": 40.143, "end": 42.76}},
+  "vugge_boks": {"file": "vugge_boks.mp3", "duration": 49.0, "loop": 48.0, "pad": 0.5, "bpm": 120.0, "beatsPerBar": 4, "bars": 24, "group": "vugge"},
+  "vugge_himmel": {"file": "vugge_himmel.mp3", "duration": 49.0, "loop": 48.0, "pad": 0.5, "bpm": 120.0, "beatsPerBar": 4, "bars": 24, "group": "vugge"}
 }

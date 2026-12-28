@@ -49,6 +49,7 @@ export const MOODS = {
   happy: { open: 1.02, browY: 0.02, smile: 0.95, wide: 1.12, blush: 0.55, sparkle: 0.3, low: 0.12 },
   joy: { open: 0.05, happy: 1, browY: 0.05, smile: 1, wide: 1.25, mouth: 0.75, blush: 0.75, low: 0.35 },
   love: { open: 1.12, browY: 0.04, smile: 0.9, wide: 1.05, pupil: 1.3, sparkle: 1, blush: 0.9 },
+  sick: { open: 0.62, browY: 0.0, browT: 0.3, smile: -0.9, wide: 0.75, pupil: 0.8, tilt: 0.35, blush: 0 },
   sad: { open: 0.78, browY: 0.02, browT: 0.38, smile: -0.7, wide: 0.8, pupil: 1.12, tilt: 0.3, blush: 0.2, sparkle: 0.6 },
   scared: { open: 1.22, browY: 0.09, browT: 0.32, smile: -0.35, wide: 0.7, mouth: 0.22, pupil: 0.6, tilt: 0.15 },
   surprised: { open: 1.25, browY: 0.12, smile: 0, wide: 0.55, mouth: 0.62, pupil: 0.8 },
@@ -59,6 +60,7 @@ export const MOODS = {
   proud: { open: 0.55, browY: 0.07, smile: 0.85, wide: 1.05, blush: 0.4 },
   cry: { open: 0.02, happy: 0, browT: 0.42, browY: 0.02, smile: -0.9, wide: 1.05, mouth: 0.6, tilt: 0.3 },
   blow: { open: 0.5, browY: 0.08, browT: 0.12, smile: 0, wide: 0.4, mouth: 0.4, blush: 1 },
+  yawn: { open: 0.03, happy: 0, browY: 0.09, browT: 0.1, smile: 0, wide: 0.66, mouth: 1, blush: 0.6 },
 };
 
 /** Only the triangles that actually carry fur. */

@@ -161,6 +161,7 @@ export class Drone extends Body {
     this.swing += dt;
     if (this.party) return this.disco(dt);
     if (this.homeward > 0) return this.goHome(dt);
+    if (this.nap || this.napping) return this.snooze(dt);
     this.calmFor = Math.max(0, this.calmFor - dt);
     const d = this.dist(p.pos),
       away = g.space.id !== "island" || g.cutscene || p.ride || g.noDrones;
@@ -517,6 +518,38 @@ export class Drone extends Body {
     this.say("dro_9", 1);
     g.hook("snowed", this);
   }
+  /** Somebody yawned, and there is nothing about that in the instructions either. */
+  snooze(dt) {
+    const a = this.actor,
+      g = this.game;
+    if (!this.napping) {
+      this.endSuck();
+      this.stop();
+      this.set("patrol");
+      this.asked = false;
+      this.doubt = this.zed = a.alarm = a.scan = a.dizzy = a.snow = 0;
+      a.feel("asleep");
+      this.beep("drone_confused");
+    }
+    this.napping = (this.napping ?? 0) + dt;
+    if (!this.nap) {
+      this.napping = 0;
+      this.calmFor = 7;
+      a.tilt.set(0, 0, 0);
+      a.scan = this.friend ? 0 : 1;
+      a.feel(this.friend ? "happy" : "neutral");
+      g.fx.emote(a, TILE.what, { color: "#ffe066", y: 0.75 });
+      return void this.beep();
+    }
+    const z = this.napping;
+    this.hover = damp(this.hover, 0.42 + 0.07 * Math.sin(z * 2.1), 1.5, dt);
+    a.tilt.z = damp(a.tilt.z, 0.2 + 0.08 * Math.sin(z * 1.05), 2, dt);
+    a.tilt.x = damp(a.tilt.x, 0.16, 2, dt);
+    if (z < this.zed) return;
+    this.zed = z + 3;
+    g.audio.sfx("drone_scan", { pos: this.pos, gain: 0.35, rate: 0.5, reach: 14 });
+    g.fx.emote(a, TILE.zed, { color: "#aeb6ff", y: 0.5 });
+  }
   /** When a region has its colours back, its vacuum cleaners get a taste for them. */
   befriend() {
     if (this.friend) return;
@@ -555,7 +588,7 @@ export class Drone extends Body {
     super.present(dt, cam);
     const g = this.game,
       d = this.dist(g.player.pos);
-    const on = this.party ? this.party.lit : !this.friend && !this.dark && this.state !== "snow" && d < 60 && !g.noDrones && !this.homeward;
+    const on = this.party ? this.party.lit : !this.friend && !this.dark && !this.napping && this.state !== "snow" && d < 60 && !g.noDrones && !this.homeward;
     this.lampA = damp(this.lampA, on ? (this.party ? 1.75 - 0.75 * G.uNight.value : 1) : 0, 6, dt);
     this.lamp.u.uClub.value = this.party ? 1 : 0;
     if (this.scripted && this.lampFollow !== false) {

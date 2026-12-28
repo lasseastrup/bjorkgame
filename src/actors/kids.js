@@ -163,7 +163,8 @@ const MAKE = {
 };
 const geos = {};
 let toy, both;
-function mesh(k) {
+/** One of the things the monster catchers carry, by its name. */
+export function mesh(k) {
   const g = (geos[k] ??= mergeToys(MAKE[k]())),
     m = new THREE.Mesh(g, k === "flag" || k === "net" ? (both ??= toyMaterial({ side: THREE.DoubleSide })) : (toy ??= toyMaterial())),
     s = new THREE.Mesh(g, m.material);

@@ -7,5 +7,6 @@ import { HuldaHunt } from "./hulda.js";
 import { OgsaaHunt } from "./ogsaa.js";
 import { TotHunt } from "./tot.js";
 import { BumHunt } from "./bum.js";
+import { GabHunt } from "./gab.js";
 
-export const HUNTS = [NogenHunt, BetteHunt, TikHunt, MagneHunt, HuldaHunt, OgsaaHunt, TotHunt, BumHunt];
+export const HUNTS = [NogenHunt, BetteHunt, TikHunt, MagneHunt, HuldaHunt, OgsaaHunt, TotHunt, BumHunt, GabHunt];

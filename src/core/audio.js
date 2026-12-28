@@ -107,7 +107,7 @@ export class Audio {
   setRoom(kind) {
     if (!this.ctx || this.room === kind) return;
     this.room = kind;
-    const [len, decay, wet, damping] = { outside: [0.9, 3.2, 0.1, 0.5], forest: [1.4, 3, 0.2, 0.45], shop: [0.5, 4, 0.14, 0.6], house: [0.6, 4, 0.13, 0.6], cellar: [2.8, 2.2, 0.42, 0.35], high: [1.2, 3, 0.05, 0.5], grey: [3.4, 2.4, 0.3, 0.3] }[kind] ?? [0.9, 3, 0.1, 0.5];
+    const [len, decay, wet, damping] = { outside: [0.9, 3.2, 0.1, 0.5], forest: [1.4, 3, 0.2, 0.45], shop: [0.5, 4, 0.14, 0.6], house: [0.6, 4, 0.13, 0.6], cellar: [2.8, 2.2, 0.42, 0.35], high: [1.2, 3, 0.05, 0.5], grey: [3.4, 2.4, 0.3, 0.3], dream: [3.8, 1.9, 0.46, 0.4] }[kind] ?? [0.9, 3, 0.1, 0.5];
     const c = this.ctx,
       n = (len * c.sampleRate) | 0,
       b = c.createBuffer(2, n, c.sampleRate);

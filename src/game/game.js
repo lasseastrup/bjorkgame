@@ -24,6 +24,9 @@ import { LINES, VOICES } from "../content/lines.js";
 import { Mood } from "./mood.js";
 import { Flow } from "./flow.js";
 import { Dance } from "./dance.js";
+import { Lids } from "./lids.js";
+import { Yawns } from "./yawns.js";
+import { Dreams } from "./dreams.js";
 import { aerial } from "./aerial.js";
 
 const v3 = (x, y, z) => new THREE.Vector3(x, y, z);
@@ -50,6 +53,9 @@ export class Game {
     this.still = 1; // 0 stops everybody in the middle of a jump, as in a photograph
     this.flow = new Flow(this); // how time runs for everybody but the child
     this.dance = new Dance(this); // and when it is music, how everything dances
+    this.lids = new Lids(this); // whoever is tired looks out between two eyelids
+    this.yawns = new Yawns(this);
+    this.dreams = new Dreams(this);
     this.goal = null;
     this.button = null; // a story can take over the big button: { icon, label }
     this.rideAct = null; // what it does up in the air
@@ -151,6 +157,8 @@ export class Game {
     }
     this.stepWorld?.(dt);
     this.dance.step(out);
+    this.lids.step(dt);
+    this.yawns.step(out);
     this.help.update(dt);
     const rush = this.rush;
     this.sched.step(dt * rush);
@@ -192,6 +200,9 @@ export class Game {
     this.engine.focus.copy(this.focus);
     this.mood.update(dt);
     this.flow.present(dt);
+    this.lids.present(dt);
+    this.yawns.present();
+    this.dreams.present(dt);
     if (indoors) {
       G.uTime.value = this.flow.clock;
       this.space.room.light(dt, this.world.sky.hour, this.space.night);
@@ -528,14 +539,14 @@ export class Game {
     if (open) u.w = 0;
   }
   /** Move everybody to another place, behind an iris. */
-  *enter(id, spot, { yaw = null, iris = true, y = null, before = null } = {}) {
+  *enter(id, spot, { yaw = null, iris = true, y = null, before = null, alone = false } = {}) {
     const p = this.player,
       free = p.lock();
     try {
       if (iris) yield* this.iris(false, 0.55);
       this.setSpace(id);
       p.place(spot.x, spot.z, yaw ?? spot.yaw ?? p.yaw, y ?? spot.y ?? null);
-      this.muffin.beside();
+      if (!alone) this.muffin.beside();
       before?.();
       this.cam.manual = 0;
       if (this.space.outside) this.cam.behind(p.yaw);

@@ -447,6 +447,21 @@ export class UI {
       this.cardT = setTimeout(() => (c.hidden = true), 700);
     }, seconds * 1000);
   }
+  /** Behind shut eyelids: number `i` of `n` sheep jumps over the fence. herd(null) wakes up. */
+  herd(i, n = 3) {
+    let h = this.e.herd;
+    if (i === null) {
+      h?.remove();
+      this.e.herd = null;
+      return;
+    }
+    if (!h) {
+      h = this.e.herd = el(`<div class="herd"><svg class="fence" viewBox="0 0 120 60" aria-hidden="true"><path d="M18 58V14l6-7 6 7v44zM54 58V10l6-7 6 7v48zM90 58V14l6-7 6 7v44z"/><path d="M6 24l108-3v9L6 33zM6 41l108-3v9L6 50z"/></svg></div>`);
+      this.root.append(h);
+    }
+    h.append(el(`<div class="sheep">${icon("lamb")}<b>${i + 1}</b></div>`));
+    void n;
+  }
   /** The words of the song, one line at a time, coloured as they are sung. */
   lyric(text, color = "#fff", seconds = 3) {
     const l = this.e.lyric;

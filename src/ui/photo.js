@@ -444,6 +444,53 @@ export class Photo {
     const out = await new Promise((ok, no) => c.toBlob((x) => (x ? ok(x) : no(new Error("no picture"))), "image/jpeg", 0.88));
     return this.album.add(out, c.width / c.height, words);
   }
+  /** A picture that belongs to a story: `click` takes it and keeps it, `look` lets everybody see it. */
+  tale() {
+    const g = this.g,
+      t = document.createElement("template");
+    t.innerHTML = `<div class="photo tale"><div class="finder"><i></i><i></i><i></i><i></i></div></div>`;
+    const n = t.content.firstElementChild,
+      fast = () => g.fast || g.rush > 1,
+      c = crop(innerWidth, innerHeight),
+      f = n.firstElementChild;
+    f.style.width = `${c.w}px`;
+    f.style.height = `${c.h}px`;
+    let shot = null;
+    if (!fast()) this.ui.root.append(n);
+    const film = this;
+    return {
+      *click(words) {
+        if (fast()) return;
+        let done = false;
+        g.still = 0;
+        try {
+          yield 0.03;
+          g.engine.snapshot((b) => film.develop(b, words).then((p) => ((shot = p), (done = true)), () => (done = true)));
+          g.audio.sfx("shutter", { vary: 0 });
+          n.classList.add("flash");
+          yield 0.12;
+          n.classList.remove("flash");
+          f.remove();
+          let t = 0;
+          yield (dt) => (t += dt) > 0.8 && (done || t > 5);
+        } finally {
+          g.still = 1;
+        }
+      },
+      *look(seconds) {
+        if (!shot || fast()) return;
+        const e = document.createElement("div");
+        e.className = `snap ${shot.aspect < 1 ? "tall" : ""}`;
+        e.innerHTML = `<img src="${shot.url}" alt="" style="aspect-ratio:${shot.aspect}" /><b>${shot.words}</b>`;
+        n.append(e);
+        yield seconds;
+        e.classList.add("down");
+        film.ui.sfx("ui_page_2");
+        yield 0.45;
+      },
+      close: () => n.remove(),
+    };
+  }
   /** The polaroid slides out, gets its colours, and flies into the book. */
   *show(shot) {
     const c = document.createElement("button");

@@ -224,6 +224,10 @@ export class Loft {
     h.feel("asleep");
     m.actor.feel("asleep");
     h.hand("L", null).hand("R", null);
+    if (g.did("h_gab") && g.story.hq?.monsters.gab) {
+      yield* this.under(g.story.hq.monsters.gab);
+      g.cam.cut(...this.view([5.3, 4.96, 0.3], [6.34, 4.5, -0.34], 38, [5.1, 5.12, 0.6], [6.32, 4.52, -0.3], 42));
+    }
     // Whoever dreams of cake gets cake
     const dream = ["muffin", "cookie", "strawberry", "muffin", "hjerte", "cookie", "cherry"].map((id, i) => {
         const q = s.put(item(id, 0.01), 6.1, 5, -0.4);
@@ -282,6 +286,54 @@ export class Loft {
     g.stats.nights = (g.stats.nights ?? 0) + 1;
     s.moved = -Math.PI / 2;
     s.stays = [6.25, -0.42, -0.9, DECK];
+  }
+  /** One floor down somebody is on guard. He has been there all the time, and now he may say good night himself. */
+  *under(b) {
+    const { g, stage: s } = this,
+      room = s.room,
+      o = room.origin,
+      a = b.actor,
+      star = (room.lamps.lygte ??= room.lamps.add("lygte", 0, 1, 0, 3.6, "#ffb45e", 1.6)),
+      shine = s.glide(0, 4);
+    b.stop();
+    b.brain = null;
+    b.held = b.always = true;
+    b.solid = false;
+    b.place(o.x + 5.86, o.z - 0.3, 0.05, o.y + UP, "house");
+    b.wasNear = undefined;
+    a.shown = true;
+    a.scaleNow = 1;
+    a.feel("asleep");
+    s.off.push(() => {
+      star.power = 0;
+      b.held = b.always = false;
+      g.story.hq.away(b);
+    });
+    s.each(() => {
+      const q = a.star();
+      star.pos.set(q.x - o.x, q.y - o.y, q.z - o.z + 0.12);
+      star.power = 0.9 * shine.v;
+      a.shine = shine.v;
+    });
+    g.cam.cut(...this.view([5.66, 4.22, 2.45], [5.86, 3.6, -0.3], 42, [5.62, 4.35, 3.0], [5.86, 3.62, -0.3], 46));
+    g.cam.film(2.4, 0.2);
+    g.sched.run(g.cam.move(...this.view([5.72, 4.08, 2.15], [5.86, 3.62, -0.3], 38, [5.68, 4.22, 2.7], [5.86, 3.64, -0.3], 42, { time: beat(g, 5) })));
+    yield beat(g, 0.7);
+    this.sfx("stardust_3", { gain: 0.5 });
+    shine.to = 1;
+    a.feel("sleepy");
+    // (his ceiling is somebody's bed)
+    a.lookAt(() => s.at(5.8, 4.4, 0.5));
+    yield beat(g, 0.8);
+    yield* g.say("gab_16", { actor: a, mood: "happy", gesture: "talk1" });
+    yield beat(g, 0.2);
+    a.lookAt(null);
+    a.yawn({ k: 0.5, hold: 0.6 });
+    this.sfx("gab", { gain: 0.35, delay: 0.5 });
+    yield beat(g, 2.1);
+    a.feel("asleep");
+    shine.to = 0.25;
+    yield beat(g, 0.6);
   }
   /** Lens, target and angle in one go: wide, and for a phone held upright. */
   view(cam, look, fov, tallCam, tallLook, tallFov, move) {

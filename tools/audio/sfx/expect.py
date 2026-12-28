@@ -239,4 +239,8 @@ EXPECT = [
     ('klap_*', 'a few children clapping once', 'Clapping|Hands|Applause|Slap, smack|Whip|Cap gun|Percussion|Snare drum|Drum|Finger snapping|Crack|Knock|Gunshot, gunfire|Tap|Burst, pop'),
     ('stamp_*', 'a heavy boot stamping on the ground', 'Thump, thud|Walk, footsteps|Run|Bass drum|Drum|Boom|Slam|Bang|Explosion|Knock|Thunk|Bouncing|Tap|Smash, crash'),
     ('bum_kaempe', 'a gigantic drum, and cups that rattle', 'Drum|Bass drum|Drum kit|Tabla|Timpani|Thump, thud|Tom-tom drum|Percussion|Snare drum|Boom|Music|Sound effect|Heart sounds, heartbeat|Throbbing|Thunk|Tap|Knock|Explosion|Thunder|Rumble|Dishes, pots, and pans|Glass|Clatter|Rattle|Gong|Clink, clank|Bell'),
+    ('gab', 'a very large monster yawning', 'Yawn|Sigh|Groan|Breathing|Roar|Moo|Bellow|Howl|Snoring|Whimper|Grunt|Male singing|Vocal music|Animal|Gasp|Wind|Growling|Livestock, farm animals, working animals|Cattle, bovinae'),
+    ('gaab_*', 'a child yawning', 'Yawn|Sigh|Groan|Breathing|Gasp|Whimper|Crying, sobbing|Child speech, kid speaking|Speech|Vocal music|Singing|Meow|Baby cry, infant cry|Screaming|Cat|Animal|Howl|Child singing'),
+    ('klokke', 'a soft bell', 'Bell|Glockenspiel|Chime|Tubular bells|Vibraphone|Music|Musical instrument|Ding|Celesta|Mallet percussion|Wind chime|Bicycle bell|Church bell|Singing bowl|Harp|Tuning fork|Marimba, xylophone|Electric piano|Ding-dong|Change ringing (campanology)|Jingle bell'),
+    ('hane', 'a cock crowing', 'Crowing, cock-a-doodle-doo|Chicken, rooster|Fowl|Turkey|Livestock, farm animals, working animals|Animal|Cluck|Bird|Yodeling|Howl|Goose|Domestic animals, pets'),
 ]

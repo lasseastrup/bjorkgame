@@ -102,7 +102,7 @@ export class After {
       function* () {
         yield 24;
         for (let i = 0; i < 16; i++) {
-          this.rocket();
+          if (g.space.outside) this.rocket();
           yield 0.5 + Math.random() * 1.6;
         }
         yield 30;

@@ -32,6 +32,7 @@ TRACKS = {
     'play_fnug': 'play', 'drone': 'drone', 'graa': 'graa', 'wake': 'wake', 'finale': 'finale', 'threat': 'threat',
     'sneeze_build': 'sneeze', 'color': 'color', 'reunion': 'reunion', 'credits': 'credits', 'jul': 'jul',
     'nytaar': 'nytaar', 'dans': 'dans', 'dans_tromme': 'dans', 'dans_bas': 'dans', 'dans_alle': 'dans',
+    'vugge': 'vugge', 'vugge_boks': 'vugge', 'vugge_himmel': 'vugge',
 }
 
 

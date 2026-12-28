@@ -400,6 +400,28 @@ HATS.sydvest = {
     return l;
   },
 };
+/** For somebody who has said good night to all nine of them. As long as Gab's own, and the star shines. */
+HATS.nathue = {
+  name: "Nathue", at: 0, tuck: 1,
+  light: [-0.452, -0.015, 0.02], // the star shines when it is dark
+  make: () => {
+    const seg = 28,
+      steps = 132,
+      g = sweep([[0, -0.03, C.z, 0.301], [0, 0.08, C.z - 0.005, 0.298], [-0.012, 0.21, -0.04, 0.246], [-0.06, 0.335, -0.06, 0.188], [-0.16, 0.42, -0.07, 0.142], [-0.285, 0.42, -0.07, 0.108], [-0.39, 0.33, -0.06, 0.08], [-0.44, 0.2, -0.045, 0.054], [-0.45, 0.09, -0.03, 0.026]], { seg, steps }),
+      n = g.attributes.position.count,
+      a = new Float32Array(n * 4),
+      two = ["#4f58cf", "#fff1da"].map((c) => new THREE.Color(c));
+    for (let i = 0; i < n; i++) {
+      const c = two[Math.floor((Math.floor(i / (seg + 1)) / steps) * 13) % 2];
+      a.set([c.r, c.g, c.b, 0], i * 4);
+    }
+    g.setAttribute("aCol", new THREE.BufferAttribute(a, 4));
+    const s = P(star(0.12, 0.34).rotateZ(0.16).translate(-0.452, -0.015, -0.012), "#ffc640"),
+      c = s.attributes.aCol.array;
+    for (let i = 0; i < c.length; i++) if (i % 4 < 3) c[i] *= 1.7; // brighter than any paint
+    return [g, P(band(0.3, 0.314, 0.054, 0, { lumps: 0.3, n: 24 }), "#fffaf2"), s];
+  },
+};
 /** Not a hat, but it lies on the same shelf: see goggles.js */
 HATS.briller = { name: "Nytårsbriller", at: 0, tuck: 0, eyes: true };
 let mat = null;
@@ -431,6 +453,7 @@ const ICON = {
   strik: `<path d="M12 44C12 6 52 6 52 44z" fill="#d8433a" ${o}/><path d="M15 32c10 4 24 4 34 0" fill="none" stroke="#fff4e4" stroke-width="5"/><rect x="8" y="41" width="48" height="12" rx="6" fill="#fff4e4" ${o}/><circle cx="32" cy="11" r="8" fill="#fff" ${o}/>`,
   gevir: `<path d="M24 44C20 30 10 30 8 12M14 26c2-6 2-10 4-14M40 44c4-14 14-14 16-32M50 26c-2-6-2-10-4-14" fill="none" stroke="#b98652" stroke-width="6" stroke-linecap="round"/><path d="M12 48c8-8 32-8 40 0" fill="none" stroke="#8a4b2a" stroke-width="7" stroke-linecap="round"/><circle cx="32" cy="54" r="6" fill="#ff3b30" ${o}/>`,
   briller: `<path d="M4 25h12M48 25h12" stroke="#453f63" stroke-width="8" stroke-linecap="round"/><circle cx="19" cy="34" r="13" fill="#cfe9ff" ${o}/><circle cx="45" cy="34" r="13" fill="#cfe9ff" ${o}/><circle cx="19" cy="34" r="13" fill="none" stroke="#ff8a2a" stroke-width="6"/><circle cx="45" cy="34" r="13" fill="none" stroke="#ff8a2a" stroke-width="6"/><path d="M14 37l7-8M40 37l7-8" stroke="#fff" stroke-width="3" stroke-linecap="round"/>`,
+  nathue: `<path d="M10 45C9 22 24 9 40 12c12 2 16 12 15 24-6-10-11-11-15-8 3 5 4 10 4 17z" fill="#5a63d6" ${o}/><path d="M13 32c9 3 20 3 28 0M21 19c6 1 11 3 15 7M44 13c-2 5-3 9-4 15" fill="none" stroke="#fff1da" stroke-width="4.4"/><rect x="5" y="42" width="43" height="12" rx="6" fill="#fff" ${o}/><path d="M54 34l2.6 5.4 6 .8-4.4 4.1 1.1 5.9-5.3-2.9-5.3 2.9 1.1-5.9-4.4-4.1 6-.8z" fill="#ffd84d" ${o}/>`,
   star: `<path d="M32 6l8 16 17 2-13 12 4 18-16-9-16 9 4-18L7 24l17-2z" fill="#ffd84d" ${o}/>`,
 };
 export const hatIcon = (id) => `<svg class="ic" viewBox="0 0 64 64">${ICON[id]}</svg>`;

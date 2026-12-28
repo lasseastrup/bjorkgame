@@ -142,6 +142,7 @@ export class HqRoom extends Room {
     this.lamp = null; // 0..1: how much the lamps give; null = by the clock
     this.awake = 1;
     this.alarm = 0; // 0..1: the cherry blinks
+    this.hush = 0; // 0..1: everybody is asleep, and so are the lamps
     this.day = { sky: new V3(), sun: new V3() };
     this.warm = new V3();
     this.want = { door: 0, slot: 0, scope: 0, snow: 0, oven: 0.7, map: 1 };
@@ -221,7 +222,8 @@ export class HqRoom extends Room {
       day = mix(10),
       f = 0.62 + 0.2 * Math.sin(T * 7.3) + 0.12 * Math.sin(T * 13.7 + 1.3) + 0.08 * Math.sin(T * 23.1 + 4),
       l = (this.lampNow = damp(this.lampNow ?? this.lamp ?? mix(7), this.lamp ?? mix(7), 5, dt)),
-      warm = 0.42 + 0.58 * l; // the doughnut is never quite out: this is a room without big windows
+      hush = (now.hush = damp(now.hush ?? 0, this.hush, 2.2, dt)),
+      warm = (0.42 + 0.58 * l) * (1 - 0.86 * hush); // the doughnut is never quite out: this is a room without big windows
     now.oven = damp(now.oven, want.oven, 3, dt);
     now.map = damp(now.map, want.map, 3, dt);
     now.alarm = damp(now.alarm, this.alarm, 5, dt);
@@ -235,8 +237,8 @@ export class HqRoom extends Room {
     this.lit("fill", w, 0.30, FRONT, 0.8);
     this.lit("lamp", LAMP, 0.92 * warm * (1 - 0.35 * now.alarm), TOP, 0.9);
     this.lit("alarm", RED, 2.6 * blink, TOP, 0.9);
-    this.lit("map", MAPC, 0.75 * now.map, TABLE, 0.9);
-    const heat = now.oven * (0.5 + 0.7 * f);
+    this.lit("map", MAPC, 0.75 * now.map * (1 - 0.9 * hush), TABLE, 0.9);
+    const heat = now.oven * (0.5 + 0.7 * f) * (1 - 0.55 * hush);
     this.lit("oven", FIRE, heat * 0.8, this.ovenAt, 1);
     for (let k = 0; k < NESTS; k++) {
       now.nest[k] = damp(now.nest[k], this.home[k], 3, dt);
@@ -257,7 +259,7 @@ export class HqRoom extends Room {
     G.uNight.value = night ?? 0;
     u.uEnvMid.value.copy(w).multiplyScalar(0.26);
     u.uEnvUp.value.copy(w).multiplyScalar(0.24);
-    u.uEnvDown.value.set(0.1, 0.055, 0.03).multiplyScalar(0.4 + 0.6 * day + 0.4 * l);
+    u.uEnvDown.value.set(0.1, 0.055, 0.03).multiplyScalar(0.4 + 0.6 * day + 0.4 * l * (1 - hush));
     u.uWinCol.value.copy(sky).multiplyScalar(skyK * (0.35 + 0.9 * day));
     for (const g of u.uGateCol.value) g.set(sun.x * sunK, sun.y * sunK, sun.z * sunK, 0.05);
     this.uOut.uDay.value.set(sky.x * (0.25 + 0.95 * day), sky.y * (0.25 + 0.95 * day), sky.z * (0.25 + 0.95 * day), day);
@@ -273,7 +275,7 @@ export class HqRoom extends Room {
     const L = this.lamps;
     L.lamp.power = 1.25 * warm * (1 - 0.35 * now.alarm);
     L.left.power = L.right.power = 0.6 * warm;
-    L.map.power = 0.5 * now.map;
+    L.map.power = 0.5 * now.map * (1 - 0.9 * hush);
     L.oven.power = 0.9 * heat;
     L.alarm.power = 2.4 * blink;
     L.sky.power = 0.55 * skyK * day;

@@ -157,8 +157,8 @@ class Part:
         s.add(shape, joint, k, color, fur); return s.add(shape.mirrored(), joint[:-1] + "R" if isinstance(joint, str) and joint.endswith("L") else joint, k, color, fur)
     def cut(s, shape, k=0.01): s.ops.append(("-", shape, None, k, None, None)); return s
     def paint(s, shape, color, soft=0.01, fur=None):
-        """Recolour where the surface lies inside a shape."""
-        s.paints.append((shape, hexc(color), soft, fur)); return s
+        """Recolour where the surface lies inside a shape. The colour may be a function of the place: (n, 3) numbers for n points."""
+        s.paints.append((shape, color if callable(color) else hexc(color), soft, fur)); return s
     def field(s, p):
         d = np.full(p.shape[:-1], 1e3, np.float32)
         for op, sh, j, k, c, fu in s.ops:
@@ -217,7 +217,7 @@ class Model:
         cw = np.exp(-D / (size * 0.006)); cols = np.stack([q.color if o[4] is None else o[4] for o in adds]); col = (cw[..., None] * cols).sum(1) / cw.sum(1, keepdims=True)
         fur = np.array([q.fur if o[5] is None else o[5] for o in adds], np.float32); fur = (cw * fur).sum(1) / cw.sum(1)
         for sh, c, so, fu in q.paints:
-            t = np.clip(0.5 - sh(v) / so, 0, 1); t = (t * t * (3 - 2 * t))[:, None]; col = col * (1 - t) + c * t
+            t = np.clip(0.5 - sh(v) / so, 0, 1); t = (t * t * (3 - 2 * t))[:, None]; col = col * (1 - t) + (c(v) if callable(c) else c) * t
             if fu is not None: fur = fur * (1 - t[:, 0]) + fu * t[:, 0]
         top = np.argsort(-W, 1)[:, :4]; ww = np.take_along_axis(W, top, 1); ww = ww / ww.sum(1, keepdims=True)
         wi = np.round(ww * 255).astype(int); wi[:, 0] += 255 - wi.sum(1)

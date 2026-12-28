@@ -1,5 +1,6 @@
 // The storyteller: decides what happens next. Each chapter is a coroutine in its own file.
 import * as THREE from "three";
+import { G } from "../render/globals.js";
 import { Place } from "../world/place.js";
 import { Drones } from "../game/drones.js";
 import { Home, YARD } from "./home.js";
@@ -181,8 +182,13 @@ export class Story {
         h.visible = g.hero.shown && !g.player.bush && !g.player.unseen;
         h.matrix.multiplyMatrices(j.matrixWorld, onHead);
         h.matrixWorldNeedsUpdate = true;
+        if (this.hatLight) this.hatLight.pos.set(...HATS[g.state.look.hat]?.light ?? [0, 0, 0]).applyMatrix4(h.matrix);
       },
     });
+    if (HATS[id].light && this.place && !this.hatLight) {
+      const pos = new THREE.Vector3();
+      this.hatLight = { pos, lamp: this.place.lights.add({ pos, color: "#ffdf96", r: 8.5, k: () => (this.hat?.visible && HATS[g.state.look.hat]?.light ? G.uNight.value * 1.25 : 0) }) };
+    }
   }
   dressUp() {
     const g = this.game;
@@ -246,6 +252,7 @@ export class Story {
     p.locked = 0;
     p.rail = p.ride = null;
     p.aloft = false;
+    p.weight = 1;
     g.hero.hang = 0;
     g.hero.tilt.set(0, 0, 0);
     p.noControl = 0;
@@ -256,6 +263,9 @@ export class Story {
     g.mood.tune = null;
     g.flow.reset();
     g.dance.clear();
+    g.lids.clear();
+    g.yawns.clear();
+    g.dreams.clear();
     g.holes.clear();
     want(g, null);
     g.setGoal(null);

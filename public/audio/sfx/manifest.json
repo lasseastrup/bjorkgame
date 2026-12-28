@@ -373,5 +373,12 @@
   "klap_3": {"file": "klap_3.mp3", "duration": 0.509, "loop": null},
   "stamp_1": {"file": "stamp_1.mp3", "duration": 0.446, "loop": null},
   "stamp_2": {"file": "stamp_2.mp3", "duration": 0.446, "loop": null},
-  "bum_kaempe": {"file": "bum_kaempe.mp3", "duration": 3.101, "loop": null}
+  "bum_kaempe": {"file": "bum_kaempe.mp3", "duration": 3.101, "loop": null},
+  "gab": {"file": "gab.mp3", "duration": 3.226, "loop": null},
+  "gaab_1": {"file": "gaab_1.mp3", "duration": 1.18, "loop": null},
+  "gaab_2": {"file": "gaab_2.mp3", "duration": 1.386, "loop": null},
+  "gaab_3": {"file": "gaab_3.mp3", "duration": 1.901, "loop": null},
+  "gaab_4": {"file": "gaab_4.mp3", "duration": 2.024, "loop": null},
+  "klokke": {"file": "klokke.mp3", "duration": 2.638, "loop": null},
+  "hane": {"file": "hane.mp3", "duration": 2.032, "loop": null}
 }

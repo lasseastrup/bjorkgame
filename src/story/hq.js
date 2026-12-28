@@ -5,6 +5,7 @@
 // the table are in hqscenes.js, the hunts themselves in hunts/, and what the monsters can do in game/powers.js.
 import { Room } from "../world/rooms.js";
 import { Tunnel } from "../world/tunnel.js";
+import { DreamRoom, weave } from "../world/dream.js";
 import { HqRoom } from "../world/hqroom.js";
 import { Gear } from "../actors/kids.js";
 import "../actors/small.js";
@@ -70,6 +71,18 @@ export class Headquarters {
   /** The button at the side is there while the alarm is on, and as a radio while everybody is out. */
   get waiting() {
     return this.awake && !this.busy && !this.playing && (this.hunt ? !!this.hunt.hint : !!this.calling);
+  }
+  /** The place of dreams is not built before somebody falls asleep so deeply that they get there. */
+  get dream() {
+    return (this.sky ??= this.g.addRoom("dream", new DreamRoom(this.g.engine)));
+  }
+  /** Generator: the same, but so slowly that nobody notices. */
+  *weave() {
+    if (this.sky || this.weaving) return;
+    this.weaving = true;
+    const shapes = yield* weave();
+    this.weaving = false;
+    this.sky ??= this.g.addRoom("dream", new DreamRoom(this.g.engine, shapes));
   }
   async load() {
     const g = this.g,

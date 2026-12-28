@@ -297,6 +297,7 @@ LOOKS.magne = { turn: 20, tilt: 1, at: ["head", 0, 0.165, 0], size: 1.02, mood: 
 LOOKS.hulda = { turn: 24, tilt: 1, at: ["head", 0, 0.115, 0], size: 0.70, mood: "happy", pose: (a) => a.equip(true) };
 LOOKS.ogsaa = { turn: 24, tilt: 1, at: ["head", -0.02, 0.115, 0], size: 0.68, mood: "happy" };
 LOOKS.bum = { turn: 18, tilt: 1, at: ["head", 0, -0.02, 0], size: 0.8, mood: "happy" };
+LOOKS.gab = { turn: 16, tilt: 1, at: ["head", 0.02, 0.17, 0], size: 1.36, mood: { open: 0.62, browY: 0.05, browT: 0.1, smile: 0.8, wide: 1.05, blush: 0.6, low: 0.2, sparkle: 0.5 } };
 LOOKS.tot = { turn: 20, tilt: 2, at: ["head", 0, -0.025, 0], size: 0.76, mood: "happy", key: 0.72, pose: (a) => (a.glad = a.s.glad = 0.55) };
 
 /** When everybody shouts at once: [who, x, y, size] as parts of the picture, the ones in front last. Made of the finished portraits. */

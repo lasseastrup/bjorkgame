@@ -182,7 +182,7 @@ export class Book {
     const cards = all.map(([who, name, colour]) => this.met(who)
       ? `<button class="mon got ${who === this.mate ? "sel" : ""}" data-f="${who}" style="--c:${colour}"><img src="${this.ui.img(who)}" alt="" /><span style="font-size:${Math.min(1, 7.6 / name.length).toFixed(2)}em">${name}</span></button>`
       : `<button class="mon" disabled><img src="${this.ui.img(who)}" alt="" /><span>?</span></button>`);
-    return `<div class="grid">${cards.join("")}</div>${this.article()}`;
+    return `<div class="grid ${cards.length > 16 ? "many" : ""}">${cards.join("")}</div>${this.article()}`;
   }
   met(who) {
     return TEAM.some((q) => q[0] === who) || this.g.did(`h_${who}`);

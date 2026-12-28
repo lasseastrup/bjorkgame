@@ -191,6 +191,7 @@ export class HouseRoom extends Room {
     this.walls = [];
     this.lamp = null; // 0..1: how dark it is outside; null = by the clock
     this.on = Object.fromEntries(ROOMS.map((r) => [r, 1])); // lamps that are switched on
+    this.hush = 0;
     this.awake = 1; // how much of the island is in colour
     this.day = { sky: new V3(), sun: new V3() };
     this.warm = new V3();
@@ -344,14 +345,17 @@ export class HouseRoom extends Room {
       { u, now, want, meta } = this;
     sky.copy(a[1]).lerp(b[1], t);
     sun.copy(a[3]).lerp(b[3], t);
-    const skyK = mix(2),
+    // hush 0..1: as dark as it ever gets, only the stars on the wallpaper shine
+    const hush = (now.hush = damp(now.hush ?? 0, this.hush, 4, dt)),
+      dusk = 1 - 0.9 * hush;
+    const skyK = mix(2) * dusk,
       sunK = mix(4) * (1 - 0.85 * this.uOut.uWet.value),
       az = (mix(5) * Math.PI) / 180,
       el = (mix(6) * Math.PI) / 180,
       day = mix(10),
       T = this.time,
       f = 0.62 + 0.2 * Math.sin(T * 7.3) + 0.12 * Math.sin(T * 13.7 + 1.3) + 0.08 * Math.sin(T * 23.1 + 4),
-      l = (this.lampNow = damp(this.lampNow ?? this.lamp ?? mix(7), this.lamp ?? mix(7), 5, dt));
+      l = (this.lampNow = damp(this.lampNow ?? this.lamp ?? mix(7), this.lamp ?? mix(7), 5, dt)) * (1 - 0.8 * hush);
     now.star = damp(now.star, want.star, 6, dt);
     now.cook = damp(now.cook, want.cook, 4, dt);
     now.lava = damp(now.lava, want.lava, 2.4, dt);
@@ -364,8 +368,8 @@ export class HouseRoom extends Room {
     this.lit("fill", w, 0.34 * (1 - 0.62 * own * (1 - day)), FRONT, 0.8);
     const flame = (0.45 + 0.55 * l) * (0.55 + 0.6 * f);
     this.lit("fire", FIRE, flame * 0.8, this.at_fire ?? (this.at_fire = new V3(...meta.fire)), 1);
-    this.lit("stairs", UP, 1.3 + 0.7 * l, BELOW, 1);
-    this.lit("fairy", LAMP, 0.35 + 0.9 * l, LAMPS_AT.landing, 0.4);
+    this.lit("stairs", UP, (1.3 + 0.7 * l) * dusk, BELOW, 1);
+    this.lit("fairy", LAMP, (0.35 + 0.9 * l) * dusk, LAMPS_AT.landing, 0.4);
     // Every room has a lamp of its own
     const on = ROOMS.map((r, k) => (now.lamps[k] = damp(now.lamps[k], this.on[r], 9, dt)) * (0.12 + 0.88 * l)),
       [kit, liv, bath, mor, lan, mine] = on;
@@ -390,7 +394,7 @@ export class HouseRoom extends Room {
     G.uNight.value = night ?? 0;
     u.uEnvMid.value.copy(w).multiplyScalar(0.24);
     u.uEnvUp.value.copy(w).multiplyScalar(0.18);
-    u.uEnvDown.value.set(0.09, 0.05, 0.026).multiplyScalar(0.4 + 0.6 * day + 0.4 * l);
+    u.uEnvDown.value.set(0.09, 0.05, 0.026).multiplyScalar((0.4 + 0.6 * day + 0.4 * l) * dusk);
     u.uWinCol.value.copy(sky).multiplyScalar(skyK * (0.35 + 0.9 * day));
     // Sunbeams through two windows of the storey one is on
     const up = this.local.y > meta.up - 0.9,
@@ -423,7 +427,7 @@ export class HouseRoom extends Room {
     glow[15].copy(STAR).multiplyScalar(3.2 * now.star);
     glow[9].copy(ICE).multiplyScalar(0.1 + 2.6 * fr);
     glow[11].copy(FIRE).multiplyScalar(now.cook * (1.0 + 1.6 * f));
-    for (let n = 0; n < 5; n++) glow[24 + n].copy(FAIRY[n]).multiplyScalar(3.0 * (0.25 + 0.75 * l));
+    for (let n = 0; n < 5; n++) glow[24 + n].copy(FAIRY[n]).multiplyScalar(3.0 * (0.25 * dusk + 0.75 * l));
     // Lamps for people
     const L = this.lamps;
     L.kitchen.power = kit;

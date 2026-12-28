@@ -397,8 +397,8 @@ function* eating(hq, cake, n) {
 
 // --- Before we go out ---------------------------------------------------------------------------------------------------------
 /** Where everybody stands round the map: [place at the table, how high above the floor]. */
-const TABLE = { karla: 12, selma: 1.1, viggo: 14.9, ib: 3.5, bo: 4.7, noor: 10.4, fie: 6.2, anton: 7.4, malle: 8.6 };
-const around = (hq, k, r = 1.62) => {
+export const TABLE = { karla: 12, selma: 1.1, viggo: 14.9, ib: 3.5, bo: 4.7, noor: 10.4, fie: 6.2, anton: 7.4, malle: 8.6 };
+export const around = (hq, k, r = 1.62) => {
   const a = (k / 16) * Math.PI * 2;
   return [Math.sin(a) * r, 0.1 - Math.cos(a) * r, Math.atan2(-Math.sin(a), Math.cos(a))];
 };
@@ -407,6 +407,7 @@ export function* briefing(hq, hunt) {
     { g, room: r, A, kids, cut, glide, close, say } = T,
     h = g.hero,
     first = !!hq.crumbs;
+  if (hunt.opening) return void (yield* hunt.opening(T)); // this time the table is told something else
   hq.home = false;
   for (const id in kids) hq.stand(kids[id]);
   yield* hq.stage.play((function* () {

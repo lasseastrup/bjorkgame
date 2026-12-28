@@ -806,6 +806,186 @@ Bum.prototype.moves = {
   tummy: { len: 2.4, keys: [[0, {}], [0.4, { head: [0.34, 0.06, 0], armR: [-0.75, 0.7, 0.05] }], ...beat(4, 0.6, 0.34, (o) => [{ head: [0.36, 0.06, 0.05], armR: [-0.8, o ? 0.85 : 0.6, o ? 0.05 : -0.1] }]), [2.4, {}]] },
 };
 
+// --- Gab -----------------------------------------------------------------------------------------------------------
+/** Stars in the fur, wherever it is blue, and on his back a constellation that everybody knows. */
+const STARRY = /* glsl */ `
+  float h3(vec3 p){ p = fract(p * 0.1031); p += dot(p, p.zyx + 31.32); return fract((p.x + p.y) * p.z); }
+  vec3 pattern(vec3 alb, vec3 b, vec3 n, int id){
+    if (id == 5 && alb.g < 0.02 * alb.b) { // the nightcap: how far out on it we are is in the red
+      float s = pow(max(alb.r / alb.b, 0.0), 0.4545) * 5.6 + 0.1, w = fwidth(s) + 0.015; return mix(vec3(0.70, 0.045, 0.030), vec3(0.92, 0.80, 0.58), smoothstep(0.25 - w, 0.25 + w, abs(fract(s) - 0.5))) * alb.b;
+    }
+    if (id != 0) return alb;
+    float px = length(fwidth(b)), blue = smoothstep(0.52, 0.40, alb.b), s = 0.0;
+    for (int i = 0; i < 2; i++) {
+      float f = i == 0 ? 13.0 : 23.0; vec3 q = b * f + float(i) * 5.3, c = floor(q), o = vec3(h3(c + 1.7), h3(c + 4.1), h3(c + 9.2)); float r = (i == 0 ? 0.0125 : 0.0072) * (0.75 + 0.5 * o.x), d = length(fract(q) - 0.25 - 0.5 * o) / f;
+      s += step(i == 0 ? 0.60 : 0.66, h3(c + 2.9)) * smoothstep(r + px, r * 0.35, d) * min(1.0, r / px) * (0.72 + 0.28 * sin(uTime * (1.2 + 2.5 * o.y) + o.z * 40.0));
+    }
+    // The plough
+    vec2 p = vec2(-b.x, b.y); float d = 9.0; vec2 v[7] = vec2[7](vec2(0.215, 0.655), vec2(0.205, 0.500), vec2(0.075, 0.475), vec2(0.060, 0.590), vec2(-0.045, 0.640), vec2(-0.130, 0.665), vec2(-0.235, 0.600));
+    for (int i = 0; i < 7; i++) d = min(d, length(p - v[i]));
+    float back = smoothstep(0.0, -0.4, n.z) * step(b.z, 0.0); s *= 1.0 - 0.75 * back; s += back * smoothstep(0.021 + px, 0.010, d) * 1.25;
+    return mix(alb, vec3(1.45, 1.05, 0.36), clamp(s, 0.0, 1.0) * blue);
+  }`;
+const STAR = new THREE.Vector3(-0.08, -0.218, 0.073); // the end of the nightcap, from its last joint
+/**
+ * Gab, who lives under the bed. The head turns about a hinge far back in it, so that the mouth goes from ear to ear, and when
+ * he yawns one can see the night in there. He is as old as the house, he has never hurt anybody, and he is always tired.
+ */
+export class Gab extends Small {
+  constructor(data, opts = {}) {
+    super(data, {
+      pattern: STARRY,
+      furDense: 0.72,
+      furClump: 1.1,
+      furRoot: 0.55,
+      face: { mouth: false, blushAmount: 0 },
+      gait: { walk: 1.0, run: 3.2 },
+      way: { step: 0.36, lift: 0.055, waddle: 0.15, bob: 0.03, arms: 0.5, lean: 0.04 },
+      lids: 0.74,
+      ...opts,
+      name: "gab",
+      headHeight: 1.05,
+      radius: 0.46,
+    });
+    this.wishes({ gape: [70, 11], swell: [60, 9], shine: 3, squeeze: 7 });
+    this.nod = 0; // how far the head has sunk, when he falls asleep standing up
+    this.droop = 0.2;
+    this.habits = ["rub", "doze", "scratch"];
+    this.restless = [2.5, 6];
+    this.jiggle("cap1", { tip: [-0.12, 0.06, 0], k: 46, c: 4.5, max: 0.5 }).jiggle("cap2", { tip: [-0.12, -0.04, 0.02], k: 34, c: 3.6, max: 0.7 }).jiggle("cap3", { tip: [-0.05, -0.2, 0.02], k: 30, c: 3.0, max: 0.9 });
+    for (const [n, x] of [["L", 1], ["R", -1]]) this.jiggle(`ear${n}`, { tip: [x * 0.13, -0.14, 0], k: 80, c: 6.5, max: 0.5 }).jiggle(`tip${n}`, { tip: [x * 0.03, -0.14, 0], k: 60, c: 5, max: 0.6 });
+    this.jiggle("moon", { tip: [0, -0.09, 0], k: 60, c: 3, max: 0.6 });
+  }
+  /** Where the star is, and there is light round about it. */
+  star(o = new THREE.Vector3()) {
+    return o.copy(STAR).applyMatrix4(this.j.cap3.matrixWorld);
+  }
+  /**
+   * A yawn. First all the air goes in, then the mouth opens and nobody can see an end to it, and then it is over and he smacks
+   * his lips. `out(k)` is called when it comes out, and lasts `hold` seconds.
+   */
+  yawn({ k = 1, hold = 1.1, out = null } = {}) {
+    if (this.yawning) return this;
+    this.yawning = { t: 0, k, hold, out };
+    this.gesture("stretch");
+    return this;
+  }
+  more(dt, v, { breath, k, still }) {
+    const { j, s, t } = this,
+      Y = this.yawning,
+      P = this.pose.mouth?.[0] ?? 0,
+      dozing = this.mood === "asleep" ? 1 : 0;
+    let gape = 0,
+      swell = 0,
+      eyes = 0;
+    if (Y) {
+      Y.t += dt;
+      const a = 0.75, // air goes in
+        b = a + 0.32,
+        c = b + Y.hold,
+        e = c + 0.45,
+        q = Y.t;
+      if (q >= b - 0.1 && !Y.done) (Y.done = true), Y.out?.(Y.k);
+      gape = Y.k * (0.12 * smooth(0, a, q) + 0.88 * smooth(a, b, q)) * (1 - smooth(c, e, q)) + 0.12 * Math.max(0, Math.sin((q - e) * 17)) * smooth(e, e + 0.05, q) * (1 - smooth(e + 0.55, e + 0.7, q));
+      gape += 0.02 * Math.sin(q * 34) * smooth(b, b + 0.2, q) * (1 - smooth(c - 0.2, c, q));
+      swell = Y.k * smooth(0, a, q) * (1 - 0.65 * smooth(b, c, q)) * (1 - smooth(c, e, q));
+      eyes = smooth(0.2, a, q) * (1 - smooth(c + 0.1, e + 0.2, q));
+      if (q > e + 0.8) this.yawning = null;
+    }
+    this.gape = Math.max(gape, this.wide ?? 0);
+    this.swell = swell;
+    this.squeeze = eyes;
+    // Asleep: in through the nose, and out between lips that flutter
+    this.doze = damp(this.doze ?? 0, dozing, 2.5, dt);
+    const z = (t * 0.36) % 1,
+      snore = this.doze * (z < 0.45 ? 0.25 * smooth(0, 0.45, z) : (0.22 + 0.10 * Math.sin(t * 52) * (1 - z)) * (1 - smooth(0.8, 1, z))),
+      talk = this.puppet.u.uMouth.value.x,
+      open = Math.max(s.gape, talk * 0.30, P * 0.42, snore * 0.62);
+    this.open = open;
+    this.breathing = this.doze * (z < 0.45 ? smooth(0, 0.45, z) : 1 - smooth(0.45, 0.95, z));
+    const big = s.swell * 0.10 + this.breathing * 0.05;
+    j.body.scale.x *= 1 + big;
+    j.body.scale.y *= 1 + big * 0.7 + s.gape * 0.05;
+    j.body.scale.z *= 1 + big;
+    // Both lips meet when nothing is said; looking to the side is done by all of him, or one lip would slide past the other
+    const side = j.head.rotation.y,
+      roll = j.head.rotation.z;
+    j.chest.rotation.y += side * 0.55;
+    j.chest.rotation.z += roll * 0.8;
+    j.head.rotation.y = side * 0.12;
+    j.head.rotation.z = roll * 0.1;
+    j.head.rotation.x = j.head.rotation.x * (1 - 0.7 * s.gape) * (j.head.rotation.x < 0 ? 0.25 : 0.35) + 0.062 - open * 1.02;
+    j.chest.rotation.x += -0.10 * s.gape + 0.10 * this.nod + 0.05 * this.doze;
+    j.jaw.rotation.x += 0.025 + open * 0.40;
+    j.tongue.rotation.x += 0.10 * open - 0.18 * s.gape + 0.05 * Math.sin(t * 9) * s.gape;
+    j.moon.rotation.z += 0.18 * Math.sin(t * 7) * s.gape;
+    j.moon.rotation.x -= j.head.rotation.x; // it hangs straight down, however far back the head is
+    j.moon.scale.setScalar(Math.max(0.001, 1.2 * smooth(0.24, 0.75, open))); // (it only shows when he really yawns)
+    for (const [n, sg] of [["L", 1], ["R", -1]]) {
+      j[`arm${n}`].rotation.z += sg * (0.07 * breath + 0.10 * s.swell);
+      j[`ear${n}`].rotation.z += sg * (0.10 * s.gape - 0.05 * this.doze + 0.03 * Math.sin(t * 1.1 + sg));
+      j[`brow${n}`].position.y += 0.012 * s.squeeze - 0.012 * this.doze;
+      j[`brow${n}`].rotation.z += -sg * 0.22 * (this.mood === "sad" || this.mood === "love" ? 1 : 0.35);
+    }
+    void k, still;
+    const g = 0.5 + 1.5 * s.shine;
+    this.puppet.u.uGlow.value.setRGB(1.25 * g, 1.12 * g, 0.82 * g);
+  }
+  after(dt) {
+    super.after(dt);
+    for (const m of this.puppet.eyes) {
+      const e = m.material.uniforms;
+      e.uEye.value.z *= 1 - this.s.squeeze;
+      e.uJoy.value = Math.max(e.uJoy.value, 0);
+      e.uEmit.value = 0.05 + 0.5 * this.s.shine;
+    }
+  }
+}
+Gab.prototype.moves = {
+  ...Small.prototype.moves,
+  // Both arms up and out, on tiptoe, and down again
+  stretch: { len: 3.0, keys: [[0, {}], [0.7, both({ armL: [-0.5, 0, 1.5], handL: [0, 0, 0.4], body: [-0.06, 0, 0] }), 0.02], [1.2, both({ armL: [-0.3, 0, 2.3], handL: [0, 0, 0.5], body: [-0.12, 0, 0] }), 0.035], [2.1, both({ armL: [-0.3, 0, 2.2], handL: [0, 0, 0.6], body: [-0.10, 0, 0] }), 0.03], [2.6, both({ armL: [-0.9, -0.2, 0.2] })], [3.0, {}]] },
+  // A paw in one eye
+  rub: { len: 2.4, keys: [[0, {}], [0.4, { armR: [-2.15, 0.55, 0.2], head: [0.08, 0, 0.1], lids: [0.8, 0, 0] }], ...beat(5, 0.55, 0.24, (o) => [{ armR: [-2.15, o ? 0.75 : 0.5, 0.2], head: [0.1, 0, 0.12], lids: [0.9, 0, 0] }]), [2.4, {}]] },
+  // The head sinks, and then he has never been asleep at all
+  doze: { len: 3.4, keys: [[0, {}], [1.8, { chest: [0.24, 0, 0.05], lids: [1, 0, 0] }, -0.02], [2.3, { chest: [0.30, 0, 0.08], lids: [1, 0, 0] }, -0.03], [2.45, { chest: [-0.10, 0, 0], lids: [0, 0, 0] }, 0.05], [3.4, {}]] },
+  scratch: { len: 2.0, keys: [[0, {}], [0.35, { armL: [-0.7, -0.75, -0.1], chest: [0.05, 0, -0.05] }], ...beat(5, 0.5, 0.2, (o) => [{ armL: [-0.7, -0.75, o ? 0.1 : -0.25], chest: [0.05, 0, -0.06], lids: [0.7, 0, 0] }]), [2.0, {}]] },
+  // He opens as wide as a door, and it is gone
+  gulp: { len: 1.5, keys: [[0, {}], [0.28, both({ mouth: [1.6, 0, 0], armL: [-0.5, 0, 0.9], body: [-0.1, 0, 0] }), 0.02], [0.52, both({ mouth: [1.7, 0, 0], armL: [-0.5, 0, 0.9], body: [0.1, 0, 0] })], [0.62, both({ mouth: [0, 0, 0], armL: [-0.8, -0.3, 0], body: [0.12, 0, 0], lids: [0.9, 0, 0] }), -0.03], [0.95, both({ armL: [-0.8, -0.3, 0], lids: [0.7, 0, 0] })], [1.5, {}]] },
+};
+
+// --- The moon in the dream ---------------------------------------------------------------------------------------------
+/** It hangs in the middle of the dream and sleeps. It has no feet, so it neither walks nor stands; `shine` is how much light it gives. */
+export class Maane extends Small {
+  constructor(data, opts = {}) {
+    super(data, {
+      face: { y: 0.352, scale: 0.1, mouthY: 0.1, mouthW: 0.62, teeth: 0.2, tongue: 1, front: 0.3, line: 0.05, blushAmount: 0 },
+      way: { step: 0.4, lift: 0, waddle: 0, bob: 0, arms: 0, lean: 0 },
+      lids: 0.9,
+      ...opts,
+      name: "maane",
+      headHeight: 0.6,
+      radius: 0.5,
+    });
+    this.wishes({ shine: 2.5 });
+    this.shine = 0.75;
+    this.habits = [];
+    this.jiggle("cap1", { tip: [0.12, 0.08, 0], k: 40, c: 4, max: 0.5 }).jiggle("cap2", { tip: [0.13, -0.02, 0.03], k: 30, c: 3.2, max: 0.7 }).jiggle("cap3", { tip: [0.06, -0.18, 0.03], k: 26, c: 2.6, max: 0.9 });
+  }
+  more(dt, v, { breath }) {
+    const { j, t } = this,
+      dozing = (this.doze = damp(this.doze ?? 0, this.mood === "asleep" ? 1 : 0, 2, dt)),
+      z = (t * 0.22) % 1,
+      air = dozing * (z < 0.45 ? smooth(0, 0.45, z) : 1 - smooth(0.45, 0.95, z));
+    j.body.scale.multiplyScalar(1 + 0.02 * breath * (1 - dozing) + 0.035 * air);
+    j.head.rotation.z += 0.07 * Math.sin(t * 0.5) * (0.4 + 0.6 * dozing);
+    j.head.rotation.x += 0.05 * dozing;
+    for (const n of ["L", "R"]) j[`brow${n}`].position.y -= 0.012 * dozing - 0.02 * air;
+    const u = this.puppet.u;
+    u.uFill.value = this.s.shine;
+  }
+}
+
 const add = (id, make, fur = true) => (CAST[id] = { file: id, make, fur });
 add("nogen", (d, o) => new Nogen(d, o));
 add("bette", (d, o) => new Bette(d, o));
@@ -817,4 +997,6 @@ add("hale", (d, o) => new Hale(d, o));
 add("tot", (d, o) => new Tot(d, o));
 add("skymor", (d, o) => new Skymor(d, o));
 add("bum", (d, o) => new Bum(d, o));
+add("gab", (d, o) => new Gab(d, o));
+add("maane", (d, o) => new Maane(d, o), false);
 void mirror;
