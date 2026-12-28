@@ -96,7 +96,8 @@ h1, h2, .logo, .card, kbd, .go, .play { font-family: Grandstander, "Trebuchet MS
 .round.power .left { position: absolute; inset: calc(var(--u) * -0.35); transform: rotate(-90deg); opacity: 0; }
 .round.power.on .left { opacity: 1; }
 .round.power .left circle { fill: none; stroke: #ffb52e; stroke-width: 9; stroke-linecap: round; stroke-dasharray: 0 200; transition: stroke-dasharray 0.25s linear; }
-.hud .who { position: absolute; right: calc(var(--safe-r) + var(--u) * 7.6); bottom: calc(var(--safe-b) + var(--u) * 13); display: flex; flex-wrap: wrap-reverse; justify-content: flex-end; gap: calc(var(--u) * 0.9); max-width: calc(100% - var(--u) * 11); }
+.hud .who { position: absolute; right: calc(var(--safe-r) + var(--u) * 7.6); bottom: calc(var(--safe-b) + var(--u) * 13); display: flex; flex-wrap: wrap; justify-content: flex-end; gap: calc(var(--u) * 0.9); max-width: calc(var(--u) * 6.75 * var(--n, 3)); }
+@media (max-height: 500px) { .hud .who { max-width: calc(var(--u) * 6.75 * 5); } } /* a phone lying down has more room beside the child than above */
 .hud .who button { animation: pop 0.35s cubic-bezier(0.3, 1.7, 0.5, 1) backwards; }
 .hud .who button:nth-child(n + 4) { animation-delay: 0.05s; }
 .hud .who img { position: absolute; inset: 8%; width: 84%; height: 84%; object-fit: cover; border-radius: 50%; }

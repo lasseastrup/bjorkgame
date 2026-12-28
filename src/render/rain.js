@@ -130,7 +130,8 @@ export class Rain {
 /** Seven colours. In the sky it is always opposite the sun and in front of the clouds, for that is where the rain is. But one
  *  that `stands` has its foot in the grass and stays there, and is drawn over the sky as if with a brush. */
 export class Rainbow {
-  constructor(scene, stands = false) {
+  /** `stands`: on the ground with both its feet, instead of far away in the sky. `wide`: its band, as a part of its radius. */
+  constructor(scene, stands = false, wide = 0.15) {
     const n = 96,
       pos = [],
       idx = [];
@@ -154,7 +155,7 @@ export class Rainbow {
     const place = stands
       ? /* glsl */ `
           float a = -0.09 + position.x * 3.32; vec3 x = vec3(uAcross.x, 0.0, uAcross.y);
-          vec3 w = uFoot.xyz + x * uFoot.w + (vec3(0.0, sin(a), 0.0) - x * cos(a)) * (uFoot.w + (position.y - 0.5) * uFoot.w * 0.15);
+          vec3 w = uFoot.xyz + x * uFoot.w + (vec3(0.0, sin(a), 0.0) - x * cos(a)) * (uFoot.w + (position.y - 0.5) * uFoot.w * ${wide.toFixed(3)});
           vDir = w - cameraPosition; gl_Position = projectionMatrix * viewMatrix * vec4(w, 1.0);`
       : /* glsl */ `
           float a = radians(mix(37.4, 45.4, position.y)), t = position.x * ${TAU.toFixed(5)};

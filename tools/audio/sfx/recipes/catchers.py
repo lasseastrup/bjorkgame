@@ -317,3 +317,72 @@ def film_burst(r):
     for k, n in enumerate((79, 83, 86, 91, 95, 98)):
         y.add(strike('glass', 440 * 2 ** ((n - 69) / 12), 1.1, r, .0006, .9), .10 + .055 * k, .06)
     return space(y.x, 'outdoor', -13)
+
+
+# ---------------------------------------------------------------- Tot, a cloud that has to be blown home
+
+@sound('pust', 'magic', n=3, offset=-2)
+def pust(r, i):
+    """In through the nose, and out through a round mouth: hhh - FUUUUU, and the wind it makes whistles a little at the end."""
+    y = Tape(1.35)
+    y.add(bp(noise(N(.14), r, -1), 700, 2400) * curve(.14, (0, 0), (.09, 1), (.14, 0)), 0, .20)
+    d = .62 + .05 * i
+    n = noise(N(d), r, -.6)
+    lips = bp(n, 330 + 40 * i, 900 + 90 * i) * .9 + bp(n, 1500, 4200) * .34                    # the mouth is a pipe with a round end
+    y.add(rms1(lips) * curve(d, (0, 0), (.05, 1), (.30, .85), (d, 0)), .14, .36)
+    y.add(whoosh(d + .3, glide(d + .3, (0, 420), (.28, 1150 + 160 * i), (d + .3, 520)), r, 1.6, curve(d + .3, (0, 0), (.20, 1), (d + .3, 0))), .20, .50)
+    y.add(whistle(.55, [(0, 980 + 90 * i), (.4, 1330 + 120 * i), (1, 1120 + 90 * i)], r, amp=curve(.55, (0, 0), (.2, 1), (.55, 0)), partials=(1,), vib=(5, .012), air=.5), .34, .07)
+    return space(y.x, 'outdoor', -17)
+
+
+@sound('pust_alle', 'magic', offset=0)
+def pust_alle(r):
+    """Ten children blow at the same time. It becomes a proper wind, and it goes upwards."""
+    y = Tape(2.6)
+    for k in range(10):
+        d = r.uniform(.6, .95)
+        n = noise(N(d), r, -.6)
+        f = r.uniform(300, 620)
+        y.add(rms1(bp(n, f, f * 2.6) + .3 * bp(n, 1500, 4200)) * curve(d, (0, 0), (.06, 1), (d * .5, .8), (d, 0)), r.uniform(0, .22), .15)
+    y.add(whoosh(2.0, glide(2.0, (0, 260), (.7, 900), (2.0, 2300)), r, 1.3, curve(2.0, (0, 0), (.5, 1), (1.2, .8), (2.0, 0))), .18, .70)
+    y.add(whoosh(1.9, glide(1.9, (0, 160), (.8, 420), (1.9, 700)), r, .9, curve(1.9, (0, 0), (.6, 1), (1.9, 0))), .22, .55)
+    y.add(whistle(1.3, [(0, 520), (.5, 1150), (1, 2050)], r, amp=curve(1.3, (0, 0), (.6, 1), (1.3, 0)), partials=(1,), vib=(5, .01), air=.6), .65, .09)
+    return space(y.x, 'outdoor', -14)
+
+
+@sound('plip', 'magic', n=4, offset=-7)
+def plip(r, i):
+    """One drop on the brim of a very large hat."""
+    y = Tape(.42)
+    f0 = (760, 910, 840, 1020)[i - 1]
+    d = .055
+    y.add(np.sin(2 * np.pi * np.cumsum(glide(d, (0, f0), (d, f0 * 1.9))) / SR) * curve(d, (0, 0), (.003, 1), (.03, .6), (d, 0)), .012, .60)
+    y.add(click(r, 2400, .003), 0, .7).add(strike('rubber', f0 * .42, .12, r, .0007, .5), .002, .42)
+    for k in range(3):
+        g0 = r.uniform(1500, 2900)
+        y.add(np.sin(2 * np.pi * np.cumsum(glide(.03, (0, g0), (.03, g0 * 1.6))) / SR) * curve(.03, (0, 0), (.004, 1), (.03, 0)), .07 + .05 * k + r.uniform(0, .03), .10)
+    return space(y.x, 'near', -17)
+
+
+@sound('paraply', 'magic', offset=-3)
+def paraply(r):
+    """The catch goes click, the cloth goes FLUP, and eight ribs stand and tremble."""
+    y = Tape(.75)
+    y.add(click(r, 3200, .003), 0, .5).add(strike('bar', 1900, .06, r, .0004, .6), .001, .22)
+    y.add(whoosh(.17, glide(.17, (0, 500), (.12, 1500), (.17, 900)), r, .8, curve(.17, (0, 0), (.13, 1), (.17, 0))), .04, .5)
+    y.add(thump(132, .20, .65, .06), .19, .9).add(bp(noise(N(.12), r, -.6), 400, 3800) * curve(.12, (0, 1), (.03, .4), (.12, 0)), .185, .55)
+    for k in range(8):
+        y.add(strike('bar', r.uniform(1300, 2300), .09, r, .0005, .45), .20 + .012 * k + r.uniform(0, .02), .055)
+    return space(y.x, 'near', -18)
+
+
+@sound('skypuf', 'magic', offset=0)
+def skypuf(r):
+    """A cloud as large as a house sits down in the grass: a long breath, a very soft bump, and a few small bells she has brought from above."""
+    y = Tape(3.4)
+    y.add(whoosh(1.5, glide(1.5, (0, 900), (1.5, 170)), r, .9, curve(1.5, (0, 0), (.9, 1), (1.5, .1))), 0, .60)
+    y.add(boom(1.5, r, 46.0, 1.1), 1.18, .42).add(thump(72, .8, .5, .16), 1.18, .55)
+    y.add(rms1(bp(noise(N(1.5), r, -1.4), 110, 900)) * curve(1.5, (0, 0), (.10, 1), (.5, .45), (1.5, 0)), 1.18, .34)
+    for k, n in enumerate((79, 84, 86, 91, 96)):
+        y.add(strike('bell' if k % 2 else 'glass', 440 * 2 ** ((n - 69) / 12), 1.6, r, .0012, .7), 1.35 + .11 * k, .065)
+    return space(y.x, 'outdoor', -12)

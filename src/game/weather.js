@@ -13,7 +13,11 @@ const rnd = (a, b) => a + Math.random() * (b - a),
 const SUN = { rain: 0, over: 0, open: 0, bow: 0 },
   RAIN = { rain: 1, over: 1, open: 0, bow: 0 },
   BOTH = { rain: 0.55, over: 0.85, open: 1, bow: 1 },
-  LATE = { rain: 0, over: 0.35, open: 1, bow: 1 };
+  LATE = { rain: 0, over: 0.35, open: 1, bow: 1 },
+  SNOW = { rain: 0.9, over: 0.5, open: 0.3, bow: 0 };
+/** What one can wish for, if one knows a small cloud. */
+const WISH = { sol: SUN, regn: RAIN, sne: SNOW, regnbue: BOTH };
+const WHITE = 62; // as far as the snow reaches that somebody has wished for
 /** What a shower is made of: [how it is, seconds from, to]. */
 export const SHOWERS = {
   regn: [[RAIN, 50, 80]],
@@ -51,6 +55,23 @@ export class Weather {
     g.on("land", (force) => this.splash(0.55 + 0.6 * force, true));
     g.on("step", (surface, speed) => this.splash(0.12 + 0.03 * speed, false));
     g.on("space", (now) => now === "shop" && this.indoors());
+  }
+  /** Somebody has asked for it: "sol", "regn", "sne" or "regnbue". `null`: it may be as it likes again. */
+  wish(kind) {
+    const g = this.game,
+      was = this.wished;
+    this.line = null;
+    this.wished = kind;
+    if (kind) {
+      this.steps = [];
+      this.want = WISH[kind];
+      this.left = 999;
+      if (this.foot && kind !== "regnbue") this.gone();
+      if (kind === "regnbue" && !this.foot) this.sun(true), (this.line = null);
+      // The snow lies down round whoever stands there, unless it is Christmas and there is snow already
+      if (kind === "sne" && !this.white && G.uWinter.value.w < 0.05) this.white = { x: g.player.pos.x, z: g.player.pos.z, r: 3, k: 0 };
+    } else if (was === "regnbue" && this.foot) (this.want = LATE), (this.left = 14);
+    else if (was) (this.want = SUN), (this.left = rnd(45, 80));
   }
   /** Is it raining right now, here? */
   get raining() {
@@ -100,10 +121,10 @@ export class Weather {
   update(dt) {
     const g = this.game,
       out = !!g.space?.outside,
-      held = this.held,
+      held = this.held && !this.wished,
       n = this.now,
       sky = g.world.sky,
-      q = held ? 3 : 1;
+      q = held || this.wished ? 3 : 1;
     if (held && (this.want !== SUN || this.steps.length)) this.clear(40), (this.line = null);
     if (!held && (out || this.want !== SUN) && (this.left -= dt) <= 0) this.next();
     const w = this.want,
@@ -111,10 +132,12 @@ export class Weather {
     n.rain += clamp(w.rain - n.rain, -step / 6, step / 7);
     n.over = damp(n.over, w.over, 0.42 * q, dt);
     n.open = damp(n.open, w.open, w.open > n.open ? 0.5 * q : 0.8, dt);
-    this.wet = damp(this.wet, n.rain > 0.05 ? 1 : 0, n.rain > 0.05 ? 0.05 + 0.05 * n.rain : 0.022, dt);
+    const drops = n.rain * (1 - (this.frost ?? 0));
+    this.wet = damp(this.wet, drops > 0.05 ? 1 : 0, drops > 0.05 ? (this.wished ? 0.35 : 0.05 + 0.05 * n.rain) : 0.022, dt);
+    this.snowfall(dt, w === SNOW);
     // Here: not in the dark forest, and on the mountain it falls as snow
     const here = (this.shown = 1 - smooth(0.05, 0.5, g.mood.w.dark ?? 0)),
-      cold = smooth(0.35, 0.7, this.cold),
+      cold = Math.max(smooth(0.35, 0.7, this.cold), this.frost),
       scene = g.cutscene ? 0.6 : 1;
     this.scene = damp(this.scene ?? 1, scene, 2, dt);
     sky.over = out ? n.over * here : 0;
@@ -135,12 +158,33 @@ export class Weather {
       }
     }
     this.stand(dt, out);
-    // While a rainbow stands there the picture shows a little more of the sky
-    g.cam.sky = damp(g.cam.sky ?? 0, this.foot?.go && w.bow && out ? 0.17 : 0, 0.8, dt);
+    // While a rainbow stands there the picture shows a little more of the sky; not under a tree, for there it would only show leaves.
+    // The same when somebody lies on the lawn who is as tall as a house
+    if ((this.look = (this.look ?? 0) - dt) < 0 && out) {
+      const p = g.player.pos;
+      this.look = 0.4;
+      this.under = false;
+      g.space.solids.near(p.x, p.z, 5, (s) => (this.under ||= s.noTop && s.r < 1.5 && Math.hypot(s.x - p.x, s.z - p.z) < 5));
+    }
+    const up = out && this.story.skymor?.towers ? 0.24 : this.foot?.go && w.bow && out && !this.under ? 0.17 : 0;
+    g.cam.sky = damp(g.cam.sky ?? 0, up, 0.8, dt);
     this.leaf(dt, out, cold);
     this.thunder(dt, out);
     if (this.dawn && (this.dawn -= dt) < 0) (this.dawn = 0), this.story.place.birds?.after();
     if (this.line) this.talk(dt);
+  }
+  /** Snow somebody has wished for: it spreads from where they stand, goes with them, and melts. */
+  snowfall(dt, on) {
+    this.frost = clamp((this.frost ?? 0) + (on ? dt / 1.2 : -dt / 2.5));
+    const s = this.white;
+    if (!s) return;
+    const p = this.game.player.pos,
+      d = Math.hypot(p.x - s.x, p.z - s.z) || 1;
+    s.k = clamp(s.k + (on ? dt / 2.4 : -dt / 4));
+    s.r = on ? Math.min(WHITE, s.r + 13 * dt) : s.r;
+    if (d > 22) (s.x += ((p.x - s.x) / d) * (d - 22)), (s.z += ((p.z - s.z) / d) * (d - 22));
+    G.uWinter.value.set(s.x, s.z, s.r, s.k);
+    if (!on && s.k <= 0) (this.white = null), G.uWinter.value.set(0, 0, 0, 0);
   }
   talk(dt) {
     const g = this.game,

@@ -493,3 +493,175 @@ export function splash(col = "#7b4425") {
   l.push(P(new THREE.CylinderGeometry(0.036, 0.038, 0.05, 20).rotateZ(0.35).rotateY(0.6).translate(-0.05, r[1] + 0.045, 0.05), "#fff4f4"), P(new THREE.CylinderGeometry(0.034, 0.034, 0.046, 20).rotateX(1.2).rotateY(-0.5).translate(0.075, r[1] + 0.032, 0.0), "#ffc9da"));
   return toy(l);
 }
+
+// --- An umbrella ---------------------------------------------------------------------------------------------------------
+let both;
+/** Eight panels between eight ribs, in the colours one gives it. It opens with a pop, and one can come down from the sky under it. */
+export class Paraply {
+  constructor(g, cols = ["#e2382f", "#fff6e6"], { r = 0.56 } = {}) {
+    Object.assign(this, { g, r, k: 0, to: 0, who: null, lean: 0 });
+    this.root = new THREE.Group();
+    const top = [],
+      N = 6,
+      M = 7,
+      seg = TAU / 8;
+    for (let p = 0; p < 8; p++) {
+      const pos = [],
+        idx = [];
+      for (let j = 0; j <= M; j++)
+        for (let i = 0; i <= N; i++) {
+          const t = j / M,
+            u = i / N,
+            hang = Math.sin(u * Math.PI), // between two ribs the cloth hangs a little, and at the rim it is cut in a bow
+            a = (p + u) * seg,
+            R = r * Math.sin(t * 1.32) * (1 - 0.055 * hang * t);
+          pos.push(Math.sin(a) * R, r * 0.62 * Math.cos(t * 1.32) + 0.075 * hang * t ** 5 * r - 0.03 * hang * t * r, Math.cos(a) * R);
+          if (i < N && j < M) {
+            const q = j * (N + 1) + i;
+            idx.push(q, q + N + 1, q + 1, q + 1, q + N + 1, q + N + 2);
+          }
+        }
+      const geo = new THREE.BufferGeometry();
+      geo.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
+      geo.setIndex(idx);
+      geo.computeVertexNormals();
+      top.push(P(geo, cols[p % cols.length]));
+    }
+    for (let p = 0; p < 8; p++) top.push(P(sph(0.012, Math.sin(p * seg) * r * 0.968, r * 0.62 * Math.cos(1.32) - 0.004, Math.cos(p * seg) * r * 0.968, 1, 1, 1, 8), "#ffe9b0"));
+    this.top = new THREE.Mesh(mergeToys(top), (both ??= toyMaterial({ side: THREE.DoubleSide })));
+    const s = new THREE.Mesh(this.top.geometry, both);
+    s.layers.set(2);
+    s.castShadow = true;
+    s.raycast = () => {};
+    this.top.add(s);
+    this.top.renderOrder = 30;
+    this.stick = toy([
+      P(new THREE.CylinderGeometry(0.0105, 0.0105, 0.92, 10).translate(0, 0.46, 0), "#d9dde6"),
+      P(new THREE.CylinderGeometry(0.008, 0.004, 0.07, 8).translate(0, 0.935, 0), "#ffce3a"),
+      P(pipe([[0, 0.03, 0], [0, -0.06, 0], [0, -0.1, 0.022], [0, -0.108, 0.05], [0, -0.078, 0.068]], 0.0165, 16, 10), cols[0]),
+    ]);
+    this.top.position.y = 0.92 - r * 0.62;
+    this.root.add(this.top, this.stick);
+    this.pop = new Spring(0, 240, 13);
+    this.shape();
+    g.root.add(this.root);
+    g.props.add(this);
+  }
+  /** Somebody holds it: a hand on the handle, and the rest over their head. `null` lets go. */
+  hold(actor, { side = -1, out = 0.17, ahead = 0.12, up = 0.42 } = {}) {
+    this.who?.hand?.(this.hand, null);
+    this.who = actor;
+    this.hand = side < 0 ? "R" : "L";
+    this.at = [side * out, up, ahead];
+    if (actor) actor.hand?.(this.hand, () => this.grip);
+    this.grip = new V().copy(this.root.position);
+    this.follow();
+    return this;
+  }
+  open(yes = true, quiet = false) {
+    if (this.to === (yes ? 1 : 0)) return this;
+    this.to = yes ? 1 : 0;
+    if (!quiet) this.g.audio.sfx(yes ? "paraply" : "cloth_flap", { pos: this.root.position, gain: 0.7, vary: 0.12 });
+    return this;
+  }
+  follow() {
+    const a = this.who;
+    if (!a) return;
+    const k = (a.scaleNow ?? 1) * (a.headHeight ?? 0.9),
+      s = Math.sin(a.yaw),
+      c = Math.cos(a.yaw),
+      [x, y, z] = this.at;
+    this.grip.set(a.pos.x + c * x + s * z, a.pos.y + k * y + 0.02, a.pos.z - s * x + c * z);
+    this.root.position.copy(this.grip);
+    // It stands almost upright and leans in over the head
+    this.root.rotation.set(-0.1 * Math.cos(this.lean) + (a.tilt?.x ?? 0) * 0.6, a.yaw, (this.hand === "R" ? -1 : 1) * 0.17 + 0.05 * Math.sin(this.g.time * 1.7 + a.pos.x), "YXZ");
+  }
+  shape() {
+    const k = this.k;
+    this.top.scale.set(0.15 + 0.85 * k, 1.75 - 0.75 * k, 0.15 + 0.85 * k);
+    this.top.position.y = 0.92 - this.r * 0.62 * this.top.scale.y;
+  }
+  /** Close to the lens an umbrella is the whole picture. There it folds up until the lens has gone by. */
+  blocks() {
+    const { cam, engine } = this.g,
+      c = engine.camera.position,
+      p = this.root.position,
+      far = cam.focusPoint?.distanceTo(c) ?? 9;
+    return Math.hypot(p.x - c.x, p.y + 0.75 - c.y, p.z - c.z) < Math.min(2.7, far * 0.55) * (this.shy ? 1.15 : 1);
+  }
+  update(dt) {
+    if (!this.root.visible) return;
+    this.shy = this.blocks();
+    this.top.visible = this.stick.visible = this.who?.shown !== false;
+    this.k = clamp(this.pop.step(dt, this.shy ? 0 : this.to), 0, 1.16);
+    this.shape();
+    this.follow();
+  }
+  remove() {
+    this.who?.hand?.(this.hand, null);
+    this.who = null;
+    this.g.props.delete(this);
+    this.root.removeFromParent();
+  }
+}
+
+// --- Flowers after the rain -------------------------------------------------------------------------------------------------
+/** Flowers that shoot up where one says, all of them in one go for the graphics card. When there is no more room the oldest move. */
+export class Bed {
+  constructor(g, max = 64) {
+    const l = [P(pipe([[0, -0.04, 0], [0.012, 0.13, 0.006], [0, 0.3, 0]], 0.0105, 8, 6), "#5fa83c"), P(sph(0.055, 0.045, 0.1, 0, 1.25, 0.22, 0.55, 10).rotateZ(0.5), "#79c24a"), P(sph(0.05, -0.045, 0.14, 0, 1.25, 0.22, 0.55, 10).rotateZ(-0.5), "#79c24a")],
+      h = [];
+    for (let i = 0; i < 6; i++) h.push(P(sph(0.044, 0, 0.062, 0, 0.78, 1.15, 0.3, 10).rotateZ((i / 6) * TAU), "#ffffff", 1));
+    h.push(P(sph(0.034, 0, 0, 0.012, 1, 1, 0.7, 10), "#ffcf3a"));
+    for (const q of h) l.push(q.rotateX(-0.95).translate(0, 0.31, 0));
+    this.g = g;
+    this.mesh = new THREE.InstancedMesh(
+      mergeToys(l),
+      toyMaterial({
+        vertex: `attribute vec4 aCol; varying vec4 vC; varying vec3 vN, vW, vO; void main(){ vC = vec4(mix(aCol.rgb, instanceColor, aCol.a), 0.0); vO = position; mat4 m = modelMatrix * instanceMatrix; vec4 w = m * vec4(position, 1.0); vW = w.xyz; vN = normalize(mat3(m) * normal); gl_Position = projectionMatrix * viewMatrix * w; }`,
+      }),
+      max,
+    );
+    this.mesh.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(max * 3), 3);
+    this.mesh.count = 0;
+    this.mesh.frustumCulled = false;
+    this.mesh.renderOrder = 30;
+    this.max = max;
+    this.n = 0;
+    this.list = [];
+    g.root.add(this.mesh);
+    g.props.add(this);
+  }
+  grow(x, y, z, color, size = 1) {
+    const i = this.n++ % this.max,
+      q = { i, x, y, z, s: size, yaw: Math.random() * TAU, t: 0, up: new Spring(0, 90, 8) };
+    this.list = this.list.filter((o) => o.i !== i);
+    this.list.push(q);
+    this.mesh.count = Math.max(this.mesh.count, i + 1);
+    this.mesh.setColorAt(i, col.set(color));
+    this.mesh.instanceColor.needsUpdate = true;
+  }
+  update(dt) {
+    if (!this.list.length) return;
+    this.list = this.list.filter((q) => {
+      q.t += dt;
+      const s = Math.max(0.001, q.up.step(dt, 1)) * q.s;
+      e3.set(0.16 * Math.sin(q.t * 7) * Math.exp(-q.t * 1.6), q.yaw, 0.1);
+      mat4.compose(p3.set(q.x, q.y, q.z), q4.setFromEuler(e3), s3.set(s * (1.6 - 0.6 * Math.min(1, s / q.s)), s, s));
+      this.mesh.setMatrixAt(q.i, mat4);
+      return q.t < 3.2;
+    });
+    this.mesh.instanceMatrix.needsUpdate = true;
+  }
+  remove() {
+    this.g.props.delete(this);
+    this.mesh.removeFromParent();
+    this.mesh.dispose();
+  }
+}
+const col = new THREE.Color(),
+  mat4 = new THREE.Matrix4(),
+  p3 = new V(),
+  s3 = new V(),
+  q4 = new THREE.Quaternion(),
+  e3 = new THREE.Euler();

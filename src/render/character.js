@@ -318,6 +318,7 @@ export function characterMaterials(data, { pattern = "", seen = "", colours = {}
     uFurDense: { value: furDense },
     uFurClump: { value: furClump },
     uFurRoot: { value: furRoot }, // how dark the fur is at the skin; raise it for short coats
+    uSelf: { value: new THREE.Vector4() }, // four numbers that belong to whoever has a pattern of their own
   };
   // Figures share their shaders: room for 38 bones is enough for all but the biggest (what is not used is not sent)
   const defines = { ...DEFINES, BONES: n <= 38 ? 38 : n };
@@ -325,7 +326,7 @@ export function characterMaterials(data, { pattern = "", seen = "", colours = {}
   if (seen) defines.SEEN = 1;
   const make = (vs, fs, extra = {}) => new THREE.ShaderMaterial({ uniforms: u, defines, vertexShader: GLSL_COMMON + SKIN + vs, fragmentShader: GLSL_COMMON + GLSL_LIGHT + fs, ...extra });
   const pre = "uniform vec2 uResolution;\n",
-    view = pattern ? "vec3 gV, gN; // a pattern may want to know from where it is seen\n" : "";
+    view = pattern ? "vec3 gV, gN; uniform vec4 uSelf; // a pattern may want to know from where it is seen, and how somebody feels\n" : "";
   const body = make(BODY_V, pre + FACE_GLSL + view + pattern + seen + BODY_F);
   const fur = shells > 0 ? make(FUR_V, FUR_SHADOW + view + pattern + seen + FUR_F) : null;
   const depth = new THREE.ShaderMaterial({

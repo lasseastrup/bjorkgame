@@ -12,6 +12,9 @@ export const LINES = {
   ...HUNT_LINES.magne,
   ...HUNT_LINES.hulda,
   ...HUNT_LINES.ogsaa,
+  ...HUNT_LINES.tot,
+  ...HUNT_LINES.bum,
+  ...HUNT_LINES.gab,
   // --- Title -------------------------------------------------------------------------------
   title_paint: ["mormor", "Prøv at male med fingeren.", "[whispers warmly]"],
 
@@ -814,4 +817,8 @@ export const VOICES = {
   magne: { name: "Magne", color: "#ff7a5c" },
   hulda: { name: "Hulda", color: "#a48be8" },
   ogsaa: { name: "Også", color: "#ff9ad2" },
+  tot: { name: "Tot", color: "#8fb4e8" },
+  skymor: { name: "Tots mor", color: "#ffc9d2" },
+  bum: { name: "Bum", color: "#2fc6c0" },
+  gab: { name: "Gab", color: "#5a5fd0" },
 };

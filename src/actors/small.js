@@ -537,6 +537,163 @@ Ogsaa.prototype.moves = {
   look: { len: 2.4, keys: [[0, {}], [0.5, { head: [-0.05, 0.6, 0.1], body: [0, 0.2, 0] }], [1.1, { head: [0.05, 0.6, 0.1], body: [0, 0.2, 0] }], [1.6, { head: [-0.05, -0.55, -0.1], body: [0, -0.2, 0] }], [2.4, {}]] },
 };
 
+// --- Tot, and his mother ------------------------------------------------------------------------------------------------
+/** A cloud from y0 to y1. uSelf.x: 0 = grey and full of water, 1 = white, with the evening sun in its folds; .y: shines from inside. */
+const CLOUD = (y0, y1, from, low = "0.86, 0.36, 0.46", glow = 0.45, high = "0.80, 0.79, 0.80") => /* glsl */ `
+  vec3 pattern(vec3 a, vec3 b, vec3 n, int id){
+    if (id == 3) return a;
+    float w = smoothstep(0.42, 0.62, min(a.r, min(a.g, a.b))) * smoothstep(${from.toFixed(3)}, ${(from + (y1 - y0) * 0.06).toFixed(3)}, b.y); if (w < 0.01) return a;
+    float h = sat((b.y - ${y0.toFixed(3)}) / ${(y1 - y0).toFixed(3)}), up = sat(n.y * 0.40 + 0.34 + 0.40 * h); if (id == 1) up = 0.60; // round the mouth it is as light as the rest of the face
+    vec3 wet = mix(vec3(0.105, 0.145, 0.270), vec3(0.42, 0.51, 0.69), up);
+    vec3 dry = mix(vec3(${low}), vec3(${high}), smoothstep(0.12, 0.70, up)); dry = mix(dry, vec3(0.90, 0.62, 0.44), ${glow.toFixed(2)} * smoothstep(0.30, 0.10, abs(up - 0.42)));
+    // Gladness comes from above, like the sun
+    float glad = smoothstep(0.0, 1.0, sat((uSelf.x * 1.4 - (1.0 - h)) / 0.4));
+    return mix(a, a * mix(wet, dry, glad) * (1.0 + uSelf.y * vec3(0.55, 0.42, 0.30)), w);
+  }`;
+const LID = { wet: new THREE.Color("#a9b6d8"), dry: new THREE.Color("#ffe3e4") };
+/** What both of them have: a mood that one can see from far away, and folds that breathe. */
+const cloudy = (a, dt) => {
+  const u = a.puppet.u.uSelf.value,
+    g = a.s.glad;
+  u.x = g;
+  u.y = a.s.shine;
+  for (const m of a.puppet.eyes) m.material.uniforms.uLid.value.copy(LID.wet).lerp(LID.dry, g);
+  for (const q of a.folds) {
+    const j = a.j[q.n],
+      s = (q.s ??= new Spring(1, 90, 6)).step(dt, 1 + 0.035 * Math.sin(a.t * q.w + q.p) + 0.05 * g);
+    j.scale.setScalar(s);
+  }
+};
+/** `glad` 0..1, `rain` how hard it comes out of him, `shine` when the sun goes through him; `high`: he flies and lets his boots hang. */
+export class Tot extends Small {
+  constructor(data, opts = {}) {
+    super(data, {
+      pattern: CLOUD(0.12, 0.58, 0.02),
+      furDense: 0.95,
+      furClump: 1.7,
+      furRoot: 0.8,
+      face: { y: 0.284, scale: 0.092, mouthY: -0.1, mouthW: 0.44, teeth: 0.25, tongue: 1, front: 0.15, line: 0.045, blush: "#ff7f9c", blushAmount: 0 },
+      gait: { walk: 1.2, run: 3.4 },
+      way: { step: 0.2, lift: 0.06, waddle: 0.2, bob: 0.03, arms: 0.8 },
+      ...opts,
+      name: "tot",
+      headHeight: 0.62,
+      radius: 0.3,
+    });
+    this.wishes({ glad: 1.6, rain: 4, shine: 2, high: 5 });
+    this.folds = [
+      { n: "puffL", w: 1.5, p: 0 },
+      { n: "puffR", w: 1.3, p: 2 },
+      { n: "puffB", w: 1.1, p: 4 },
+      { n: "topA", w: 1.7, p: 1 },
+      { n: "topB", w: 1.4, p: 3 },
+    ];
+    this.gx = new Spring(0, 38, 4.2); // how the wind tips him
+    this.gz = new Spring(0, 38, 4.2);
+    this.habits = ["kick", "peep"];
+    for (const [s, x] of [["L", 1], ["R", -1]])
+      this.jiggle(`foot${s}`, { tip: [0, -0.13, 0.02], k: 46, c: 2.6, max: 0.75 })
+        .jiggle(`arm${s}`, { tip: [x * 0.07, -0.05, 0.03], k: 90, c: 6, max: 0.6 })
+        .jiggle(`puff${s}`, { tip: [x * 0.09, 0, 0], k: 130, c: 5, max: 0.3 });
+    this.jiggle("curl0", { tip: [0.04, 0.05, 0.03], k: 90, c: 4, max: 0.5 }).jiggle("curl1", { tip: [0.05, -0.03, 0.03], k: 80, c: 3.5, max: 0.6 });
+    this.jiggle("topA", { tip: [-0.01, 0.13, 0], k: 150, c: 6, max: 0.2 }).jiggle("topB", { tip: [0.02, 0.11, 0], k: 170, c: 6, max: 0.2 });
+  }
+  /** The wind takes hold of him: from where (x, z in the world) and how hard. */
+  gust(x, z, k = 1) {
+    const y = this.yaw,
+      s = Math.sin(y),
+      c = Math.cos(y);
+    this.gx.kick((x * s + z * c) * 6 * k);
+    this.gz.kick(-(x * c - z * s) * 6 * k);
+    this.squash.kick(-2.4 * k);
+    for (const q of this.folds) q.s?.kick((Math.random() - 0.3) * 3 * k);
+    return this;
+  }
+  more(dt, v, { breath }) {
+    const { j, t } = this,
+      h = this.s.high,
+      sad = 1 - this.s.glad;
+    cloudy(this, dt);
+    j.base.position.y += h * (Math.sin(t * 1.7) * 0.024 + 0.01);
+    j.base.rotation.x += this.gx.step(dt, 0);
+    j.base.rotation.z += this.gz.step(dt, 0) + h * Math.sin(t * 1.1) * 0.05;
+    // In the air his legs hang; and when he cries, everything does
+    for (const [s, q] of [["L", 1], ["R", -1]]) {
+      const f = j[`foot${s}`];
+      f.position.y -= h * 0.035;
+      f.rotation.x += h * (0.16 + 0.1 * Math.sin(t * 1.9 + q));
+      f.rotation.z += h * q * 0.08;
+      j[`arm${s}`].rotation.z += -q * 0.25 * sad * (1 - h * 0.4) + q * h * 0.35 * this.s.glad + breath * 0.02;
+    }
+    j.curl0.rotation.x += sad * 0.35;
+    j.curl1.rotation.z += -sad * 0.5;
+    j.head.rotation.x += sad * 0.07;
+  }
+}
+Tot.prototype.moves = {
+  ...Small.prototype.moves,
+  sob: { len: 2.4, loop: [0.4, 2.0], keys: [[0, {}], ...beat(8, 0.35, 0.2, (o) => [both({ armL: [-2.3, -0.75, 0.25], head: [o ? 0.24 : 0.14, 0, 0], body: [o ? 0.08 : 0.02, 0, 0], lids: [0.65, 0, 0], mouth: [o ? 0.5 : 0.2, 0, 0] }), o ? -0.015 : 0]), [2.4, {}]] },
+  // One eye wiped with the back of a hand
+  sniff: { len: 1.7, keys: [[0, {}], [0.35, { armR: [-2.4, 0.7, -0.2], head: [0.1, 0.1, -0.12], lids: [0.5, 0, 0] }], [0.7, { armR: [-2.4, 1.0, -0.2], head: [0.1, -0.1, 0.1], lids: [0.5, 0, 0] }], [1.1, { head: [-0.16, 0, 0] }], [1.7, {}]] },
+  kick: { len: 1.9, keys: [[0, {}], ...beat(7, 0.2, 0.2, (o) => [{ footL: [o ? -0.7 : 0.5, 0, 0], footR: [o ? 0.5 : -0.7, 0, 0], body: [0, o ? 0.08 : -0.08, 0] }]), [1.9, {}]] },
+  peep: { len: 2.2, keys: [[0, {}], [0.5, { head: [0.34, 0.3, 0.1], body: [0.1, 0, 0] }], [1.2, { head: [0.34, -0.3, -0.1], body: [0.1, 0, 0] }], [2.2, {}]] },
+  // Like an aeroplane
+  fly: { len: 1.6, loop: [0.3, 1.3], keys: [[0, {}], ...beat(4, 0.3, 0.3, (o) => [both({ armL: [-0.2, 0, o ? 1.75 : 1.45], body: [0.3, 0, o ? 0.06 : -0.06], head: [-0.25, 0, 0] })]), [1.6, {}]] },
+};
+/** His mother: as big as a house, and in no hurry. `lie`: she has settled, and her lap is a bed for ten. */
+export class Skymor extends Monster {
+  constructor(data, opts = {}) {
+    super(data, {
+      pattern: CLOUD(0.2, 8.6, -9, "0.40, 0.50, 0.78", 0.12, "0.60, 0.62, 0.68"), // below she is as blue as the other clouds
+      furDense: 0.12,
+      furClump: 1.5,
+      furRoot: 0.84,
+      face: { y: 4.1, scale: 1.65, mouthY: -0.1, mouthW: 0.44, teeth: 0, tongue: 1, front: 0.1, line: 0.036, blush: "#ff8fa6", blushAmount: 0.5 },
+      gait: { walk: 2, run: 9 },
+      ...opts,
+      name: "skymor",
+      headHeight: 5.6,
+      radius: 5,
+    });
+    this.wishes({ glad: 0.7, shine: 1.2, lie: 1.5 });
+    this.glad = this.s.glad = 1;
+    this.lids = 0.8;
+    this.puppet.furReach = 5;
+    this.restless = [5, 12];
+    this.habits = ["sway"];
+    this.folds = ["puffL", "puffR", "sideL", "sideR", "back", "topA", "topB", "curlL", "curlR"].map((n, i) => ({ n, w: 0.55 + 0.06 * i, p: i * 1.9 }));
+    this.jiggle("topA", { tip: [0, 1.6, 0], k: 26, c: 2.4, max: 0.12 }).jiggle("topB", { tip: [0, 1.4, 0], k: 30, c: 2.4, max: 0.12 });
+    for (const [s, x] of [["L", 1], ["R", -1]]) this.jiggle(`arm${s}`, { tip: [x * 2, -1.2, 1.8], k: 24, c: 3, max: 0.3 });
+    this.sag = new Spring(0, 40, 5); // somebody jumps in her lap
+  }
+  act(dt) {
+    const { j, t } = this,
+      b = Math.sin(t * 0.8),
+      s = this.sag.step(dt, 0);
+    cloudy(this, dt);
+    j.body.scale.set(1 + 0.012 * b - s * 0.3, 1 - 0.016 * b + s, 1 + 0.012 * b - s * 0.3);
+    j.body.position.y += 0.05 * b;
+    j.chest.rotation.set(0.01 * b, this.headLook.x * 0.15, 0.012 * Math.sin(t * 0.5));
+    j.head.rotation.set(this.headLook.y * 0.55 + 0.012 * b, this.headLook.x * 0.6, 0.03 * Math.sin(t * 0.43 + 1));
+    j.head.position.y += 0.05 * b + s * 1.5;
+    for (const [n, q] of [["L", 1], ["R", -1]]) {
+      j[`arm${n}`].rotation.z += q * (0.05 * Math.sin(t * 0.7 + 1) + 0.1 * (1 - this.s.lie));
+      j[`arm${n}`].rotation.x += -0.12 * (1 - this.s.lie) + 0.03 * b;
+    }
+  }
+}
+Skymor.prototype.moves = {
+  sway: { len: 5, keys: [[0, {}], [1.4, { head: [0.02, 0.1, 0.07], chest: [0, 0.05, 0.02] }], [3.4, { head: [0.02, -0.1, -0.07], chest: [0, -0.05, -0.02] }], [5, {}]] },
+  wave: { len: 3.6, keys: [[0, {}], [0.8, { armR: [-0.5, 0.2, -1.25], head: [0, 0, 0.08] }], ...beat(4, 1.2, 0.42, (o) => [{ armR: [-0.5, 0.2, o ? -1.5 : -1.0], handR: [0, 0, o ? -0.3 : 0.3], head: [0, 0, 0.08] }]), [3.6, {}]] },
+  // Both arms round what she has in her lap
+  hug: { len: 5, loop: [1.4, 3.8], keys: [[0, {}], [1.3, both({ armL: [-0.45, -0.95, 0.25], handL: [0, -0.5, 0], head: [0.2, 0, 0.06], lids: [1, 0, 0] })], [3.8, both({ armL: [-0.45, -1.0, 0.25], handL: [0, -0.5, 0], head: [0.22, 0, 0.1], lids: [1, 0, 0] })], [5, {}]] },
+  open: { len: 4, loop: [1.2, 2.8], keys: [[0, {}], [1.2, both({ armL: [-0.55, 0.25, 0.35], head: [0.1, 0, 0] })], [2.8, both({ armL: [-0.55, 0.3, 0.38], head: [0.12, 0, 0] })], [4, {}]] },
+  nod: { len: 2.4, keys: [[0, {}], [0.6, { head: [0.16, 0, 0], lids: [0.5, 0, 0] }], [1.3, { head: [-0.03, 0, 0] }], [2.4, {}]] },
+  talk1: { len: 3.2, keys: [[0, {}], [0.9, { head: [0.06, 0.05, 0.05], armR: [-0.3, 0, -0.3] }], [2.0, { head: [-0.02, 0, -0.03], armR: [-0.15, 0, -0.15] }], [3.2, {}]] },
+  talk2: { len: 3.4, keys: [[0, {}], [1.0, both({ armL: [-0.3, 0.1, 0.2], head: [0.04, -0.05, -0.05] })], [2.2, { head: [0, 0.03, 0.03] }], [3.4, {}]] },
+  gasp: { len: 2.6, keys: [[0, {}], [0.5, both({ armL: [-0.6, 0, 0.7], head: [-0.1, 0, 0], mouth: [0.4, 0.3, 0] })], [1.4, both({ armL: [-0.6, 0, 0.6], head: [-0.06, 0, 0] })], [2.6, {}]] },
+};
+
 const add = (id, make, fur = true) => (CAST[id] = { file: id, make, fur });
 add("nogen", (d, o) => new Nogen(d, o));
 add("bette", (d, o) => new Bette(d, o));
@@ -545,4 +702,6 @@ add("magne", (d, o) => new Magne(d, o));
 add("hulda", (d, o) => new Hulda(d, o));
 add("ogsaa", (d, o) => new Ogsaa(d, o));
 add("hale", (d, o) => new Hale(d, o));
+add("tot", (d, o) => new Tot(d, o));
+add("skymor", (d, o) => new Skymor(d, o));
 void mirror;

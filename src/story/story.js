@@ -23,6 +23,7 @@ import { Fruit } from "./fruit.js";
 import { Captive } from "./captive.js";
 import { House } from "./house.js";
 import { Headquarters } from "./hq.js";
+import { CloudMother } from "./skymor.js";
 import { Powers } from "../game/powers.js";
 import { Weather } from "../game/weather.js";
 import { ROUTES } from "./routes.js";
@@ -81,6 +82,7 @@ export class Story {
     this.talk = new Talk(this);
     this.house = new House(this);
     this.hq = new Headquarters(this);
+    this.skymor = new CloudMother(this);
     this.powers = new Powers(this);
     g.prop({ update: (dt) => this.powers.present(dt) });
     await Promise.all([...FIVE.map((r) => this.quests[r].load?.()), this.place.swarm(), this.nisser.load(), this.post.load(), this.house.load(), this.hq.load(), this.jul?.load(), ...(g.did("hill") ? this.addDrones() : [])]);
@@ -462,7 +464,7 @@ export class Story {
     const g = this.game;
     this.drones?.step(dt * g.flow.now);
     this.place?.step?.(dt);
-    if (this.loaded) this.house.step(dt), this.hq.step(dt), this.powers.step(dt);
+    if (this.loaded) this.house.step(dt), this.hq.step(dt), this.powers.step(dt), this.skymor.step(dt);
     this.pause(dt);
     if (this.hq?.hunt) return; // the monster catchers are out: everything else can wait
     if (!this.roaming || this.locked) return void (this.hq?.calling && this.hq.calls());

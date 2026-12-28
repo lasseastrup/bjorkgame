@@ -58,6 +58,7 @@ export const MOODS = {
   asleep: { open: 0, happy: 0, smile: 0.2, wide: 0.6, mouth: 0.1, blush: 0.5 },
   proud: { open: 0.55, browY: 0.07, smile: 0.85, wide: 1.05, blush: 0.4 },
   cry: { open: 0.02, happy: 0, browT: 0.42, browY: 0.02, smile: -0.9, wide: 1.05, mouth: 0.6, tilt: 0.3 },
+  blow: { open: 0.5, browY: 0.08, browT: 0.12, smile: 0, wide: 0.4, mouth: 0.4, blush: 1 },
 };
 
 /** Only the triangles that actually carry fur. */

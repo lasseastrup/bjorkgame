@@ -222,4 +222,12 @@ EXPECT = [
     ('echo_pop_2', 'a soap bubble pops', 'Bubble|Plop|Burst, pop|Drip|Water|Sound effect|Boing|Pop|Liquid|Chirp, tweet|Click|Tick|Squeak'),
     ('echo_pop_3', 'a soap bubble pops', 'Bubble|Plop|Burst, pop|Drip|Water|Sound effect|Boing|Pop|Liquid|Chirp, tweet|Click|Tick|Squeak'),
     ('film_burst', 'a very large soap film bursts, and drops fall', 'Bubble|Splash, splatter|Water|Drip|Burst, pop|Plop|Liquid|Sound effect|Rain|Raindrop|Whoosh, swoosh, swish|Boing|Glass|Chime|Pour|Trickle, dribble'),
+    ('pust_*', 'somebody blowing out air', 'Wind|Whoosh, swoosh, swish|Breathing|Wind noise (microphone)|Gasp|Sigh|Pant|Hiss|Steam|Spray|Air brake|Whistling'),
+    ('pust_alle', 'a strong gust of wind', 'Wind|Whoosh, swoosh, swish|Wind noise (microphone)|Breathing|Howl|Steam|Hiss|Spray|Whistling'),
+    ('plip_1', 'a drop of water', 'Drip|Water|Plop|Raindrop|Liquid|Bubble|Click|Tick|Boing|Sound effect'),
+    ('plip_2', 'a drop of water', 'Drip|Water|Plop|Raindrop|Liquid|Bubble|Click|Tick|Boing|Sound effect'),
+    ('plip_3', 'a drop of water', 'Drip|Water|Plop|Raindrop|Liquid|Bubble|Click|Tick|Boing|Sound effect'),
+    ('plip_4', 'a drop of water', 'Drip|Water|Plop|Raindrop|Liquid|Bubble|Click|Tick|Boing|Sound effect'),
+    ('paraply', 'an umbrella opening', 'Flap|Whoosh, swoosh, swish|Thump, thud|Click|Cap gun|Slap, smack|Whip|Camera|Door|Burst, pop|Zipper (clothing)|Rustle|Clicking'),
+    ('skypuf', 'a gust of wind, a soft low thump and small bells', 'Wind|Whoosh, swoosh, swish|Thump, thud|Boom|Bell|Chime|Wind chime|Glockenspiel|Wind noise (microphone)|Music|Explosion|Thunder|Tubular bells'),
 ]

@@ -413,7 +413,8 @@ export class UI {
       box.innerHTML = "";
       return;
     }
-    box.innerHTML = list.map((c, i) => `<button class="round" data-i="${i}" aria-label="${esc(c.text)}">${blob(60 + i)}<img src="${this.img(c.img)}" alt="" /><b>${esc(c.text)}</b></button>`).join("");
+    box.innerHTML = list.map((c, i) => `<button class="round" data-i="${i}" aria-label="${esc(c.text)}">${blob(60 + i)}${c.img ? `<img src="${this.img(c.img)}" alt="" />` : icon(c.icon)}<b>${esc(c.text)}</b></button>`).join("");
+    box.style.setProperty("--n", list.length === 4 ? 2 : 3); // never so wide that they cover the child in the middle
     box.hidden = false;
     this.sfx("ui_tap");
     [...box.children].forEach((b, i) => {

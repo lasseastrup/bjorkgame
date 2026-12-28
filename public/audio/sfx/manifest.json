@@ -350,5 +350,15 @@
   "echo_pop_1": {"file": "echo_pop_1.mp3", "duration": 0.508, "loop": null},
   "echo_pop_2": {"file": "echo_pop_2.mp3", "duration": 0.527, "loop": null},
   "echo_pop_3": {"file": "echo_pop_3.mp3", "duration": 0.526, "loop": null},
-  "film_burst": {"file": "film_burst.mp3", "duration": 1.274, "loop": null}
+  "film_burst": {"file": "film_burst.mp3", "duration": 1.274, "loop": null},
+  "pust_1": {"file": "pust_1.mp3", "duration": 1.264, "loop": null},
+  "pust_2": {"file": "pust_2.mp3", "duration": 1.318, "loop": null},
+  "pust_3": {"file": "pust_3.mp3", "duration": 1.392, "loop": null},
+  "pust_alle": {"file": "pust_alle.mp3", "duration": 2.258, "loop": null},
+  "plip_1": {"file": "plip_1.mp3", "duration": 0.272, "loop": null},
+  "plip_2": {"file": "plip_2.mp3", "duration": 0.29, "loop": null},
+  "plip_3": {"file": "plip_3.mp3", "duration": 0.274, "loop": null},
+  "plip_4": {"file": "plip_4.mp3", "duration": 0.282, "loop": null},
+  "paraply": {"file": "paraply.mp3", "duration": 0.427, "loop": null},
+  "skypuf": {"file": "skypuf.mp3", "duration": 3.088, "loop": null}
 }

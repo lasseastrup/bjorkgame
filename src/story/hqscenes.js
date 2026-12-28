@@ -601,7 +601,11 @@ export function* welcomeHome(hq) {
   yield* g.scene((function* () {
     const y = s[1] + 0.35,
       from = [s[0] * (1 - 2.6 * out), y + 0.55, s[2] * (1 - 2.6 * out)],
-      to = [s[0] * (1 - 1.7 * out), y + 0.22, s[2] * (1 - 1.7 * out)];
+      to = [s[0] * (1 - 1.7 * out), y + 0.22, s[2] * (1 - 1.7 * out)],
+      p = g.player,
+      c = r.origin;
+    // Whoever stands in front of the holes steps aside, or a brush would be in the picture
+    if (p.pos.z - c.z < -0.8 && Math.abs(p.pos.x - c.x) < 2.4) p.place(c.x - 2.55, c.z - 2.15, 2.3, c.y), g.muffin.beside();
     r.home[n] = 0;
     cut(from, [s[0], y, s[2]], 40, 1.2);
     yield beat(g, 0.5);
