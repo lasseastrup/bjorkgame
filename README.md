@@ -86,6 +86,8 @@ npm run dev                                   # http://localhost:5173
 npm test                                      # rules, saves, content, the lens and the island itself, a few seconds
 npm run test:play                             # a robot child plays the whole story in a real browser
 npm run test:hunts                            # … goes on all nine monster hunts and borrows what every monster can do
+npm run test:touch                            # … presses every button that comes up anywhere, and plays what comes of it to the end
+npm run test:draw                             # … looks round everywhere, by day and by night, with all four qualities
 npm run test:offline                          # a family downloads the game and drives off, and a new version comes out
 npm run build -- --base=/bjorkgame/           # what GitHub Pages serves
 ```
@@ -100,6 +102,13 @@ Christmas Eve, and with `--jul 31` New Year's Eve.
 
 `npm run test:hunts` takes the same options where they make sense: with `--team 0 --slow` it goes out alone and lets everybody finish what they are saying (1: with two friends, 2: all
 together), `--only tot,gab` picks the hunts, and `--where hq,house,shop` blows the whistle indoors.
+
+`npm run test:touch -- --slow` takes the time a child takes, with every button on the way; `--only answers,scenes` gives Mormor all three
+answers to everything she asks, and `--only fruit` eats its way across the island.
+
+A robot plays without drawing, because without a graphics card that takes all the time there is. So that it notices all the same when a
+room has lost its walls, it hands every shader over as soon as it meets it (`tests/browser/sight.js`), and `npm run test:draw` measures
+that there is something on every picture: `-- --only cellar --q low --pictures out` looks at one place, and keeps what it saw.
 
 Pushes to `main` are tested, built and published by GitHub Actions (Settings → Pages → *GitHub Actions*). Somebody who is
 in the middle of the story plays on undisturbed, and gets the new version the next time. `test:play` and `test:offline` can try what

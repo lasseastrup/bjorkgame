@@ -4,6 +4,7 @@
 //   const bot = new Bot(dev);  bot.play(60, () => dev.game.did("mos_met"))
 //   bot.wander = 6;            it comes to everybody from a side of its own choosing, a few metres away
 //   bot.eyes = new Eyes(dev);  it looks at the picture as well (see eyes.js)
+//   bot.sight = new Sight(dev); it notices when something could not be drawn (see sight.js)
 export class Bot {
   constructor(dev) {
     this.dev = dev;
@@ -56,13 +57,22 @@ export class Bot {
     for (const k in this.holds ?? {}) if ((this.holds[k] -= dt) <= 0) (i.release(k), delete this.holds[k]);
     this.still();
     if (g.ui.paper || g.paused) return;
-    // Questions with pictures: always the first
+    // Questions with pictures: always the first, when nobody has told us how to choose
     const c = g.ui.e.choices;
     if (!c.hidden && c.children.length && (this.askT = (this.askT ?? 0) + dt) > 0.4) {
       this.askT = 0;
-      this.note(`choose ${c.children[0].textContent}`);
-      c.children[0].click();
+      const q = c.children[this.pick?.(c.children.length) ?? 0];
+      this.note(`choose ${q.textContent}`);
+      q.click();
       return;
+    }
+    // And Mormor gets an answer
+    const a = g.ui.e.answers;
+    if (!a.hidden && a.children.length && !a.classList.contains("done") && (this.sayT = (this.sayT ?? 0) + dt) > 0.7) {
+      this.sayT = 0;
+      const q = a.children[this.pick?.(a.children.length) ?? 0];
+      this.note(`answer ${q.textContent}`);
+      q.click();
     }
     this.hurry(dt);
     if (g.cutscene || this.caught()) return;
@@ -310,6 +320,7 @@ const at = h.way(space);
       this.step(dt);
       g.frame(dt);
       this.eyes?.tick();
+      await this.sight?.tick(dt);
       if (this.record) {
         const m = g.said?.length ?? 0;
         if (m !== this.saidN) {

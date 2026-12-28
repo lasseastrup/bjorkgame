@@ -82,6 +82,17 @@ test("everybody in the book has a portrait", () => {
   for (const id of who) assert.ok(LINES[`book_${id}`], `Mormor cannot read about ${id}`);
 });
 
+test("a name that belongs to the whole island is not used for something else", () => {
+  // Two values of one name in a shader, and nothing that is made with it can be drawn. That is how the cellar once lost its walls.
+  const globals = src.find(([f]) => f.endsWith("render/globals.js"))[1],
+    names = new Set([...globals.slice(globals.indexOf("export const G = ")).matchAll(/^ {2}(u[A-Z]\w*):/gm)].map((m) => m[1]));
+  assert.ok(names.size > 40, `only ${names.size} names found`);
+  for (const [file, text] of src) {
+    if (/render\/(globals|likeness)\.js$/.test(file)) continue; // a portrait has a light and a weather of its own
+    for (const [, name, what] of text.matchAll(/\b(u[A-Z]\w*):\s*([\w.]*)/g)) if (names.has(name)) assert.equal(what, `G.${name}`, `${file}: ${name} already means something else`);
+  }
+});
+
 test("both halves of every shader mean the same by `varying`", () => {
   // The common header reads what lies between the corners inside the triangle. A strict driver refuses a shader of which only one half does.
   let n = 0;

@@ -560,9 +560,9 @@ class Ribbon {
     for (let i = 0; i < points - 1; i++) idx.push(i * 2, i * 2 + 1, i * 2 + 2, i * 2 + 1, i * 2 + 3, i * 2 + 2);
     g.setIndex(idx);
     this.mat = shader({
-      uniforms: { uColor: { value: new THREE.Color(color) }, uRain: { value: rainbow ? 1 : 0 }, uSolid: { value: solid ? 1 : 0 }, uEnds: { value: new THREE.Vector2() }, uWide: { value: width } },
+      uniforms: { uColor: { value: new THREE.Color(color) }, uRainbow: { value: rainbow ? 1 : 0 }, uSolid: { value: solid ? 1 : 0 }, uEnds: { value: new THREE.Vector2() }, uWide: { value: width } },
       vertex: `attribute vec4 aUv; varying vec4 vU; void main(){ vU = aUv; gl_Position = projectionMatrix * viewMatrix * vec4(position, 1.0); }`,
-      fragment: `varying vec4 vU; uniform vec3 uColor; uniform vec2 uEnds; uniform float uRain, uSolid, uWide;
+      fragment: `varying vec4 vU; uniform vec3 uColor; uniform vec2 uEnds; uniform float uRainbow, uSolid, uWide;
         vec3 band(float x){ x = clamp(x, 0.0, 0.999) * 6.0; vec3 c[6]; c[0]=vec3(1.0,0.12,0.22); c[1]=vec3(1.0,0.42,0.06); c[2]=vec3(1.0,0.82,0.12); c[3]=vec3(0.22,0.78,0.22); c[4]=vec3(0.10,0.55,0.95); c[5]=vec3(0.52,0.22,0.92); int i = int(x); return c[i]; }
         float hairs(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(hash12(i), hash12(i + vec2(1.0, 0.0)), f.x), mix(hash12(i + vec2(0.0, 1.0)), hash12(i + 1.0), f.x), f.y); }
         float tip(float d, float v, float h){ vec2 q = vec2(max(0.0, 1.0 - d / uWide * 1.7), v * 2.0 - 1.0); return smoothstep(1.0, 0.84, dot(q, q) + 0.16 * (h - 0.5)); }
@@ -572,7 +572,7 @@ class Ribbon {
           float dry = 1.0 - smoothstep(0.0, 0.72, vU.z) * vU.w, a = smoothstep(dry - 0.16, dry + 0.02, h);
           a *= smoothstep(0.0, 0.045, min(v, 1.0 - v) - 0.07 * hairs(vec2(s * 2.3, v < 0.5 ? 3.5 : 9.5)));
           a *= tip(uEnds.x - vU.x, v, h) * tip(vU.x - uEnds.y, v, h); // round where the brush was set down, and where it is now
-          vec3 c = (uRain > 0.5 ? band(v + (h - 0.5) * 0.10) : uColor) * (0.78 + 0.46 * h);
+          vec3 c = (uRainbow > 0.5 ? band(v + (h - 0.5) * 0.10) : uColor) * (0.78 + 0.46 * h);
           c += 0.20 * smoothstep(0.70, 0.92, hairs(vec2(s * 0.7 + 20.0, v * 17.0 + 31.0))); // still wet
           gl_FragColor = mix(vec4(c * 1.2 * a, a * 0.84), vec4(c * a, a), uSolid);
         }`,

@@ -752,12 +752,12 @@ export class CellarRoom extends Room {
     const S = meta.snow;
     this.uSnow = { uSnowAt: { value: new THREE.Vector4(S[0], 0.1, S[1], 2.7) }, uSnowK: { value: new THREE.Vector2(4.4, 0) } };
     this.uWakeU = { uWakeAt: { value: new THREE.Vector4() }, uWakeCol: { value: new V3() } };
-    this.uShake = { uShake: { value: new THREE.Vector4(0, 0, 99, 1) } };
+    this.uQuake = { uQuake: { value: new THREE.Vector4(0, 0, 99, 1) } };
     this.halos = makeHalos(u, meta.halos, 0.13);
     this.candles = makeHalos(u, meta.xmasHalos, 0.15);
     this.candles.visible = false;
     this.wake = CAVE.makeWake(u, this.uWakeU);
-    this.fall = CAVE.makeFall(u, this.uShake);
+    this.fall = CAVE.makeFall(u, this.uQuake);
     this.snow = CAVE.makeSnow(u, this.uSnow);
     this.wake.visible = this.fall.visible = this.snow.visible = false;
     this.group.add(this.halos, this.candles, CAVE.makeNight(u, [0, 5.35, -15.9], 1.55), CAVE.makeThreads(u, meta.threads), CAVE.makeFlies(u, this.uFlies), this.wake, this.fall, this.snow, makeBeams(u, [16]), makeDust(u, engine.q.shafts ? 150 : 70, [-3.5, 3.5, 0.1, 6.5, -13, 4]), CAVE.makeDome(u, this.uSky), CAVE.makeShaft(u, this.uSky, [6.45, 9.08], 9.2), makeBlind(5.35, -14.5, 1.5));
@@ -845,7 +845,7 @@ export class CellarRoom extends Room {
     this.want.party = k;
   }
   shakeDust(power = 1) {
-    this.uShake.uShake.value.set(this.local.x, this.local.z - 2.5, 0, power);
+    this.uQuake.uQuake.value.set(this.local.x, this.local.z - 2.5, 0, power);
   }
   christmas(on) {
     this.want.christmas = +on;
@@ -993,8 +993,8 @@ export class CellarRoom extends Room {
     const l = this.local.copy(this.focus).sub(this.origin),
       { j, uCave: own } = this,
       cam = this.engine.camera;
-    this.uShake.uShake.value.z += dt;
-    this.fall.visible = this.uShake.uShake.value.z < 5;
+    this.uQuake.uQuake.value.z += dt;
+    this.fall.visible = this.uQuake.uQuake.value.z < 5;
     this.wake.visible = !!this.waking;
     this.waking = false;
     this.snow.visible = this.on[6] > 0.02;

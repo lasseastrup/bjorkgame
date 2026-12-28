@@ -12,32 +12,18 @@
 import { createServer } from "vite";
 import { chromium } from "playwright";
 import { webkit } from "./webkit.mjs";
+import { KEY, finished } from "./finished.mjs";
 
 const arg = (k, d) => {
     const i = process.argv.indexOf(`--${k}`);
     return i < 0 ? d : (process.argv[i + 1]?.startsWith("--") ?? true) ? true : process.argv[i + 1];
   },
-  KEY = "bjorkgame.pote-og-magi.v2",
   team = +arg("team", 2),
   slow = !!arg("slow", false),
   size = arg("tall", false) ? [360, 780] : [640, 360],
   where = String(arg("where", "island")).split(","),
   only = String(arg("only", "")).split(",").filter(Boolean),
-  driver = arg("webkit", null),
-  flags = (s) => Object.fromEntries(s.split(" ").map((k) => [k, true]));
-/** Somebody who has been through the whole story, and through the door behind the pet shop. */
-const save = {
-  version: 2,
-  name: "Robot",
-  done: flags(
-    "prologue rug brush outside hill jul gave_1 gave_2 gave_3 gave_4 gave_5 gave_6 gave_7 blink hjerte bamse clue_heart post_box seen_forest for_met " +
-      "for_nuts for_helped bubble_told home_told seen_meadow mea_met mea_helped power_super rig_busk rig_stol rig_knap rig_told seen_beach bea_met clue_toes " +
-      "bea_helped bob_met power_glide fart_by inspected mail_nat seen_bog bog_met bog_helped prut_met power_prut seen_mountain mou_met fire_lit mou_helped " +
-      "fnug_met power_snow gate_told gate_open seen_dark stones horn_met horn_home_flown home_horn robbed giant_up sneeze reunited epilogue after_told " +
-      "bush_told free_told gate_shut hq_in",
-  ),
-  friends: flags("muffin mos sol boble prut fnug horn"),
-};
+  driver = arg("webkit", null);
 
 const server = await createServer({ server: { port: +arg("port", 5320), host: "127.0.0.1", hmr: false, watch: null }, logLevel: "error" });
 await server.listen();
@@ -87,7 +73,7 @@ const until = async (what, seconds, step, args) => {
 
 try {
   await page.goto(`${url}?still&q=low`);
-  await page.evaluate(([k, v]) => localStorage.setItem(k, v), [KEY, JSON.stringify(save)]);
+  await page.evaluate(([k, v]) => localStorage.setItem(k, v), [KEY, JSON.stringify(finished)]);
   await page.goto(`${url}?still&q=low&play`);
   await page.waitForFunction(() => window.dev?.story?.rest, null, { timeout: 60000 });
   const ids = await page.evaluate(
@@ -95,12 +81,14 @@ try {
       const st = dev.story,
         g = dev.game;
       await st.rest;
-      const [{ Bot }, { HUNTS }] = await Promise.all([import("/tests/browser/bot.js"), import("/src/story/hunts/index.js")]);
+      const [{ Bot }, { Sight }, { leftBehind }, { HUNTS }] = await Promise.all([import("/tests/browser/bot.js"), import("/tests/browser/sight.js"), import("/tests/browser/left.js"), import("/src/story/hunts/index.js")]);
       g.fast = !slow;
       g.said ??= [];
       g.save.write = () => {};
       st.hq.robot = team;
       const bot = (window.bot = new Bot(dev));
+      bot.sight = new Sight(dev);
+      bot.left = () => leftBehind(dev);
       bot.caught = () => false;
       Object.defineProperty(st.captive, "may", { get: () => false }); // play.mjs flies to the grey island, and we are busy
       window.HUNTS = HUNTS;
@@ -203,19 +191,7 @@ try {
           await bot.play(40, () => p.free && !g.button && !g.cutscene); // it may have found something else to do on its way
           bot.step = play;
           window.trying = null;
-          const is = (what, bad) => bad && left.push(what);
-          is("size", Math.abs(p.size - 1) > 0.02);
-          is("weight", p.weight !== 1);
-          is("unseen", !!p.unseen);
-          is(`locked in a scene: ${!!g.cutscene}, talking: ${g.talking?.id}`, p.locked);
-          is("time", Math.abs(g.flow.now - 1) > 0.02);
-          is("eyelids", g.lids.k > 0.02);
-          is("dance", g.dance.on);
-          is(`hour: ${g.mood.hour}`, g.mood.hour !== null && g.mood.hour !== undefined && g.mood.hour !== 21.8 && g.mood.hour !== st.house.clockHeld); // (evening falls in after.js, and the clock on the landing can be turned)
-          is(`tune: ${g.mood.tune?.set}`, !!g.mood.tune);
-          is(`button: ${g.button?.label}`, !!g.button);
-          is("aloft", !!p.aloft);
-          is("holes", g.holes.list?.length > 0);
+          left.push(...bot.left());
         }
         return { done, err, t: Math.max(0.5, g.time - t), log: [...bot.log], at: p.pos.toArray().map((v) => +v.toFixed(1)), space: g.space.id, left };
       }, [id, space]);

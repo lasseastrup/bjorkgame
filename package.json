@@ -10,6 +10,8 @@
     "test": "node --test tests/*.test.js",
     "test:play": "node tests/browser/play.mjs",
     "test:hunts": "node tests/browser/hunts.mjs",
+    "test:touch": "node tests/browser/touch.mjs",
+    "test:draw": "node tests/browser/draw.mjs",
     "test:offline": "node tests/browser/offline.mjs"
   },
   "dependencies": {

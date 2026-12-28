@@ -75,6 +75,7 @@ try {
       dev.story.hq.robot = team; // whom it takes along on a hunt: 0 nobody, 1 two, 2 everybody
       window.bot = new Bot(dev);
       window.bot.wander = wander;
+      if (robot.startsWith("/")) window.bot.sight = new (await import("/tests/browser/sight.js")).Sight(dev);
       if (eyes) window.bot.eyes = new (await import("/tests/browser/eyes.js")).Eyes(dev, { board });
     }, [robot, fast, wander, !!eyes, !!board, driver ? 0 : arg("tall", false) ? 1 : 2]);
     for (let round = 0; round < every && !ok; ) {

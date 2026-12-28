@@ -218,16 +218,16 @@ export const makeWake = (u, own, n = 130) =>
     BLEND,
   );
 
-/** Dust and grit from the ceiling. uShake: x, z of the middle, seconds since the last shake, strength. */
+/** Dust and grit from the ceiling. uQuake: x, z of the middle, seconds since the last shake, strength. */
 export const makeFall = (u, own, n = 120) =>
   air(
     quad(n, seeds),
     { ...u, ...own },
     /* glsl */ `
-    attribute vec4 aK; uniform vec4 uShake; varying vec2 vQ; varying vec4 vC;
+    attribute vec4 aK; uniform vec4 uQuake; varying vec2 vQ; varying vec4 vC;
     void main(){
-      bool grit = aK.w > 0.45; float t = uShake.z - aK.y * 1.3, r = 7.5 * sqrt(aK.z), a = aK.x * 6.2831, h = 7.4 - 0.02 * r * r; float y = grit ? h - 4.4 * t * t : h - 0.9 * t - 0.35 * t * t; vec3 p = vec3(uShake.x + cos(a) * r, max(y, 0.03), uShake.y + sin(a) * r) + uOrigin;
-      float k = grit ? step(0.0, t) * smoothstep(2.6, 2.0, t) : smoothstep(0.0, 0.3, t) * smoothstep(3.4, 1.2, t); vC = vec4(grit ? vec3(0.20, 0.15, 0.12) : vec3(0.46, 0.40, 0.34), k * (grit ? 1.0 : 0.19) * uShake.w); vec4 c = viewMatrix * vec4(p, 1.0); c.xy += position.xy * (grit ? 0.04 + 0.08 * aK.y : 0.7 + t * 1.2); vQ = position.xy * 2.0; gl_Position = projectionMatrix * c; if (k * uShake.w < 0.004 || t < 0.0) ${HIDE}
+      bool grit = aK.w > 0.45; float t = uQuake.z - aK.y * 1.3, r = 7.5 * sqrt(aK.z), a = aK.x * 6.2831, h = 7.4 - 0.02 * r * r; float y = grit ? h - 4.4 * t * t : h - 0.9 * t - 0.35 * t * t; vec3 p = vec3(uQuake.x + cos(a) * r, max(y, 0.03), uQuake.y + sin(a) * r) + uOrigin;
+      float k = grit ? step(0.0, t) * smoothstep(2.6, 2.0, t) : smoothstep(0.0, 0.3, t) * smoothstep(3.4, 1.2, t); vC = vec4(grit ? vec3(0.20, 0.15, 0.12) : vec3(0.46, 0.40, 0.34), k * (grit ? 1.0 : 0.19) * uQuake.w); vec4 c = viewMatrix * vec4(p, 1.0); c.xy += position.xy * (grit ? 0.04 + 0.08 * aK.y : 0.7 + t * 1.2); vQ = position.xy * 2.0; gl_Position = projectionMatrix * c; if (k * uQuake.w < 0.004 || t < 0.0) ${HIDE}
     }`,
     /* glsl */ `varying vec2 vQ; varying vec4 vC; void main(){ float d = length(vQ); if (d > 1.0) discard; gl_FragColor = vec4(vC.rgb, vC.a * (vC.a > 0.3 ? 1.0 : (1.0 - d) * (0.35 + 0.9 * texture2D(uNoise, vQ * 0.17 + vC.b).r))); }`,
     70,
