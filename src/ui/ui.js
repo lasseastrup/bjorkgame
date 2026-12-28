@@ -519,7 +519,7 @@ export class UI {
     if (this.e[what]) this.e[what].classList.add("nudge");
     h.hidden = false;
     h.className = `hint for-${what}`;
-    h.innerHTML = `${blob(41, { w: 260, h: 90, r: 0.3 })}${keys ?? ""}${what in this.e || what === "jump" || what === "act" ? icon({ jump: "jump", act: this.game?.button?.icon || "brush", bush: "bush", shell: "shell" }[what] ?? "hand") : ""}${text ? `<span>${esc(text)}</span>` : ""}`;
+    h.innerHTML = `${blob(41, { w: 260, h: 90, r: 0.3 })}${keys ?? ""}${what in this.e || what === "jump" || what === "act" ? icon({ jump: "jump", act: this.game?.button?.icon || "brush", bush: "bush", shell: "shell", power: "floejte" }[what] ?? "hand") : ""}${text ? `<span>${esc(text)}</span>` : ""}`;
   }
 
   // --- Papers in front of the world -----------------------------------------------------------------

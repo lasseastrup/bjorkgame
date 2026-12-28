@@ -20,7 +20,7 @@ const STAND = {
 // high over the grass in a soap bubble; the cloud needs none.
 const WALL = {
   wide: { nogen: [-3.5, 7.7], bette: [-1.0, 7.1], tik: [0.98, 7.2], magne: [4.1, 9.7], hulda: [-4.7, 7.9], ogsaa: [3.05, 7.3], tot: [3.15, 9.4, 3.1], bum: [4.1, 7.9], gab: [5.5, 8.7] },
-  tall: { nogen: [0.3, 13], bette: [-0.1, 9.7], tik: [0.75, 9.8], magne: [-1.8, 12, 4.3], hulda: [2.7, 11.5, 6.6], ogsaa: [1.5, 10], tot: [-1.55, 11, 5.8], bum: [2.35, 9.9], gab: [-1.75, 10] },
+  tall: { nogen: [0.3, 13], bette: [-0.1, 9.7], tik: [0.75, 9.8], magne: [-1.8, 12, 4.3], hulda: [2.7, 11.5, 6.6], ogsaa: [1.5, 10], tot: [-1.55, 11, 5.8], bum: [2.35, 9.9], gab: [-1.56, 10.1] },
 };
 const POKE = {
   hero: { do: ["wave", "cheer", "laugh"] },

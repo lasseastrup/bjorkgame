@@ -213,6 +213,7 @@ h1, h2, .logo, .card, kbd, .go, .play { font-family: Grandstander, "Trebuchet MS
 .hint.for-move { left: calc(var(--safe-l) + var(--u) * 1); transform: none; animation-name: riseBeside; } /* where the left hand is; never over the hero */
 .hint:is(.for-jump, .for-act, .for-bush, .for-shell) { left: auto; right: calc(var(--safe-r) + var(--u) * 17); transform: none; animation-name: riseBeside; }
 @media (max-aspect-ratio: 1/1) { .hint:is(.for-jump, .for-act, .for-bush, .for-shell) { right: calc(var(--safe-r) + var(--u) * 14.5); } }
+.hint.for-power { left: auto; right: calc(var(--safe-r) + var(--u) * 6.2); bottom: calc(var(--safe-b) + var(--u) * 16.4); transform: none; animation-name: riseBeside; } /* beside the whistle */
 .watching .hint { visibility: hidden; }
 .hint .rub { width: calc(var(--u) * 9); }
 .hint .rub .ic { animation: rub 0.55s ease-in-out infinite alternate; }
