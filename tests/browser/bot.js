@@ -64,6 +64,7 @@ export class Bot {
       c.children[0].click();
       return;
     }
+    this.hurry(dt);
     if (g.cutscene || this.caught()) return;
     if (p.ride) return this.fly(dt);
     const w = g.want;
@@ -97,6 +98,15 @@ export class Bot {
     if (w.hopOn) return this.hopOn(q, d);
     if (w.pier && p.pos.x > w.pier.x - 3) return this.leap(q, d);
     this.go(q, d, dt);
+  }
+  /** What cannot wait: one's own eyes are closing, a yawn comes rolling, there is one big button and nothing else. */
+  hurry(dt) {
+    const g = this.g,
+      yawn = g.yawns.coming(g.player.pos);
+    if (g.lids.k > 0.6) this.tap("act");
+    if (yawn && yawn.t < 0.25 && g.player.grounded && !g.player.locked) this.tap("jump");
+    this.solo = g.button?.solo && g.button.label ? (this.solo ?? 0) + dt : 0;
+    if (this.solo > 0.9) (this.solo = 0), this.tap("act");
   }
   /** Once in every story it lets itself be carried off, or it might never get to see Gråriget. */
   caught() {

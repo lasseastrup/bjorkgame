@@ -1095,6 +1095,8 @@ export class HuldaHunt extends Hunt {
       hole = null,
       gone = false,
       busy = null,
+      trip = false,
+      sign = null,
       t = 0;
     a.lookAt(() => p.pos);
     a.has.welly = a.has.lamp = 1;
@@ -1113,7 +1115,8 @@ export class HuldaHunt extends Hunt {
       st.hq.away(b);
     };
     const stop = () => {
-      if (!g.cutscene && hole) H.close(hole);
+      if (!trip && hole) H.close(hole); // nobody is on the way through it, so it must not stay behind
+      if (sign && g.goal === sign) g.setGoal(null), g.cutscene || st.resume(); // back to whatever one was on the way to
       if (!to) g.ui.powers(null);
       leave();
     };
@@ -1128,7 +1131,7 @@ export class HuldaHunt extends Hunt {
           g.audio.sfx("rummage", { pos: b.pos });
           yield 0.45;
           hole = yield* fling(g, b, q, { r, far: to.far });
-          g.setGoal({ icon: "hop", x: hole.x, z: hole.z, space: g.space.id });
+          g.setGoal((sign = { icon: "hop", x: hole.x, z: hole.z, space: g.space.id }));
           a.gesture("point");
           if (!g.did("pw_hop") || Math.random() < 0.4) g.tell("hul_20", { prio: 2, actor: a, mood: "sly" });
           g.mark("pw_hop");
@@ -1137,6 +1140,7 @@ export class HuldaHunt extends Hunt {
       }
     };
     function* go(h) {
+      trip = true;
       g.setGoal(null);
       const T = to;
       yield* travel(g, h, T, { seconds: 3.6, keep: false, before: () => powers.on?.id === "hulda" && powers.stop() });
@@ -1219,12 +1223,15 @@ function* fling(g, b, to, { r = 0.85, far = "#8fd0ff" } = {}) {
   a.gesture("fling");
   disc.flop = 1;
   g.audio.sfx("cloth_flap", { pos: s, gain: 0.9, rate: 0.9 });
-  yield* over(beat(g, 0.72), (k) => {
-    disc.mesh.position.set(lerp(s.x, to.x, k), lerp(s.y, y + 0.06, k) + 1.15 * Math.sin(k * Math.PI), lerp(s.z, to.z, k));
-    disc.mesh.rotation.set(-Math.PI / 2 + 0.5 * Math.sin(k * Math.PI), w, k * 14, "YXZ");
-    disc.r = lerp(0.16, r * 0.95, k);
-  });
-  disc.remove();
+  try {
+    yield* over(beat(g, 0.72), (k) => {
+      disc.mesh.position.set(lerp(s.x, to.x, k), lerp(s.y, y + 0.06, k) + 1.15 * Math.sin(k * Math.PI), lerp(s.z, to.z, k));
+      disc.mesh.rotation.set(-Math.PI / 2 + 0.5 * Math.sin(k * Math.PI), w, k * 14, "YXZ");
+      disc.r = lerp(0.16, r * 0.95, k);
+    });
+  } finally {
+    disc.remove(); // also when somebody interrupts her
+  }
   g.cam.shake?.(0.15);
   return H.open(to.x, to.z, { r, far, traps: false, now: true, y });
 }

@@ -9,6 +9,7 @@
     "preview": "vite preview",
     "test": "node --test tests/*.test.js",
     "test:play": "node tests/browser/play.mjs",
+    "test:hunts": "node tests/browser/hunts.mjs",
     "test:offline": "node tests/browser/offline.mjs"
   },
   "dependencies": {

@@ -104,19 +104,23 @@ export class CloudMother {
       b = this.body,
       a = b.actor,
       s = b.pos.clone(),
-      to = v3(PEAK.x, PEAK.y, PEAK.z);
-    let v = 0;
+      to = v3(PEAK.x, PEAK.y, PEAK.z),
+      // First straight up, like something that weighs nothing, and only then away
+      high = Math.max(s.y + 19, to.y - 12),
+      way = new THREE.CubicBezierCurve3(s, v3(s.x, high, s.z), v3(s.x * 0.6 + to.x * 0.4, high + 9, s.z * 0.6 + to.z * 0.4), to),
+      long = way.getLength();
+    let v = 0,
+      far = 0;
     this.leaving?.cancel();
     this.leaving = g.sched.run(
       function* () {
         yield (dt) => {
           v = Math.min(11, v + 1.6 * dt);
-          const d = to.distanceTo(b.pos);
-          if (d < 1 || g.fast) return true;
-          b.pos.addScaledVector(TMP.subVectors(to, b.pos).normalize(), Math.min(d, v * dt));
-          b.pos.y += Math.sin(clamp(1 - d / s.distanceTo(to)) * Math.PI) * 2.2 * dt;
+          far += v * dt;
+          if (far >= long - 1 || g.fast) return true;
+          way.getPointAt(far / long, b.pos);
           if (v > 3.4) a.tilt.x = damp(a.tilt.x, 0, 1.2, dt);
-          a.yaw += wrap((v > 3 ? Math.atan2(to.x - b.pos.x, to.z - b.pos.z) : a.yaw) - a.yaw) * (1 - Math.exp(-0.7 * dt));
+          a.yaw += wrap((far > 9 ? Math.atan2(to.x - b.pos.x, to.z - b.pos.z) : a.yaw) - a.yaw) * (1 - Math.exp(-0.7 * dt));
           return false;
         };
         this.hide();

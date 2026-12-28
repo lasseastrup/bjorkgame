@@ -75,6 +75,29 @@ function furIndex(data, group) {
   return (cache[group] = out.length ? new THREE.BufferAttribute(new (data.count > 65535 ? Uint32Array : Uint16Array)(out), 1) : null);
 }
 
+/** How far away from each joint there is still something that moves with it. (So that we know who is outside the picture.) */
+export function reaches(data) {
+  if (data.reaches) return data.reaches;
+  const { position, aBone, aWeight } = data.geometry.attributes,
+    P = position.array,
+    B = aBone.array,
+    W = aWeight.array,
+    k = data.scale / 65535,
+    out = new Float64Array(data.joints.length);
+  for (let i = 0; i < P.length; i += 4) {
+    const x = data.lo[0] + P[i] * k,
+      y = data.lo[1] + P[i + 1] * k,
+      z = data.lo[2] + P[i + 2] * k;
+    for (let c = i; c < i + 4; c++) {
+      if (!W[c]) continue;
+      const q = data.joints[B[c]][2],
+        d = (x - q[0]) ** 2 + (y - q[1]) ** 2 + (z - q[2]) ** 2;
+      if (d > out[B[c]]) out[B[c]] = d;
+    }
+  }
+  return (data.reaches = out.map(Math.sqrt));
+}
+
 const M = new THREE.Matrix4(),
   M2 = new THREE.Matrix4(),
   v1 = new THREE.Vector3(),
@@ -108,11 +131,13 @@ export class Puppet {
     this.u = this.mats.u;
     this.group = new THREE.Group();
     this.group.matrixAutoUpdate = false;
+    this.ball = new THREE.Sphere(new THREE.Vector3(), 1e6); // everything is inside it, wherever the joints have gone
+    this.reach = reaches(data);
     this.meshes = {};
     this.show(["base", ...(opts.groups ?? [])], opts);
     this.eyes = data.eyes.map((e) => {
       const m = new THREE.Mesh(eyeGeo, eyeMaterial({ ...e, ...(opts.eye ?? {}) }, this.u));
-      m.frustumCulled = false;
+      m.boundingSphere = this.ball;
       m.renderOrder = 31;
       m.userData = { e, joint: this.j[e.joint], aim: (e.aim ?? [0, 0]).map((a) => (a * Math.PI) / 180), sq: e.squash ?? [1, 1, 1] };
       this.group.add(m);
@@ -144,9 +169,10 @@ export class Puppet {
     this.furGeo = null;
     const add = (g, mat, order, layer) => {
       const m = new THREE.Mesh(g, mat);
-      m.frustumCulled = false;
+      m.boundingSphere = this.ball; // whoever is outside the picture is not drawn, but may throw a shadow into it
       m.renderOrder = order;
       if (layer !== undefined) {
+        m.frustumCulled = false;
         m.layers.set(layer);
         m.castShadow = true;
         m.customDepthMaterial = this.mats.depth;
@@ -232,6 +258,13 @@ export class Puppet {
     this.face(dt);
     this.root.updateMatrixWorld(true);
     const a = this.u.uBones.value;
+    let x0 = 1e9,
+      y0 = 1e9,
+      z0 = 1e9,
+      x1 = -1e9,
+      y1 = -1e9,
+      z1 = -1e9,
+      size = 0;
     this.list.forEach((o, i) => {
       const e = o.matrixWorld.elements,
         b = o.userData.bind,
@@ -242,7 +275,19 @@ export class Puppet {
         a[k + r * 4 + 2] = e[8 + r];
         a[k + r * 4 + 3] = e[12 + r] - (e[r] * b.x + e[4 + r] * b.y + e[8 + r] * b.z);
       }
+      if (!this.reach[i]) return;
+      const big = Math.sqrt(Math.max(e[0] * e[0] + e[1] * e[1] + e[2] * e[2], e[4] * e[4] + e[5] * e[5] + e[6] * e[6], e[8] * e[8] + e[9] * e[9] + e[10] * e[10])),
+        far = this.reach[i] * big;
+      size = Math.max(size, big);
+      x0 = Math.min(x0, e[12] - far);
+      y0 = Math.min(y0, e[13] - far);
+      z0 = Math.min(z0, e[14] - far);
+      x1 = Math.max(x1, e[12] + far);
+      y1 = Math.max(y1, e[13] + far);
+      z1 = Math.max(z1, e[14] + far);
     });
+    this.ball.center.set((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2);
+    this.ball.radius = Math.hypot(x1 - x0, y1 - y0, z1 - z0) / 2 + 0.1 + size * 2 * (this.data.fur ?? 0);
     if (Number.isNaN(a[0])) a.fill(0); // WebGL refuses these; better unseen for a moment than the whole picture gone
     for (const m of this.eyes) {
       const { e, joint, sq } = m.userData,

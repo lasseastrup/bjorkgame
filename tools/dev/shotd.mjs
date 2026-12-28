@@ -1,7 +1,8 @@
 // Screenshot service for development: keeps pages open so looking is quick.
 //   node tools/dev/shotd.mjs            starts on :5198 (and Vite on :5199)
 //   curl -s localhost:5198 -d '{"js":"...","out":"/path.png"}'
-// Fields: page (name), url (query string), w, h, dpr, js (async body, gets `dev`), out, reload, clip
+// Fields: page (name), url (query string), w, h, dpr, js (async body, gets `dev`), out, reload, clip,
+//   date (a new page thinks it is that day: no Christmas tree in June)
 import http from "node:http";
 import { createServer } from "vite";
 import { chromium } from "playwright";
@@ -18,6 +19,19 @@ async function get(o) {
   if (!p || o.fresh) {
     await p?.page.context().close();
     const ctx = await browser.newContext({ viewport: { width: o.w || 1280, height: o.h || 720 }, deviceScaleFactor: o.dpr || 1, hasTouch: !!o.touch, isMobile: !!o.touch });
+    if (o.date)
+      await ctx.addInitScript((day) => {
+        const D = Date,
+          off = new D(day) - new D();
+        globalThis.Date = class extends D {
+          constructor(...a) {
+            a.length ? super(...a) : super(D.now() + off);
+          }
+          static now() {
+            return D.now() + off;
+          }
+        };
+      }, o.date);
     const page = await ctx.newPage();
     page.setDefaultTimeout(60000);
     p = { page, logs: [], url: "" };

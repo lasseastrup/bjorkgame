@@ -97,7 +97,7 @@ export class Captive {
   }
   invite(d) {
     const g = this.g;
-    d.invite = () => d.friend && this.may && (this.story.roaming || g.did("epilogue"));
+    d.invite = () => d.friend && !d.party && this.may && (this.story.roaming || g.did("epilogue"));
     g.act({ space: "island", pos: () => (d.friend ? { x: d.pos.x, y: g.player.pos.y, z: d.pos.z } : null), r: 2.4, h: 1.6, prio: -0.4, icon: "snuser", label: "Leg fange", when: d.invite, run: () => this.go(d, true) });
   }
   go(d, asked = false) {

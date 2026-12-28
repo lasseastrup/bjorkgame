@@ -225,8 +225,10 @@ export class Holes {
     a.gesture("gasp");
     if (cam) {
       const S = g.cam.portrait ? 1.25 : 1,
-        at = [h.x, h.y + 0.15, h.z];
-      g.cam.cut([h.x + Math.sin(yaw) * 2.3 * S, h.y + 2.7 * S, h.z + Math.cos(yaw) * 2.3 * S], at, 50, 0.35);
+        at = [h.x, h.y + 0.15, h.z],
+        from = (w) => [h.x + Math.sin(yaw + w) * 2.3 * S, h.y + 2.7 * S, h.z + Math.cos(yaw + w) * 2.3 * S],
+        sides = [0, 0.6, -0.6, 1.2, -1.2, 1.9, -1.9, 2.7, -2.7].map((w) => [from(w), Math.abs(w) * 0.06]); // indoors somebody may be in the way
+      g.cam.cut(g.cam.best(sides, [new THREE.Vector3(...at)], [a]), at, 50, 0.35);
     }
     yield* over(beat(slow ? 0.75 : 0.26), (k) => p.pos.set(lerp(x, h.x, ease.out(k)), y0 + 0.16 * Math.sin(Math.min(1, k * 1.5) * Math.PI * 0.5), lerp(z, h.z, ease.out(k))));
     g.audio.sfx("hole_fall", { pos: h.pos });
