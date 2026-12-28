@@ -1,6 +1,6 @@
 // The front page: the living drawing, and the first surprise. You can touch it.
 // Whoever has become a friend stands in the picture, looks at your finger and answers a poke.
-import { TILE, V, clamp, damp, lerp, yawTo } from "./kit.js";
+import { Bubble, TILE, V, clamp, damp, flat, lerp, yawTo } from "./kit.js";
 import { LOOK } from "../actors/cast.js";
 import { HATS, hatIcon } from "../content/hats.js";
 import { CAPES, capeIcon } from "../content/capes.js";
@@ -14,7 +14,13 @@ const A = 0.5,
 // Everybody's place: metres to the right of the middle, metres from the camera
 const STAND = {
   wide: { hero: [-0.5, 8.1], muffin: [0.36, 7.8], mos: [-1.55, 8.4], prut: [1.45, 8.3], sol: [-2.45, 7.9], boble: [2.5, 8.1], fnug: [-5.0, 11.4], horn: [7.15, 11.4] },
-  tall: { hero: [-0.5, 11.0], muffin: [0.42, 10.7], mos: [-1.45, 11.4], prut: [1.4, 11.4], sol: [-1.1, 10.2], boble: [1.25, 10.3], fnug: [-1.9, 13.6], horn: [2.0, 13.2] },
+  tall: { hero: [-0.5, 11.0], muffin: [0.42, 10.7], mos: [-1.4, 11.4], prut: [1.25, 11.2], sol: [-0.95, 10.1], boble: [2.2, 10.9], fnug: [-1.9, 13.6], horn: [2.0, 13.2] },
+};
+// ... and those who live in the wall of the headquarters, once they have been caught. Whoever has a third number floats so
+// high over the grass in a soap bubble; the cloud needs none.
+const WALL = {
+  wide: { nogen: [-3.5, 7.7], bette: [-1.0, 7.1], tik: [0.98, 7.2], magne: [4.1, 9.7], hulda: [-4.7, 7.9], ogsaa: [3.05, 7.3], tot: [3.15, 9.4, 3.1], bum: [4.1, 7.9], gab: [5.5, 8.7] },
+  tall: { nogen: [0.3, 13], bette: [-0.1, 9.7], tik: [0.75, 9.8], magne: [-1.8, 12, 4.3], hulda: [2.7, 11.5, 6.6], ogsaa: [1.5, 10], tot: [-1.55, 11, 5.8], bum: [2.35, 9.9], gab: [-1.75, 10] },
 };
 const POKE = {
   hero: { do: ["wave", "cheer", "laugh"] },
@@ -25,6 +31,16 @@ const POKE = {
   prut: { sfx: ["prut_1", "prut_2", "prut_3", "prut_4", "prut_5", "prut_6"], up: 0.9, do: ["bow"], tile: TILE.puff, color: "#ffb36b" },
   fnug: { sfx: ["fnug_sniff"], up: 0.2, do: ["hug", "wave"], tile: TILE.flake, color: "#eef6ff" },
   horn: { sfx: ["cat_meow_2"], rate: 0.5, up: 0.3, tile: TILE.star, color: "#b88cf5" },
+  // Each of these does a little of what nobody else can
+  nogen: { sfx: ["mos_giggle_1", "mos_giggle_3"], rate: 1.5, up: 0.2, tile: TILE.puff, color: "#bdf0e2", act: (T, m) => m.a.vanish(true, false) && (m.back = 1.5) },
+  bette: { sfx: ["stardust_6"], up: 0.3, do: ["crown", "command"], tile: TILE.star, color: "#ff5c9a", act: (T, m) => (m.grow = 1) },
+  tik: { sfx: ["clock_tick"], up: 0.35, do: ["listen", "cheer"], tile: TILE.star, color: "#ffd35c" },
+  magne: { sfx: ["clatter"], up: 0.25, do: ["clank"], tile: TILE.spark, color: "#ff8a6b" },
+  hulda: { sfx: ["hole_pop"], up: 0.3, do: ["specs", "wave"], tile: TILE.star, color: "#ffe066" },
+  ogsaa: { sfx: ["shift_1", "shift_2", "shift_3"], up: 0.5, spin: 1, do: ["ears"], tile: TILE.star, color: "#c99bff" },
+  tot: { sfx: ["skypuf"], up: 0.3, do: ["kick"], tile: TILE.drop, color: "#9fd8ff", act: (T, m) => (m.rain = 1.6) },
+  bum: { sfx: ["bum_1", "bum_2"], up: 0.2, do: ["tummy"], tile: TILE.spark, color: "#6fe0cf", act: (T, m) => T.others(m, (n, d) => ((n.t = -0.07 * d), (n.up = 0.4), (n.spin = 0))) },
+  gab: { sfx: ["gaab_2"], up: 0.05, do: ["stretch"], tile: TILE.star, color: "#8fa4ff", act: (T, m) => T.others(m, (n, d) => (n.a.feel("sleepy"), (n.glad = 1.4 + 0.25 * d))) },
 };
 
 export class Title {
@@ -86,7 +102,9 @@ export class Title {
     const g = this.game,
       gr = g.world.ground,
       home = this.story.home,
-      S = STAND[(this.staged = this.view)],
+      hq = this.story.hq,
+      caught = hq?.monsters?.gab ? hq.living : [],
+      S = { ...STAND[(this.staged = this.view)], ...Object.fromEntries(caught.map((id) => [id, WALL[this.staged][id]])) },
       R = VIEW[this.staged].R,
       P = { x: Math.sin(A) * R, z: Math.cos(A) * R },
       M = this.middle(VIEW[this.staged]),
@@ -95,14 +113,15 @@ export class Title {
     this.cast = [];
     this.steep = 0;
     for (const id in S) {
-      const b = id === "hero" ? null : id === "muffin" ? (g.muffin.on ? g.muffin : null) : g.state.friends[id] ? home.lives?.[id]?.b : null;
+      const wall = caught.includes(id),
+        b = id === "hero" ? null : wall ? hq.monsters[id] : id === "muffin" ? (g.muffin.on ? g.muffin : null) : g.state.friends[id] ? home.lives?.[id]?.b : null;
       if (id !== "hero" && !b) continue;
-      const [side, far] = S[id],
+      const [side, far, high = 0] = S[id],
         x = P.x + f.x * far - f.z * side,
         z = P.z + f.z * far + f.x * side,
         yaw = yawTo({ x, z }, P) + clamp(-side * 0.05, -0.3, 0.3),
         a = b?.actor ?? g.hero,
-        m = { id, b, a, x, z, yaw, y: gr.heightAt(x, z), t: 9, next: 2 + Math.random() * 7, big: id === "fnug" || id === "horn" };
+        m = { id, b, a, x, z, yaw, y: gr.heightAt(x, z) + high, t: 9, next: 2 + Math.random() * 7, big: id === "fnug" || id === "horn" || high > 0, wall, high };
       if (!b) g.player.place(x, z, yaw);
       else {
         b.stop();
@@ -112,6 +131,8 @@ export class Title {
         b.place(x, z, yaw, null, "island");
         a.shown = true;
         if (id === "horn") (a.curl = this.staged === "wide" ? 1 : 0), (a.sit = 0); // he lies down, so that one can see what is behind him
+        if (wall) (a.scaleNow = 1), (b.hidden = false);
+        if (high && id !== "tot") m.bubble = new Bubble(g, a, (a.headHeight ?? 0.5) * 1.05);
       }
       // How steeply the lens has to look down to see everybody's feet
       if (!m.big) this.steep = Math.max(this.steep, ((home.outside.y ?? 24.1) + VIEW[this.staged].up - m.y) / far);
@@ -123,11 +144,18 @@ export class Title {
   /** Home again: the picture is over. */
   strike() {
     const g = this.game;
-    for (const { id, b, a } of this.cast ?? []) {
+    for (const { id, b, a, wall, bubble } of this.cast ?? []) {
       a.lookAt(null);
       a.stopGestures?.();
       if (!b) continue;
       b.held = b.always = false;
+      if (wall) {
+        bubble?.remove();
+        a.vanish?.(false, true);
+        a.scaleNow = 1;
+        this.story.hq.away(b);
+        continue;
+      }
       if (id === "muffin") (g.muffin.mode = "follow"), g.muffin.beside();
       else this.story.home.settle(id);
     }
@@ -222,8 +250,32 @@ export class Title {
     if (touched) m.a.feel("joy"), (m.glad = 1.6);
     if (k.do) m.a.gesture?.(pickOne(k.do));
     if (!touched) return;
+    k.act?.(this, m);
     if (k.sfx) g.audio.sfx(k.sfx, { gain: 0.7, rate: k.rate ?? 1, pos: m.a.pos });
     if (k.tile !== undefined) g.fx.burst(m.a.pos, 9, { y: (m.a.headHeight ?? 1) * 0.8, tile: k.tile, color: k.color, size: 0.2, speed: 1.8, life: 1.1 });
+  }
+  /** What one does with everybody else, and how far away they are. */
+  others(m, fn) {
+    for (const n of this.cast) if (n !== m) fn(n, flat(n.a.pos, m.a.pos));
+  }
+  /** What goes on for a while after somebody has been poked. */
+  tricks(m, dt) {
+    const g = this.game,
+      p = m.a.pos;
+    if (m.back > 0 && (m.back -= dt) <= 0) m.a.vanish(false);
+    if (m.grow > 0) {
+      m.grow = Math.max(0, m.grow - dt / 2);
+      const k = clamp(Math.sin((1 - m.grow) * Math.PI) * 1.6);
+      m.a.scaleNow = 1 + 2.2 * k * k * (3 - 2 * k);
+    }
+    if (m.rain > 0) {
+      m.rain -= dt;
+      for (let i = 0; i < 2; i++) {
+        const q = Math.random() * Math.PI * 2,
+          r = 0.42 * Math.sqrt(Math.random());
+        g.fx.add({ x: p.x + Math.cos(q) * r, y: p.y + 0.05, z: p.z + Math.sin(q) * r, vy: -1.4, g: 9, life: 0.35 + 0.17 * m.high, size: 0.2, tile: TILE.drop, color: "#8fd0ff", a: 1 });
+      }
+    }
   }
   update(dt) {
     const g = this.game;
@@ -242,12 +294,14 @@ export class Title {
     if (!this.dressing)
       for (const m of this.cast) {
         m.t += dt;
+        if (m.wall) this.tricks(m, dt);
         if (m.glad > 0 && (m.glad -= dt) <= 0) m.a.feel("happy");
         const T = 0.32 + (m.up ?? 0) * 0.32,
           s = clamp(m.t / T),
           y = m.y + 4 * s * (1 - s) * (m.up ?? 0),
           yaw = m.yaw + (m.spin ? s * Math.PI * 2 : 0);
-        if (m.b) m.b.pos.set(m.x, y + (m.id === "boble" ? 0.25 : 0), m.z), (m.a.yaw = yaw), (m.a.yawGoal = null);
+        const bob = m.id === "boble" ? 0.25 : m.high ? 0.12 * Math.sin(this.t * 1.1 + m.x) : 0;
+        if (m.b) m.b.pos.set(m.x, y + bob, m.z), (m.a.yaw = yaw), (m.a.yawGoal = null);
         else g.player.pos.set(m.x, y, m.z), g.player.vel.set(0, 0, 0), (g.player.yaw = yaw);
         // They cannot stand quite still
         if ((m.next -= dt) < 0) (m.next = 4 + Math.random() * 8), m.t > 1.5 && this.poke(m);

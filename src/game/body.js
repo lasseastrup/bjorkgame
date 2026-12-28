@@ -1,6 +1,7 @@
 // Anybody who is not the hero: walks, hops, floats, follows and keeps their feet on the ground.
 import * as THREE from "three";
 import { clamp, damp, dampAngle, wrapAngle, smooth } from "../core/math.js";
+import { G } from "../render/globals.js";
 
 const dir = { x: 0, z: 0 };
 
@@ -154,7 +155,7 @@ export class Body {
     const a = this.actor;
     a.grounded = this.grounded || !!this.hover;
     const d = cam.position.distanceTo(this.pos);
-    a.puppet.detail?.(d);
+    a.puppet.detail?.(d, (G.uResolution.value.y * cam.projectionMatrix.elements[5]) / (2 * Math.max(d, 0.1)), this.game.engine.q.lod);
     a.update(dt);
   }
   remove() {

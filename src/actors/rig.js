@@ -21,7 +21,7 @@ export function parseModel(buffer) {
       for (let i = 0; i < rows; i++) out[i * stride + s] = raw[o + i];
     }
     const a = new T(out.buffer);
-    if (key === "position" || key === "index" || key === "uv") {
+    if (key === "position" || key === "index" || key === "uv" || key === "coarse") {
       const w = a.length / rows;
       for (let i = w; i < a.length; i++) a[i] += a[i - w];
     }
@@ -37,6 +37,7 @@ export function parseModel(buffer) {
   at("aMat", "mat", 4, true);
   if (head.sections.uv) at("aUv", "uv", 4, true); // props: along and across the grain, seed, accent
   g.setIndex(new THREE.BufferAttribute(read("index", head.index), 1));
+  if (head.coarse) head.coarse.list = new THREE.BufferAttribute(read("coarse", head.coarse.index), 1); // a quarter of the triangles, for far away
   g.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 1e6); // never culled by the quantised box
   head.geometry = g;
   return head;
@@ -64,11 +65,11 @@ export const MOODS = {
 };
 
 /** Only the triangles that actually carry fur. */
-function furIndex(data, group) {
-  const cache = (data.furIndex ||= {});
+function furIndex(data, group, coarse) {
+  const cache = (data[coarse ? "furCoarse" : "furIndex"] ||= {});
   if (group in cache) return cache[group];
-  const [start, count] = data.groups[group],
-    I = data.geometry.index.array,
+  const [start, count] = (coarse ? data.coarse : data).groups[group],
+    I = (coarse ? data.coarse.list : data.geometry.index).array,
     M = data.geometry.attributes.aMat.array,
     out = [];
   for (let i = start; i < start + count; i += 3) if (Math.max(M[I[i] * 4], M[I[i + 1] * 4], M[I[i + 2] * 4]) > 8) out.push(I[i], I[i + 1], I[i + 2]);
@@ -103,7 +104,8 @@ const M = new THREE.Matrix4(),
   v1 = new THREE.Vector3(),
   v2 = new THREE.Vector3(),
   q1 = new THREE.Quaternion();
-const eyeGeo = new THREE.SphereGeometry(1, 28, 20);
+const eyeGeo = new THREE.SphereGeometry(1, 28, 20),
+  SMALL = 170; // pixels: whoever is no taller than this in the picture does with the coarse triangles
 
 export class Puppet {
   /**
@@ -167,6 +169,7 @@ export class Puppet {
     for (const k in this.meshes) this.meshes[k].forEach((m) => this.group.remove(m));
     this.meshes = {};
     this.furGeo = null;
+    this.lods = []; // who is drawn with fewer triangles from far away: the mesh, both geometries, and how soon
     const add = (g, mat, order, layer) => {
       const m = new THREE.Mesh(g, mat);
       m.boundingSphere = this.ball; // whoever is outside the picture is not drawn, but may throw a shadow into it
@@ -183,22 +186,31 @@ export class Puppet {
     for (const name of groups) {
       const r = this.data.groups[name];
       if (!r) continue;
-      const g = new THREE.BufferGeometry();
-      for (const k in this.data.geometry.attributes) g.setAttribute(k, this.data.geometry.attributes[k]);
-      g.setIndex(this.data.geometry.index);
-      g.setDrawRange(r[0], r[1]);
-      g.boundingSphere = this.data.geometry.boundingSphere;
-      const list = [add(g, this.mats.body, 30)];
-      if (opts.shadow !== false) list.push(add(g, this.mats.body, 30, 2));
+      const { geometry, coarse } = this.data,
+        make = (index, range, shells) => {
+          const g = shells ? new THREE.InstancedBufferGeometry() : new THREE.BufferGeometry();
+          for (const k in geometry.attributes) g.setAttribute(k, geometry.attributes[k]);
+          g.setIndex(index);
+          if (range) g.setDrawRange(range[0], range[1]);
+          if (shells) (g.instanceCount = shells), (this.furGeo ||= []).push(g);
+          g.boundingSphere = geometry.boundingSphere;
+          return g;
+        },
+        put = (soon, fine, thin, ...how) => {
+          const m = add(fine, ...how);
+          if (thin) this.lods.push({ m, fine, thin, soon });
+          list.push(m);
+        },
+        list = [],
+        g = make(geometry.index, r),
+        few = coarse && make(coarse.list, coarse.groups[name]);
+      put(1, g, few, this.mats.body, 30);
+      if (opts.shadow !== false) put(2.5, g, few, this.mats.body, 30, 2);
       const furry = this.mats.fur && furIndex(this.data, name);
       if (furry) {
-        const i = new THREE.InstancedBufferGeometry();
-        for (const k in g.attributes) i.setAttribute(k, g.attributes[k]);
-        i.setIndex(furry);
-        i.instanceCount = opts.shells ?? this.u.uShells.value;
-        i.boundingSphere = g.boundingSphere;
-        list.push(add(i, this.mats.fur, 32));
-        (this.furGeo ||= []).push(i);
+        const n = opts.shells ?? this.u.uShells.value,
+          thin = coarse && furIndex(this.data, name, true);
+        put(1, make(furry, null, n), thin && make(thin, null, n), this.mats.fur, 32);
       }
       this.meshes[name] = list;
     }
@@ -245,11 +257,20 @@ export class Puppet {
   dense(n) {
     this.shells = n;
   }
-  /** Fewer layers of fur when far away. */
-  detail(distance) {
+  /**
+   * Fewer triangles and fewer layers of fur for whoever is small in the picture. `px`: how many pixels a metre is where
+   * they stand; `lod`: how soon (more on a slow machine).
+   */
+  detail(distance, px = 1e4, lod = 1) {
+    const tall = this.data.scale * (this.size ?? 1) * px;
+    for (const l of this.lods) {
+      const thin = tall < SMALL * lod * l.soon * (l.m.geometry === l.thin ? 1.15 : 1); // (nobody flickers to and fro)
+      l.m.geometry = thin ? l.thin : l.fine;
+    }
     if (!this.furGeo) return;
     const full = (this.shells ??= this.u.uShells.value),
-      n = Math.max(3, Math.round(full * clamp(1.25 - distance / (28 * (this.furReach ?? 1)), 0.18, 1)));
+      far = full * clamp(1.25 - distance / (28 * (this.furReach ?? 1)), 0.18, 1),
+      n = Math.max(3, Math.round(Math.min(far, 2.5 + 1.2 * this.u.uFurLen.value * px))); // no more layers than there are pixels for
     this.u.uShells.value = n;
     for (const g of this.furGeo) g.instanceCount = n;
   }
@@ -286,6 +307,7 @@ export class Puppet {
       y1 = Math.max(y1, e[13] + far);
       z1 = Math.max(z1, e[14] + far);
     });
+    this.size = size;
     this.ball.center.set((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2);
     this.ball.radius = Math.hypot(x1 - x0, y1 - y0, z1 - z0) / 2 + 0.1 + size * 2 * (this.data.fur ?? 0);
     if (Number.isNaN(a[0])) a.fill(0); // WebGL refuses these; better unseen for a moment than the whole picture gone

@@ -66,3 +66,42 @@ test("whoever is left out of the picture is really outside it, however they bend
     }
   }
 });
+
+test("everybody has a coarse version for far away, and it is used at the right time", () => {
+  const load = (f) => {
+      const b = readFileSync(new URL(`../public/models/${f}`, import.meta.url));
+      return parseModel(b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength));
+    },
+    figures = readdirSync(new URL("../tools/characters/", import.meta.url)).filter((f) => f.endsWith(".py") && !/^(sculpt|lean)/.test(f)).map((f) => f.replace(".py", ".mdl"));
+  assert.ok(figures.length > 35, `only ${figures.length} figures were found`);
+  const box = new THREE.Box3(),
+    v = new THREE.Vector3(),
+    size = (data, list, [from, n]) => {
+      box.makeEmpty();
+      const P = data.geometry.attributes.position.array;
+      for (let i = from; i < from + n; i++) box.expandByPoint(v.fromArray(P, list[i] * 4).multiplyScalar(1 / 65535));
+      return box.clone();
+    };
+  for (const f of figures) {
+    const data = load(f),
+      { list, groups } = data.coarse ?? {};
+    assert.ok(list, `${f} has no coarse version (run tools/characters/lean.py)`);
+    assert.deepEqual(Object.keys(groups), Object.keys(data.groups), f);
+    assert.ok(list.count < data.index * 0.65, `${f}: ${list.count / 3} triangles are not much fewer than ${data.index / 3}`);
+    assert.ok(list.array.every((i) => i < data.count), `${f} points at a corner that is not there`);
+    for (const k in groups) {
+      const a = size(data, data.geometry.index.array, data.groups[k]),
+        b = size(data, list.array, groups[k]);
+      assert.ok(a.min.distanceTo(b.min) < 0.03 && a.max.distanceTo(b.max) < 0.03, `${f}: ${k} has lost a corner of itself`);
+    }
+  }
+  const p = new Puppet(load("gab.mdl"), { shells: 12 });
+  p.update(0.016);
+  const count = () => p.meshes.base.map((m) => (m.geometry.isInstancedBufferGeometry ? m.geometry.index.count * m.geometry.instanceCount : m.geometry.drawRange.count) / 3),
+    at = (metres) => (p.detail(metres, 900 / metres, 1), count());
+  const near = at(2),
+    far = at(14);
+  assert.deepEqual(near.slice(0, 2), [38976, 38976], "from near nothing is missing");
+  assert.ok(far.every((n, i) => n < near[i] * 0.3), `${far} is not much less than ${near}`);
+  assert.deepEqual(at(2), near, "and back again");
+});

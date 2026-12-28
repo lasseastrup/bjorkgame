@@ -53,6 +53,13 @@ Material kinds: `plain face outfit hair skin knit metal glass glow galaxy stripe
 vec3 bindNormal, int id)`) adds stripes and spots for one character without touching the shared shader.
 
 Run with the prepared Python: `PYTHONPATH=tools/characters nice -n 5 $VENV/bin/python tools/characters/<name>.py`.
+(numpy, scipy, scikit-image, fast-simplification and meshoptimizer.)
+
+Every figure is saved twice in one file (`tools/characters/lean.py`): the fine triangles, in an order in which a graphics card
+works out 0.7 corners for each of them and not 1.7, and a coarse list on the same corners, a quarter as long and never further
+from the real surface than one hundredth of the figure. `Puppet.detail` in rig.js takes the coarse one for shadows and for
+whoever is lower than 170 pixels in the picture (sooner on a slow machine), and paints no more layers of fur than there are
+pixels for. Whoever is outside the picture is not drawn at all.
 
 ## Movement
 

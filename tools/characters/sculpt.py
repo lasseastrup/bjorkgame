@@ -7,7 +7,9 @@ together, and written to one compact file that src/actors/rig.js reads.
 
 Units are metres, y is up, characters face +z, feet at y = 0.
 """
-import json, struct, zlib, sys
+import os, sys
+sys.path.append(os.path.dirname(os.path.abspath(__file__)))
+import lean
 import numpy as np
 from skimage.measure import marching_cubes
 import fast_simplification
@@ -247,14 +249,8 @@ class Model:
         n8 = np.concatenate([np.round(N * 127).astype(np.int8), np.zeros((len(P), 1), np.int8)], 1)
         u8 = lambda a: np.clip(np.round(a * 255), 0, 255).astype(np.uint8)
         secs = dict(position=q16.astype("<u2"), normal=n8, color=u8(C), bone=B.astype(np.uint8), weight=W.astype(np.uint8), mat=u8(M), index=I.astype("<u4" if len(P) > 65535 else "<u2"))
-        # Planar bytes compress far better than interleaved ones.
-        body = b""; head = dict(name=s.name, count=len(P), index=len(I), lo=[round(float(x), 5) for x in lo], scale=sc, fur=round(float(s.maxfur()), 4), joints=[[n, p, [round(x, 4) for x in q]] for n, p, q in s.joints], eyes=s.eyes, groups=groups, meta=s.meta, sections={})
-        for k, a in secs.items():
-            raw = a.reshape(len(a), -1).view(np.uint8) if a.ndim > 1 else a.view(np.uint8).reshape(len(a), -1)
-            if k in ("position", "index"):
-                d = np.diff(a.astype(np.int64), axis=0, prepend=0); d = (d & (0xffff if a.dtype.itemsize == 2 else 0xffffffff)).astype(a.dtype); raw = d.reshape(len(d), -1).view(np.uint8) if a.ndim > 1 else d.view(np.uint8).reshape(len(d), -1)
-            b = raw.T.tobytes(); head["sections"][k] = [len(body), raw.shape[1], str(a.dtype).lstrip("<")]; body += b
-        hj = json.dumps(head, separators=(",", ":")).encode()
-        blob = zlib.compress(struct.pack("<I", len(hj)) + hj + body, 9); open(path, "wb").write(blob)
+        head = dict(name=s.name, count=len(P), index=len(I), lo=[round(float(x), 5) for x in lo], scale=sc, fur=round(float(s.maxfur()), 4), joints=[[n, p, [round(x, 4) for x in q]] for n, p, q in s.joints], eyes=s.eyes, groups=groups, meta=s.meta)
+        secs["index"] = I.astype(secs["index"].dtype)[:, None]; lean.lean(head, secs)   # the same picture for less work, and a coarse version for far away
+        blob = lean.pack(head, secs); open(path, "wb").write(blob)
         print(f"{s.name}: {len(P)} verts, {len(I) // 3} tris, {len(s.joints)} joints, {len(blob) / 1024:.0f} KB, size {np.round(hi - lo, 2)}")
     def maxfur(s): return max([q.fur for q in s.parts] + [o[5] for q in s.parts for o in q.ops if o[5]] + [0])
