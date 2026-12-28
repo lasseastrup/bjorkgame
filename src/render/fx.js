@@ -347,7 +347,7 @@ export class Fx {
     let n = 0;
     const L = this.list;
     let w = 0;
-    if (flow < 1 && !this.stopped) for (const p of L) p.hangs = true;
+    if (flow < 1 && !this.stopped) for (const p of L) p.hangs = !p.free;
     this.stopped = flow < 1;
     for (let i = 0; i < L.length; i++) {
       const p = L[i],

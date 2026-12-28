@@ -500,12 +500,33 @@ export class Headquarters {
   }
   *visit(H) {
     const g = this.g,
-      a = this.monsters[H.id].actor;
-    a.lookAt(() => g.player.pos);
-    a.gesture("wave");
-    g.hero.gesture("wave");
-    yield* g.say(pick(H.visit), { actor: a, mood: "happy" });
-    a.lookAt(null);
+      a = this.monsters[H.id].actor,
+      n = this.nest(H.id),
+      s = this.room.spot(`front${n}`),
+      q = this.room.spot(`nest${n}`);
+    // From in front of the hole, a little from the middle of the wall, so that the poles are not in the way
+    const o = this.room.origin,
+      r = 1 / Math.hypot(q.x - o.x, q.z - o.z),
+      ix = (o.x - q.x) * r,
+      iz = (o.z - q.z) * r,
+      tall = (a.headHeight ?? 0.8) * (a.scaleNow ?? 1),
+      d = 0.75 + tall * 1.75,
+      side = (n < 5 ? (n < 3 ? 1 : -1) : n < 7 ? 1 : -1) * 0.42 * d,
+      look = [q.x + ix * 0.1, q.y + tall * 0.72, q.z + iz * 0.1],
+      from = [q.x + ix * d - iz * side, q.y + tall * 0.95, q.z + iz * d + ix * side];
+    yield* g.scene((function* () {
+      const way = g.player.walkTo(s.x, s.z, { speed: 2.4, near: 0.12, face: s.yaw });
+      a.lookAt(g.hero);
+      g.hero.lookAt(a);
+      g.cam.cut(g.cam.back(from, look, 1.2), look, 36);
+      yield* until(() => way.done, 1.2);
+      a.gesture("wave");
+      g.hero.gesture("wave");
+      yield* g.say(pick(H.visit), { actor: a, mood: "happy" });
+      yield beat(g, 0.3);
+      a.lookAt(null);
+      g.hero.lookAt(null);
+    })());
   }
 
   // --- The alarm -----------------------------------------------------------------------------------------------------------------

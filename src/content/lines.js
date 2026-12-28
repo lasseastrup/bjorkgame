@@ -1,11 +1,14 @@
 // Every spoken word in the game. id: [who, what is said, how it is said].
 // The third entry is direction for the voice (never shown). Voice files are made from this
-// list by tools/voice/make.mjs, so the text here is exactly what is heard and what lights up.
+// list by tools/voice/make.py, so the text here is exactly what is heard and what lights up.
 // The hero's name is never spoken, because the child can change it.
 import { SPOKEN } from "./answers.js";
+import { HUNT_LINES } from "./huntlines.js";
 
 export const LINES = {
   ...SPOKEN, // what the child can answer, and what is said to that
+  ...HUNT_LINES.bette,
+  ...HUNT_LINES.tik,
   // --- Title -------------------------------------------------------------------------------
   title_paint: ["mormor", "Prøv at male med fingeren.", "[whispers warmly]"],
 
@@ -802,4 +805,7 @@ export const VOICES = {
   alle: { name: "Alle", color: "#ffffff" },
   // … and the monsters they find
   nogen: { name: "Nogen", color: "#9ff0d8" },
+  bette: { name: "Bette", color: "#ff7fab" },
+  viggo_stor: { name: "Viggo", color: "#8cc4f2" }, // as big as a house
+  tik: { name: "Tik", color: "#ffb93a" },
 };

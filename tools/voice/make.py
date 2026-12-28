@@ -50,6 +50,16 @@ CAST = {
     "alle": dict(crowd=["karla", "selma", "viggo", "ib", "bo", "fie", "malle"], tempo=1.0),
     # And whom they find
     "nogen": dict(vox="nogen", semi=0.0, tempo=1.0),
+    "bette": dict(vox="bette", semi=5.0, tempo=1.0, form=1),
+    "viggo_stor": dict(vox="viggo", semi=-7.5, tempo=0.9, form=1, fx="giant"),  # Viggo, as big as a house
+    "tik": dict(vox="tik", semi=0.0, tempo=0.95),
+    "magne": dict(vox="magne", semi=-1.0, tempo=0.98, form=1, fx="big"),
+    "hulda": dict(vox="hulda", semi=0.0, tempo=1.0),
+    "ogsaa": dict(vox="ogsaa", semi=0.0, tempo=1.0),
+    "tot": dict(vox="tot", semi=3.0, tempo=0.98, form=1),
+    "skymor": dict(vox="skymor", semi=-1.0, tempo=0.92, form=1, fx="cloud"),
+    "bum": dict(vox="bum", semi=-5.0, tempo=1.0, form=1, fx="big"),
+    "gab": dict(vox="gab", semi=-3.0, tempo=0.92, form=1, fx="giant"),
 }
 LOUD = -20.0
 # Lines that a whole crowd says together (id begins with): seconds from one word to the next, the first after a quarter
@@ -59,8 +69,10 @@ LEAD = 0.25
 ctx = ssl.create_default_context(cafile=os.environ.get("SSL_CERT_FILE") or ("/root/.ccr/ca-bundle.crt" if os.path.exists("/root/.ccr/ca-bundle.crt") else None))
 
 
-def lines():
+def lines(more=False):
     js = "import('%s').then(m=>console.log(JSON.stringify(m.LINES)))" % os.path.join(ROOT, "src/content/lines.js")
+    if more:
+        js = "import('%s').then(m=>console.log(JSON.stringify(Object.assign({},...Object.values(m.HUNT_LINES)))))" % os.path.join(ROOT, "src/content/huntlines.js")
     return json.loads(subprocess.run(["node", "-e", js], capture_output=True, text=True, check=True).stdout)
 
 
@@ -263,6 +275,16 @@ def treat(x, who):
     elif fx == "big":
         low = signal.sosfilt(signal.butter(2, 230, fs=SR, output="sos"), x)
         x = x + 0.45 * low
+    elif fx == "cloud":
+        # Soft and from everywhere: three of her drift slowly apart, and the sky answers.
+        x = np.concatenate([x, np.zeros(int(1.1 * SR))])
+        n = np.arange(len(x)) / SR
+        wide = sum(np.interp(np.clip(n - (d + 0.0016 * np.sin(2 * np.pi * r * n + d * 300)), 0, None), n, x) for d, r in ((0.011, 0.31), (0.019, 0.23), (0.027, 0.17)))
+        wet = np.zeros(len(x))
+        for d, g in ((0.061, 0.3), (0.097, 0.27), (0.149, 0.23), (0.227, 0.19), (0.331, 0.15), (0.467, 0.11), (0.631, 0.07)):
+            wet[int(d * SR) :] += (x + 0.5 * wide)[: -int(d * SR)] * g
+        x = 0.8 * x + 0.24 * wide + signal.sosfilt(signal.butter(1, 2600, fs=SR, output="sos"), wet)
+        x = signal.sosfilt(signal.butter(1, 7000, fs=SR, output="sos"), x)
     elif fx == "bubble":
         d = 0.0035 + 0.0022 * np.sin(2 * np.pi * 2.1 * n) + 0.0009 * np.sin(2 * np.pi * 5.3 * n)
         wob = np.interp(np.clip(n - d, 0, None), n, x)
@@ -426,6 +448,7 @@ def main():
     ap.add_argument("--need", type=float, default=0, help="how well Whisper must understand a line, 0..1 (default: 0.86, short lines 0.55)")
     ap.add_argument("--dry", action="store_true")
     ap.add_argument("--fetch", action="store_true", help="only collect the first take of every line")
+    ap.add_argument("--more", action="store_true", help="with --fetch: the lines of hunts that are not in the game yet")
     ap.add_argument("--again", action="store_true", help="treat again even if nothing changed")
     a = ap.parse_args()
     os.makedirs(OUT, exist_ok=True)
@@ -433,6 +456,9 @@ def main():
     mf = os.path.join(OUT, "manifest.json")
     man = json.load(open(mf)) if os.path.exists(mf) else {}
     L = lines()
+    if a.more:
+        a.fetch = True
+        L = {i: l for i, l in lines(True).items() if i not in L}
     todo, choir = [], {}
     for i, l in L.items():
         if a.only and i not in a.only.split(","):
@@ -448,7 +474,7 @@ def main():
             todo += [(f"{i}~{m}", [m, *l[1:]], k) for m in who]
         else:
             todo.append((i, l, k))
-    for i in [i for i in man if i not in L]:
+    for i in [i for i in man if i not in L and not a.more]:
         f = os.path.join(OUT, man.pop(i)["file"])
         if os.path.exists(f):
             os.remove(f)

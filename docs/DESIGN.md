@@ -190,6 +190,8 @@ Nobody tells you about these. They are there for the child who stands still, tur
   | Monster | What it can do | The hunt | With the whistle |
   | --- | --- | --- | --- |
   | **Nogen** ("Somebody") | nobody can see it | footprints of pink icing, and a brush that hits what is not there. It believes its name is Nobody, because that is what everyone says when they look at it | the child cannot be seen either. Rain gives you away |
+  | **Bette** ("Tiny") | what she touches grows as big as a house | a meadow with daisies as tall as doors and a ladybird the size of a dog to ride on. The enormous monster everyone is looking for is a queen as tall as a carrot, and she is cross that nobody looks down | the child is as tall as a house, and even the drones run away |
+  | **Tik** ("Tick") | he can stop time | the beach stands still in golden light: a wave, a gull with Anton's ice cream, Malle in mid-fall. Only the child, Muffin and Tik can move, and he plays "Red light, stop!". He does not want the best day of his life to end, until somebody winds him up and shows him what morning looks like | time stands still for everybody else |
 
 - **The garden gate** swings away from whoever opens it, can be shut again, and does not trap a small round friend who is in the way.
 - **Ice cream by the sea**, with guf and a flødebolle, and three gulls who know about it. They come closer behind your back

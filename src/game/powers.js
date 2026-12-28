@@ -90,8 +90,10 @@ export class Powers {
       a.feel("joy");
       b.hop(4);
     }
+    const air = new Set(g.fx.list);
     g.fx.puff(b.pos, { n: 14, size: 0.5, color: H.colour, y: 0.4 });
     g.fx.burst(b.pos, 16, { y: 0.4, tile: [TILE.star, TILE.spark], color: H.colour, size: 0.18, speed: 2.4 });
+    for (const q of g.fx.list) if (!air.has(q)) q.free = true; // its own puff must not hang there when it stops the time
     g.audio.sfx(["bubble_pop_1", "bubble_pop_2"], { pos: b.pos, gain: 0.8 });
     a.gesture("point");
     g.mark(`pw_${H.id}`);
