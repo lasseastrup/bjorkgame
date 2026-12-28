@@ -2,6 +2,7 @@
 // them as best they can. Every one of them can do something that nobody else can.
 import * as THREE from "three";
 import { Monster, both, mirror, beat } from "./monsters.js";
+import { Puppet } from "./rig.js";
 import { CAST } from "./cast.js";
 import { clamp, damp, lerp, smooth, Spring, TAU } from "../core/math.js";
 
@@ -396,10 +397,146 @@ Hulda.prototype.moves = {
   fling: { len: 1.3, keys: [[0, {}], [0.4, { chest: [0, 0.75, 0], armR: [-1.2, 1.15, 0], head: [0, -0.5, 0] }], [0.58, { chest: [0, -0.55, 0], armR: [-1.45, -0.5, 0], head: [0.05, 0.35, 0] }], [0.9, { chest: [0, -0.4, 0], armR: [-1.3, -0.4, 0], head: [0.05, 0.3, 0] }], [1.3, {}]] },
 };
 
+// --- Også -------------------------------------------------------------------------------------------------------------
+/** White like the inside of a shell: which colours one sees depends on from where. And what is dipped goes through them all. */
+const OPAL = (y0, l) => /* glsl */ `
+  const vec3 BOW[8] = vec3[8](vec3(1.0, 0.07, 0.10), vec3(1.0, 0.27, 0.03), vec3(1.0, 0.66, 0.05), vec3(0.16, 0.66, 0.09), vec3(0.02, 0.60, 0.58), vec3(0.06, 0.27, 1.0), vec3(0.36, 0.09, 0.98), vec3(1.0, 0.12, 0.52));
+  vec3 bow(float h){ float x = fract(h) * 8.0; int i = int(x); return mix(BOW[i], BOW[(i + 1) & 7], smoothstep(0.28, 0.72, fract(x))); }
+  vec3 pattern(vec3 a, vec3 b, vec3 n, int id){
+    if (id == 15) return bow(0.02 - (b.y - ${y0.toFixed(3)}) / ${l.toFixed(3)} * 0.92 + uTime * 0.03);
+    float w = smoothstep(0.22, 0.60, min(a.r, min(a.g, a.b))), f = 1.0 - sat(dot(gN, gV));
+    vec3 c = bow(f * 1.15 + b.y * 0.8 + b.x * 0.45 + 0.05 * sin(uTime * 0.7));
+    return mix(a, a * (0.40 + 0.92 * c), w * (0.26 + 0.7 * f));
+  }`;
+const X = new THREE.Vector3(1, 0, 0),
+  tq = new THREE.Quaternion(),
+  te = new THREE.Euler(),
+  // How much each of the seven pieces is bent: like a question mark, hanging, and round the whole of oneself
+  CURL = { up: [-1.95, 0.5, 0.55, 0.4, 0.45, 0.62, 0.7], down: [-2.72, -0.06, 0.08, 0.14, 0.2, 0.3, 0.4], hide: [0, 0.8, 0.8, 0.68, 0.74, 0.6, 0.4] };
+/** A tail that shows what somebody feels, whether they want it or not. `up`: 1 = a question mark; `hide`: 1 = one is behind it; `wag`: how glad it is. */
+class Tail {
+  constructor(j) {
+    this.j = Array.from({ length: 7 }, (_, i) => j[`tail${i}`]);
+    Object.assign(this, { up: 1, hide: 0, wag: 0.4, u: 1, h: 0, w: 0.4, t: Math.random() * 9 });
+    this.swing = this.j.map((_, i) => new Spring(0, 130 - i * 10, 7));
+  }
+  step(dt, turn = 0) {
+    this.u = damp(this.u, this.up, 7, dt);
+    this.h = damp(this.h, this.hide, 6, dt);
+    this.w = damp(this.w, this.wag, 6, dt);
+    this.t += dt * (3.2 + 9 * this.w);
+    const { u, h, w, t } = this;
+    this.j.forEach((o, i) => {
+      const s = this.swing[i],
+        x = lerp(lerp(CURL.down[i], CURL.up[i], u), CURL.hide[i], i ? h : 0),
+        side = (0.05 + 0.2 * w) * Math.sin(t - i * 0.62) * (i ? 0.7 + i * 0.09 : 0.6) * (1 - 0.7 * h);
+      s.step(dt, clamp(-turn * 0.05, -0.3, 0.3));
+      if (i === 0) {
+        o.quaternion.setFromAxisAngle(X, x);
+        if (h > 0.001) o.quaternion.slerp(tq.setFromEuler(te.set(-0.46, 0.4, -1.4)), h);
+        o.rotateZ(side + s.x);
+      } else o.rotation.set(x + 0.03 * Math.sin(t * 0.4 + i), 0, side + s.x);
+    });
+  }
+}
+const tailed = (data) => ({ pattern: OPAL(data.meta.tail[0], data.meta.tail[2]), furDense: 0.95, furClump: 1.4, furRoot: 0.62 });
+/** Only the tail, on somebody it does not belong to. `show`: 0 = put away, 1 = there it is. */
+export class Hale {
+  constructor(data, opts = {}) {
+    this.puppet = new Puppet(data, { ...opts, ...tailed(data), name: "hale" });
+    this.puppet.root.matrixAutoUpdate = false;
+    this.tail = new Tail(this.puppet.j);
+    this.root = data.meta.tail;
+    this.size = 1;
+    this.show = 1;
+    this.k = new Spring(1, 190, 13);
+  }
+  /** On this actor, at this joint. */
+  on(host, { joint = "hips", at = [0, -0.02, -0.095], size = 1.12 } = {}) {
+    this.off();
+    Object.assign(this, { host, joint, at, size });
+    host.puppet.group.add(this.puppet.group);
+    host.puppet.worn.add(this);
+    this.k.x = this.show;
+    return this;
+  }
+  off() {
+    this.host?.puppet.worn.delete(this);
+    this.puppet.remove();
+    this.host = null;
+  }
+  follow(dt) {
+    const { host, at, puppet: p } = this,
+      k = Math.max(0, this.k.step(dt, this.show));
+    p.group.visible = k > 0.03;
+    if (!p.group.visible) return;
+    this.tail.step(dt, host.turnRate);
+    hM.compose(hP.set(...at), hQ.identity(), hS.setScalar(this.size * k)).multiply(hN.makeTranslation(0, -this.root[0], -this.root[1]));
+    p.root.matrix.multiplyMatrices(host.j[this.joint].matrixWorld, hM);
+    p.u.uFurLen.value = (this.fur ??= p.u.uFurLen.value) * this.size * k * host.scaleNow;
+    p.update(dt);
+  }
+}
+const hM = new THREE.Matrix4(),
+  hN = new THREE.Matrix4(),
+  hP = new THREE.Vector3(),
+  hQ = new THREE.Quaternion(),
+  hS = new THREE.Vector3();
+/** What it looks like when it is only itself. `shy` 0..1: it holds the tail in front of its face. */
+export class Ogsaa extends Small {
+  constructor(data, opts = {}) {
+    super(data, {
+      ...tailed(data),
+      face: { y: 0.422, scale: 0.092, mouthY: -0.1, mouthW: 0.42, teeth: 0.5, tongue: 1, front: 0.2, line: 0.045, blush: "#ff8fb0", blushAmount: 0 },
+      gait: { walk: 1.2, run: 3.4 },
+      way: { step: 0.24, lift: 0.07, waddle: 0.1, bob: 0.03, arms: 0.8, hop: 0.35, hopRun: 0.8, height: 0.12 },
+      ...opts,
+      name: "ogsaa",
+      headHeight: 0.62,
+      radius: 0.3,
+    });
+    this.shy = 0;
+    this.tail = new Tail(this.j);
+    const [, z] = data.meta.tail,
+      r = this.j.tail0.userData.rest;
+    r.z = -0.098;
+    void z;
+    this.habits = ["ears", "look"];
+    for (const s of ["L", "R"]) this.jiggle(`ear${s}`, { tip: [s === "L" ? 0.05 : -0.05, 0.11, 0], k: 190, c: 8, max: 0.4 }).jiggle(`tip${s}`, { tip: [0, 0.07, 0], k: 120, c: 6, max: 0.5 });
+    this.jiggle("tuft", { tip: [0.03, 0.08, 0], k: 150, c: 6, max: 0.5 });
+  }
+  more(dt, v, { breath }) {
+    const { j, t } = this,
+      s = this.tail,
+      { mood } = this;
+    s.hide = this.shy;
+    s.up = mood === "sad" || mood === "scared" ? 0.25 : 1;
+    s.wag = this.shy > 0.5 ? 0.05 : { joy: 1, love: 0.7, happy: 0.5, proud: 0.7, surprised: 0.2 }[mood] ?? 0.25;
+    s.step(dt, this.turnRate);
+    j.tail0.scale.setScalar(lerp(1.32, 1.5, s.h)); // bigger than the rest of it
+    // Ears that listen to somebody else all the time
+    const low = mood === "sad" || mood === "scared" ? 1 : this.shy * 0.6;
+    this.low = damp(this.low ?? 0, low, 6, dt);
+    for (const [n, sg, q] of [["L", 1, 0], ["R", -1, 1.7]]) {
+      const tw = Math.max(0, Math.sin(t * 0.9 + q * 3) - 0.86) * 2.4 * Math.sin(t * 24);
+      j[`ear${n}`].rotation.z += sg * (-0.62 * this.low + 0.05 * breath + tw * 0.12);
+      j[`ear${n}`].rotation.x += -0.3 * this.low + 0.05 * breath + this.move * 0.25;
+      j[`tip${n}`].rotation.z += -sg * 0.5 * this.low;
+    }
+  }
+}
+Ogsaa.prototype.moves = {
+  ...Small.prototype.moves,
+  ears: { len: 1.6, keys: [[0, {}], [0.3, { earL: [0.3, 0, -0.35], head: [0, 0.2, 0.14] }], [0.8, { earR: [0.3, 0, 0.35], head: [0, -0.2, -0.14] }], [1.6, {}]] },
+  look: { len: 2.4, keys: [[0, {}], [0.5, { head: [-0.05, 0.6, 0.1], body: [0, 0.2, 0] }], [1.1, { head: [0.05, 0.6, 0.1], body: [0, 0.2, 0] }], [1.6, { head: [-0.05, -0.55, -0.1], body: [0, -0.2, 0] }], [2.4, {}]] },
+};
+
 const add = (id, make, fur = true) => (CAST[id] = { file: id, make, fur });
 add("nogen", (d, o) => new Nogen(d, o));
 add("bette", (d, o) => new Bette(d, o));
 add("tik", (d, o) => new Tik(d, o));
 add("magne", (d, o) => new Magne(d, o));
 add("hulda", (d, o) => new Hulda(d, o));
+add("ogsaa", (d, o) => new Ogsaa(d, o));
+add("hale", (d, o) => new Hale(d, o));
 void mirror;

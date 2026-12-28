@@ -37,6 +37,9 @@ const VERT = /* glsl */ `
       }
       #endif
     #endif
+    #ifdef PUSHED
+      op *= step(0.5, offHoles(base, 1.0, 1.7)); // nothing grows on a hole
+    #endif
     vec3 p = base + R * op * sc;
     // Trunk bends slowly, twigs flutter.
     float g = gustAt(base.xz);

@@ -4,6 +4,7 @@
 // Here is what goes on all the time: who is at home and where, the alarm, the way in and out. The scenes at the door and round
 // the table are in hqscenes.js, the hunts themselves in hunts/, and what the monsters can do in game/powers.js.
 import { Room } from "../world/rooms.js";
+import { Tunnel } from "../world/tunnel.js";
 import { HqRoom } from "../world/hqroom.js";
 import { Gear } from "../actors/kids.js";
 import "../actors/small.js";
@@ -75,6 +76,7 @@ export class Headquarters {
       room = await Room.load("hq", g.engine, g.base, HqRoom);
     room.island(g.world);
     this.room = g.addRoom("hq", room);
+    this.tunnel = g.addRoom("tunnel", new Tunnel(g.engine));
     this.prop = this.story.place.at.hq;
     this.stage = new Stage(this);
     this.kids = {};
@@ -84,6 +86,7 @@ export class Headquarters {
         const { look, size = 1 } = KIDS[id],
           b = (this.kids[id] = await g.bring(id, { model: "kid", actor: { look, size, shadow: g.engine.q.shadows }, space: "none", solid: false, radius: id === "karla" ? 0.36 : 0.24 * size }));
         b.id = id;
+        b.kid = true;
         b.gear = new Gear(g, b.actor, id);
         b.actor.shown = false;
       }),

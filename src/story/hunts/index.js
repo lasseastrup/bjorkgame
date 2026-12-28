@@ -3,5 +3,6 @@ import { NogenHunt } from "./nogen.js";
 import { BetteHunt } from "./bette.js";
 import { TikHunt } from "./tik.js";
 import { MagneHunt } from "./magne.js";
+import { HuldaHunt } from "./hulda.js";
 
-export const HUNTS = [NogenHunt, BetteHunt, TikHunt, MagneHunt];
+export const HUNTS = [NogenHunt, BetteHunt, TikHunt, MagneHunt, HuldaHunt];

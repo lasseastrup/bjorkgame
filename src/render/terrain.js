@@ -49,6 +49,7 @@ export class Terrain {
           vec3 wp = vWorld;
           vec2 xz = wp.xz;
           if (uHillOn > 0.5) { if (vLift > 0.001 && vLift < 0.999) discard; if (vLift > 0.5) xz = (inverse(uHill) * vec4(wp, 1.0)).xz; }
+          if (offHoles(wp, 0.98, 0.99) < 0.5) discard;
           vec2 uv = worldUV(xz);
           vec4 a = texture2D(uSplatA, uv), b = texture2D(uSplatB, uv);
           a.a = max(a.a, winterAt(xz) * (1.0 - 0.62 * a.r)); // the paths are trodden

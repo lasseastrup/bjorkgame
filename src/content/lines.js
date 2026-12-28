@@ -10,6 +10,7 @@ export const LINES = {
   ...HUNT_LINES.bette,
   ...HUNT_LINES.tik,
   ...HUNT_LINES.magne,
+  ...HUNT_LINES.hulda,
   // --- Title -------------------------------------------------------------------------------
   title_paint: ["mormor", "Prøv at male med fingeren.", "[whispers warmly]"],
 
@@ -810,4 +811,5 @@ export const VOICES = {
   viggo_stor: { name: "Viggo", color: "#8cc4f2" }, // as big as a house
   tik: { name: "Tik", color: "#ffb93a" },
   magne: { name: "Magne", color: "#ff7a5c" },
+  hulda: { name: "Hulda", color: "#a48be8" },
 };

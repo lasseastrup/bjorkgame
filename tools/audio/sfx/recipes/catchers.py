@@ -166,3 +166,102 @@ def magnet_loop(r):
     for at in np.arange(0, d, 1 / 9.0):
         y.add(strike('bell', float(r.choice((1568, 1760, 2093))), .08, r, .0004, .15), at + r.uniform(0, .02), .035 * r.uniform(.3, 1))
     return space(y.x, 'near', -20, loop=True)
+
+
+# ---------------------------------------------------------------- Hulda, whose holes fall out of her pocket
+
+def _slide(d, pts, r, wob=(7.5, .022), air=.10):
+    """A slide whistle: the sound of falling down, and of coming up again."""
+    t = T(d)
+    e = curve(d, (0, 0), (.02, 1), (d * .7, .85), (d, 0)) * (1 - .12 * np.sin(2 * np.pi * wob[0] * t) ** 2)
+    return whistle(d, pts, r, e, (1, .16, .07, .02), wob, air)
+
+
+def _crumbs(y, r, at, n, spread, gain):
+    """Earth that lets go."""
+    for k in range(n):
+        q = at + spread * r.uniform(0, 1) ** 1.6
+        y.add(strike('skin', r.uniform(190, 520), .07, r, .0012, .35), q, gain * r.uniform(.2, 1)).add(click(r, r.uniform(700, 1900), .003), q, gain * r.uniform(.1, .45))
+
+
+@sound('hole_open', 'magic', offset=-3)
+def hole_open(r):
+    """The ground says "oop", as a mouth does, and there is a hole in it. A few crumbs fall in."""
+    y = Tape(1.0)
+    d = .20
+    f = glide(d, (0, 105), (.06, 150), (d, 330))
+    t = T(d)
+    y.add(warm(np.sin(2 * np.pi * np.cumsum(f) / SR), 1.8) * curve(d, (0, 0), (.012, .8), (.13, 1), (d, 0)), .03, .8)
+    y.add(voice(f * 1.0, [(0, 'u'), (.10, 'o'), (d, 'u')], r, 2.2, curve(d, (0, 0), (.02, 1), (.15, .9), (d, 0)), .25, 2600, .08, .03, .2, .3), .03, .35)
+    y.add(whoosh(.24, glide(.24, (0, 260), (.24, 1100)), r, .9, curve(.24, (0, 0), (.15, 1), (.24, 0))), 0, .25)
+    y.add(strike('rubber', 330, .25, r, .001, .6), .22, .35)
+    _crumbs(y, r, .20, 9, .42, .32)
+    for k, n in enumerate((76, 83)):                                                          # and there is something down there
+        y.add(strike('glass', 440 * 2 ** ((n - 69) / 12), .8, r, .0006, .9), .24 + .06 * k, .07)
+    return space(y.x, 'magic', -14)
+
+
+@sound('hole_close', 'magic', offset=-5)
+def hole_close(r):
+    """And shut: "bloop", and a pat on the grass."""
+    y = Tape(.75)
+    d = .16
+    f = glide(d, (0, 420), (d, 120))
+    y.add(warm(np.sin(2 * np.pi * np.cumsum(f) / SR), 1.7) * curve(d, (0, 0), (.01, 1), (.11, .8), (d, 0)), 0, .75)
+    y.add(whoosh(.18, glide(.18, (0, 1200), (.18, 300)), r, .9, curve(.18, (0, .2), (.10, 1), (.18, 0))), 0, .22)
+    y.add(thump(96, .22, .5, .08), .16, .7).add(bp(noise(N(.09), r, -1), 300, 2200) * curve(.09, (0, 1), (.09, 0)), .16, .22)
+    _crumbs(y, r, .17, 3, .10, .25)
+    return space(y.x, 'near', -18)
+
+
+@sound('hole_fall', 'magic', offset=-3)
+def hole_fall(r):
+    """Somebody falls in: wheeeeeeuuuu, further and further down, and it comes back from the walls."""
+    y = Tape(1.9)
+    d = 1.05
+    x = _slide(d, [(0, 1500), (.10, 1660), (.35, 1320), (.7, 760), (1, 380)], r)
+    x = x * curve(d, (0, 1), (.4, .85), (d, .35))
+    y.add(x, 0, .75)
+    for k in (1, 2, 3):                                                                        # the walls
+        y.add(lp(x, 2600 / k), .13 * k, .24 * .62 ** (k - 1))
+    y.add(whoosh(.9, glide(.9, (0, 1600), (.9, 320)), r, .8, curve(.9, (0, 0), (.12, 1), (.9, 0))), .02, .30)
+    _crumbs(y, r, .04, 6, .5, .22)
+    return space(y.x, 'hall', -12)
+
+
+@sound('hole_pop', 'magic', offset=0)
+def hole_pop(r):
+    """Out again like a cork, and up through the air: POP - wheeep!"""
+    y = Tape(1.1)
+    d = .07
+    f = glide(d, (0, 210), (d, 760))
+    y.add(warm(np.sin(2 * np.pi * np.cumsum(f) / SR), 1.6) * curve(d, (0, 0), (.004, 1), (.045, .8), (d, 0)), 0, .9)
+    y.add(click(r, 1500, .005), .0, .5).add(thump(150, .2, .6, .06), .005, .6).add(strike('rubber', 520, .12, r, .0008, .5), .01, .5)
+    y.add(_slide(.34, [(0, 620), (.45, 1250), (1, 1980)], r, (9, .015)), .06, .42)
+    _crumbs(y, r, .05, 10, .55, .30)
+    return space(y.x, 'outdoor', -15)
+
+
+@sound('tunnel_loop', 'magic', loop=True, offset=-3)
+def tunnel_loop(r):
+    """On the way from one hole to another: the wind of the fall goes round and round, and the crystals ring as one goes by."""
+    d = 6.0
+    t = T(d)
+    y = Tape(d, loop=True)
+    n = noise(N(d), r, -1)
+    fade = curve(d, (0, 0), (.4, 1), (d, 1))
+    n = n * fade + np.roll(n, N(.4)) * (1 - fade)
+    turn = .5 + .5 * np.sin(2 * np.pi * 3 / d * t)
+    y.add(rms1(bp(n, 260, 900)) * (.55 + .45 * turn), 0, .34).add(rms1(bp(n, 1100, 3400)) * (.25 + .75 * (1 - turn)) ** 1.4, 0, .16)
+    low = sum(a * np.sin(2 * np.pi * round(f * d) / d * t + f) for f, a in ((55, 1), (82.4, .7), (110, .45), (164.8, .22)))
+    y.add(warm(low * .6, 1.3) * (.8 + .2 * np.sin(2 * np.pi * 2 / d * t)), 0, .22)
+    scale = (72, 74, 76, 79, 81, 84, 86, 88, 91, 93, 96)
+    at = 0.0
+    k = 0
+    while at < d - .02:                                                                        # up and down they go, like a harp
+        i = int(round(5 + 4.6 * np.sin(2 * np.pi * 2 * at / d) + r.uniform(-1.4, 1.4)))
+        f = 440 * 2 ** ((scale[int(np.clip(i, 0, len(scale) - 1))] - 69) / 12)
+        y.add(strike('glass' if k % 3 else 'bell', f, 1.1, r, .0006, .8), at, .085 * r.uniform(.45, 1))
+        at += r.uniform(.085, .16)
+        k += 1
+    return space(y.x, 'magic', -10, loop=True)

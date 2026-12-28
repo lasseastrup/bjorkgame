@@ -338,5 +338,10 @@
   "ting_2": {"file": "ting_2.mp3", "duration": 0.815, "loop": null},
   "magnet_push": {"file": "magnet_push.mp3", "duration": 1.971, "loop": null},
   "clatter": {"file": "clatter.mp3", "duration": 3.394, "loop": null},
-  "magnet_loop": {"file": "magnet_loop.mp3", "duration": 5.0, "loop": 4.0}
+  "magnet_loop": {"file": "magnet_loop.mp3", "duration": 5.0, "loop": 4.0},
+  "hole_open": {"file": "hole_open.mp3", "duration": 1.971, "loop": null},
+  "hole_close": {"file": "hole_close.mp3", "duration": 0.346, "loop": null},
+  "hole_fall": {"file": "hole_fall.mp3", "duration": 2.631, "loop": null},
+  "hole_pop": {"file": "hole_pop.mp3", "duration": 0.799, "loop": null},
+  "tunnel_loop": {"file": "tunnel_loop.mp3", "duration": 7.0, "loop": 6.0}
 }

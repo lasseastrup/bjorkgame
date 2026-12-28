@@ -9,6 +9,7 @@ const col = (c) => new THREE.Color(c);
 
 export const POINT_LIGHTS = 4;
 export const PUSHERS = 5;
+export const HOLES = 10;
 
 export const G = {
   uTime: { value: 0 },
@@ -41,6 +42,8 @@ export const G = {
   uShadowInfo: { value: v4(1 / 1024, 1 / 1024, 1, 0) }, // texel near, texel far, strength, unused
   uPlayer: { value: v4(0, 0, 0, 7) }, // position, radius of the circle of colour
   uPush: { value: Array.from({ length: PUSHERS }, () => v4(0, -999, 0, 0)) },
+  uHoles: { value: Array.from({ length: HOLES }, () => v4(0, -999, 0, 0)) }, // holes somebody has dropped (see game/holes.js): x, y, z, how far out
+  uHoleN: { value: 0 },
   uShake: { value: v4(0, 0, 0, 0) }, // x, z, how hard: the tree somebody is shaking
   uPointPos: { value: Array.from({ length: POINT_LIGHTS }, () => v4(0, -999, 0, 1)) },
   uPointCol: { value: Array.from({ length: POINT_LIGHTS }, () => col(0)) },
@@ -76,6 +79,13 @@ export const GLSL_COMMON = /* glsl */ `
 uniform float uTime; uniform vec4 uWind; uniform sampler2D uNoise;
 uniform sampler2D uRestore; uniform vec4 uWave; uniform vec4 uPlayer;
 uniform mat4 uHill; uniform float uHillOn; uniform float uNight; uniform vec4 uPush[${PUSHERS}];
+uniform vec4 uHoles[${HOLES}]; uniform float uHoleN;
+// 0 in a hole that somebody has dropped .. 1 well clear of it. a, b: from where to where, 1 = the edge
+float offHoles(vec3 p, float a, float b){
+  float k = 1.0; if (uHoleN < 0.5) return k;
+  for (int i = 0; i < ${HOLES}; i++) { vec3 d = p - uHoles[i].xyz; if (abs(d.y) < 2.0) k = min(k, smoothstep(uHoles[i].w * a, uHoles[i].w * b, length(d.xz))); }
+  return k;
+}
 uniform vec4 uWinter;
 float winterAt(vec2 xz){ return uWinter.w * smoothstep(uWinter.z, uWinter.z - 9.0, distance(xz, uWinter.xy)); }
 float sat(float x){ return clamp(x, 0.0, 1.0); }

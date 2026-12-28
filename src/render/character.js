@@ -147,7 +147,7 @@ const BODY_F = /* glsl */ `
     // Under the hero's hair the head has the colour of the hair: a seam lets a pixel through now and then, and skin in there would glitter
     if (id == 1) alb = mix(alb, uHair * 0.9, uScalp * smoothstep(0.645, 0.665, vBind.y * 0.772 - vBind.z * 0.637) * smoothstep(0.785, 0.80, vBind.y));
     #ifdef PATTERN
-      alb = pattern(alb, vBind, vBindN, id);
+      gV = v; gN = n; alb = pattern(alb, vBind, vBindN, id);
     #endif
     float sh = sunShadow(vW + n * 0.02, n) * cloudShadow(vW.xz);
     vec3 c;
@@ -210,7 +210,7 @@ const FUR_F = /* glsl */ `
     vec3 alb = pow(vCol.rgb, vec3(2.2)); int id = int(vMat.w * 255.0 + 0.5);
     if (id == 2) alb *= uOutfit; else if (id == 3) alb *= uHair; else if (id == 15) alb *= uAccent;
     #ifdef PATTERN
-      alb = pattern(alb, vBind, vBindN, id);
+      gV = normalize(cameraPosition - vW); gN = normalize(vN); alb = pattern(alb, vBind, vBindN, id);
     #endif
     alb *= mix(uFurRoot, 1.02, smoothstep(0.0, 0.95, h)) * (0.84 + 0.26 * clump);
     vec3 n = normalize(vN), v = normalize(cameraPosition - vW);
@@ -324,9 +324,10 @@ export function characterMaterials(data, { pattern = "", seen = "", colours = {}
   if (pattern) defines.PATTERN = 1;
   if (seen) defines.SEEN = 1;
   const make = (vs, fs, extra = {}) => new THREE.ShaderMaterial({ uniforms: u, defines, vertexShader: GLSL_COMMON + SKIN + vs, fragmentShader: GLSL_COMMON + GLSL_LIGHT + fs, ...extra });
-  const pre = "uniform vec2 uResolution;\n";
-  const body = make(BODY_V, pre + FACE_GLSL + pattern + seen + BODY_F);
-  const fur = shells > 0 ? make(FUR_V, FUR_SHADOW + pattern + seen + FUR_F) : null;
+  const pre = "uniform vec2 uResolution;\n",
+    view = pattern ? "vec3 gV, gN; // a pattern may want to know from where it is seen\n" : "";
+  const body = make(BODY_V, pre + FACE_GLSL + view + pattern + seen + BODY_F);
+  const fur = shells > 0 ? make(FUR_V, FUR_SHADOW + view + pattern + seen + FUR_F) : null;
   const depth = new THREE.ShaderMaterial({
     uniforms: u,
     defines,

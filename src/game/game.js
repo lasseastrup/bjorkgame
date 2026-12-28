@@ -12,6 +12,7 @@ import { Player } from "./player.js";
 import { CameraRig } from "./camera.js";
 import { Body } from "./body.js";
 import { Nav } from "./nav.js";
+import { Holes } from "./holes.js";
 import { Crumbs } from "./crumbs.js";
 import { Companion } from "./companion.js";
 import { Help } from "./help.js";
@@ -79,6 +80,7 @@ export class Game {
     this.cam = new CameraRig(this, this.engine.camera);
     this.brush = new Brush(this);
     this.crumbs = new Crumbs(this);
+    this.holes = new Holes(this);
     this.mood = new Mood(this);
     const m = await cast("muffin", this.engine.q, {}, this.base);
     this.muffin = new Companion(this, m);

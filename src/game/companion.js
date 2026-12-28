@@ -13,11 +13,11 @@ export class Companion extends Body {
     this.lead = 0;
     this.idle = 0;
     this.up = 0; // 0 on the ground, 1 on the head
-    this.mode = "follow"; // follow, stay, scene
+    this.size = 0.8;
+    this.mode = "follow";
     this.side = 1;
     this.brain = (b, dt) => this.think(dt);
     this.sayT = 14;
-    this.size = 0.8;
     actor.scaleNow = this.size;
     actor.onStep = () => {
       if (!this.grounded) return;
@@ -26,6 +26,20 @@ export class Companion extends Body {
       if (on === "sand" || on === "snow") game.prints.add(this.pos.x, this.pos.z, this.actor.yaw, 1, { kind: 1, size: 0.2, strength: 0.9 });
     };
   }
+  get mode() {
+    return this.does;
+  }
+  /** follow, stay or scene. Whoever has something else to do does not sit on the hero's head any longer. */
+  set mode(to) {
+    this.does = to;
+    if (to !== "follow") this.down();
+  }
+  down() {
+    if (this.up > 0) (this.held = false), (this.actor.scaleNow = this.size);
+    this.from = null;
+    this.up = this.liftT = 0;
+  }
+  /** On her own feet, next to the hero. */
   beside() {
     const p = this.game.player,
       a = p.yaw + 2.3;
@@ -33,8 +47,9 @@ export class Companion extends Body {
       x = p.pos.x + Math.sin(a) * 0.9,
       z = p.pos.z + Math.cos(a) * 0.9;
     this.space = s.id;
+    this.down();
+    this.held = false;
     this.place(x, z, p.yaw, s.outside ? null : s.floor(x, z, p.pos.y + 0.3), s.id); // indoors there may be another floor above
-    this.up = 0;
   }
   /** The lens looks at her: she stays where she is until the next picture. */
   pose() {
@@ -56,10 +71,7 @@ export class Companion extends Body {
       // Just climbing down from the hero's head: when the picture changes she has done so already
       const p = g.player;
       if (!now || !p.grounded || p.swimming || p.ride || p.rail) return;
-      this.held = false;
-      this.from = null;
-      this.up = this.liftT = 0;
-      this.actor.scaleNow = this.size;
+      this.down();
     }
     const ax = h.x - lens.x,
       az = h.z - lens.z,

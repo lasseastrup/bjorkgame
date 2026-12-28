@@ -210,4 +210,9 @@ EXPECT = [
     ('magnet_push', 'a deep pulse of energy that throws pots and pans away', 'Dishes, pots, and pans|Clang|Boom|Explosion|Cutlery, silverware|Whoosh, swoosh, swish|Bang|Clatter|Sound effect'),
     ('clatter', 'pots, pans and a spinning lid falling on the ground', 'Dishes, pots, and pans|Cutlery, silverware|Clatter|Clink, clank|Clang|Coin (dropping)|Rattle|Bell'),
     ('magnet_loop', 'an electric hum with a faint rattle', 'Hum|Mains hum|Throbbing|Buzz|Drone|Bell|Synthesizer|Sound effect'),
+    ('hole_open', 'a cartoon bloop and falling dirt', 'Bubble|Plop|Sound effect|Boing|Drip|Gurgling|Water|Glass|Chink, clink|Liquid|Whoosh, swoosh, swish|Pour|Thump, thud|Burst, pop'),
+    ('hole_close', 'a short soft bloop and a pat', 'Bubble|Plop|Sound effect|Thump, thud|Drip|Thunk|Water|Liquid|Drum|Bass drum|Burst, pop|Tap|Whoosh, swoosh, swish'),
+    ('hole_fall', 'a slide whistle going down', 'Whistle|Whistling|Sound effect|Cartoon|Siren|Whoosh, swoosh, swish|Glissando|Synthesizer|Theremin|Slide'),
+    ('hole_pop', 'a cork popping and a slide whistle going up', 'Burst, pop|Plop|Whistle|Whistling|Sound effect|Boing|Cork|Bird|Chirp, tweet|Whoosh, swoosh, swish|Pop|Slide'),
+    ('tunnel_loop', 'magic wind rushing with chimes', 'Wind|Wind chime|Chime|Glass|Bell|Tubular bells|Music|Synthesizer|Whoosh, swoosh, swish|Ambient music|New-age music|Glockenspiel|Tinkle|Sound effect'),
 ]

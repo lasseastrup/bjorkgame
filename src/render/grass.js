@@ -101,7 +101,8 @@ export class Grass {
             H *= mix(0.55, 1.0, smoothstep(0.1, 0.9, alive)) * (1.0 + pop * 0.8);
             // Thin out towards the next level so the hand-over cannot be seen.
             float fade = smoothstep(FADE_OUT * 0.55, FADE_OUT, dist * uGrassScale), pick = fract(r1 * 17.31 + r2 * 3.7);
-            H *= show * (1.0 - fade * smoothstep(NEXT - 0.12, NEXT + 0.12, pick));
+            float hollow = offHoles(vec3(xz.x, h0, xz.y), 1.0, 2.1);
+            H *= show * (1.0 - fade * smoothstep(NEXT - 0.12, NEXT + 0.12, pick)) * hollow;
             #if LODI > 0
               H *= 1.12;
             #endif
@@ -133,7 +134,7 @@ export class Grass {
             p.xz += bend * tt;
             float drop = sqrt(max(0.0, 1.0 - min(0.9, dot(bend, bend) / max(H * H, 1e-4)) * 0.75));
             p.y += H * t * mix(1.0, drop, t) * (1.0 - squash * 0.72);
-            float w = mix(WIDTH, WIDTH2, fade) * (1.0 - tt * 0.86) * (0.7 + 0.6 * r2) * show * (1.0 + dune * -0.25);
+            float w = mix(WIDTH, WIDTH2, fade) * (1.0 - tt * 0.86) * (0.7 + 0.6 * r2) * show * (1.0 + dune * -0.25) * step(0.01, hollow);
             p.xz += side * aV.x * w * 0.5;
             vec3 n = normalize(gn + vec3(side.x * aV.x, 0.0, side.y * aV.x) * 0.28 + vec3(bend.x, 0.0, bend.y) * 0.35 * t);
             vec3 lift = n; hillLift(xz, p, n);

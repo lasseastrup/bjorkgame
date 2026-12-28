@@ -102,7 +102,7 @@ export const HUNT_LINES = {
     hul_b_5: ["nogen", "Det er heller ikke mig!", "[protesting]"],
     hul_1: ["karla", "Karla til dig! Pas på, hvor du træder! Der er huller overalt! Skifter.", RADIO],
     hul_2: ["selma", "Jeg hopper i! Juhu!", "[daring]"],
-    hul_3: ["viggo", "Hvorfor hænger jeg i et træ?", "[resigned]"],
+    hul_3: ["viggo", "Hvorfor hænger jeg på et skilt?", "[resigned]"],
     hul_4: ["hulda", "Hov! Det er mit hul!", "[busy, indignant]"],
     hul_5: ["hulda", "Ikke her. Heller ikke her. Hvor er han?", "[busy, rummaging]"],
     hul_6: ["karla", "Den stikker hovedet op! Skynd dig hen med kagen! Skifter.", RADIO],

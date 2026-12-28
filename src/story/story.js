@@ -253,6 +253,7 @@ export class Story {
     g.circleOff = false;
     g.mood.tune = null;
     g.flow.reset();
+    g.holes.clear();
     want(g, null);
     g.setGoal(null);
     g.ui.scene?.(false, {});
