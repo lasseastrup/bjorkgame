@@ -147,6 +147,7 @@ export class HqRoom extends Room {
     this.want = { door: 0, slot: 0, scope: 0, snow: 0, oven: 0.7, map: 1 };
     this.now = { door: new Spring(0, 80, 11), slot: new Spring(0, 160, 15), scope: new Spring(1, 46, 8), bell: new Spring(0, 30, 0.8), oven: 0.7, alarm: 0, map: 1, nest: new Float32Array(NESTS) };
     this.home = new Array(NESTS).fill(0); // who has moved in: its lamp is lit
+    this.dim = new Array(NESTS).fill(1); // and whether it would rather have a smaller bulb
     const [w0, w1] = meta.windows;
     u.uWin.value.set(0, 1.9, 0, -4.4);
     u.uWinIn.value.set(0.7, 0.5, 1, 0);
@@ -240,7 +241,7 @@ export class HqRoom extends Room {
     for (let k = 0; k < NESTS; k++) {
       now.nest[k] = damp(now.nest[k], this.home[k], 3, dt);
       this.lit(`nest${k}`, LAMP, 0.10 + 0.62 * now.nest[k], this.nestAt[k], 1);
-      this.lamps[`nest${k}`].power = 0.75 * now.nest[k];
+      this.lamps[`nest${k}`].power = 0.75 * now.nest[k] * this.dim[k];
       u.uGlows.value[5 + k].copy(LAMP).multiplyScalar(0.12 + 2.7 * now.nest[k]);
     }
     // (not over the table: whoever stood on a lamp would be blinding, and everybody else with it)

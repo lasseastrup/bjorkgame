@@ -255,6 +255,7 @@ export class Story {
     g.circleOff = false;
     g.mood.tune = null;
     g.flow.reset();
+    g.dance.clear();
     g.holes.clear();
     want(g, null);
     g.setGoal(null);

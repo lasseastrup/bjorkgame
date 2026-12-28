@@ -81,6 +81,11 @@ const VERT = /* glsl */ `
       p += (rt * q.x + u * q.y) * s;
       // Push each card a little towards the viewer according to its corner so clumps look rounded.
     }
+    #ifdef SPROUT
+      danceAt(base, p, n, 0.10);
+    #else
+      danceAt(base, p, n, 0.0);
+    #endif
     hillLift(base.xz, p, n);
     vW = p; vN = n; vP = op;
     float tile = aCard.w;

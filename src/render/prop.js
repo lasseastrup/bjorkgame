@@ -25,7 +25,7 @@ const VERT = /* glsl */ `
     attribute vec4 aI0, aI1, aI2; // position, scale | cos, sin, seed, lit | tint, slope along x
     varying vec4 vInst;
   #endif
-  uniform vec4 uBones[BONES * 3]; uniform vec3 uLo; uniform float uScale, uFlex; uniform vec3 uUvMap; uniform vec2 uAnchor;
+  uniform vec4 uBones[BONES * 3]; uniform vec3 uLo; uniform float uScale, uFlex; uniform vec3 uUvMap; uniform vec3 uAnchor; // x, z, and how high it stands
   varying vec3 vBind, vBindN, vW, vN; varying vec4 vCol, vMat, vUv;
   #ifdef VERTEX_HOOK
     VERTEX_HOOK_CODE
@@ -39,9 +39,9 @@ const VERT = /* glsl */ `
     #else
       vUv = vec4(0.0);
     #endif
-    vec2 anchor = uAnchor;
+    vec2 anchor = uAnchor.xy; float foot = uAnchor.z;
     #ifdef INST
-      anchor = aI0.xz; vInst = vec4(aI2.rgb, aI1.w);
+      anchor = aI0.xz; foot = aI0.y; vInst = vec4(aI2.rgb, aI1.w);
     #endif
     float g = gustAt(anchor);
     if (flex > 0.0 && id != 27) { // cloth and paper hang in their own xy plane and wave along it
@@ -77,6 +77,11 @@ const VERT = /* glsl */ `
       p += vec3(sin(t * 1.9 + f.x + f.y), 0.6 * sin(t * 2.3 + f.z), cos(t * 1.7 + f.z + f.y)) * flex * (0.12 + 0.25 * g) * uWind.z;
     }
     #ifndef INSIDE
+      #ifdef INST
+        danceAt(vec3(anchor.x, foot, anchor.y), p, n, 0.08);
+      #else
+        danceAt(vec3(anchor.x, foot, anchor.y), p, n, 0.0);
+      #endif
       hillLift(anchor, p, n);
     #endif
     vW = p; vN = normalize(n);
@@ -369,7 +374,7 @@ export function propMaterials(data, { inside = false, instanced = false, accent 
     uScale: { value: data.scale },
     uFlex: { value: data.fur || 0 },
     uUvMap: { value: new THREE.Vector3(...(data.uv ?? [0, 0, 1])) },
-    uAnchor: { value: new THREE.Vector2(1e5, 1e5) },
+    uAnchor: { value: new THREE.Vector3(1e5, 1e5, 0) },
     uAccent: { value: col(accent) },
     uGlow: { value: glow ? col(glow) : new THREE.Color(1.6, 1.5, 1.2) },
     uLit: { value: new THREE.Vector2(lit === null ? 1 : 0, lit ?? 0) },

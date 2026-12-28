@@ -5,7 +5,7 @@
 // A second hero sits for it, whom only the camera of this studio can see. Nothing is seen of it on the screen:
 // it is drawn between two pictures of the game and read back without waiting for the graphics card.
 import * as THREE from "three";
-import { G } from "./globals.js";
+import { G, BOOMS } from "./globals.js";
 import { cast } from "../actors/cast.js";
 import { HATS, makeHat, onHead } from "../content/hats.js";
 import { Goggles } from "../content/goggles.js";
@@ -44,6 +44,8 @@ const studio = (at) => {
     uRain: v4(0, 0, 0, 0),
     uWinter: v4(0, 0, 0, 0),
     uWave: v4(0, 0, -100, 0),
+    uBeat: v4(0, 0, 1, 0),
+    uBoom: Array.from({ length: BOOMS }, () => v4(0, 0, 0, 0)),
     uPeek: v4(0, 0, 0, 0),
     uThrough: 0,
     uHillOn: 0,

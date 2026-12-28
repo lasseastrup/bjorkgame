@@ -139,6 +139,7 @@ export class Terrain {
             n = normalize(mix(n, vec3(ring.x * 0.55, 1.0, ring.y * 0.55), pool)); gloss = max(gloss, wet * (0.18 + 0.22 * pm)); gloss = mix(gloss, 0.86, pool);
             wet = ring.z;
           } else wet = 0.0;
+          float boom = boomAt(xz).z; col = mix(col, vec3(1.0, 0.86, 0.46), sat(boom * 0.8)); // the ring of a drum runs by
           float ao = mix(1.0, 0.72, lit * 0.5) * mix(1.0, 0.8, pm * 0.3);
           vec3 v = normalize(cameraPosition - wp);
           float sh = sunShadow(wp, n) * cloudShadow(xz);
@@ -158,6 +159,7 @@ export class Terrain {
           }
           float caus = smoothstep(0.05, -0.4, wp.y) * smoothstep(-6.0, -0.5, wp.y);
           if (caus > 0.0) { float q = texture2D(uNoise, xz * 0.16 + uTime * 0.03).g; float q2 = texture2D(uNoise, xz * 0.19 - uTime * 0.026).g; c += uSunCol * caus * pow(1.0 - abs(q - q2), 14.0) * 0.28 * sh; }
+          if (boom > 0.003) { c += (uSunCol * 0.07 + uSkyCol * 0.08) * vec3(1.0, 0.86, 0.45) * boom; hue = max(hue, min(1.0, boom * 1.5)); }
           gl_FragColor = vec4(applyFog(c, wp), hue); // coloured, even in the drawing
         }`,
     });

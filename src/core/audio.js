@@ -275,6 +275,13 @@ export class Audio {
   music(set, gains = null, { fade = 1.6 } = {}) {
     this.wantMusic = { set, gains: gains ?? (set ? { [set]: 1 } : {}), fade };
   }
+  /** Where in a piece of music we are: { t: seconds into it, loop: how long it is }. Null when nobody can hear it. */
+  clock(id) {
+    const L = this.layers.get(id),
+      m = this.man?.music[id];
+    if (!L?.src || !m?.loop || !this.ready || this.silent || this.ctx.state !== "running") return null;
+    return { t: (((this.ctx.currentTime - this.clocks[L.group]) % m.loop) + m.loop) % m.loop, loop: m.loop };
+  }
   stepMusic(dt) {
     if (!this.ready || this.silent) return;
     const c = this.ctx,

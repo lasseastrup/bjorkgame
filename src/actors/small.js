@@ -89,6 +89,8 @@ Small.prototype.moves = {
   talk1: { len: 1.5, keys: [[0, {}], [0.35, { armR: [-0.8, 0, -0.55], head: [0.05, 0.08, 0.06] }], [0.8, { armR: [-0.6, 0, -0.85], head: [-0.04, 0.02, -0.05] }], [1.5, {}]] },
   talk2: { len: 1.7, keys: [[0, {}], [0.4, both({ armL: [-0.8, 0, 0.4], head: [-0.05, -0.08, 0.08] })], [0.95, both({ armL: [-0.5, 0, 0.8], head: [0.05, 0, -0.04] })], [1.7, {}]] },
   eat: { len: 1.6, loop: [0.35, 1.2], keys: [[0, {}], [0.35, both({ armL: [-1.7, -0.55, 0.15], head: [0.12, 0, 0] })], ...beat(4, 0.5, 0.18, (o) => [both({ armL: [-1.7, -0.55, 0.15], head: [o ? 0.18 : 0.06, 0, o ? 0.04 : -0.04], mouth: [o ? 0.6 : 0.05, 0, 0] })]), [1.6, {}]] },
+  // Four beats, and it goes by the music
+  boogie: { len: 2.2, loop: [0.2, 2.0], beats: 4, keys: [[0, {}], ...beat(5, 0.2, 0.45, (o) => [{ body: [0, 0, o ? 0.2 : -0.2], chest: [0, 0, o ? -0.16 : 0.16], head: [0.05, o ? 0.15 : -0.15, o ? -0.14 : 0.14], armL: [-0.6, 0, o ? 2.1 : 0.7], armR: [-0.6, 0, o ? -0.7 : -2.1] }, o ? 0.03 : 0]), [2.2, {}]] },
   hand: { len: 1.8, loop: [0.3, 1.5], keys: [[0, {}], [0.3, { armR: [-1.45, 0, 0.05], chest: [0.05, 0.1, 0], head: [-0.05, -0.05, 0.08] }], [1.5, { armR: [-1.45, 0, 0.05], chest: [0.05, 0.1, 0], head: [-0.05, -0.05, 0.08] }], [1.8, {}]] },
 };
 
@@ -694,6 +696,116 @@ Skymor.prototype.moves = {
   gasp: { len: 2.6, keys: [[0, {}], [0.5, both({ armL: [-0.6, 0, 0.7], head: [-0.1, 0, 0], mouth: [0.4, 0.3, 0] })], [1.4, both({ armL: [-0.6, 0, 0.6], head: [-0.06, 0, 0] })], [2.6, {}]] },
 };
 
+// Where Bum's hands belong, measured on the model: the shoulder, from there to the felt, and three places in front of the drum
+const SHOULDER = new THREE.Vector3(0.198, 0.424, 0.03),
+  REACH = new THREE.Vector3(0.166, -0.142, 0.082),
+  READY = new THREE.Vector3(0.15, 0.4, 0.32),
+  RAISED = new THREE.Vector3(0.2, 0.62, 0.33),
+  STRUCK = new THREE.Vector3(0.07, 0.315, 0.252),
+  aim = new THREE.Vector3(),
+  reach = new THREE.Vector3(),
+  turn = new THREE.Quaternion();
+/**
+ * Bum, whose tummy is a drum. He is hardly ever still: something in him always beats time, and if it is not his hands it is the
+ * felt at the end of his tail.
+ */
+export class Bum extends Small {
+  constructor(data, opts = {}) {
+    super(data, {
+      furDense: 0.92,
+      furClump: 1.6,
+      furRoot: 0.58,
+      face: { y: 0.55, scale: 0.104, mouthY: -0.06, mouthW: 0.42, teeth: 0.5, tongue: 1, front: 0.18, line: 0.045, blush: "#ff8f6a", blushAmount: 0.25 },
+      gait: { walk: 1.1, run: 3.2 },
+      way: { step: 0.32, lift: 0.075, waddle: 0.19, bob: 0.034, arms: 0.55 },
+      ...opts,
+      name: "bum",
+      headHeight: 0.84,
+      radius: 0.36,
+    });
+    this.wishes({ shy: 4, play: 7, tap: 5, heart: 5 });
+    this.skin = new Spring(0, 900, 13); // the skin of the drum
+    this.glow = 0; // the heart on the skin lights up when it beats
+    this.strokes = [];
+    this.tail = new Spring(0, 260, 11);
+    this.habits = ["tummy", "nod"];
+    for (let i = 0; i < 4; i++) this.jiggle(`crest${i}`, { tip: [0, 0.09, -0.04], k: 130 - i * 14, c: 4.2, max: 0.6 });
+    for (const [n, x] of [["L", 1], ["R", -1]]) this.jiggle(`ear${n}`, { tip: [x * 0.03, 0.06, 0], k: 190, c: 7, max: 0.35 });
+  }
+  /** A stroke that lands in `lead` seconds. k: how hard. */
+  strike(k = 1, lead = 0.12, side = null) {
+    const n = side ?? (this.other = this.other === "L" ? "R" : "L");
+    this.strokes.push({ n, k, t: -lead, lead });
+    return this;
+  }
+  more(dt, v, { breath, k }) {
+    const { j, s, t } = this;
+    // The hands: up, down on the skin, and off it again as if it were hot
+    const lift = { L: 0, R: 0 };
+    for (const q of this.strokes) {
+      const was = q.t;
+      q.t += dt;
+      if (was < 0 && q.t >= 0) {
+        this.skin.kick(-1.5 * q.k);
+        this.belly.kick(-1.6 * q.k);
+        this.squash.kick(-0.7 * q.k);
+        this.glow = 1;
+        this.onStroke?.(q.k);
+      }
+      const u = q.t < 0 ? smooth(-q.lead, -q.lead * 0.45, q.t) * (1 - smooth(-q.lead * 0.3, 0, q.t)) : 0,
+        hit = q.t < 0 ? smooth(-q.lead * 0.35, 0, q.t) : Math.exp(-q.t * 13);
+      lift[q.n] += -u * (0.5 + 0.5 * q.k) + hit;
+    }
+    this.strokes = this.strokes.filter((q) => q.t < 0.5);
+    const S = this.skin.step(dt, 0);
+    j.skin.position.z += clamp(S * 0.05, -0.035, 0.03);
+    j.skin.scale.setScalar(1 - clamp(S, -0.4, 0.4) * 0.03);
+    const P = Math.max(s.play, this.strokes.length ? 1 : 0);
+    this.ready = damp(this.ready ?? 0, P, 12, dt);
+    for (const [n, sg] of [["L", 1], ["R", -1]]) {
+      const a = j[`arm${n}`],
+        h = j[`hand${n}`],
+        q = clamp(lift[n], -1, 1),
+        r = this.ready;
+      a.rotation.x += -0.5 * s.shy * (1 - r);
+      a.rotation.y += -sg * 0.6 * s.shy * (1 - r);
+      a.rotation.z += -sg * 0.12 * s.shy;
+      if (r > 0.01) {
+        // The felt goes where it has to go, and the arm stretches to follow
+        aim.copy(READY).lerp(q < 0 ? RAISED : STRUCK, Math.abs(q));
+        aim.z += clamp(S * 0.05, -0.035, 0.03) * Math.max(0, q);
+        aim.x *= sg;
+        reach.set(sg * SHOULDER.x, SHOULDER.y, SHOULDER.z);
+        aim.sub(reach);
+        reach.set(sg * REACH.x, REACH.y, REACH.z);
+        const far = aim.length() / reach.length();
+        turn.setFromUnitVectors(reach.normalize(), aim.normalize());
+        a.quaternion.slerp(turn, r);
+        h.position.multiplyScalar(lerp(1, far, r));
+      }
+      j[`brow${n}`].rotation.z += sg * (-0.3 * s.shy + (this.mood === "joy" || this.mood === "love" ? 0.2 : 0));
+      j[`ear${n}`].rotation.z += -sg * 0.35 * s.shy;
+    }
+    j.head.rotation.x += 0.16 * s.shy - this.skin.x * 0.06;
+    this.glow = Math.max(0, this.glow - dt * 2.6);
+    const seen = s.heart * (0.72 + 0.34 * this.glow * this.glow);
+    j.heart.scale.setScalar(Math.max(0.001, seen));
+    j.heart.position.z -= seen < 0.3 ? 0.03 : 0; // behind the skin nobody can see it
+    // The tail keeps time when he believes that nobody can hear it
+    this.tail.step(dt, 0);
+    const beat = Math.max(0, Math.sin(t * 5.2)) ** 6 * s.tap;
+    j.tail1.rotation.x += -0.1 + breath * 0.04 + this.tail.x * 0.4 + 0.75 * s.tap - beat * 0.55;
+    j.tail1.rotation.y += Math.sin(t * 2.1) * 0.16 * (1 - s.tap) + Math.sin(this.phase) * 0.25 * k;
+    j.tail2.rotation.x += Math.sin(t * 2.6) * 0.08 + 0.25 * s.tap - beat * 0.3;
+    j.tail3.rotation.x += Math.sin(t * 2.6 - 0.8) * 0.12 + 0.2 * s.tap - beat * 0.35;
+  }
+}
+Bum.prototype.moves = {
+  ...Small.prototype.moves,
+  // Looks down at his tummy and strokes it with one hand
+  tummy: { len: 2.4, keys: [[0, {}], [0.4, { head: [0.34, 0.06, 0], armR: [-0.75, 0.7, 0.05] }], ...beat(4, 0.6, 0.34, (o) => [{ head: [0.36, 0.06, 0.05], armR: [-0.8, o ? 0.85 : 0.6, o ? 0.05 : -0.1] }]), [2.4, {}]] },
+};
+
 const add = (id, make, fur = true) => (CAST[id] = { file: id, make, fur });
 add("nogen", (d, o) => new Nogen(d, o));
 add("bette", (d, o) => new Bette(d, o));
@@ -704,4 +816,5 @@ add("ogsaa", (d, o) => new Ogsaa(d, o));
 add("hale", (d, o) => new Hale(d, o));
 add("tot", (d, o) => new Tot(d, o));
 add("skymor", (d, o) => new Skymor(d, o));
+add("bum", (d, o) => new Bum(d, o));
 void mirror;

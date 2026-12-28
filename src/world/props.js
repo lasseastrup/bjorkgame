@@ -377,7 +377,7 @@ export class Prop extends Base {
       b = this.data.bounds;
     this.sphere.center.copy(b.centre).applyMatrix4(this.root.matrixWorld);
     this.sphere.radius = b.radius * this.margin * Math.max(Math.hypot(e[0], e[1], e[2]), Math.hypot(e[4], e[5], e[6]));
-    this.u.uAnchor.value.set(e[12], e[14]);
+    this.u.uAnchor.value.set(e[12], e[14], e[13]);
     this.onHill = e[12] * e[12] + e[14] * e[14] < HILL_R * HILL_R;
     return this;
   }

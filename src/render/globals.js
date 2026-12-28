@@ -10,6 +10,7 @@ const col = (c) => new THREE.Color(c);
 export const POINT_LIGHTS = 4;
 export const PUSHERS = 5;
 export const HOLES = 10;
+export const BOOMS = 3;
 
 export const G = {
   uTime: { value: 0 },
@@ -44,6 +45,8 @@ export const G = {
   uPush: { value: Array.from({ length: PUSHERS }, () => v4(0, -999, 0, 0)) },
   uHoles: { value: Array.from({ length: HOLES }, () => v4(0, -999, 0, 0)) }, // holes somebody has dropped (see game/holes.js): x, y, z, how far out
   uHoleN: { value: 0 },
+  uBeat: { value: v4(0, 0, 1, 0) }, // everything dances (see game/dance.js): how much, where in the music (beats), and which way is sideways: x, z
+  uBoom: { value: Array.from({ length: BOOMS }, () => v4(0, 0, 0, 0)) }, // a stroke on a large drum runs out over the land in a ring: x, z, how far it has come, how hard
   uShake: { value: v4(0, 0, 0, 0) }, // x, z, how hard: the tree somebody is shaking
   uPointPos: { value: Array.from({ length: POINT_LIGHTS }, () => v4(0, -999, 0, 1)) },
   uPointCol: { value: Array.from({ length: POINT_LIGHTS }, () => col(0)) },
@@ -104,6 +107,29 @@ vec2 hash22(vec2 p){ vec3 p3 = fract(vec3(p.xyx) * vec3(.1031,.1030,.0973)); p3 
 // Rides the top of the hill along with the giant.
 void hillLift(vec2 anchor, inout vec3 p, inout vec3 n){
   if (uHillOn > 0.5 && dot(anchor, anchor) < HILL_R * HILL_R) { p = (uHill * vec4(p, 1.0)).xyz; n = mat3(uHill) * n; }
+}
+uniform vec4 uBeat; uniform vec4 uBoom[${BOOMS}];
+// The rings of a drum, where they pass. xy: which way they push, z: how hard
+vec3 boomAt(vec2 xz){
+  vec3 o = vec3(0.0);
+  for (int i = 0; i < ${BOOMS}; i++) if (uBoom[i].w > 0.002) {
+    vec2 d = xz - uBoom[i].xy; float l = length(d), e = (l - uBoom[i].z) / 2.8, w = uBoom[i].w * exp(-e * e);
+    o += vec3(d / max(l, 0.1) * e * 1.6, 1.0) * w;
+  }
+  return o;
+}
+// From side to side in time with the music. Whoever stands further away is a little behind, and so is whoever is tall, further up
+float beatAt(vec2 xz, float up){ return sin(3.14159 * (uBeat.y - 0.012 * distance(xz, uPlayer.xz)) - up); }
+// Whatever stands on the ground at a foot dances: hips to one side, knees bent on the beat, as if it had a hose for a spine
+void danceAt(vec3 foot, inout vec3 p, inout vec3 n, float hop){
+  vec3 o = boomAt(foot.xz); float h = max(p.y - foot.y, 0.0);
+  if (uBeat.x > 0.002) {
+    float s = beatAt(foot.xz, min(h, 10.0) * 0.21), b = beatAt(foot.xz, 0.0); b *= b;
+    p.xz += uBeat.zw * s * uBeat.x * 1.45 * (1.0 - exp(-0.15 * h));
+    p.y += uBeat.x * ((b - 0.4) * min(h, 9.0) * 0.12 + b * hop);
+    n.xz -= uBeat.zw * s * uBeat.x * 0.14 * n.y;
+  }
+  p.xz += o.xy * min(h, 5.0) * 0.10; p.y += o.z * (0.10 * min(h, 7.0) + 1.6 * hop);
 }
 // Large rolling gusts that travel over the landscape, plus a small flutter.
 float gustAt(vec2 xz){

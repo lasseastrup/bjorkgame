@@ -10,7 +10,9 @@ import { clamp, damp, dampAngle, lerp, smooth, wrapAngle, TAU } from "../core/ma
 
 const SEG = 28;
 const tmp = new THREE.Vector3();
-const HUE = { calm: new THREE.Color("#bdf3ff"), ask: new THREE.Color("#ffe066"), alarm: new THREE.Color("#ff6a4d"), suck: new THREE.Color("#d8b8ff") };
+const HUE = { calm: new THREE.Color("#bdf3ff"), ask: new THREE.Color("#ffe066"), alarm: new THREE.Color("#ff6a4d"), suck: new THREE.Color("#d8b8ff") },
+  /** Lamps above a dance floor. */
+  DISCO = ["#ff3d7f", "#ffb21f", "#4dff6a", "#2fd8ff", "#8f5bff", "#fff04a"].map((c) => new THREE.Color(c));
 
 /** The lamp: a cone of light and the round spot it makes on the ground. */
 class Lamp {
@@ -39,7 +41,7 @@ class Lamp {
     g.setAttribute("position", new THREE.BufferAttribute(this.pos, 3).setUsage(THREE.DynamicDrawUsage));
     g.setAttribute("aK", new THREE.BufferAttribute(k, 2));
     g.setIndex(idx);
-    this.u = { ...G, uCol: { value: new THREE.Color() }, uA: { value: 0 } };
+    this.u = { ...G, uCol: { value: new THREE.Color() }, uA: { value: 0 }, uClub: { value: 0 } };
     this.mesh = new THREE.Mesh(
       g,
       new THREE.ShaderMaterial({
@@ -47,11 +49,11 @@ class Lamp {
         vertexShader: GLSL_COMMON + `attribute vec2 aK; varying vec2 vK; varying vec3 vW; void main(){ vK = aK; vW = position; gl_Position = projectionMatrix * viewMatrix * vec4(position, 1.0); }`,
         fragmentShader:
           GLSL_COMMON +
-          `varying vec2 vK; varying vec3 vW; uniform vec3 uCol; uniform float uA;
+          `varying vec2 vK; varying vec3 vW; uniform vec3 uCol; uniform float uA, uClub;
           void main(){ float a; vec3 c = uCol;
-            if (vK.y > 0.5) { float n = texture2D(uNoise, vW.xz * 0.12 + vec2(uTime * 0.03, vW.y * 0.1)).r; a = pow(1.0 - vK.x, 1.2) * 0.30 + 0.05; a *= 0.6 + 0.8 * n; }
+            if (vK.y > 0.5) { float n = texture2D(uNoise, vW.xz * 0.12 + vec2(uTime * 0.03, vW.y * 0.1)).r; a = pow(1.0 - vK.x, mix(1.2, 1.9, uClub)) * 0.30 + mix(0.05, 0.022, uClub); a *= 0.6 + 0.8 * n; }
             else { float d = vK.x; a = 0.20 + 0.10 * sin(d * 18.0 - uTime * 5.0) * d + 0.75 * smoothstep(0.86, 0.94, d) * smoothstep(1.0, 0.97, d); }
-            a *= uA; gl_FragColor = vec4(c * a * 1.25, a); }`,
+            a *= uA; gl_FragColor = vec4(c * a * 1.25, a * (1.0 - 0.35 * uClub)); }`,
         side: THREE.DoubleSide,
         ...FX_BLEND,
       }),
@@ -61,7 +63,7 @@ class Lamp {
     this.mesh.visible = false;
     scene.add(this.mesh);
   }
-  update(top, x, z, r, floorAt, alpha, colour) {
+  update(top, x, z, r, floorAt, alpha, colour, quick = 0.2) {
     this.mesh.visible = alpha > 0.01;
     if (!this.mesh.visible) return;
     const p = this.pos;
@@ -81,7 +83,7 @@ class Lamp {
     }
     p.set([top.x, top.y, top.z], (this.n - 1) * 3);
     this.geo.attributes.position.needsUpdate = true;
-    this.u.uCol.value.lerp(colour, 0.2);
+    this.u.uCol.value.lerp(colour, quick);
     this.u.uA.value = alpha;
   }
   remove() {
@@ -107,6 +109,8 @@ export class Drone extends Body {
     this.swing = Math.random() * 9;
     this.friend = false;
     this.hoverNow = this.hover;
+    this.party = null; // { i, n }: one of so many lamps above the dance floor
+    this.homeward = 0;
     this.brain = (b, dt) => this.think(dt);
     this.place(path[0][0], path[0][1], 0, null, "island");
   }
@@ -155,6 +159,8 @@ export class Drone extends Body {
       a = this.actor;
     this.t += dt;
     this.swing += dt;
+    if (this.party) return this.disco(dt);
+    if (this.homeward > 0) return this.goHome(dt);
     this.calmFor = Math.max(0, this.calmFor - dt);
     const d = this.dist(p.pos),
       away = g.space.id !== "island" || g.cutscene || p.ride || g.noDrones;
@@ -392,6 +398,59 @@ export class Drone extends Body {
     }
     return true;
   }
+  /** It says nothing about music in the instructions. So when Bum drums (see story/hunts/bum.js) they hang above the child and shine. */
+  disco(dt) {
+    const g = this.game,
+      p = g.player.pos,
+      a = this.actor,
+      q = this.party,
+      { i, n } = q,
+      eye = g.engine.camera.position,
+      at = g.dance.at,
+      beat = Math.floor(at),
+      k = at - beat,
+      end = Math.floor(at / 4) % 4 === 3 && at % 4 >= 1.5, // the band stops, and the big drum answers
+      // In a bow behind the child, seen from the lens, where one can see them all
+      w = Math.atan2(p.x - eye.x, p.z - eye.z) + ((i + 0.5) / n - 0.5) * (g.cam.portrait ? 1.5 : 2.6) + 0.22 * Math.sin(at * 0.39 + i * 2),
+      r = 4.1 + 0.5 * Math.sin(at * 0.31 + i * 2.6),
+      x = p.x + Math.sin(w) * r,
+      z = p.z + Math.cos(w) * r,
+      far = Math.hypot(x - this.pos.x, z - this.pos.z),
+      up = far > 5 ? 5.4 : 2.75 + 0.45 * (i % 2);
+    this.go(x, z, { speed: clamp(far * 2.4, 0.4, 14), near: 0.12, timeout: 1, snap: false });
+    // Above the child, not above the ground: on a hillside that is not the same
+    this.hover = damp(this.hover, Math.max(1.3, up + p.y - Math.max(g.world.ground.heightAt(this.pos.x, this.pos.z), g.space.water(this.pos.x, this.pos.z))), 3.2, dt);
+    if (far < 2.4 && !q.lit) {
+      q.lit = true; // tjik, tjik, tjik, tjik
+      g.audio.sfx("lantern", { pos: this.pos, gain: 0.6, rate: 1.1 + i * 0.12, vary: 0, limit: 0 });
+    }
+    // A quarter of a turn on every beat, like a robot, and at the end of the line they all look at the child
+    const face = Math.atan2(p.x - this.pos.x, p.z - this.pos.z);
+    a.yaw = dampAngle(a.yaw, end || far > 3 ? face : (beat * (i % 2 ? -1 : 1) + i) * (TAU / 4), 15, dt);
+    // The spots walk round on the grass, and meet at the child's boots just before the last BUM
+    const s = (i / n) * TAU - at * (TAU / 8) * 0.91,
+      out = end ? (at % 4 < 3 ? 0 : smooth(0, 0.35, at % 1) * 2.4) : 1.9 + 0.5 * Math.sin(at * 0.7 + i);
+    this.spot.x = damp(this.spot.x, p.x + Math.sin(s) * out, 11, dt);
+    this.spot.z = damp(this.spot.z, p.z + Math.cos(s) * out, 11, dt);
+    this.spot.r = 1.05 + 0.45 * (1 - k) ** 2;
+    a.club = DISCO[(i + beat) % DISCO.length];
+  }
+  /** The dance is over: home, before anybody asks what it is doing here. */
+  goHome(dt) {
+    const [x, z] = this.home,
+      p = this.game.player.pos,
+      far = this.dist(p) > 46;
+    this.homeward -= dt;
+    this.hover = damp(this.hover, 3, 2, dt);
+    this.go(x, z, { speed: 9, near: 0.8, timeout: 1, snap: false });
+    if (Math.hypot(x - this.pos.x, z - this.pos.z) > 1.6 && !far && this.homeward > 0) return;
+    if (far || this.homeward <= 0) this.place(x, z, this.actor.yaw, null, "island");
+    this.homeward = 0;
+    this.stop();
+    this.calmFor = 8;
+    this.doubt = 0;
+    this.t = 99;
+  }
   /** Where did that child go? */
   puzzle(seconds) {
     this.stop();
@@ -496,8 +555,9 @@ export class Drone extends Body {
     super.present(dt, cam);
     const g = this.game,
       d = this.dist(g.player.pos);
-    const on = !this.friend && !this.dark && this.state !== "snow" && d < 60 && !g.noDrones;
-    this.lampA = damp(this.lampA, on ? 1 : 0, 6, dt);
+    const on = this.party ? this.party.lit : !this.friend && !this.dark && this.state !== "snow" && d < 60 && !g.noDrones && !this.homeward;
+    this.lampA = damp(this.lampA, on ? (this.party ? 1.75 - 0.75 * G.uNight.value : 1) : 0, 6, dt);
+    this.lamp.u.uClub.value = this.party ? 1 : 0;
     if (this.scripted && this.lampFollow !== false) {
       const w = this.actor.yaw + Math.sin(g.time * 1.1) * 0.35;
       this.spot.x = damp(this.spot.x, this.pos.x + Math.sin(w) * 2.4, 9, dt);
@@ -506,13 +566,14 @@ export class Drone extends Body {
     const lens = this.actor.j.lens ?? this.actor.j.head ?? this.actor.j.body;
     tmp.setFromMatrixPosition(lens.matrixWorld);
     const sp = g.spaces.island;
-    this.lamp.update(tmp, this.spot.x, this.spot.z, this.spot.r, (x, z) => Math.max(sp.ground.heightAt(x, z), sp.water(x, z)), this.lampA, this.state === "chase" || this.state === "alert" ? HUE.alarm : this.state === "fetch" ? HUE.suck : this.doubt > 0.1 || this.state === "look" ? HUE.ask : HUE.calm);
+    this.lamp.update(tmp, this.spot.x, this.spot.z, this.spot.r, (x, z) => Math.max(sp.ground.heightAt(x, z), sp.water(x, z)), this.lampA, this.party ? this.actor.club ?? HUE.calm : this.state === "chase" || this.state === "alert" ? HUE.alarm : this.state === "fetch" ? HUE.suck : this.doubt > 0.1 || this.state === "look" ? HUE.ask : HUE.calm, this.party ? 0.5 : 0.2);
     if (d < 34 && !this.loop) this.loop = g.audio.sfx("drone_loop", { loop: true, pos: this.pos, gain: 0.35, reach: 9 });
     else if (d > 42 && this.loop) {
       this.loop.stop();
       this.loop = null;
     }
     this.loop?.setRate?.(this.state === "chase" ? 1.35 : 1);
+    if (!!this.party !== !!this.hushed) (this.hushed = !!this.party), this.loop?.setGain?.(this.party ? 0.08 : 0.35);
   }
   remove() {
     this.endSuck();
@@ -541,6 +602,36 @@ export class Drones {
   }
   near(p, r) {
     return this.list.filter((d) => !d.friend && d.dist(p) < r);
+  }
+  /** Lamps for a dance floor: the nearest ones come flying. Whoever is a snowman has got to stay one. */
+  dance(n = 4) {
+    const g = this.game,
+      p = g.player.pos;
+    if (g.noDrones || !g.space.outside) return [];
+    const come = this.list.filter((d) => !d.scripted && !d.party && d.on !== false && d.state !== "snow" && d.space === "island").sort((a, b) => a.dist(p) - b.dist(p)).slice(0, n);
+    come.forEach((d, i) => {
+      const w = Math.atan2(d.pos.x - p.x, d.pos.z - p.z);
+      d.endSuck();
+      d.stop();
+      d.set("patrol");
+      d.actor.scan = 0;
+      if (d.dist(p) > 36) d.place(p.x + Math.sin(w) * 34, p.z + Math.cos(w) * 34, w + Math.PI, null, "island"), (d.hover = 6);
+      Object.assign(d, { party: { i, n: come.length }, homeward: 0, doubt: 0, asked: false, prey: null });
+      d.actor.feel("joy");
+      d.beep();
+    });
+    return come;
+  }
+  /** And home again. */
+  rest(list) {
+    for (const d of list) {
+      if (!d.party) continue;
+      Object.assign(d, { party: null, homeward: 14 });
+      Object.assign(d.spot, { r: 1.55 });
+      d.actor.club = null;
+      d.actor.scan = d.friend ? 0 : 1;
+      d.actor.feel(d.friend ? "happy" : "neutral");
+    }
   }
   befriend(region) {
     for (const d of this.list) if (!region || d.region === region) d.befriend();

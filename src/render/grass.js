@@ -123,6 +123,9 @@ export class Grass {
             float gust = gustAt(xz);
             float lean = (0.22 + 0.42 * r2) * H + tall * 0.12;
             vec2 bend = f * lean + uWind.xy * uWind.z * H * (gust * 0.95 + 0.12 + 0.10 * sin(uTime * 3.1 + r1 * 30.0 + xz.x * 0.6) * (0.4 + gust));
+            vec3 boom = boomAt(xz);
+            bend += boom.xy * H * 0.85; H *= 1.0 + 0.55 * boom.z;
+            if (uBeat.x > 0.002) { float s = beatAt(xz, 0.0); bend += uBeat.zw * s * uBeat.x * H * 0.62; H *= 1.0 + uBeat.x * 0.26 * (s * s - 0.4); }
             float squash = 0.0;
             for (int i = 0; i < ${G.uPush.value.length}; i++) {
               vec3 d = vec3(xz.x, h0, xz.y) - uPush[i].xyz; float r = uPush[i].w, l = length(d.xz);
@@ -146,12 +149,14 @@ export class Grass {
             tip = mix(tip, vec3(0.62, 0.44, 0.24) * (0.7 + 0.6 * r2), smoothstep(0.35, 0.9, tall) * step(0.55, r1) * 0.8);
             tip = mix(tip, vec3(0.50, 0.55, 0.30), dune * 0.8); root = mix(root, vec3(0.20, 0.22, 0.10), dune * 0.7);
             vec3 alb = mix(root, tip, smoothstep(0.0, 1.0, t));
+            alb = mix(alb, vec3(1.0, 0.86, 0.42), sat(boom.z * 0.85) * tt); // the ring of a drum is a wave of light
             float sh = sunShadowV(p + vec3(0.0, 0.12, 0.0)) * cloudShadow(xz);
             vec3 v = normalize(cameraPosition - p);
             float ao = mix(0.55, 1.0, t);
             vec3 c = storyLight(alb, n, v, p, ao, sh, 0.0, vec3(0.9, 1.0, 0.4) * t, 0.12);
             // Gusts flash silver as they pass.
             c += uSunCol * vec3(0.9, 1.0, 0.7) * gust * gust * tt * 0.10 * sh * uWind.z;
+            c += (uSunCol * 0.09 + uSkyCol * 0.10) * vec3(1.0, 0.86, 0.45) * boom.z * tt;
             c = applyFog(c, p);
             vC = c; vW = p; vT = t;
             gl_Position = projectionMatrix * viewMatrix * vec4(p, 1.0);

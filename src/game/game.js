@@ -23,6 +23,7 @@ import { Actor } from "../actors/actor.js";
 import { LINES, VOICES } from "../content/lines.js";
 import { Mood } from "./mood.js";
 import { Flow } from "./flow.js";
+import { Dance } from "./dance.js";
 import { aerial } from "./aerial.js";
 
 const v3 = (x, y, z) => new THREE.Vector3(x, y, z);
@@ -48,6 +49,7 @@ export class Game {
     this.dents = new Set(); // see tread()
     this.still = 1; // 0 stops everybody in the middle of a jump, as in a photograph
     this.flow = new Flow(this); // how time runs for everybody but the child
+    this.dance = new Dance(this); // and when it is music, how everything dances
     this.goal = null;
     this.button = null; // a story can take over the big button: { icon, label }
     this.rideAct = null; // what it does up in the air
@@ -148,6 +150,7 @@ export class Game {
       if (h > 0) b.step(h);
     }
     this.stepWorld?.(dt);
+    this.dance.step(out);
     this.help.update(dt);
     const rush = this.rush;
     this.sched.step(dt * rush);
@@ -160,6 +163,7 @@ export class Game {
       indoors = !this.space.outside,
       move = dt * this.still,
       flow = this.flow.now;
+    this.dance.present();
     p.present(move);
     this.brush.update(dt);
     for (const b of this.bodies) {

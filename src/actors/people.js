@@ -1127,6 +1127,7 @@ export class Snuser extends Actor {
     this.dizzy = 0; // 0..1 spins with a swirling lens
     this.snow = 0; // 0..1 drops down and becomes a snowman
     this.happy = 0; // 0..1 painted, carries flowers
+    this.club = null; // a colour: all its lamps shine in it (see Drone.disco)
     this.hover = 0.34; // metres of air under the brush (a game body that hovers takes over)
     this.headHeight = 0.5 + this.hover;
     this.radius = 0.38;
@@ -1290,7 +1291,9 @@ export class Snuser extends Actor {
       calm = v0.set(0.42, 0.8, 1.0),
       hot = v1.set(1.0, 0.2, 0.03),
       warm = v2.set(1.0, 0.72, 0.28);
-    const base = v3.copy(calm).lerp(warm, hp * (1 - n.alarm)).lerp(hot, smooth(0.05, 0.8, n.alarm)),
+    const base = v3.copy(calm).lerp(warm, hp * (1 - n.alarm)).lerp(hot, smooth(0.05, 0.8, n.alarm));
+    if (this.club) base.set(this.club.r, this.club.g, this.club.b).multiplyScalar(1.5);
+    const
       k = 0.75 + 0.25 * Math.sin(t * 2.1);
     u.uLampA.value.setRGB(base.x, base.y, base.z).multiplyScalar(lerp(k, 0.35 + 1.7 * (Math.sin(f * 1.1) > 0 ? 1 : 0.1), n.alarm) * (1 - 0.75 * S) + 0.6 * dz * fl);
     u.uLampB.value.setRGB(base.x, base.y, base.z).multiplyScalar(lerp(k * 0.8, 1.7 * smooth(0.45, 0.6, fl), n.alarm) * (1 - 0.9 * S));

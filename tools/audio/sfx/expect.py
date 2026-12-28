@@ -230,4 +230,13 @@ EXPECT = [
     ('plip_4', 'a drop of water', 'Drip|Water|Plop|Raindrop|Liquid|Bubble|Click|Tick|Boing|Sound effect'),
     ('paraply', 'an umbrella opening', 'Flap|Whoosh, swoosh, swish|Thump, thud|Click|Cap gun|Slap, smack|Whip|Camera|Door|Burst, pop|Zipper (clothing)|Rustle|Clicking'),
     ('skypuf', 'a gust of wind, a soft low thump and small bells', 'Wind|Whoosh, swoosh, swish|Thump, thud|Boom|Bell|Chime|Wind chime|Glockenspiel|Wind noise (microphone)|Music|Explosion|Thunder|Tubular bells'),
+    ('bum_1', 'a big drum', 'Drum|Bass drum|Drum kit|Tabla|Timpani|Thump, thud|Tom-tom drum|Percussion|Snare drum|Boom|Music|Sound effect|Heart sounds, heartbeat|Throbbing|Thunk|Tap|Knock'),
+    ('bum_2', 'a big drum', 'Drum|Bass drum|Drum kit|Tabla|Timpani|Thump, thud|Tom-tom drum|Percussion|Snare drum|Boom|Music|Sound effect|Heart sounds, heartbeat|Throbbing|Thunk|Tap|Knock'),
+    ('bum_3', 'a big drum', 'Drum|Bass drum|Drum kit|Tabla|Timpani|Thump, thud|Tom-tom drum|Percussion|Snare drum|Boom|Music|Sound effect|Heart sounds, heartbeat|Throbbing|Thunk|Tap|Knock'),
+    ('bum_fjern', 'a big drum far away', 'Drum|Bass drum|Drum kit|Tabla|Timpani|Thump, thud|Tom-tom drum|Percussion|Snare drum|Boom|Music|Sound effect|Heart sounds, heartbeat|Throbbing|Thunk|Tap|Knock|Explosion|Thunder|Gunshot, gunfire'),
+    ('bum_finger_*', 'a finger tapping a drum', 'Drum|Bass drum|Drum kit|Tabla|Timpani|Thump, thud|Tom-tom drum|Percussion|Snare drum|Boom|Music|Sound effect|Heart sounds, heartbeat|Throbbing|Thunk|Tap|Knock|Drip|Plop|Wood block|Bouncing'),
+    ('svamp', 'a tuned wooden drum', 'Drum|Bass drum|Drum kit|Tabla|Timpani|Thump, thud|Tom-tom drum|Percussion|Snare drum|Boom|Music|Sound effect|Heart sounds, heartbeat|Throbbing|Thunk|Tap|Knock|Marimba, xylophone|Mallet percussion|Wood block|Musical instrument|Glockenspiel|Vibraphone|Steelpan|Plop|Boing|Plucked string|Bell'),
+    ('klap_*', 'a few children clapping once', 'Clapping|Hands|Applause|Slap, smack|Whip|Cap gun|Percussion|Snare drum|Drum|Finger snapping|Crack|Knock|Gunshot, gunfire|Tap|Burst, pop'),
+    ('stamp_*', 'a heavy boot stamping on the ground', 'Thump, thud|Walk, footsteps|Run|Bass drum|Drum|Boom|Slam|Bang|Explosion|Knock|Thunk|Bouncing|Tap|Smash, crash'),
+    ('bum_kaempe', 'a gigantic drum, and cups that rattle', 'Drum|Bass drum|Drum kit|Tabla|Timpani|Thump, thud|Tom-tom drum|Percussion|Snare drum|Boom|Music|Sound effect|Heart sounds, heartbeat|Throbbing|Thunk|Tap|Knock|Explosion|Thunder|Rumble|Dishes, pots, and pans|Glass|Clatter|Rattle|Gong|Clink, clank|Bell'),
 ]

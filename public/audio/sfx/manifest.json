@@ -360,5 +360,18 @@
   "plip_3": {"file": "plip_3.mp3", "duration": 0.274, "loop": null},
   "plip_4": {"file": "plip_4.mp3", "duration": 0.282, "loop": null},
   "paraply": {"file": "paraply.mp3", "duration": 0.427, "loop": null},
-  "skypuf": {"file": "skypuf.mp3", "duration": 3.088, "loop": null}
+  "skypuf": {"file": "skypuf.mp3", "duration": 3.088, "loop": null},
+  "bum_1": {"file": "bum_1.mp3", "duration": 0.624, "loop": null},
+  "bum_2": {"file": "bum_2.mp3", "duration": 0.562, "loop": null},
+  "bum_3": {"file": "bum_3.mp3", "duration": 0.626, "loop": null},
+  "bum_fjern": {"file": "bum_fjern.mp3", "duration": 1.151, "loop": null},
+  "bum_finger_1": {"file": "bum_finger_1.mp3", "duration": 0.474, "loop": null},
+  "bum_finger_2": {"file": "bum_finger_2.mp3", "duration": 0.474, "loop": null},
+  "svamp": {"file": "svamp.mp3", "duration": 0.946, "loop": null},
+  "klap_1": {"file": "klap_1.mp3", "duration": 0.495, "loop": null},
+  "klap_2": {"file": "klap_2.mp3", "duration": 0.5, "loop": null},
+  "klap_3": {"file": "klap_3.mp3", "duration": 0.509, "loop": null},
+  "stamp_1": {"file": "stamp_1.mp3", "duration": 0.446, "loop": null},
+  "stamp_2": {"file": "stamp_2.mp3", "duration": 0.446, "loop": null},
+  "bum_kaempe": {"file": "bum_kaempe.mp3", "duration": 3.101, "loop": null}
 }

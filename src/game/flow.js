@@ -79,8 +79,8 @@ export class Flow {
     u.set(c.x, c.z, this.wave, this.amber);
     G.uStillEdge.value = this.edge;
     if (this.amber > 0) this.colours(dt);
-    // The gramophone
-    g.audio.tape = Math.min(1, this.now);
+    // The gramophone, and how fast somebody turns the handle
+    g.audio.tape = Math.min(1, this.now) * g.dance.wind;
   }
   /** Whoever goes on keeps the colours; whoever has to stop loses them. */
   colours(dt) {

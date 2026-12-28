@@ -386,3 +386,93 @@ def skypuf(r):
     for k, n in enumerate((79, 84, 86, 91, 96)):
         y.add(strike('bell' if k % 2 else 'glass', 440 * 2 ** ((n - 69) / 12), 1.6, r, .0012, .7), 1.35 + .11 * k, .065)
     return space(y.x, 'outdoor', -12)
+
+
+# --- Bum: his stomach is a drum -----------------------------------------------------------------------------------
+def tummy(r, f, d=1.0, hard=1.0):
+    """A big round drum with somebody inside. A tablet cannot play the lowest note, so the skin sings above it, and it says "bum"."""
+    y = Tape(d)
+    t = T(d)
+    bend = f * (1 + .42 * hard * np.exp(-t / .032))
+    p = 2 * np.pi * np.cumsum(bend) / SR
+    for k, (m, a, t60) in enumerate(((1, .80, .60), (1.59, .78, .44), (2.14, .72, .36), (2.65, .56, .28), (3.16, .42, .22), (4.06, .26, .16))):
+        y.add(np.sin(m * p + .7 * k) * np.exp(-6.9 * t / t60) * np.clip(t / .003, 0, 1), 0, .46 * a)
+    y.add(strike('skin', f * 1.02, d, r, .004, .8), 0, .34 * hard)
+    y.add(rms1(bp(noise(N(.05), r, -1.0), 240, 1500)) * curve(.05, (0, 0), (.004, 1), (.05, 0)), 0, .16 * hard)  # felt on skin
+    return y.x
+
+
+@sound('bum', 'magic', n=3, offset=0)
+def bum(r, i):
+    """BUM, near by."""
+    return space(warm(tummy(r, (86, 92, 80)[i - 1]), 1.4), 'outdoor', -19)
+
+
+@sound('bum_fjern', 'magic', offset=0)
+def bum_fjern(r):
+    """The same from behind the hills: only the round part of it is left, and a little echo."""
+    x = lp(tummy(r, 88, 1.0, .7), 620)
+    y = Tape(1.9).add(x, 0, 1).add(lp(x, 380), .34, .34).add(lp(x, 260), .71, .15)
+    return space(y.x, 'outdoor', -12)
+
+
+@sound('bum_finger', 'magic', n=2, offset=-7)
+def bum_finger(r, i):
+    """One finger, when somebody is asleep."""
+    return space(tummy(r, (124, 139)[i - 1], .45, .35), 'near', -20)
+
+
+@sound('svamp', 'magic', offset=-1)
+def svamp(r):
+    """A toadstool that is a drum. It is tuned to D and is played at other speeds for the other notes."""
+    f = 293.66
+    y = Tape(1.1)
+    y.add(strike('marimba', f, 1.0, r, .0022, 1.0), 0, .62).add(strike('skin', f / 2, .6, r, .003, .9), 0, .40)
+    y.add(thump(f / 2, .26, .35, .16), 0, .42).add(strike('bar', f * 2, .7, r, .0016, .6), .002, .10)
+    return space(y.x, 'near', -17)
+
+
+def palms(r, f=1.0, d=.16):
+    """Two hands: a hollow between them, and the skin."""
+    y = Tape(d)
+    for k, at in enumerate((0, .0045 * r.uniform(.7, 1.3), .011 * r.uniform(.8, 1.2))):
+        y.add(rms1(bp(noise(N(.09), r, 0), 900 * f, 2900 * f)) * curve(.09, (0, 0), (.0012, 1), (.014, .34), (.09, 0)), at, (.5, .7, 1.0)[k])
+    y.add(rms1(bp(noise(N(.12), r, -1), 480 * f, 900 * f)) * curve(.12, (0, 0), (.003, 1), (.12, 0)), .011, .5)
+    return y.x
+
+
+@sound('klap', 'magic', n=3, offset=-3)
+def klap(r, i):
+    """Children clap: never quite at the same time."""
+    y = Tape(.7)
+    for k in range((4, 6, 9)[i - 1]):
+        y.add(palms(r, r.uniform(.85, 1.35)), abs(r.normal(0, .016)), r.uniform(.5, 1.0))
+    return space(y.x, 'outdoor', -16)
+
+
+@sound('stamp', 'magic', n=2, offset=0)
+def stamp(r, i):
+    """A boot that means it, and the ground answers."""
+    f = (112, 100)[i - 1]
+    y = Tape(1.0)
+    y.add(thump(f, .5, .7, .24, r), 0, .8).add(boom(.8, r, 60.0, .5, 1.5, .4), 0, .22)
+    y.add(strike('log', f * 2.2, .4, r, .003, .8), 0, .62).add(strike('skin', f * 1.7, .3, r, .003, .7), 0, .40)
+    _crumbs(y, r, .03, 9, .16, .04)
+    return space(y.x, 'outdoor', -17)
+
+
+@sound('bum_kaempe', 'huge', offset=0)
+def bum_kaempe(r):
+    """The largest heart there is, one single stroke of it: the whole island is the skin, and afterwards all the cups on it rattle."""
+    d = 4.6
+    y = Tape(d)
+    t = T(3.6)
+    p = 2 * np.pi * np.cumsum(46 * (1 + .55 * np.exp(-t / .07))) / SR
+    for k in range(1, 9):
+        y.add(np.sin(k * p + .5 * k) * np.exp(-6.9 * t / (2.7 / k ** .55)) * np.clip(t / .012, 0, 1), 0, .46 * .90 ** (k - 1))
+    y.add(boom(3.4, r, 38.0, 2.4, 1.8, .7), 0, .55).add(tummy(r, 110, 1.4), 0, .55)
+    y.add(rms1(bp(noise(N(2.6), r, -2.2), 90, 700)) * curve(2.6, (0, 0), (.25, 1), (.9, .45), (2.6, 0)), .18, .12)
+    for k in range(16):
+        at = .22 + .085 * k + r.uniform(0, .04)
+        y.add(strike(('glass', 'plate', 'can')[k % 3], r.uniform(1500, 3600), .25, r, .0012, .5), at, .055 * np.exp(-1.3 * (at - .2)))
+    return space(warm(y.x, 1.3), 'hall', -13)

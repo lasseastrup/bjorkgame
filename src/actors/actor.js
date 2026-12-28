@@ -50,6 +50,9 @@ class Jiggle {
   }
 }
 
+/** When the whole world dances (game/dance.js): how much, how many beats have gone, and where the child is. */
+export const BEAT = { k: 0, at: 0, x: 0, z: 0 };
+
 // --- Gestures: key poses for upper bodies, shared by everyone with arms ----------------------
 // Each key: [time, { joint: [x, y, z] }, lift]. Angles are added to the rest pose.
 const G = {
@@ -70,6 +73,10 @@ const G = {
   nod: { len: 0.9, keys: [[0, {}], [0.16, { head: [0.3, 0, 0] }], [0.34, { head: [-0.08, 0, 0] }], [0.52, { head: [0.24, 0, 0] }], [0.9, {}]] },
   no: { len: 1.1, keys: [[0, {}], [0.16, { head: [0, 0.4, 0] }], [0.4, { head: [0, -0.4, 0] }], [0.64, { head: [0, 0.32, 0] }], [1.1, {}]] },
   shh: { len: 1.8, keys: [[0, {}], [0.3, { armR: [-1.1, 0, 0.62], foreR: [-1.75, 0, 0], spine: [0.15, 0, 0], head: [0.05, 0.1, 0.05] }], [1.4, { armR: [-1.1, 0, 0.62], foreR: [-1.75, 0, 0], spine: [0.15, 0, 0], head: [0.05, 0.1, 0.05] }], [1.8, {}]] },
+  // Four beats each, and they go by the music: one hand to the sky, the twist, and both arms over the head with high knees
+  dance1: { len: 2.2, loop: [0.2, 2.0], beats: 4, keys: [[0, {}], ...[0, 1, 2, 3, 4].map((i) => [0.2 + i * 0.45, i % 2 ? { armR: [-0.5, 0, 0.42], foreR: [-0.5, 0, 0], armL: [0, 0, 0.62], foreL: [-0.4, 0, -1.5], spine: [0.1, 0.12, -0.14], head: [0.12, -0.1, 0.1], legL: [-0.32, 0, 0.1], shinL: [0.6, 0, 0] } : { armR: [-0.1, 0, i % 4 ? -2.2 : -2.55], foreR: [0, 0, -0.15], armL: [0, 0, 0.62], foreL: [-0.4, 0, -1.5], spine: [-0.06, -0.16, 0.16], head: [-0.16, 0.24, -0.08], legR: [-0.2, 0, -0.16], shinR: [0.35, 0, 0] }, i % 2 ? -0.03 : 0.01]), [2.2, {}]] },
+  dance2: { len: 2.2, loop: [0.2, 2.0], beats: 4, keys: [[0, {}], ...[0, 1, 2, 3, 4].map((i) => [0.2 + i * 0.45, i % 2 ? { chest: [0.08, 0.5, 0], spine: [0.1, -0.22, 0.06], head: [0, -0.3, 0.08], armL: [-0.5, 0, 0.5], foreL: [-1.5, 0, 0], armR: [-0.9, 0, -0.35], foreR: [-1.2, 0, 0], legL: [-0.5, 0, 0.12], shinL: [0.9, 0, 0], legR: [-0.3, 0, -0.12], shinR: [0.6, 0, 0] } : { chest: [0.08, -0.5, 0], spine: [0.1, 0.22, -0.06], head: [0, 0.3, -0.08], armR: [-0.5, 0, -0.5], foreR: [-1.5, 0, 0], armL: [-0.9, 0, 0.35], foreL: [-1.2, 0, 0], legR: [-0.5, 0, -0.12], shinR: [0.9, 0, 0], legL: [-0.3, 0, 0.12], shinL: [0.6, 0, 0] }, i === 2 ? -0.1 : -0.05]), [2.2, {}]] },
+  dance3: { len: 2.2, loop: [0.2, 2.0], beats: 4, keys: [[0, {}], ...[0, 1, 2, 3, 4].map((i) => [0.2 + i * 0.45, i % 2 ? { armL: [0, 0, 2.7], foreL: [0, 0, 0.25], armR: [0, 0, -1.95], foreR: [0, 0, 0.1], spine: [-0.04, 0, -0.16], head: [-0.1, 0, 0.16], legL: [-0.95, 0, 0.1], shinL: [1.2, 0, 0] } : { armL: [0, 0, 1.95], foreL: [0, 0, -0.1], armR: [0, 0, -2.7], foreR: [0, 0, -0.25], spine: [-0.04, 0, 0.16], head: [-0.1, 0, -0.16], legR: [-0.95, 0, -0.1], shinR: [1.2, 0, 0] }, 0.02]), [2.2, {}]] },
   // In through the nose, and out through a round mouth between two hands
   blow: { len: 0.95, keys: [[0, {}], [0.13, { spine: [-0.24, 0, 0], chest: [-0.14, 0, 0], head: [-0.2, 0, 0], armL: [0.35, 0, 0.55], armR: [0.35, 0, -0.55] }, 0.035], [0.27, { spine: [0.27, 0, 0], chest: [0.16, 0, 0], head: [-0.06, 0, 0], armL: [-1.02, 0, -0.42], foreL: [-1.8, 0, 0], armR: [-1.02, 0, 0.42], foreR: [-1.8, 0, 0] }, -0.02], [0.6, { spine: [0.31, 0, 0], chest: [0.19, 0, 0], head: [-0.1, 0, 0], armL: [-1.05, 0, -0.38], foreL: [-1.76, 0, 0], armR: [-1.05, 0, 0.38], foreR: [-1.76, 0, 0] }, -0.02], [0.95, {}]] },
   whistle: { len: 1.4, keys: [[0, {}], [0.22, { armR: [-1.12, 0, 0.6], foreR: [-1.78, 0, 0], armL: [-0.9, 0, -0.35], foreL: [-0.9, 0, 0], spine: [-0.1, 0, 0], head: [-0.12, 0.08, 0.02] }], [0.45, { armR: [-1.14, 0, 0.6], foreR: [-1.8, 0, 0], armL: [-1.0, 0, -0.45], foreL: [-0.9, 0, 0], spine: [0.12, 0, 0], head: [0.1, 0.08, 0.02] }], [1.05, { armR: [-1.12, 0, 0.6], foreR: [-1.78, 0, 0], armL: [-0.9, 0, -0.35], foreL: [-0.9, 0, 0], spine: [0.1, 0, 0], head: [0.08, 0.08, 0.02] }], [1.4, {}]] },
@@ -251,6 +258,16 @@ export class Actor {
     this.vy = damp(this.vy, clamp((this.pos.y - this.last.y) / dt, -40, 40), 20, dt);
     this.last.copy(this.pos);
   }
+  /** Everybody is in it: hips from side to side, and off the ground between the beats. `dances`: how much they care for it. */
+  dance(dt) {
+    const d = Math.hypot(this.pos.x - BEAT.x, this.pos.z - BEAT.z),
+      f = (this.beat = Math.max(0, BEAT.at - 0.012 * d)),
+      s = Math.sin(Math.PI * f);
+    this.groove = damp(this.groove ?? 0, d < 90 ? BEAT.k * (this.dances ?? 1) * (this.speed > 0.8 ? 0.4 : 1) : 0, 5, dt);
+    this.lift += s * s * 0.075 * this.groove * this.size;
+    this.swing = s * 0.115 * this.groove;
+    this.swivel = Math.sin(Math.PI * f * 0.5) * 0.24 * this.groove;
+  }
   update(dt) {
     dt = Math.min(dt, 0.1);
     this.t += dt * this.quiet;
@@ -261,9 +278,13 @@ export class Actor {
     // Gestures
     this.pose = {};
     this.lift = 0;
+    this.swing = this.swivel = 0;
+    if (BEAT.k > 0 || this.groove > 0.01) this.dance(dt);
     for (const a of this.active) {
       a.t += dt * a.speed;
       if (a.hold && a.g.loop && a.t > a.g.loop[1]) a.t = a.g.loop[0] + (a.t - a.g.loop[1]);
+      // A dance goes by the music and not by the clock
+      if (a.g.beats && BEAT.k > 0 && a.t >= a.g.loop[0] && !a.out) a.t = a.g.loop[0] + ((this.beat % a.g.beats) / a.g.beats) * (a.g.loop[1] - a.g.loop[0]);
       a.w = damp(a.w, a.out ? 0 : 1, 12, dt);
       if (a.t >= a.g.len) a.done = true;
       this.lift += sampleGesture(a.g, Math.min(a.t, a.g.len), this.pose, a.w * a.weight) * this.size;
@@ -292,7 +313,7 @@ export class Actor {
       sx = 1 / Math.sqrt(sy),
       s = this.scaleNow;
     this.root.scale.set(sx * s, sy * s, sx * s);
-    this.root.rotation.set(this.tilt.x, this.yaw + this.tilt.y, this.tilt.z, "YXZ");
+    this.root.rotation.set(this.tilt.x, this.yaw + this.tilt.y + this.swivel, this.tilt.z + this.swing, "YXZ");
     const y = this.pos.y;
     this.root.position.y = y + this.lift + this.offset.y + this.raise;
     this.root.position.x += this.offset.x;

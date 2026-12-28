@@ -255,6 +255,7 @@ export class Headquarters {
     a.scaleNow = HUNTS[this.nest(id)].nest ?? 0.9;
     a.feel("happy");
     this.room.home[this.nest(id)] = 1;
+    this.room.dim[this.nest(id)] = HUNTS[this.nest(id)].lamp ?? 1;
     return b;
   }
 

@@ -111,7 +111,7 @@ export class Sky {
               c = mix(c, cl * mix(0.50, 1.0, smoothstep(0.28, 0.72, n)) * mix(1.0, 0.74, uOver.y), uOver.x * mix(1.0, smoothstep(0.30, -0.45, side), uOver.y) * smoothstep(-0.02, 0.22, h));
             }
             c = mix(fogColour(d), c, smoothstep(-0.04, 0.2, h));
-            float disc = smoothstep(0.99925, 0.9996, dot(d, uTrueSun)) * uSunDisc;
+            float bounce = uBeat.x * (0.5 - 0.5 * cos(6.2832 * uBeat.y)), disc = smoothstep(0.99925 - 0.0005 * bounce, 0.9996 - 0.0004 * bounce, dot(d, uTrueSun + vec3(0.0, 0.012 * bounce, 0.0))) * uSunDisc; // even the sun
             c += uFogSunCol * disc * 7.0;
             gl_FragColor = vec4(c, 0.0);
           }`,
