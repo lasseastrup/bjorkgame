@@ -14,14 +14,14 @@ export const cellarUniforms = (mosaic) => ({
   uFlash: { value: new Array(7).fill(0) },
   uMosaic: { value: mosaic },
   uHeart: { value: new THREE.Vector4(0, 1, -12, 0) },
-  uBeat: { value: new THREE.Vector4(0.3, 0, 0, 0) }, // steady light in the veins, height of the pulse, how far it has run
+  uPulse: { value: new THREE.Vector4(0.3, 0, 0, 0) }, // steady light in the veins, height of the pulse, how far it has run
   uDull: { value: 0.5 }, // dust everywhere else
   uFly: { value: new Array(SHEETS).fill(0) },
   uSheetAt: { value: vecs(SHEETS, THREE.Vector4) },
 });
 
 export const HEAD = /* glsl */ `
-  uniform vec4 uHome[7]; uniform vec3 uHomeCol[7]; uniform float uSeg[7], uFlash[7]; uniform sampler2D uMosaic; uniform vec4 uHeart, uBeat, uSee; uniform float uDull;
+  uniform vec4 uHome[7]; uniform vec3 uHomeCol[7]; uniform float uSeg[7], uFlash[7]; uniform sampler2D uMosaic; uniform vec4 uHeart, uPulse, uSee; uniform float uDull;
   // How much dust still lies here, and the glittering edge of the wave that takes it away.
   float dustAt(vec3 p, out vec3 ring){
     ring = vec3(0.0); float own = 0.0, du = 0.0, w = (Nr(p.xz * 0.16 + p.y * 0.05) - 0.5) * 1.6;
@@ -50,8 +50,8 @@ export const ROCK = /* glsl */ `
   if (id == 66 || id == 65) { // rock of the hill: soft layers, damp hollows, and light in its veins
     float a = triR(vP * 0.11, n), b = triR(vP * 0.31 + 0.2, n), f = tri(vP * 0.95, n), y = vP.y * 1.5 + a * 5.0 + b * 1.2, s = abs(fract(y) - 0.5) * 2.0;
     alb *= 0.62 + 0.55 * b + 0.22 * f; alb *= mix(vec3(0.90, 0.92, 1.10), vec3(1.12, 1.0, 0.88), smoothstep(0.3, 0.7, a)); alb *= 0.90 + 0.16 * smoothstep(0.1, 0.5, s); float fine = smoothstep(0.015, 0.004, 0.5 * (length(dFdx(vP)) + length(dFdy(vP)))); h = a * 0.10 + b * 0.055 + (f - 0.5) * 0.012 * fine - 0.018 * (0.35 + 0.65 * fine) * smoothstep(0.18, 0.0, s); bump = 1.0; gloss = max(gloss, 0.30 * smoothstep(0.62, 0.35, b));
-    float dh = distance(vP, uHeart.xyz), v1 = abs(triR(vP * 0.135 + 0.31, n) - 0.5), v2 = abs(triR(vP * 0.34 + 0.13, n) - 0.5), vein = smoothstep(0.020, 0.002, v1) + 0.55 * smoothstep(0.014, 0.002, v2) * smoothstep(0.16, 0.05, v1), run = exp(-pow((dh - uBeat.z) * 0.55, 2.0));
-    emit += mix(vec3(1.0, 0.18, 0.06), vec3(1.0, 0.50, 0.16), smoothstep(0.4, 1.4, vein)) * vein * exp(-dh * 0.36 - max(vP.y - 1.8, 0.0) * 0.45) * (uBeat.x * 0.35 + uBeat.y * run) * 1.7;
+    float dh = distance(vP, uHeart.xyz), v1 = abs(triR(vP * 0.135 + 0.31, n) - 0.5), v2 = abs(triR(vP * 0.34 + 0.13, n) - 0.5), vein = smoothstep(0.020, 0.002, v1) + 0.55 * smoothstep(0.014, 0.002, v2) * smoothstep(0.16, 0.05, v1), run = exp(-pow((dh - uPulse.z) * 0.55, 2.0));
+    emit += mix(vec3(1.0, 0.18, 0.06), vec3(1.0, 0.50, 0.16), smoothstep(0.4, 1.4, vein)) * vein * exp(-dh * 0.36 - max(vP.y - 1.8, 0.0) * 0.45) * (uPulse.x * 0.35 + uPulse.y * run) * 1.7;
     float sp = texture2D(uNoise, vP.xy * 1.9 + vP.zz * 1.3).b; emit += vec3(0.55, 0.75, 1.0) * smoothstep(0.985, 1.0, sp) * irr * 6.0; // specks of crystal
   }
 `;
@@ -102,9 +102,9 @@ export const WATER = /* glsl */ `
 `;
 /** The wall with the warm heart behind it. */
 export const HEART = /* glsl */ `
-  { float bt = uBeat.y * (exp(-pow((uBeat.z / 12.0 - 0.10) / 0.045, 2.0)) + 0.7 * exp(-pow((uBeat.z / 12.0 - 0.27) / 0.06, 2.0))), sz = 0.86 + 0.07 * bt; vec2 q = (vP.xy - vec2(0.0, 0.98)) / sz; float w = Nr(vP.xy * 0.20 + 0.3), f = Na(vP.xy * 0.8 - uTime * 0.01); q += (w - 0.5) * 0.12;
+  { float bt = uPulse.y * (exp(-pow((uPulse.z / 12.0 - 0.10) / 0.045, 2.0)) + 0.7 * exp(-pow((uPulse.z / 12.0 - 0.27) / 0.06, 2.0))), sz = 0.86 + 0.07 * bt; vec2 q = (vP.xy - vec2(0.0, 0.98)) / sz; float w = Nr(vP.xy * 0.20 + 0.3), f = Na(vP.xy * 0.8 - uTime * 0.01); q += (w - 0.5) * 0.12;
     float x = abs(q.x), y = q.y * 1.12 + 0.10 - 0.42 * sqrt(x + 0.02) , d = length(vec2(q.x * 0.92, y)) - 0.62; // the shape of a heart, as soft as a lamp behind skin
-    float v1 = abs(Nr(vP.xy * 0.16 + 0.1) - 0.5), v2 = abs(Nr(vP.xy * 0.45 + 0.6) - 0.5), dark = max(smoothstep(0.026, 0.004, v1), 0.6 * smoothstep(0.026, 0.004, v2)); float core = smoothstep(0.16, -0.34, d), glow = exp(-max(d, 0.0) * 1.9), p = uBeat.x + 0.45 * bt;
+    float v1 = abs(Nr(vP.xy * 0.16 + 0.1) - 0.5), v2 = abs(Nr(vP.xy * 0.45 + 0.6) - 0.5), dark = max(smoothstep(0.026, 0.004, v1), 0.6 * smoothstep(0.026, 0.004, v2)); float core = smoothstep(0.16, -0.34, d), glow = exp(-max(d, 0.0) * 1.9), p = uPulse.x + 0.45 * bt;
     alb *= 0.30; emit += (mix(vec3(0.55, 0.03, 0.03), vec3(1.0, 0.22, 0.05), glow) * glow * 0.55 + mix(vec3(1.0, 0.25, 0.06), vec3(1.0, 0.74, 0.34), core) * core * 1.5) * (1.0 - 0.6 * dark) * (0.72 + 0.5 * f) * (0.35 + 1.5 * p); gloss = 0.5; h = -dark * 0.03 + w * 0.05; bump = 1.0; }
 `;
 /** Sheets on their way out: billow, rise, whirl, gone. */

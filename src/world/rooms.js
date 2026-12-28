@@ -882,7 +882,7 @@ export class CellarRoom extends Room {
     const thump = (at, w) => Math.exp(-(((this.beatT - at) / w) ** 2)),
       beat = (this.beat = thump(0.1, 0.045) + 0.7 * thump(0.27, 0.06)),
       H = 0.35 + 0.65 * now.heart;
-    own.uBeat.value.set(0.2 + 0.25 * H, 1.2 * H, this.beatT * 12, 0);
+    own.uPulse.value.set(0.2 + 0.25 * H, 1.2 * H, this.beatT * 12, 0);
     // The key light is the moon, through the round window
     G.uSunDir.value.set(0.06, 0.42, -0.9).normalize();
     const mk = lerp(1.6, 1.2, c) * k.moon;
