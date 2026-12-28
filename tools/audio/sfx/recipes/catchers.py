@@ -265,3 +265,55 @@ def tunnel_loop(r):
         at += r.uniform(.085, .16)
         k += 1
     return space(y.x, 'magic', -10, loop=True)
+
+
+# ---------------------------------------------------------------- Ogsaa, who can look like anybody
+
+@sound('shift', 'magic', n=3, offset=-4)
+def shift(r, i):
+    """Somebody becomes somebody else: a handful of wooden notes is shaken like a dice cup, a puff, and there they stand."""
+    y = Tape(1.1)
+    row = {1: (72, 76, 79, 84, 81, 86, 91), 2: (91, 86, 84, 79, 84, 88, 93), 3: (74, 81, 77, 84, 79, 88, 96)}[i]
+    for k, n in enumerate(row):
+        f = 440 * 2 ** ((n - 69) / 12)
+        y.add(strike('marimba', f, .30, r, .0009, .55), .030 * k + .004 * r.uniform(0, 1), .30 + .05 * k)
+    y.add(whoosh(.34, glide(.34, (0, 500), (.16, 2100), (.34, 800)), r, .8, curve(.34, (0, 0), (.14, 1), (.34, 0))), .06, .34)
+    y.add(thump(150, .14, .5, .05), .20, .45)
+    for k, n in enumerate((96, 100, 103, 108)):
+        y.add(strike('glass', 440 * 2 ** ((n - 69) / 12) * r.uniform(.998, 1.002), .55, r, .0005, .8), .24 + .045 * k, .055)
+    return space(y.x, 'magic', -15)
+
+
+@sound('echo_pop', 'magic', n=3, offset=-3)
+def echo_pop(r, i):
+    """It was only a soap bubble that looked like somebody. "Pip!", and a few drops."""
+    y = Tape(.7)
+    d = .075
+    f = glide(d, (0, 520 + 70 * i), (d, 1350 + 160 * i))
+    y.add(np.sin(2 * np.pi * np.cumsum(f) / SR) * curve(d, (0, 0), (.004, 1), (.045, .8), (d, 0)), 0, .55)
+    y.add(click(r, 2600, .004), .062, .8).add(bp(noise(N(.05), r, 0), 900, 6000) * curve(.05, (0, 1), (.05, 0)), .062, .34)
+    y.add(strike('rubber', 300 + 40 * i, .16, r, .001, .5), .062, .30)
+    for k in range(7):
+        g0 = r.uniform(1100, 2700)
+        dd = .035
+        y.add(np.sin(2 * np.pi * np.cumsum(glide(dd, (0, g0), (dd, g0 * 1.7))) / SR) * curve(dd, (0, 0), (.004, 1), (dd, 0)), .10 + .34 * r.uniform(0, 1) ** 1.3, r.uniform(.04, .14))
+    return space(y.x, 'near', -18)
+
+
+@sound('film_burst', 'magic', offset=-2)
+def film_burst(r):
+    """A soap film as big as a gate: it sings when it is torn, and then it rains for a moment."""
+    y = Tape(1.8)
+    d = .22
+    t = T(d)
+    f = glide(d, (0, 190), (.05, 260), (d, 980))
+    y.add(warm(np.sin(2 * np.pi * np.cumsum(f) / SR) + .4 * np.sin(4 * np.pi * np.cumsum(f) / SR), 1.4) * curve(d, (0, 0), (.006, 1), (.12, .7), (d, 0)), .02, .5)
+    y.add(whoosh(.42, glide(.42, (0, 400), (.12, 3200), (.42, 1200)), r, .7, curve(.42, (0, 0), (.08, 1), (.42, 0))), 0, .55)
+    y.add(click(r, 1700, .008), .02, .9).add(thump(110, .22, .6, .07), .02, .6)
+    for k in range(34):
+        g0 = r.uniform(700, 2900)
+        dd = r.uniform(.025, .05)
+        y.add(np.sin(2 * np.pi * np.cumsum(glide(dd, (0, g0), (dd, g0 * 1.75))) / SR) * curve(dd, (0, 0), (.004, 1), (dd, 0)), .12 + .95 * r.uniform(0, 1) ** 1.5, r.uniform(.03, .16))
+    for k, n in enumerate((79, 83, 86, 91, 95, 98)):
+        y.add(strike('glass', 440 * 2 ** ((n - 69) / 12), 1.1, r, .0006, .9), .10 + .055 * k, .06)
+    return space(y.x, 'outdoor', -13)

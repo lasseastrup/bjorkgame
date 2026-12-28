@@ -11,6 +11,7 @@ export const LINES = {
   ...HUNT_LINES.tik,
   ...HUNT_LINES.magne,
   ...HUNT_LINES.hulda,
+  ...HUNT_LINES.ogsaa,
   // --- Title -------------------------------------------------------------------------------
   title_paint: ["mormor", "Prøv at male med fingeren.", "[whispers warmly]"],
 
@@ -812,4 +813,5 @@ export const VOICES = {
   tik: { name: "Tik", color: "#ffb93a" },
   magne: { name: "Magne", color: "#ff7a5c" },
   hulda: { name: "Hulda", color: "#a48be8" },
+  ogsaa: { name: "Også", color: "#ff9ad2" },
 };

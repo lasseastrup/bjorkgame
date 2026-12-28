@@ -134,9 +134,10 @@ function tools(hq) {
     hole: (id, k = 1.6, fov = 36) => {
       const q = hq.room.meta.spots[`nest${hq.nest(id)}`],
         l = 1 - k / Math.hypot(q[0], q[2]),
+        high = q[1] > 1.2 ? 0.1 : 1.1, // up there one looks in below the flags
         a = hq.monsters[id].actor,
         tall = (a.headHeight ?? 0.8) * (a.scaleNow ?? 1);
-      T.cut([q[0] * l, q[1] + tall * 1.1, q[2] * l], [q[0], q[1] + tall * 0.72, q[2]], fov, 1.2);
+      T.cut([q[0] * l, q[1] + tall * high, q[2] * l], [q[0], q[1] + tall * 0.72, q[2]], fov, 1.2);
       return a;
     },
     say: (id, o = {}) => g.say(id, { mood: "happy", ...o }),

@@ -215,4 +215,11 @@ EXPECT = [
     ('hole_fall', 'a slide whistle going down', 'Whistle|Whistling|Sound effect|Cartoon|Siren|Whoosh, swoosh, swish|Glissando|Synthesizer|Theremin|Slide'),
     ('hole_pop', 'a cork popping and a slide whistle going up', 'Burst, pop|Plop|Whistle|Whistling|Sound effect|Boing|Cork|Bird|Chirp, tweet|Whoosh, swoosh, swish|Pop|Slide'),
     ('tunnel_loop', 'magic wind rushing with chimes', 'Wind|Wind chime|Chime|Glass|Bell|Tubular bells|Music|Synthesizer|Whoosh, swoosh, swish|Ambient music|New-age music|Glockenspiel|Tinkle|Sound effect'),
+    ('shift_1', 'a quick run of marimba notes and a puff', 'Marimba, xylophone|Mallet percussion|Percussion|Musical instrument|Music|Vibraphone|Glockenspiel|Chime|Sound effect|Boing|Whoosh, swoosh, swish|Wood block|Steelpan|Pizzicato|Plucked string instrument'),
+    ('shift_2', 'a quick run of marimba notes and a puff', 'Marimba, xylophone|Mallet percussion|Percussion|Musical instrument|Music|Vibraphone|Glockenspiel|Chime|Sound effect|Boing|Whoosh, swoosh, swish|Wood block|Steelpan|Pizzicato|Plucked string instrument'),
+    ('shift_3', 'a quick run of marimba notes and a puff', 'Marimba, xylophone|Mallet percussion|Percussion|Musical instrument|Music|Vibraphone|Glockenspiel|Chime|Sound effect|Boing|Whoosh, swoosh, swish|Wood block|Steelpan|Pizzicato|Plucked string instrument'),
+    ('echo_pop_1', 'a soap bubble pops', 'Bubble|Plop|Burst, pop|Drip|Water|Sound effect|Boing|Pop|Liquid|Chirp, tweet|Click|Tick|Squeak'),
+    ('echo_pop_2', 'a soap bubble pops', 'Bubble|Plop|Burst, pop|Drip|Water|Sound effect|Boing|Pop|Liquid|Chirp, tweet|Click|Tick|Squeak'),
+    ('echo_pop_3', 'a soap bubble pops', 'Bubble|Plop|Burst, pop|Drip|Water|Sound effect|Boing|Pop|Liquid|Chirp, tweet|Click|Tick|Squeak'),
+    ('film_burst', 'a very large soap film bursts, and drops fall', 'Bubble|Splash, splatter|Water|Drip|Burst, pop|Plop|Liquid|Sound effect|Rain|Raindrop|Whoosh, swoosh, swish|Boing|Glass|Chime|Pour|Trickle, dribble'),
 ]

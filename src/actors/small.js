@@ -505,6 +505,12 @@ export class Ogsaa extends Small {
     for (const s of ["L", "R"]) this.jiggle(`ear${s}`, { tip: [s === "L" ? 0.05 : -0.05, 0.11, 0], k: 190, c: 8, max: 0.4 }).jiggle(`tip${s}`, { tip: [0, 0.07, 0], k: 120, c: 6, max: 0.5 });
     this.jiggle("tuft", { tip: [0.03, 0.08, 0], k: 150, c: 6, max: 0.5 });
   }
+  /** Nothing to be seen of it: only what hangs on it, and that is a tail. */
+  set bare(v) {
+    const p = this.puppet;
+    for (const k in p.meshes) for (const o of p.meshes[k]) o.visible = !v;
+    for (const e of p.eyes) e.visible = !v;
+  }
   more(dt, v, { breath }) {
     const { j, t } = this,
       s = this.tail,

@@ -227,6 +227,28 @@ export class Hunt {
     m.place(c.x + Math.sin(a) * r, c.z + Math.cos(a) * r, a + Math.PI, null, this.g.space.id);
     m.actor.lookAt(() => this.m.pos);
   }
+  /** After a cut: whoever of the team stands between the lens and what it looks at has just stepped aside. */
+  makeWay(r = 1.0) {
+    const { g, kids } = this,
+      s = g.cam.shot;
+    if (!s) return;
+    const dx = s.look.x - s.pos.x,
+      dz = s.look.z - s.pos.z,
+      l = Math.hypot(dx, dz) || 1,
+      ux = dx / l,
+      uz = dz / l;
+    for (const id in kids) {
+      const b = kids[id];
+      if (b.space !== g.space.id || !b.actor.shown) continue;
+      const x = b.pos.x - s.pos.x,
+        z = b.pos.z - s.pos.z,
+        along = x * ux + z * uz,
+        side = x * uz - z * ux;
+      if (along < -0.8 || along > l - 0.8 || Math.abs(side) > r) continue;
+      const k = (side < 0 ? -1 : 1) * (r + 0.9);
+      b.place(s.pos.x + ux * along + uz * k, s.pos.z + uz * along - ux * k, b.actor.yaw, null, b.space);
+    }
+  }
   /** One of those in the ring, seen from the middle: close enough that nobody gets in between. */
   look(id, { yaw = -0.35, fov = 34, ...o } = {}) {
     const { g } = this;

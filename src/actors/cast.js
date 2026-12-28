@@ -34,15 +34,24 @@ export class Hero extends Humanoid {
     this.look = look;
     this.puppet.u.uScalp.value = 1;
     this.jiggle("hood", { tip: [0, 0.02, -0.12], k: 260, c: 12, max: 0.5 });
-    if (look.style === "buns") this.jiggle("hairL", { tip: [0.05, 0.1, 0], k: 420, c: 13, max: 0.3 }).jiggle("hairR", { tip: [-0.05, 0.1, 0], k: 420, c: 13, max: 0.3 });
-    if (look.style === "plaits") for (const [k, x] of [["hairL", 0.09], ["hairR", -0.09]]) this.jiggle(k, { tip: [x, -0.42, 0.05], k: 110, c: 7, max: 0.32 });
-    if (look.style === "pony") this.jiggle("hairB", { tip: [0, 0.02, -0.16], k: 120, c: 6, max: 0.3 });
-    if (look.style === "curls") this.jiggle("hairB", { tip: [0, 0.1, -0.12], k: 300, c: 10, max: 0.12 });
-    if (look.style === "long") this.jiggle("hairB", { tip: [0, -0.24, -0.03], k: 90, c: 7, max: 0.7 });
     this.jiggle("hem", { tip: [0, -0.18, 0], k: 240, c: 11, max: 0.42 });
+    this.comb(look.style);
+  }
+  /** Buns nod, plaits swing and long hair flies: whichever hair it is just now. */
+  comb(style) {
+    if (this.combed === style) return;
+    this.combed = style;
+    this.jiggles = this.jiggles.filter((q) => !q.hair);
+    const hang = (k, o) => (this.jiggle(k, o), (this.jiggles.at(-1).hair = true));
+    if (style === "buns") for (const [k, x] of [["hairL", 0.05], ["hairR", -0.05]]) hang(k, { tip: [x, 0.1, 0], k: 420, c: 13, max: 0.3 });
+    if (style === "plaits") for (const [k, x] of [["hairL", 0.09], ["hairR", -0.09]]) hang(k, { tip: [x, -0.42, 0.05], k: 110, c: 7, max: 0.32 });
+    if (style === "pony") hang("hairB", { tip: [0, 0.02, -0.16], k: 120, c: 6, max: 0.3 });
+    if (style === "curls") hang("hairB", { tip: [0, 0.1, -0.12], k: 300, c: 10, max: 0.12 });
+    if (style === "long") hang("hairB", { tip: [0, -0.24, -0.03], k: 90, c: 7, max: 0.7 });
   }
   setLook(look) {
     this.look = look;
+    this.comb(look.style);
     const u = this.puppet.u;
     u.uOutfit.value.set(look.outfit);
     u.uHair.value.set(look.hair);

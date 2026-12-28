@@ -165,6 +165,7 @@ export class Drone extends Body {
       this.befriended(dt, d);
       return;
     }
+    if (g.decoys && !away && this.state !== "snow" && this.muddled(dt)) return;
     // Somebody as big as a house: that is not in the instructions
     if (p.size > 1.5 && !away && d < 13 && this.state !== "snow" && !this.fright) {
       this.fright = 4;
@@ -349,6 +350,55 @@ export class Drone extends Body {
       this.spot.x = this.pos.x;
       this.spot.z = this.pos.z;
     }
+  }
+  /** Six of the same child, and only one of them is real (see game/powers.js). It takes the nearest, and that was a soap bubble. */
+  muddled(dt) {
+    const g = this.game,
+      a = this.actor,
+      near = (r) => g.decoys.list.filter((c) => this.dist(c.pos) < r).sort((x, y) => this.dist(x.pos) - this.dist(y.pos))[0];
+    if (this.state === "confused") {
+      this.puzzled = (this.puzzled ?? 0) - dt;
+      a.yaw += dt * 5;
+      if (this.puzzled > 0) return true;
+      this.set("patrol");
+      this.t = 99;
+    }
+    const had = this.prey;
+    if (!g.decoys.list.includes(had)) this.prey = near(had ? 14 : 9.5);
+    const c = this.prey;
+    if (!c || this.dist(c.pos) > 17) {
+      this.prey = null;
+      if (had) this.puzzle(2.2);
+      return !!had;
+    }
+    this.endSuck();
+    if (this.state !== "chase") {
+      this.set("chase");
+      this.doubt = 0;
+      this.beep("drone_alert");
+      g.fx.emote(a, TILE.what, { color: "#ffe066", y: 0.8 });
+    }
+    this.go(c.pos.x, c.pos.z, { speed: Math.min(5.2, 3.4 + this.t * 0.6), near: 0.3, timeout: 1, snap: false });
+    this.hover = damp(this.hover, 1.55, 3, dt);
+    const d = this.dist(c.pos),
+      k = Math.min(1.6, d) / Math.max(0.01, d);
+    this.spot.x = damp(this.spot.x, this.pos.x + (c.pos.x - this.pos.x) * k, 9, dt);
+    this.spot.z = damp(this.spot.z, this.pos.z + (c.pos.z - this.pos.z) * k, 9, dt);
+    if (d < 0.95) {
+      this.prey = null;
+      g.decoys.pop(c);
+      this.puzzle(1.5);
+      g.stats.fooled = (g.stats.fooled ?? 0) + 1;
+    }
+    return true;
+  }
+  /** Where did that child go? */
+  puzzle(seconds) {
+    this.stop();
+    this.set("confused");
+    this.puzzled = seconds;
+    this.game.audio.sfx("drone_confused", { pos: this.pos });
+    this.say("dro_11", 1);
   }
   endSuck() {
     this.sucking?.stop();

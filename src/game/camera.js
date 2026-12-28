@@ -155,23 +155,27 @@ export class CameraRig {
     return true;
   }
   /** Coroutine: move from the present picture (or `from`) to another. */
-  *move(pos, look, { fov = this.shot?.fov ?? 40, time = 3, from = null, easing = ease.sine } = {}) {
+  move(pos, look, { fov = this.shot?.fov ?? 40, time = 3, from = null, easing = ease.sine } = {}) {
     if (from) this.cut(from[0], from[1], from[2] ?? fov);
     else if (!this.shot) this.hold();
     const a = { pos: this.shot.pos.clone(), look: this.shot.look.clone(), fov: this.shot.fov },
       b = { pos: new V(...arr(pos)), look: new V(...arr(look)), fov };
-    const mine = this.shot;
+    // It belongs to the picture there is right now, even if it only starts to move in the next one
+    const mine = this.shot,
+      step = (dt) => {
+        t = Math.min(1, t + dt / time);
+        const k = easing(t);
+        if (this.shot !== mine) return true; // the director has cut to something else
+        this.shot.pos.lerpVectors(a.pos, b.pos, k);
+        this.shot.look.lerpVectors(a.look, b.look, k);
+        this.shot.fov = lerp(a.fov, b.fov, k);
+        return t >= 1;
+      };
     let t = 0;
     this.glide = null;
-    yield (dt) => {
-      t = Math.min(1, t + dt / time);
-      const k = easing(t);
-      if (this.shot !== mine) return true; // the director has cut to something else
-      this.shot.pos.lerpVectors(a.pos, b.pos, k);
-      this.shot.look.lerpVectors(a.look, b.look, k);
-      this.shot.fov = lerp(a.fov, b.fov, k);
-      return t >= 1;
-    };
+    return (function* () {
+      yield step;
+    })();
   }
   /** Freeze the present view as a shot, so that a move can start from it. */
   hold() {

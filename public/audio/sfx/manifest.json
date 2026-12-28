@@ -343,5 +343,12 @@
   "hole_close": {"file": "hole_close.mp3", "duration": 0.346, "loop": null},
   "hole_fall": {"file": "hole_fall.mp3", "duration": 2.631, "loop": null},
   "hole_pop": {"file": "hole_pop.mp3", "duration": 0.799, "loop": null},
-  "tunnel_loop": {"file": "tunnel_loop.mp3", "duration": 7.0, "loop": 6.0}
+  "tunnel_loop": {"file": "tunnel_loop.mp3", "duration": 7.0, "loop": 6.0},
+  "shift_1": {"file": "shift_1.mp3", "duration": 2.116, "loop": null},
+  "shift_2": {"file": "shift_2.mp3", "duration": 2.065, "loop": null},
+  "shift_3": {"file": "shift_3.mp3", "duration": 2.053, "loop": null},
+  "echo_pop_1": {"file": "echo_pop_1.mp3", "duration": 0.508, "loop": null},
+  "echo_pop_2": {"file": "echo_pop_2.mp3", "duration": 0.527, "loop": null},
+  "echo_pop_3": {"file": "echo_pop_3.mp3", "duration": 0.526, "loop": null},
+  "film_burst": {"file": "film_burst.mp3", "duration": 1.274, "loop": null}
 }

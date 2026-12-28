@@ -35,6 +35,7 @@ export class Line {
     for (const b of bodies.length ? bodies : [...this.list]) {
       if (b.line !== this) continue;
       b.line = null;
+      if (b.veiled) (b.veiled = false), (b.actor.shown = true);
       b.stop();
       b.actor.stopGestures();
       b.actor.swimming = false;
@@ -118,6 +119,20 @@ export class Line {
     this.still = speed < 0.35 ? this.still + dt : 0;
     if (this.still === 0) this.at = null;
     this.list.forEach((b, i) => this.lead(b, i, dt, speed));
+    if (this.hero) this.lens();
+  }
+  /** Whoever the lens runs into is not drawn until it has got past them: a wheel as big as the picture helps nobody. */
+  lens() {
+    const g = this.g,
+      c = g.engine.camera.position,
+      free = !g.cutscene && !g.cam.shot && g.space.outside;
+    for (const b of this.list) {
+      const a = b.actor,
+        d = Math.hypot(b.pos.x - c.x, b.pos.z - c.z, Math.max(0, c.y - b.pos.y - (a.headHeight ?? 0.8) * 1.15)),
+        r = (b.id === "karla" ? 1.5 : 1.1) + (b.veiled ? 0.25 : 0),
+        hide = free && !b.busy && d < r;
+      if (hide !== !!b.veiled) (b.veiled = hide), (a.shown = !hide);
+    }
   }
   /** Where they stand around the hero: chosen once, so that nobody runs round and round when the view turns. */
   around() {
