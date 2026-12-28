@@ -200,7 +200,7 @@ export class Headquarters {
     if (id === "hq") {
       const r = this.room;
       r.awake = g.did("sneeze") ? 1 : 0.35 + 0.09 * g.friendCount;
-      r.want.snow = g.world.snow ?? 0;
+      r.want.snow = g.world.ground.winterAt(this.outside.x, this.outside.z);
       r.uOut.uWet.value = g.weather?.now?.rain ?? 0;
       this.wanted = false;
       if (!this.hunt) this.settle();

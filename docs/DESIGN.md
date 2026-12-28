@@ -185,7 +185,9 @@ Nobody tells you about these. They are there for the child who stands still, tur
   in front of the small ones like a duck, the twins look under every stone, Noor goes by herself, and all of them can be met out there and
   have something to tell. Each hunt is a game of its own, built on the one thing that monster can do and nobody else can. In the end
   everybody comes running, there is cake, and the monster flies home in a bubble and lights the lamp in its own hole in the wall. From
-  then on it comes when the child whistles (`src/game/powers.js`), and what was a riddle becomes a toy.
+  then on it comes when the child whistles (`src/game/powers.js`), and what was a riddle becomes a toy. It also stands on the front page together with all the friends, and does a
+  little of what it can when it is poked: Nogen is gone, Bette is three times as tall,
+  Tot rains, Bum makes everybody hop, and Gab makes everybody sleepy.
 
   | Monster | What it can do | The hunt | With the whistle |
   | --- | --- | --- | --- |

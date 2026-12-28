@@ -214,7 +214,7 @@ export class House {
     const g = this.g,
       r = this.room;
     r.awake = g.did("sneeze") ? 1 : clamp(0.25 + 0.13 * g.friendCount);
-    r.want.snow = g.world.snow ?? 0;
+    r.want.snow = g.world.ground.winterAt(0, 4);
     r.uOut.uWet.value = g.weather?.now?.rain ?? 0;
     FRIENDS.forEach((id, i) => (r.gifts[i] = g.hasFriend(id) ? 1 : 0));
     const c = WALL[g.tally("sp_farve") - 1];

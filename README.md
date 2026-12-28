@@ -5,15 +5,19 @@ the animals in a pet shop, earn magic, catch strange monsters, and keep a secret
 
 **Play: https://lasseastrup.github.io/bjorkgame/** – in any browser on a computer, tablet or phone. Nothing to install.
 
-![The friends in front of the shop, one summer evening](public/icons/cover.jpg)
+![The friends and the nine monsters in front of the shop, one summer evening](public/icons/cover.jpg)
 
 The island has become a pencil drawing that nobody has coloured in. The hero carries the only spot of colour, and every
-monster friend paints a whole land back to life. There are seven friends to find, a grey man with a very large vacuum
-cleaner, twenty-four hidden nisser, and something about the hill that Mormor would rather not talk about.
+monster friend paints a whole land back to life. There are seven friends to find, nine
+monsters to catch, a grey man with a very large vacuum cleaner, twenty-four hidden nisser, and something about the hill that
+Mormor would rather not talk about.
 
 | | |
 |---|---|
 | ![The title page, half painted](docs/pictures/title.jpg)<br>*A new story. The title page wants to be touched.* | ![The colours come back to a forest that is still half a drawing](docs/pictures/forest.jpg)<br>*Every new friend paints a land back to life.* |
+| ![The house over the pet shop, open like a doll's house](docs/pictures/house.jpg)<br>*The house over the pet shop: a kitchen, a bathroom, a living room, a room for Mormor, and one with a slide.* | ![Nine children round a table with a map, and nine monsters in the wall behind them](docs/pictures/headquarters.jpg)<br>*The headquarters of the monster catchers is a muffin, also from inside.* |
+| ![The hero waves and is as tall as the house](docs/pictures/giant.jpg)<br>*Bette can make things large. She has just done it.* | ![A monster is stuck in the front door, and all the children pull](docs/pictures/hunt.jpg)<br>*Gab has eaten a great many dreams this night. Now he does not fit through the door.* |
+| ![The hero hangs below a flying vacuum cleaner, on the way to a factory drawn with a pencil](docs/pictures/caught.jpg)<br>*Caught, and off to the kingdom of Hr. Grå. Muffin was not invited, but comes along.* | ![Rain and sunshine at the same time, and a rainbow over the house](docs/pictures/rainbow.jpg)<br>*Rain and sunshine at the same time. The rainbow has an end, and one can get there.* |
 | ![The secret monster cellar](docs/pictures/cellar.jpg)<br>*The secret monster cellar. Everybody has a room.* | ![The map in the book](docs/pictures/map.jpg)<br>*The map is a photograph of the island as it looks right now.* |
 | ![The sunflower field](docs/pictures/meadow.jpg)<br>*Solmarken. Somebody in there is not a sunflower.* | ![The waterfall in Himmelbjerget](docs/pictures/waterfall.jpg)<br>*Himmelbjerget. There is room to walk behind the water.* |
 | ![An ice cream on the beach, and two gulls](docs/pictures/icecream.jpg)<br>*Stranden. Do not turn your back on them.* | ![Christmas on Holgers Høj](docs/pictures/christmas.jpg)<br>*Holgers Høj on the 24th of December.* |
