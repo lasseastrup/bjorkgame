@@ -215,9 +215,10 @@ export class UI {
     this.set(e.jump, "ride", !!p.ride, (v) => e.jump.querySelector("svg.ic").outerHTML !== "" && (e.jump.querySelector("svg.ic").outerHTML = icon(v ? "fly" : "jump")));
     e.danger.style.opacity = cut ? 0 : clamp((g.danger ?? 0) - 0.25) * 0.8;
     // A picture floating over what the button will do
+    // (an apple may have rolled away since the button was chosen, a moment ago: then there is no place)
     let show = false;
-    if (a?.pos) {
-      const q = typeof a.pos === "function" ? a.pos() : a.pos;
+    const q = typeof a?.pos === "function" ? a.pos() : a?.pos;
+    if (q) {
       const v = (this._v ||= g.focus.clone()).set(q.x, (q.y ?? p.pos.y) + (a.h ?? 1), q.z).project(g.engine.camera);
       if (v.z < 1 && Math.abs(v.x) < 0.95 && Math.abs(v.y) < 0.9) {
         show = true;

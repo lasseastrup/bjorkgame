@@ -137,6 +137,8 @@ const I = {
   seng: `<path d="M6 14v42M58 30v26" ${o} stroke-width="5"/><path d="M6 32h52v14H6z" fill="#4f97cf" ${O}/><path d="M10 24h14c4 0 5 3 5 8H10z" fill="#fff" ${O}/><path d="M44 6c-5 9 3 16 11 13-3 6-14 7-18 0-3-6 1-12 7-13z" fill="#ffe27a" ${O}/>`,
   kiste: `<path d="M8 30C8 8 56 8 56 30z" fill="#a8683a" ${O}/><path d="M8 30h48v25H8z" fill="#b9763f" ${O}/><path d="M17 15v40M47 15v40" stroke="#ffd23c" stroke-width="5"/><path d="M27 26h10v12H27z" fill="#ffd23c" ${O}/><path d="M32 31v3" ${o} stroke-width="4"/>`,
   brev: `<path d="M6 16h52v34H6z" fill="#fff6df" ${O}/><path d="M6 17l26 20 26-20M6 50l19-18M58 50L39 32" ${o}/><path d="M32 31l2.4 4.6 5.2.8-3.8 3.6.9 5.1L32 42.7l-4.7 2.4.9-5.1-3.8-3.6 5.2-.8z" fill="#e8574e" ${o}/>`,
+  magnet: `<path d="M10 14h14v20c0 12 16 12 16 0V14h14v21c0 29-44 29-44 0z" fill="#e8483c" ${O}/><path d="M10 14h14v10H10zM40 14h14v10H40z" fill="#eef3f6" ${O}/><path d="M17 40c4 13 26 13 30 0" stroke="#ff9d86" stroke-width="4" stroke-linecap="round" fill="none"/><path d="M12 7l2-4M22 7l-2-4M42 7l2-4M52 7l-2-4" ${o}/>`,
+  turn: `<path d="M51 28C48 12 26 8 16 21M13 36c3 16 25 20 35 7" stroke="#4a3426" stroke-width="10" stroke-linecap="round" fill="none"/><path d="M51 28C48 12 26 8 16 21M13 36c3 16 25 20 35 7" stroke="#ffd23c" stroke-width="5" stroke-linecap="round" fill="none"/><path d="M10 10l3 16 15-5zM54 54l-3-16-15 5z" fill="#ffd23c" ${O}/>`,
   clock: `<circle cx="32" cy="32" r="25" fill="#fff" ${O}/><path d="M32 17v15l11 7" ${o} stroke-width="5"/><path d="M32 10h.1M54 32h.1M32 54h.1M10 32h.1" stroke="#e8574e" stroke-width="5" stroke-linecap="round"/>`,
 };
 export const ICONS = Object.keys(I);

@@ -330,5 +330,13 @@
   "nogen_burp": {"file": "nogen_burp.mp3", "duration": 0.429, "loop": null},
   "time_stop": {"file": "time_stop.mp3", "duration": 2.846, "loop": null},
   "time_go": {"file": "time_go.mp3", "duration": 3.319, "loop": null},
-  "time_back": {"file": "time_back.mp3", "duration": 1.523, "loop": null}
+  "time_back": {"file": "time_back.mp3", "duration": 1.523, "loop": null},
+  "klonk_1": {"file": "klonk_1.mp3", "duration": 0.71, "loop": null},
+  "klonk_2": {"file": "klonk_2.mp3", "duration": 0.966, "loop": null},
+  "klonk_3": {"file": "klonk_3.mp3", "duration": 0.689, "loop": null},
+  "ting_1": {"file": "ting_1.mp3", "duration": 0.881, "loop": null},
+  "ting_2": {"file": "ting_2.mp3", "duration": 0.815, "loop": null},
+  "magnet_push": {"file": "magnet_push.mp3", "duration": 1.971, "loop": null},
+  "clatter": {"file": "clatter.mp3", "duration": 3.394, "loop": null},
+  "magnet_loop": {"file": "magnet_loop.mp3", "duration": 5.0, "loop": 4.0}
 }

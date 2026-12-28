@@ -205,4 +205,9 @@ EXPECT = [
     ('time_stop', 'a clock and a harp that run down', 'Harp|Clock|Tick|Tick-tock|Music|Plucked string|Glockenspiel|Marimba|Wood block|Chime|Bell'),
     ('time_go', 'a clock and a harp that are wound up, and an alarm bell', 'Harp|Clock|Tick|Tick-tock|Music|Plucked string|Glockenspiel|Marimba|Wood block|Chime|Bell|Alarm'),
     ('time_back', 'a harp on a tape that runs backwards', 'Harp|Music|Plucked string|Scratching|Marimba|Glockenspiel|Clock|Tick|Sound effect|Zither|Guitar'),
+    ('klonk_*', 'a saucepan hitting metal', 'Dishes, pots, and pans|Clang|Bang|Cutlery, silverware|Clink, clank|Bell|Cowbell|Thunk|Tubular bells|Steelpan|Gong'),
+    ('ting_*', 'a teaspoon hitting metal', 'Ding|Bell|Cutlery, silverware|Clink, clank|Dishes, pots, and pans|Chime|Tubular bells|Glockenspiel|Coin (dropping)|Triangle'),
+    ('magnet_push', 'a deep pulse of energy that throws pots and pans away', 'Dishes, pots, and pans|Clang|Boom|Explosion|Cutlery, silverware|Whoosh, swoosh, swish|Bang|Clatter|Sound effect'),
+    ('clatter', 'pots, pans and a spinning lid falling on the ground', 'Dishes, pots, and pans|Cutlery, silverware|Clatter|Clink, clank|Clang|Coin (dropping)|Rattle|Bell'),
+    ('magnet_loop', 'an electric hum with a faint rattle', 'Hum|Mains hum|Throbbing|Buzz|Drone|Bell|Synthesizer|Sound effect'),
 ]

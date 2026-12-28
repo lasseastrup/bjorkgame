@@ -11,6 +11,7 @@ import { Spring, clamp, damp, rng } from "../core/math.js";
 
 export const REACH = 258; // metres of the world from the middle of the dish to its rim
 const STEEP = 1.45, // the hills are a little higher than they should be, as on every good map
+  LIFT = 0.007, // so far from the middle of the world a millimetre is nothing: the sea keeps well clear of the porcelain
   PINS = 6;
 
 const WORLD = /* glsl */ `
@@ -69,7 +70,7 @@ function relief(u, n) {
         WORLD +
         /* glsl */ `
         varying vec2 vXz; varying vec3 vW;
-        void main(){ vec2 w = position.xz * ${REACH.toFixed(1)}; vXz = w; vec3 p = onDish(vec3(w.x, topAt(w), w.y)); vW = p; gl_Position = projectionMatrix * viewMatrix * vec4(p, 1.0); }`,
+        void main(){ vec2 w = position.xz * ${REACH.toFixed(1)}; vXz = w; vec3 p = onDish(vec3(w.x, topAt(w), w.y)); p.y -= step(0.9999, dot(position.xz, position.xz)) * ${LIFT.toFixed(4)}; vW = p; gl_Position = projectionMatrix * viewMatrix * vec4(p, 1.0); }`,
       fragmentShader:
         GLSL_COMMON +
         GLSL_LIGHT +
@@ -146,7 +147,7 @@ export class TableMap {
   /** `room`: has u (uniforms of the room) and group; `at`: [x, y, z, radius] of the dish in the room; `items`: what grows on the island. */
   constructor(room, at, items, tier = 2) {
     this.room = room;
-    this.at = at;
+    this.at = at = [at[0], at[1] + LIFT, at[2], at[3]];
     const L = P.lake;
     this.u = {
       ...room.u,

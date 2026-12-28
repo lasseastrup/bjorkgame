@@ -9,6 +9,7 @@ export const LINES = {
   ...SPOKEN, // what the child can answer, and what is said to that
   ...HUNT_LINES.bette,
   ...HUNT_LINES.tik,
+  ...HUNT_LINES.magne,
   // --- Title -------------------------------------------------------------------------------
   title_paint: ["mormor", "Prøv at male med fingeren.", "[whispers warmly]"],
 
@@ -808,4 +809,5 @@ export const VOICES = {
   bette: { name: "Bette", color: "#ff7fab" },
   viggo_stor: { name: "Viggo", color: "#8cc4f2" }, // as big as a house
   tik: { name: "Tik", color: "#ffb93a" },
+  magne: { name: "Magne", color: "#ff7a5c" },
 };

@@ -293,6 +293,7 @@ LOOKS.nogen = { turn: 18, tilt: 2, at: ["head", 0, 0.105, 0], size: 0.72, mood: 
 // Without her flag: beside the face it would only be a red corner of the picture
 LOOKS.bette = { turn: -20, tilt: -2, at: ["head", 0, 0.118, 0], size: 0.585, mood: "proud", joints: (j) => void (j.flag.scale.setScalar(0.001), (j.armR.rotation.z += 0.5)) };
 LOOKS.tik = { turn: 20, tilt: 2, at: ["head", 0, 0.085, 0], size: 0.66, mood: "happy" };
+LOOKS.magne = { turn: 20, tilt: 1, at: ["head", 0, 0.165, 0], size: 1.02, mood: "happy", joints: (j) => void ((j.armL.rotation.x -= 0.5), (j.armR.rotation.x -= 0.5)) };
 
 /** When everybody shouts at once: [who, x, y, size] as parts of the picture, the ones in front last. Made of the finished portraits. */
 const GROUP = { alle: [["noor", 0.5, 0.33, 0.52], ["viggo", 0.82, 0.55, 0.62], ["selma", 0.18, 0.55, 0.62], ["karla", 0.5, 0.68, 0.76]] };

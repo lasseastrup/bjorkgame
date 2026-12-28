@@ -446,7 +446,7 @@ export class Drone extends Body {
     super.present(dt, cam);
     const g = this.game,
       d = this.dist(g.player.pos);
-    const on = !this.friend && this.state !== "snow" && d < 60 && !g.noDrones;
+    const on = !this.friend && !this.dark && this.state !== "snow" && d < 60 && !g.noDrones;
     this.lampA = damp(this.lampA, on ? 1 : 0, 6, dt);
     if (this.scripted && this.lampFollow !== false) {
       const w = this.actor.yaw + Math.sin(g.time * 1.1) * 0.35;

@@ -130,6 +130,15 @@ function tools(hq) {
     },
     /** A line, and the one who says it is looked at from close by; closer still on an upright phone, or somebody else stands in between. */
     close: (id, { dist = 1.15, ...o } = {}) => cam.close(A(id), { yaw: 0.3, dist: dist * (cam.portrait ? 0.62 : 1), fov: 34, ...o }),
+    /** Whoever lives in one of the holes in the wall. */
+    hole: (id, k = 1.6, fov = 36) => {
+      const q = hq.room.meta.spots[`nest${hq.nest(id)}`],
+        l = 1 - k / Math.hypot(q[0], q[2]),
+        a = hq.monsters[id].actor,
+        tall = (a.headHeight ?? 0.8) * (a.scaleNow ?? 1);
+      T.cut([q[0] * l, q[1] + tall * 1.1, q[2] * l], [q[0], q[1] + tall * 0.72, q[2]], fov, 1.2);
+      return a;
+    },
     say: (id, o = {}) => g.say(id, { mood: "happy", ...o }),
     each: (fn, gap = 0.07, ids = Object.keys(kids)) => ids.forEach((id, i) => g.sched.run((function* () { yield i * gap; fn(A(id), id, kids[id]); })())),
     cheer: (ids) =>

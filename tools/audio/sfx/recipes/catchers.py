@@ -85,3 +85,84 @@ def time_back(r):
     y.add(lp(x, 6500), 0, .8).add(bp(noise(len(t), r, -1), 700, 3200) * curve(d, (0, 0), (.1, 1), (d - .1, .7), (d, 0)), 0, .05)
     y.add(strike('box', 620, .3, r, .0008, 1.5), d, .7)
     return space(y.x, 'room', -14)
+
+
+# ---------------------------------------------------------------- Magne, whom everything sticks to
+
+@sound('klonk', 'magic', n=3, offset=-1)
+def klonk(r, i):
+    """A pot, a pan or a kettle has found him: a little air, and then KLONK. It cannot ring for long, because it sticks."""
+    f, mat, body = ((392, 'can', 131), (294, 'plate', 98), (523, 'can', 175))[i - 1]
+    y = Tape(.95)
+    y.add(whoosh(.13, glide(.13, *[(0, 900), (.13, 2400)]), r, 1.2, curve(.13, (0, 0), (.11, 1), (.13, 0))), 0, .16)
+    at = .125
+    y.add(strike(mat, f, .7, r, .0004, .55), at, .75).add(strike('bell', f * 1.5, .35, r, .0004, .25), at, .22)
+    y.add(thump(body, .3, .5, .11), at, .7).add(click(r, 3200, .003), at, .45)
+    for k in range(3):                                                                       # it shivers against the others
+        y.add(strike(mat, f * (1.02 + .01 * k), .16, r, .0004, .3), at + .055 + .042 * k + r.uniform(0, .006), .20 * .62 ** k)
+    return space(y.x, 'outdoor', -16)
+
+
+@sound('ting', 'magic', n=2, offset=-4)
+def ting(r, i):
+    """A teaspoon: ting."""
+    f = (1568, 1976)[i - 1]
+    y = Tape(.7)
+    y.add(whoosh(.10, glide(.10, *[(0, 1800), (.10, 4200)]), r, 1.4, curve(.10, (0, 0), (.08, 1), (.10, 0))), 0, .10)
+    at = .095
+    y.add(strike('bell', f, .55, r, .0002, .35), at, .6).add(click(r, 5200, .002), at, .35)
+    for k in range(4):
+        y.add(strike('bell', f * (1 + .006 * k), .10, r, .0002, .2), at + .04 + .031 * k + r.uniform(0, .004), .24 * .6 ** k)
+    return space(y.x, 'outdoor', -16)
+
+
+def _pots(y, r, times, gain=1.0):
+    for at in times:
+        f = float(r.choice((330, 392, 440, 523, 587, 784, 1175, 1568)))
+        thin = f > 700
+        y.add(strike('bell' if thin else 'can', f * r.uniform(.97, 1.03), .5, r, .0004, .35 if thin else .5), at, gain * r.uniform(.25, .6))
+        y.add(click(r, 2600 if not thin else 4800, .003), at, gain * .2)
+        if not thin:
+            y.add(thump(f * .33, .2, .4, .08), at, gain * .3)
+
+
+@sound('magnet_push', 'magic', offset=1)
+def magnet_push(r):
+    """He has turned round: a deep "wuuum", and every pot and every spoon is thrown off him at once."""
+    y = Tape(2.6)
+    d = .42
+    t = T(d)
+    up = np.sin(2 * np.pi * np.cumsum(glide(d, (0, 46), (.30, 92), (d, 240))) / SR)
+    y.add(warm(up, 2.4) * curve(d, (0, 0), (.32, 1), (d - .02, .8), (d, 0)), 0, .55)
+    y.add(boom(1.2, r, 48, .7, 1.4, .3), .40, .75)
+    y.add(whoosh(.75, glide(.75, *[(0, 3200), (.2, 1500), (.75, 420)]), r, .8, curve(.75, (0, 1), (.12, .8), (.75, 0))), .40, .55)
+    _pots(y, r, .41 + np.sort(r.uniform(0, 1, 26)) ** 1.7 * .75, .8)
+    for k in range(3):                                                                       # and it sings a little in the air
+        y.add(strike('bell', (523, 784, 1047)[k], 1.4, r, .0006, .8), .42 + .02 * k, .10)
+    return space(y.x, 'outdoor', -12)
+
+
+@sound('clatter', 'magic', offset=0)
+def clatter(r):
+    """It rains kitchen things. The lid is the last one: it rolls round and round and round on its edge, wub wub wubwubwub."""
+    y = Tape(3.4)
+    _pots(y, r, np.sort(r.uniform(0, 1.0, 22)) ** 1.1, .9)
+    at, gap = .95, .26
+    while gap > .018:
+        y.add(strike('plate', 430 * r.uniform(.99, 1.01), .22, r, .0006, .3), at, .30 * min(1, gap / .10 + .35)).add(click(r, 3000, .002), at, .10)
+        at, gap = at + gap, gap * .865
+    y.add(strike('plate', 420, .5, r, .0005, .5), at + .02, .4)
+    return space(y.x, 'outdoor', -14)
+
+
+@sound('magnet_loop', 'magic', loop=True, offset=-8)
+def magnet_loop(r):
+    """The air round him hums, and small iron things shiver in it."""
+    d = 4.0
+    t = T(d)
+    y = Tape(d, loop=True)
+    hum = sum(a * np.sin(2 * np.pi * round(65.4 * h * d) / d * t + h * h) for h, a in ((1, 1), (2, .55), (3, .32), (4, .12), (5, .08)))
+    y.add(hum * (1 + .30 * np.sin(2 * np.pi * 1.5 * t) + .12 * np.sin(2 * np.pi * 4.75 * t)), 0, .5)
+    for at in np.arange(0, d, 1 / 9.0):
+        y.add(strike('bell', float(r.choice((1568, 1760, 2093))), .08, r, .0004, .15), at + r.uniform(0, .02), .035 * r.uniform(.3, 1))
+    return space(y.x, 'near', -20, loop=True)

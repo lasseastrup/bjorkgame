@@ -273,8 +273,133 @@ Tik.prototype.moves = {
   hide: { len: 2.0, loop: [0.35, 1.6], keys: [[0, {}], [0.35, both({ armL: [-1.95, -0.55, 0.35], head: [0.14, 0, 0], lids: [0.95, 0, 0] })], [1.6, both({ armL: [-1.95, -0.55, 0.35], head: [0.14, 0, 0], lids: [0.95, 0, 0] })], [2.0, {}]] },
 };
 
+// --- Magne ----------------------------------------------------------------------------------------------------------------
+/** A head taller than the children, and sorry about it. He walks as if there were something breakable under every step. */
+export class Magne extends Small {
+  constructor(data, opts = {}) {
+    super(data, {
+      furDense: 0.9,
+      furClump: 1.6,
+      furRoot: 0.56,
+      face: { y: 0.712, scale: 0.142, mouthY: -0.1, mouthW: 0.4, teeth: 0.55, tongue: 1, front: 0.3, line: 0.045, blush: "#ff6a4a", blushAmount: 0 },
+      gait: { walk: 1.1, run: 3.0 },
+      way: { step: 0.42, lift: 0.075, waddle: 0.15, bob: 0.03, arms: 0.5 },
+      lids: 0.8,
+      ...opts,
+      name: "magne",
+      headHeight: 0.86,
+      radius: 0.46,
+    });
+    this.hum = 0; // 1 = everything of iron is on its way
+    this.wishes({ sorry: 5 });
+    this.habits = ["fiddle", "sigh"];
+    const soft = (n, tip, k, c, max) => this.jiggle(n, { tip, k, c, max });
+    soft("tail1", [0, 0.02, -0.16], 120, 6, 0.4);
+    soft("tail2", [0, 0.1, -0.02], 70, 4, 0.6);
+    soft("magnet", [0, 0.2, 0], 420, 11, 0.12);
+  }
+  more(dt, v, { breath, side, k }) {
+    const { j, s, t } = this;
+    // Sad shoulders: he makes himself smaller than he is
+    j.chest.rotation.x += 0.16 * s.sorry;
+    j.head.rotation.x += 0.1 * s.sorry;
+    for (const [n, sg] of [["L", 1], ["R", -1]]) {
+      j[`arm${n}`].rotation.x += -0.55 * s.sorry;
+      j[`arm${n}`].rotation.y += -sg * 0.5 * s.sorry;
+      j[`brow${n}`].rotation.z += sg * (-0.3 * s.sorry + (this.mood === "joy" || this.mood === "love" ? 0.22 : 0));
+      j[`brow${n}`].position.y += breath * 0.002;
+    }
+    j.tail1.rotation.y += Math.sin(t * 1.7) * 0.2 + side * 0.2 * k;
+    j.magnet.rotation.z += Math.sin(t * 43) * 0.012 * this.hum;
+    j.body.rotation.z += Math.sin(t * 31) * 0.006 * this.hum;
+  }
+}
+Magne.prototype.moves = {
+  ...Small.prototype.moves,
+  // One finger against the other
+  fiddle: { len: 2.6, keys: [[0, {}], ...beat(8, 0.35, 0.24, (o) => [both({ armL: [-1.15, -0.72, 0.1], handL: [0, 0, o ? 0.25 : -0.1], head: [0.12, o ? 0.03 : -0.03, 0.05] })]), [2.6, {}]] },
+  sigh: { len: 2.8, keys: [[0, {}], [0.9, both({ armL: [-0.1, 0, 0.32], chest: [-0.1, 0, 0], head: [-0.16, 0, 0] })], [1.7, both({ armL: [-0.1, 0, -0.06], chest: [0.12, 0, 0], head: [0.2, 0, 0], lids: [0.5, 0, 0] })], [2.8, {}]] },
+  // Something has hit him from the side
+  clank: { len: 0.7, keys: [[0, {}], [0.07, { body: [0, 0, 0.12], head: [0, 0, 0.2], lids: [0.9, 0, 0] }], [0.25, { body: [0, 0, -0.05], head: [0, 0, -0.08] }], [0.7, {}]] },
+};
+
+// --- Hulda ------------------------------------------------------------------------------------------------------------
+/** She has lost everything through the hole in her pocket. `has`: welly, lamp, bamse (0 or 1), and `sewn`: how many stitches there are. */
+export class Hulda extends Small {
+  constructor(data, opts = {}) {
+    super(data, {
+      furDense: 0.95,
+      furClump: 1.4,
+      furRoot: 0.56,
+      face: { y: 0.404, scale: 0.09, mouthY: -0.12, mouthW: 0.46, teeth: 0.6, tongue: 1, front: 0.2, line: 0.045, blush: "#e87aa4", blushAmount: 0 },
+      gait: { walk: 1.1, run: 3.2 },
+      way: { step: 0.21, lift: 0.06, waddle: 0.2, bob: 0.026, arms: 0.6 },
+      lids: 0.9,
+      ...opts,
+      name: "hulda",
+      headHeight: 0.64,
+      radius: 0.32,
+    });
+    this.has = { welly: 0, lamp: 0, bamse: 0, sewn: 0 };
+    this.pop = {};
+    this.sniff = 0;
+    this.slip = 0; // how far the glasses have slid down
+    this.habits = ["rummage", "specs", "sniffs"];
+    const soft = (n, tip, k, c, max) => this.jiggle(n, { tip, k, c, max });
+    soft("snout2", [0, 0, 0.1], 190, 7, 0.35);
+    soft("brim", [0, -0.02, -0.12], 150, 6, 0.4);
+    soft("hem", [0, -0.09, 0], 120, 6, 0.28);
+    soft("bamse", [0, 0.08, 0], 130, 6, 0.4);
+    this.equip();
+  }
+  /** Everything she owns is back (or not yet). */
+  equip(all = false, now = true) {
+    if (all) Object.assign(this.has, { welly: 1, lamp: 1, bamse: 1, sewn: 3 });
+    if (now) for (const k of ["welly", "lamp", "bamse", "stitch0", "stitch1", "stitch2"]) this.pop[k] = null;
+    return this;
+  }
+  more(dt, v, { k, breath }) {
+    const { j, t } = this,
+      put = (n, on) => {
+        const s = (this.pop[n] ??= new Spring(on, 260, 14));
+        s.step(dt, on);
+        j[n].scale.setScalar(Math.max(0.001, s.x));
+      };
+    put("welly", this.has.welly);
+    put("lamp", this.has.lamp);
+    put("bamse", this.has.bamse);
+    for (let i = 0; i < 3; i++) put(`stitch${i}`, this.has.sewn > i ? 1 : 0);
+    put("hole", this.has.sewn >= 3 ? 0.3 : 1);
+    // A nose that is never quite still, and glasses that follow it down
+    const n = this.sniff + 0.25 * smooth(0.55, 0.9, Math.sin(t * 0.9 + 1));
+    j.snout.rotation.x += Math.sin(t * 17) * 0.05 * n + breath * 0.015;
+    j.snout.rotation.y += Math.sin(t * 11.3) * 0.05 * n;
+    j.snout2.rotation.x += Math.sin(t * 23) * 0.1 * n;
+    this.slip = this.gestures?.specs ? this.slip : Math.min(1, this.slip + dt * (0.03 + 0.06 * k));
+    j.glasses.position.y -= 0.018 * this.slip;
+    j.glasses.position.z += 0.016 * this.slip;
+    j.glasses.rotation.x += 0.12 * this.slip;
+    // Heavy hands
+    for (const [n, sg] of [["L", 1], ["R", -1]]) j[`hand${n}`].rotation.z += -sg * 0.1 * (1 - this.move);
+  }
+}
+Hulda.prototype.moves = {
+  ...Small.prototype.moves,
+  // Up to the elbow in her pocket
+  rummage: { len: 2.6, loop: [0.4, 2.0], keys: [[0, {}], [0.35, { armR: [-0.75, 0.75, 0.1], handR: [0, 0, -0.6], head: [0.34, -0.08, 0], chest: [0.14, 0, 0] }], ...beat(9, 0.4, 0.18, (o) => [{ armR: [o ? -0.95 : -0.6, 0.8, o ? 0.2 : 0], handR: [0, 0, o ? -0.9 : -0.4], head: [0.36, o ? -0.1 : 0.02, 0], chest: [0.15, o ? 0.05 : -0.03, 0] }]), [2.6, {}]] },
+  // Up with the glasses
+  specs: { len: 1.5, keys: [[0, {}], [0.35, { armR: [-2.0, 0.45, 0.1], head: [0.1, 0, 0] }], [0.55, { armR: [-2.25, 0.45, 0.1], head: [-0.12, 0, 0], glasses: [-0.1, 0, 0] }], [0.9, { armR: [-2.2, 0.45, 0.1], head: [-0.08, 0, 0] }], [1.5, {}]] },
+  sniffs: { len: 1.8, keys: [[0, {}], ...beat(6, 0.25, 0.22, (o) => [{ head: [o ? -0.22 : -0.1, o ? 0.12 : -0.08, 0], snout: [o ? -0.25 : -0.05, 0, 0] }]), [1.8, {}]] },
+  // One hand after the other, and the earth flies
+  dig: { len: 1.6, loop: [0.2, 1.4], keys: [[0, {}], ...beat(9, 0.2, 0.15, (o) => [{ body: [0.42, 0, 0], head: [0.1, 0, 0], armL: [o ? -1.9 : -0.6, 0, 0.15], armR: [o ? -0.6 : -1.9, 0, -0.15] }]), [1.6, {}]] },
+  // A hole, thrown like a plate
+  fling: { len: 1.3, keys: [[0, {}], [0.4, { chest: [0, 0.75, 0], armR: [-1.2, 1.15, 0], head: [0, -0.5, 0] }], [0.58, { chest: [0, -0.55, 0], armR: [-1.45, -0.5, 0], head: [0.05, 0.35, 0] }], [0.9, { chest: [0, -0.4, 0], armR: [-1.3, -0.4, 0], head: [0.05, 0.3, 0] }], [1.3, {}]] },
+};
+
 const add = (id, make, fur = true) => (CAST[id] = { file: id, make, fur });
 add("nogen", (d, o) => new Nogen(d, o));
 add("bette", (d, o) => new Bette(d, o));
 add("tik", (d, o) => new Tik(d, o));
+add("magne", (d, o) => new Magne(d, o));
+add("hulda", (d, o) => new Hulda(d, o));
 void mirror;
