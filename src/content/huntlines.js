@@ -216,7 +216,7 @@ export const HUNT_LINES = {
     gab_1: ["karla", "Karla til dig. Følg snorken. Den er hjemme hos dig. Godnat. Skifter.", "[on a walkie-talkie, nearly asleep]"],
     gab_2: ["gab", "Uaaaah!", "[enormous slow yawn]"],
     gab_3: ["karla", "Hold øjnene åbne! Du må ikke … uaaah … gabe. Skifter.", "[on a walkie-talkie, yawning]"],
-    gab_4: ["gab", "Hvem er der? Er det dig, der sover ovenpå mig?", "[deep, sleepy, kind]"],
+    gab_4: ["gab", "Hvem er der? Er det dig, der sover oven på mig?", "[deep, sleepy, kind]"],
     gab_5: ["gab", "Du skal ikke være bange. Jeg bor bare her.", "[deep, sleepy, kind]"],
     gab_6: ["gab", "Jeg spiser de dårlige drømme. De smager af broccoli.", "[deep, slow, matter-of-fact]"],
     gab_7: ["gab", "Men der er aldrig nogen, der siger godnat til mig.", "[deep, lonely]"],
