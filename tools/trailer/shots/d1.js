@@ -78,8 +78,12 @@ go((function* () {
     const birds = ["hen0", "hen1", "hen2"].map((n, i) => { const h = f([-0.9, -1.2, 0.4][i], [0.1, -1.9, -1.7][i], 0), c = g.cast[n].body; c.stop?.(); c.brain = null; c.place(h[0], h[2], i * 2, null, "island"); c.actor.shown = true; c.always = true; return c; });
     yield* F.skip(1.0);
     yield* F.roll("d6", 2.8, (t, k, i) => {
-      if (i === 0) up[0].hop(6.4), up[0].actor.gesture("cheer"), g.brush.swing(), hero.gesture("brush", { speed: 1.8 }); if (i === 1) birds.forEach((c, j) => c.hop?.(4.2 + j)), up[1].hop(5.6), up[1].actor.gesture("cheer");
-      if (i === 5) g.fx.burst(up[0].pos, 60, { y: 0.4, speed: 4, up: 1.5, tile: [TILE.splat, TILE.star, TILE.drop, TILE.petal], size: 0.24, life: 9, add: 0.2, g: 4 });
+      if (i === 0) up[0].hop(6.4), up[0].actor.gesture("cheer"), hero.gesture("brush", { speed: 1.8 }); if (i === 1) birds.forEach((c, j) => c.hop?.(4.2 + j)), up[1].hop(5.6), up[1].actor.gesture("cheer");
+      if (i === 5) for (let n = 0; n < 120; n++) { // paint that will hang in the air: up and away, never between the lens and a face
+        const w = Math.random() * 6.283, v = 1.2 + 3.4 * Math.random(), m = up[0].pos;
+        g.fx.add({ x: m.x + Math.cos(w) * 0.3, y: m.y + 0.7 + 0.6 * Math.random(), z: m.z - 0.2, vx: Math.cos(w) * v * 1.7, vy: 4 * Math.random(), vz: -Math.abs(Math.sin(w)) * v, g: 4, drag: 1.4, life: 9, size: 0.11 + 0.17 * Math.random() ** 2,
+          tile: [TILE.splat, TILE.splat, TILE.star, TILE.drop][n % 4], rot: w, spin: 3 * Math.cos(w), add: 0.15, grow: 0.3, color: ["#ff5c7a", "#ff9a3c", "#ffd23c", "#5fd35f", "#4fc3ff", "#8a7bff", "#ff7ad9"][n % 7] });
+      }
       if (i === 8) F.speak(b.actor, "tik_4", { from: 0.0, mood: "proud" }), b.actor.gesture("stop"); if (i === 11) effect("tik", b.actor);
       if (i === 30) hero.gesture("think"), hero.feel("surprised"), hero.lookAt(() => up[0].pos.clone().setY(up[0].pos.y + 0.6)), mu.actor.feel("surprised"), mu.actor.lookAt(() => up[0].pos.clone().setY(up[0].pos.y + 0.6));
     });
@@ -93,7 +97,10 @@ go((function* () {
     let k7 = 0; W.foot = null;
     F.look((t) => ({ pos: f(2.35 + 0.12 * t, 0.42, 0.5), look: f(0, 0.42, 1.12 + 0.03 * t), fov: 58 }));
     yield* F.skip(0.3); effect("tot", b.actor); const step = F.onFrame; choose?.("regnbue"); W.foot = null; W.high = 0;
-    F.onFrame = () => { step(); W.foot = null; W.high = 0; W.bow.stand(foot, R, W0 + Math.PI / 2, 0, k7, 1); };
+    let t7 = 0; const near = f(0.95, 0.76, 1.2), eye = f(2.4, 0.42, 0);
+    // She looks after the child, and would turn her back on us all the time
+    const pose = () => { t7 += 1 / F.fps; b.pos.set(near[0], near[1] + 0.05 * Math.sin(t7 * 1.7), near[2]); b.actor.face(Math.atan2(eye[0] - near[0], eye[2] - near[2]) - 0.1); };
+    F.onFrame = () => { step(); pose(); W.foot = null; W.high = 0; W.bow.stand(foot, R, W0 + Math.PI / 2, 0, k7, 1); };
     yield* F.skip(3.2);
     F.notes.push("tot " + [b.pos.x, b.pos.y, b.pos.z, b.actor.shown, b.actor.scaleNow, String(b.space), p.pos.x, p.pos.y, p.pos.z].map((q) => (typeof q === "number" ? q.toFixed(2) : q)).join(" "));
     yield* F.roll("d7", 2.8, (t, k, i) => { k7 = F.ease(clamp((t - 0.12) / 1.3)); if (i === 4) hero.gesture("cheer"); if (i === 40) hero.gesture("wave"), b.actor.gesture("cheer"); });
