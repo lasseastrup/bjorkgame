@@ -17,13 +17,14 @@ go((function* () {
     end(); p.auto = null;
   }
   if (want("d2")) {
-    clear(); hour(11); const x = -6.5, z = 13.5, y = hgt(x, z), f = round(x, y, z, 0.5); child(x, z, 0.5); mu.actor.shown = false; g.brush.away = true;
-    const q = f(1.6, 0.9, 0), b = set("bette", q[0], q[2], 0.5 + 2.6); b.actor.gesture("cheer");
-    F.look((t) => ({ pos: f(4.6, 1.7, 0.28), look: [x, y + lerp(0.7, 2.6, F.ease(t / 1.9)), z], fov: lerp(46, 58, F.ease(t / 1.9)) }));
+    // The smallest one right in front of the lens, giving orders, and behind her somebody who gets as big as the house
+    clear(); hour(11); const x = 0.5, z = 15.2, y = hgt(x, z), L = [2.2, 19.6], ly = hgt(...L); child(x, z, 0.36); mu.actor.shown = false; g.brush.away = true;
+    const b = set("bette", 1.42, 18.7, 0.3), puff = g.fx.puff; g.fx.puff = (at, o) => puff.call(g.fx, at, { ...o, n: Math.ceil(o.n / 2), size: o.size * 0.3 }); // the boots are the best of it
+    F.look((t) => ({ pos: [L[0], ly + 0.24, L[1]], look: [x - 0.35, y + lerp(0.62, 1.86, F.ease(t / 1.9)), z], fov: lerp(46, 61, F.ease(t / 1.9)), nearest: 0.2 }));
     yield* F.skip(1);
     F.speed = 1.15; hero.feel("joy");
-    yield* F.roll("d2", 2.6, (t, k, i) => { if (i === 0) effect("bette", b.actor), hero.gesture("cheer"); if (i === 40) hero.gesture("cheer"); });
-    F.speed = 1; end(); yield* F.skip(1.2); p.size = 1;
+    yield* F.roll("d2", 2.6, (t, k, i) => { if (i === 0) effect("bette", b.actor), hero.gesture("cheer"); if (i === 0 || i === 21 || i === 41) b.actor.gesture("command"); if (i === 40) hero.gesture("cheer"); });
+    F.speed = 1; end(); yield* F.skip(1.2); p.size = 1; g.fx.puff = puff;
   }
   if (want("d3")) {
     clear(); hour(11.5); const x = 4.6, z = 16.4, y = hgt(x, z), f = round(x, y, z, 0.1); child(x, z, 0.1); mu.actor.shown = false; g.brush.away = true;
