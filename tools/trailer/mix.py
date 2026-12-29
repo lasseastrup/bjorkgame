@@ -21,6 +21,7 @@ line = lambda *points: [(T(shot, picture), v) for shot, picture, v in points]
 # ---- where the shots are (everything else is outside), and shots or sounds that are too much of a good thing ----
 WHERE = {s: room for room, shots in dict(shop='c1 c2 c3 c4 c5 c6 m2b m7 m4 m5b m6', cellar='a6a a6b', grey='c9', high='c8 e2a e2b e2c e2d').items() for s in shots.split()}
 SOFTER = dict(d2=0.8, e3b=0.75, e3a=0.8, giant_rise=0.75, sneeze_up_1=0.8, sneeze_up_2=0.8, sneeze_up_3=0.8, horn_roar=0.75, bell=0.6, paint_splash_3=0.9, time_stop=0.9)
+LOUDER = dict(muf_12=1.5, tik_4=2, dro_5=1, mos_1=1)                        # voices that need a little help (dB)
 OWN_SOUND = 'a1 a3 a4a a4b a4c a5 b6 c8'.split()                           # shots whose own effects are not used: theirs are made below
 TOLD = 'a1 a3 a4a a4b a4c a5 a6a a6b b0p b0a b0b'.split()                  # here the storyteller speaks, at other times than in the game
 
@@ -79,7 +80,7 @@ for cut, e, t, long in logs.used():
     shot, kind, room = cut['name'], e['k'], WHERE.get(cut['name'], 'outside')
     t0 = T(shot)
     if kind == 'voice' and shot not in TOLD and -0.2 <= t <= long:
-        table.say(e['id'], t0 + t, e.get('from', 0), e.get('to'), room, pan=e.get('pan', 0))
+        table.say(e['id'], t0 + t, e.get('from', 0), e.get('to'), room, LOUDER.get(e['id'], 0), e.get('pan', 0))
     elif kind == 'sfx' and shot not in OWN_SOUND:
         gain, lasts = e['g'] * SOFTER.get(shot, 1) * SOFTER.get(e['id'], 1), MANIFEST['sfx'][e['id']]['duration'] / e['rate']
         if gain < 0.045 or t > long - 0.02 or t < -0.5 or t + lasts < 0.15 or (e['id'].startswith('snore') and shot != 'f'):
@@ -132,8 +133,10 @@ for name, picture, before in MUSIC:
 # ---- who steps back for whom, and how far ----
 table.even_voices()
 table.make_room(
-    music=line(('a1', 0, 6), ('a4a', 0, 6), ('a4a', 2, 9), ('a4c', 34, 9), ('a5', 2, 5), ('b0b', 24, 5), ('b0c', 8, 6.5), ('b7b', 70, 6.5), ('c1', 5, 7), ('d9', 120, 7), ('e1a', -5, 6), ('e1d', 70, 8), ('f', -18, 7), ('f', -8, 4)),
-    sfx=line(('a1', 0, 2.5), ('a3', 160, 2.5), ('a4a', 2, 11), ('a4c', 0, 11), ('a4c', 6, 2.5)))
+    music=line(('a1', 0, 7), ('a4a', 0, 7), ('a4a', 2, 11), ('a4c', 34, 9), ('a5', 2, 5), ('a5', 140, 5), ('a5', 154, 7.5), ('b0b', 24, 7), ('b0c', 8, 6.5), ('b1', 0, 8.5), ('b7b', 70, 7),
+               ('c1', 5, 8), ('d9', 120, 8), ('e1a', -5, 7), ('e1d', 70, 8), ('e2c', 0, 10), ('e2d', 0, 8), ('f', -18, 8), ('f', -8, 9)),
+    sfx=line(('a1', 0, 2.5), ('a3', 160, 2.5), ('a4a', 2, 11), ('a4c', 0, 11), ('a4c', 6, 5), ('a5', 0, 3), ('a5', 150, 3), ('a6a', 0, 6), ('b0b', 24, 7), ('b0c', 0, 3), ('c7c', 58, 3), ('c7d', 0, 7), ('c7d', 58, 7), ('c8', 0, 4),
+             ('d0b', 0, 6), ('d0c', 0, 4), ('d6', 0, 7), ('d7', 0, 3), ('f', -18, 3), ('f', -8, 8), ('f', 60, 8), ('f', 80, 4)))
 stems = table.stems()
 sound = master(stems)
 wavfile.write(WORK + '/sound.wav', SR, sound[:table.n])
@@ -142,4 +145,13 @@ wavfile.write(WORK + '/sound.wav', SR, sound[:table.n])
 strength = lambda x: np.sqrt(np.maximum(uniform_filter1d((x ** 2).mean(1), SR // 30), 0))[::SR // 30].astype(np.float32)
 words = butter(4, (400, 4500), 'band', fs=SR, output='sos')
 np.save(WORK + '/stems.npy', {**{k: strength(x) for k, x in stems.items()}, **{'s_' + k: strength(sosfilt(words, x, axis=0)) for k, x in stems.items()}, 'mix': strength(sound)}, allow_pickle=True)
+# ---- can one hear what they say? In the range where words are, a line ought to stand 9 dB or more above the rest while it is spoken ----
+part = {k: sosfilt(words, stems[k], axis=0) ** 2 for k in ('voice', 'music', 'sfx', 'amb')}
+def stands(a, b):
+    i = slice(int(a * SR), int(b * SR))
+    v = uniform_filter1d(part['voice'][i].mean(1), 960)
+    said = v > v.max() * 0.05
+    return 10 * np.log10(v[said].mean() / sum(uniform_filter1d(part[k][i].mean(1), 960)[said].mean() for k in ('music', 'sfx', 'amb')))
+clear = sorted((round(float(stands(a, b)), 1), name) for a, b, name, _ in table.said)
+print('the voices that stand out least (dB):', ', '.join(f'{name} {d}' for d, name in clear[:9]))
 json.dump([(round(a, 2), round(b, 2), name, skip) for a, b, name, skip in sorted(table.said)], open(WORK + '/said.json', 'w'))

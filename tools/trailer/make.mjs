@@ -5,10 +5,11 @@
 //   node tools/trailer/make.mjs --again b6,c2      film these clips once more
 //   node tools/trailer/make.mjs --jobs 3           three cameras at a time (otherwise two)
 //   node tools/trailer/make.mjs --list             only tell what is missing
+//   node tools/trailer/make.mjs --sound            mix the sound again and put it under the film that is there
 //
 // It needs ffmpeg, a Python with numpy, scipy and Pillow (PYTHON=…), and for the music what tools/audio/music needs (VSCO_DIR=…).
 import { spawn } from "node:child_process";
-import { createWriteStream, existsSync, mkdirSync, rmSync, writeFileSync } from "node:fs";
+import { createWriteStream, existsSync, mkdirSync, renameSync, rmSync, writeFileSync } from "node:fs";
 import { cpus } from "node:os";
 import { join } from "node:path";
 import { EDIT, HERE, PYTHON, ROOT, WORK } from "./where.mjs";
@@ -54,6 +55,16 @@ const run = (what, cmd, args, env = {}) =>
   });
 const together = async (n, tasks) => Promise.all(Array.from({ length: n }, async () => { for (let t; (t = tasks.shift()); ) await t(); }));
 
+const FILM = `${WORK}/pote-og-magi.mp4`;
+/** The sound under the pictures. */
+const lay = (what, ...pictures) => run(what, "ffmpeg", ["-v", "error", "-y", ...pictures, "-i", `${WORK}/sound.wav`, "-map", "0:v", "-map", "1:a", "-c:v", "copy", "-c:a", "aac", "-b:a", "256k", "-movflags", "+faststart", "-metadata", "title=Pote & Magi", "-metadata:s:a:0", "language=dan", `${WORK}/joined.mp4`]).then(() => renameSync(`${WORK}/joined.mp4`, FILM));
+
+if (A.includes("--sound")) {
+  await run("sound", PYTHON, [join(HERE, "mix.py")]);
+  await lay("new sound", "-i", FILM);
+  process.exit();
+}
+
 // 1. the pictures
 const need = Object.fromEntries(EDIT.cuts.filter((c) => c.name).map((c) => [c.name, c.need])), again = (opt("again", "") || "").split(",");
 const missing = (clip) => { const [a, b] = need[clip], gone = []; for (let i = a; i < b; i++) if (again.includes(clip) || !existsSync(`${WORK}/full/${clip}/${String(i).padStart(5, "0")}.jpg`)) gone.push(i); return gone; };
@@ -73,6 +84,6 @@ await run("sound", PYTHON, [join(HERE, "mix.py")]);
 const parts = Math.max(1, Math.min(6, cpus().length - 1)), name = (i) => `${WORK}/part_${i}.mp4`, edge = (i) => (i === parts ? EDIT.end : Math.round((EDIT.end * i) / parts / 60) * 60);
 await together(parts, Array.from({ length: parts }, (_, i) => () => run(`part ${i}`, PYTHON, [join(HERE, "comp.py"), name(i), `${edge(i)}`, `${edge(i + 1)}`, "--crf", opt("crf", "17"), "--preset", "slow"])));
 writeFileSync(`${WORK}/parts.txt`, Array.from({ length: parts }, (_, i) => `file '${name(i)}'\n`).join(""));
-await run("join", "ffmpeg", ["-v", "error", "-y", "-f", "concat", "-safe", "0", "-i", `${WORK}/parts.txt`, "-i", `${WORK}/sound.wav`, "-map", "0:v", "-map", "1:a", "-c:v", "copy", "-c:a", "aac", "-b:a", "256k", "-movflags", "+faststart", "-metadata", "title=Pote & Magi", "-metadata:s:a:0", "language=dan", `${WORK}/pote-og-magi.mp4`]);
+await lay("join", "-f", "concat", "-safe", "0", "-i", `${WORK}/parts.txt`);
 for (let i = 0; i < parts; i++) rmSync(name(i));
-console.log(`${WORK}/pote-og-magi.mp4`);
+console.log(FILM);
