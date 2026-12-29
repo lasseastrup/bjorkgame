@@ -21,10 +21,12 @@ go((function* () {
       });
     }
     if (want("c7b")) {
-      F.look((t) => ({ pos: [C.x - 0.35, y + 0.16, C.z + 1.55 - 0.1 * t], look: [C.x - 0.55, y + 0.2, C.z], fov: 34, nearest: 0.2 }));
-      yield* F.skip(0.9);
-      yield* F.roll("c7b", 1.6, (t, q, i) => { lift = 0.17 + (i > 14 && i < 30 ? -0.12 * Math.sin(((i - 14) / 16) * Math.PI) : 0); if (i === 14) S_("bush_rustle_1", { pos: p.pos }); });
+      // The lens is inside the light here, and would see nothing but the light
+      F.look((t) => ({ pos: [C.x - 0.38, y + 0.13, C.z + 1.42 - 0.12 * t], look: [C.x - 0.55, y + 0.2, C.z], fov: 33, nearest: 0.2 }));
+      yield* F.skip(0.9, () => (d.lampA = 0.22));
+      yield* F.roll("c7b", 1.6, (t, q, i) => { d.lampA = 0.22; lift = 0.17 + (i > 14 && i < 30 ? -0.12 * Math.sin(((i - 14) / 16) * Math.PI) : 0); if (i === 14) S_("bush_rustle_1", { pos: p.pos }); });
     }
+    d.lampA = 1;
     if (want("c7c")) {
       d.pos.set(C.x + 1.35, y + 0.12, C.z + 0.35); da.yaw = -1.75;
       F.look((t) => ({ pos: [C.x - 0.35, y + 0.72, C.z - 0.75 + 0.04 * t], look: [C.x + 1.35, y + 0.98, C.z + 0.35], fov: 40 }));

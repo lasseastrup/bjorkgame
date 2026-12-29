@@ -31,11 +31,17 @@ go((function* () {
     });
   }
   if (want("c3")) {
-    F.free(); graa(rug.x + 0.6, rug.z + 1.7, -2.4); a.lookAt(null);
+    // Nobody but the bird says anything: a slow turn of the head, and the hat is the first one to understand
+    F.free(); graa(rug.x + 1.5, rug.z + 1.7, -2.4); a.lookAt(() => v3(G2.pos.x - 1.2, door.y + 1.5, G2.pos.z - 1.6));
     yield* F.skip(0.6);
-    { const f = round(G2.pos.x, door.y, G2.pos.z, -2.4); F.look((t) => ({ pos: f(1.12 - 0.12 * F.out(t / 0.5), -0.3, 1.62), look: f(0, 0.02, 1.6), fov: 34 })); }
+    { const f = round(G2.pos.x, door.y, G2.pos.z, -2.4); F.look((t) => ({ pos: f(1.36 - 0.2 * F.ease(t / 2), 0.1, 1.66), look: f(0, -0.04, 1.685 - 0.02 * t), fov: 33 })); }
     yield* F.skip(0.9);
-    yield* F.roll("c3", 2.2, (t, q, i) => { if (i === 0) a.gesture("gasp"); if (i === 5) F.speak(a, "ins_5", { mood: "surprised" }); });
+    yield* F.roll("c3", 2.2, (t, q, i) => {
+      if (i === 4) a.lookAt(() => v3(G2.pos.x - 2, door.y + 1.62, G2.pos.z + 0.1)), a.feel("surprised"); // the bird looks to the left, so he looks to the right
+      if (i === 6) F.speak(a, "ins_5", {});
+      if (i === 44) a.feel("angry");
+    });
+    a.lookAt(null);
   }
   if (want("c4")) {
     muffin(plate.x, plate.z, Math.PI * 0.1, plate.y); mu.held = true; mu.actor.place(plate.x, plate.y, plate.z, Math.PI * 0.1); mu.actor.scaleNow = 0.5; mu.actor.feel("asleep");
