@@ -46,6 +46,7 @@ go((function* () {
   if (want("e2d")) {
     // Face to face, with the snowy mountain behind them
     hour(15.2); const s = fly([[-128, 70, -168], [-118, 69, -140], [-104, 66, -112], [-88, 62, -86], [-70, 58, -62]], 3.2, 0.6);
+    st.place.birds.escort.birds[1].size = 1e-4; // this swallow would fly right in front of his eye
     a.feel("happy"); F.look((t) => ({ pos: side(16.5 - 1.2 * t, lerp(-6.5, 3.0, F.ease(t / 2.6)), 3.1), look: side(2.2, 0, 1.7), fov: 40 }));
     yield* F.skip(0.6, (t) => (s.t = t - 0.6));
     yield* F.roll("e2d", 2.8, (t, k, i) => { s.t = t; beatWings(i, 15); if (i === 24) hero.gesture("cheer"); });

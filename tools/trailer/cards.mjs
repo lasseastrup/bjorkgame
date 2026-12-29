@@ -20,7 +20,7 @@ export const CARDS = [
   { kind: "caption", ...on("d0c", 0, 30), words: [["Ti", Y, 0], ["børn.", W, 7]], y: 1000 },
   { kind: "caption", ...on("d0c", 30), words: [["Ni", Y, 0], ["monstre.", W, 7]], y: 1000 },
   { kind: "label", ...on("d1", 2), name: "Nogen", sub: "Den, ingen kunne se", color: "#8fe6cf", x: 80, y: 880, hollow: true, alpha: 0.5 },
-  { kind: "label", ...on("d2", 0), name: "Bette", sub: "Den største i sin familie", color: "#ff7fab", x: 90, y: 240, live: 60, pivot: 0, scale: step([0, 0.5], [22, 0.78], [46, 1.22]) },
+  { kind: "label", ...on("d2", 0), name: "Bette", sub: "Den største i sin familie", color: "#ff7fab", x: 900, y: 930, live: 60, pivot: 0, scale: step([0, 0.5], [22, 0.78], [46, 1.22]) },
   { kind: "label", ...on("d3", 2), name: "Magne", sub: "Den, alting hænger fast i", color: "#ff8a6e", x: 80, y: 200, live: 60, move: (t) => { let r = 0, x = 0; for (const h of [15, 19, 43]) if (t >= h) { const u = t - h; r += 0.05 * Math.exp(-u / 4) * Math.cos(u * 1.9); x += 16 * Math.exp(-u / 4) * Math.cos(u * 1.6); } return [x, 0, r]; } },
   { kind: "label", ...on("d4", 2), name: "Hulda", sub: "Hende med hul i lommen", color: "#b3a4f0", x: 80, y: 200 },
   { kind: "label", ...on("d5", 0), name: "Også", sub: "Den, der ligner alle", color: "#ffa6da", x: 80, y: 200 },
@@ -31,6 +31,6 @@ export const CARDS = [
   { kind: "label", ...on("d8", 0), name: "Bum", sub: "Den, der får alt til at danse", color: "#3fd2cb", x: 80, y: 200, live: 60, scale: (t) => 1 + 0.09 * Math.exp(-(t % 15) / 4) },
   { kind: "label", ...on("d9", 6, 104), name: "Gab", sub: "Den, der bor under sengen", color: "#8f93ec", x: 80, y: 200, live: 98, move: (t) => { const u = Math.max(0, t - 34) / 60; return [-14 * u, 60 * u * u, -0.075 * u * u]; } },
   { kind: "label", ...on("e1c", 3), name: "Skyggehorn", sub: "Slet ikke farlig", color: "#c9a6ff", x: 80, y: 880 },
-  { kind: "caption", ...on("e4", 2, 62), words: [["Og", W, 0], ["en", W, 5], ["hel", W, 10], ["masse", W, 15], ["kage.", Y, 22]], y: 1000, size: 160 },
+  { kind: "caption", ...on("e4", 2, 62), words: [["Og", W, 0], ["en", W, 5], ["hel", W, 10], ["masse", W, 15], ["kage.", Y, 22]], y: 205, size: 140 },
   { kind: "logo", ...on("e4", 120), y: 450, tag: "Farverne venter på dig.", where: "Spil det lige i browseren – på computer, tablet eller telefon" },
 ];

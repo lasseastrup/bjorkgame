@@ -36,10 +36,11 @@ go((function* () {
   }
   if (want("e1d")) {
     // Up!
-    paint(1); st.place.darkLit = true; circle(0); g.world.sky.starBoost = 1; glow = 0.6; a.curl = a.tremble = a.nuzzle = 0; a.feel("joy"); const s = v3(R.x, R.y + 0.4, R.z - 4); horn.place(s.x, s.z, 0.2, null, "island"); a.shown = true;
-    const ride = new Ride(g, horn, { yaw: 0.2 }); ride.begin(); hero.feel("joy"); mu.actor.shown = false;
-    let T = -1; ride.auto = (r) => { const t = Math.max(0, T), u = Math.max(0, t - 0.55); r.pos.set(s.x + 1.2 * u * u, s.y + 0.25 * Math.min(1, t) + 3.4 * u * u, s.z + 1.2 * u + 3.6 * u * u); r.pitch = lerp(0, 0.62, F.ease(u / 0.9)); r.bank = -0.18 * F.ease(u / 1.2); r.v = 6 + 10 * u; r.vy = 6 * u; };
-    F.look((t) => ({ pos: [R.x + 1.9, R.y + 0.55, R.z + 3.9], look: ((q) => [q.x, q.y + 1.8, q.z])(ride.pos), fov: 50 }));
+    paint(1); st.place.darkLit = true; circle(0); g.world.sky.starBoost = 1; glow = 0.6; a.curl = a.tremble = a.nuzzle = 0; a.feel("happy"); const s = v3(R.x, R.y + 0.4, R.z - 4); horn.place(s.x, s.z, 0.2, null, "island"); a.shown = true;
+    const ride = new Ride(g, horn, { yaw: 0.1 }); ride.begin(); hero.feel("joy"); mu.actor.shown = false;
+    let T = -1; ride.auto = (r) => { const t = Math.max(0, T), u = Math.max(0, t - 0.6); r.yaw = lerp(0.1, 0.75, F.ease(u / 1.1)); r.pos.set(s.x + 2.2 * u * u, s.y + 0.25 * Math.min(1, t) + 2.5 * u * u, s.z + 0.9 * u + 1.9 * u * u); r.pitch = lerp(0, 0.62, F.ease(u / 0.9)); r.bank = -0.18 * F.ease(u / 1.2); r.v = 6 + 10 * u; r.vy = 6 * u; };
+    // A quarter from the front: his whole face, and who sits behind the horns. Then right over the lens, which never turns round
+    const lens = [R.x + 7.8, R.y + 1.5, R.z + 3.4]; F.look((t) => ({ pos: lens, look: ((q) => [Math.min(q.x + 0.9, lens[0] - 0.9), q.y + 2.1, Math.min(q.z + 1.6, lens[2] - 1.2)])(ride.pos), fov: lerp(46, 58, F.ease((t - 0.6) / 1.4)) }));
     yield* F.skip(1);
     yield* F.roll("e1d", 2.6, (t, k, i) => { T = t; if (i === 2) F.speak(a, "fly_1", { mood: null }); if (i === 12) ride.flap(1), g.fx.puff?.(ride.pos, { n: 14, size: 0.8, color: "#d9ccff", y: 0.1 }); if (i === 28 || i === 44 || i === 60) (ride.flapT = 0), ride.flap(1); });
     ride.auto = null; ride.end();
