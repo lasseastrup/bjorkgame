@@ -49,7 +49,7 @@ CUES = dict(
     c7c=[(60, 'drone_alert', .8)], c7d=[(7, 'drone_alert', .5, .3)],
     c8=[(3, 'machine_horn', .45, -.4, 1, dict(wet=2)), (13, 'muffin_chirp_3', .55, .3)],
     c9=[(74, 'bounce_2', .55, 0, 1.2), (81, 'grey_pop', .9), (91, 'muffin_chirp_2', .6)],
-    d0b=[(45, 'klap_1', .8, -.3), (46, 'klap_2', .8, .3), (47, 'klap_3', .7), (45, 'firework_burst_3', .25, 0, 1.4)],
+    d0b=[(45, 'klap_1', .8, -.3), (46, 'klap_2', .8, .3), (47, 'klap_3', .7), (45, 'firework_burst_3', .25, 0, 1.4), (49, 'muffin_chirp_1', .7)],
     d1=[(48, 'nogen_burp', .7, .2)], d2=[(52, 'bum_kaempe', .7), (52, 'giant_step', .6)],
     d5=[(6 + 9 * k, f'echo_pop_{k + 1}', .8, .4 * k - .4) for k in range(3)],
     d6=[(26 + 15 * k, ('clock_tick', 'clock_tock')[k % 2], 1.5, 0, 1, dict(wet=2.5)) for k in range(3)],                   # time stands still, but the clock does not know
