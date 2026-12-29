@@ -1,0 +1,90 @@
+<!doctype html><meta charset="utf-8">
+<style>
+@font-face { font-family: Grandstander; font-weight: 600; src: url(../../node_modules/@fontsource/grandstander/files/grandstander-latin-600-normal.woff2); }
+@font-face { font-family: Grandstander; font-weight: 800; src: url(../../node_modules/@fontsource/grandstander/files/grandstander-latin-800-normal.woff2); }
+@font-face { font-family: Andika; font-weight: 700; src: url(../../node_modules/@fontsource/andika/files/andika-latin-700-normal.woff2); }
+body { margin: 0; background: transparent }
+</style><canvas id="c" width="1920" height="1080"></canvas>
+<script>
+const C = document.getElementById("c"), X = C.getContext("2d"), INK = "#4a3426", TAU = Math.PI * 2;
+const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x)), lerp = (a, b, t) => a + (b - a) * t, ease = (t) => ((t = clamp(t)), t * t * (3 - 2 * t)), out = (t) => 1 - (1 - clamp(t)) ** 3;
+const rng = (s) => () => ((s = (s + 0x6d2b79f5) | 0), (((t) => ((t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t), ((t ^ (t >>> 14)) >>> 0) / 4294967296))(Math.imul(s ^ (s >>> 15), 1 | s))));
+const hash = (s) => [...s].reduce((h, c) => (h * 31 + c.charCodeAt(0)) | 0, 7);
+const rgb = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16)), css = (c, a = 1) => `rgba(${c.map((v) => Math.round(clamp(v, 0, 255))).join(",")},${a})`;
+const tint = (c, k) => (k > 0 ? c.map((v) => v + (255 - v) * k) : c.map((v) => v * (1 + k)));
+/** A spring that lands: 0 → over 1 → 1, the way the letters of the title drop. */
+const pop = (t, over = 1.9) => { t = clamp(t); return 1 + (over + 1) * (t - 1) ** 3 + over * (t - 1) ** 2; };
+const layer = (() => { const o = document.createElement("canvas"); o.width = 1920; o.height = 1080; return o; })(), Y_ = layer.getContext("2d");
+/** One pull with a broad brush, from x to x + w. `p`: how far it has come. */
+function paint(x, y, w, h, color, p, seed, { alpha = 1, slope = -0.02, dry = 1 } = {}) {
+  if (p <= 0) return;
+  const R = rng(seed), c = rgb(color), n = Math.round(h / 2.4), q = Y_; q.clearRect(0, 0, 1920, 1080); q.lineCap = "round"; q.lineJoin = "round";
+  const bend = R() * 6, front = p * w * 1.16, path = (s) => y + slope * s * w + Math.sin(s * 3.1 + bend) * h * 0.05;
+  for (let i = 0; i < n; i++) {
+    const v = (i + 0.5) / n, o = Math.abs(v - 0.5) * 2, k = R(), a0 = w * 0.05 * (R() * 0.7 + o * o * 0.9 + 0.25 * Math.sin(v * 17 + bend)), a1 = w * (0.985 - 0.07 * R() - 0.06 * o * o + 0.025 * Math.sin(v * 23 + bend * 2)), e = Math.min(front - w * 0.1 * R() - w * 0.05 * o, a1), shade = (R() - 0.5) * 0.16 + (0.5 - v) * 0.1;
+    if (e <= a0) continue;
+    q.strokeStyle = css(tint(c, shade)); q.lineWidth = (h / n) * (1.7 + 0.9 * R());
+    const m = 16; let gap = R() < 0.25 * dry * (0.3 + o) ? a0 + (e - a0) * (0.62 + 0.3 * R()) : 1e9, len = w * 0.03 * R();
+    q.beginPath(); let up = true;
+    for (let j = 0; j <= m; j++) { const xx = lerp(a0, e, j / m), yy = path(xx / w) + (v - 0.5) * h * (1 - 0.1 * Math.exp((-xx / w) * 14)) + Math.sin(xx * 0.013 + k * 9) * 1.1; if (xx > gap && xx < gap + len) { up = true; continue; } up ? q.moveTo(x + xx, yy) : q.lineTo(x + xx, yy); up = false; }
+    q.stroke();
+  }
+  // light in the wet paint, and what flew off at the end
+  for (let i = 0; i < 9; i++) { const v = 0.12 + 0.3 * R(), a0 = w * (0.04 + 0.5 * R()), e = Math.min(front, a0 + w * (0.12 + 0.25 * R())); if (e <= a0) continue; q.strokeStyle = css([255, 255, 255], 0.2); q.lineWidth = 2 + 2 * R(); q.beginPath(); for (let j = 0; j <= 8; j++) { const xx = lerp(a0, e, j / 8), yy = path(xx / w) + (v - 0.5) * h; j ? q.lineTo(x + xx, yy) : q.moveTo(x + xx, yy); } q.stroke(); }
+  const s = out((p - 0.8) / 0.35);
+  for (let i = 0; i < 9; i++) { const a = -0.5 + R() * 1.1, d = (24 + 92 * R()) * s, r = (3 + 10 * R() ** 2) * s; if (r > 0.3) { q.fillStyle = css(tint(c, (R() - 0.5) * 0.12)); q.beginPath(); q.ellipse(x + w * 0.96 + Math.cos(a) * d, path(1) + Math.sin(a) * d * 1.1, r * 1.15, r, a, 0, TAU); q.fill(); } }
+  X.save(); X.globalAlpha = alpha; X.shadowColor = "rgba(35,22,12,.42)"; X.shadowBlur = 16; X.shadowOffsetY = 7; X.drawImage(layer, 0, 0); X.restore();
+}
+/** Letters that drop into place one after another. `t`: pictures since the first one. */
+function word(s, x, y, size, { t = 99, gap = 1.4, fill = "#ffffff", ink = INK, line = 0.1, weight = 800, seed = 1, jump = 0.5, wild = 1, alpha = 1, hollow = false, shadow = 1, time = 9, hang = null } = {}) {
+  X.save(); X.font = `${weight} ${size}px Grandstander`; X.letterSpacing = `${-0.01 * size}px`; X.textBaseline = "alphabetic"; X.textAlign = "left"; X.lineJoin = "round"; X.miterLimit = 2;
+  const R = rng(seed), L = [...s], pos = L.map((_, i) => X.measureText(L.slice(0, i + 1).join("")).width - X.measureText(L[i]).width), wide = L.map((c) => X.measureText(c).width);
+  const roll = () => { const q = rng(seed); return q; };
+  const pass = (fn) => { const q = roll(); L.forEach((c, i) => { const r = (q() - 0.5) * 0.12 * wild, dy = (q() - 0.5) * 0.035 * size * wild, k = (t - i * gap) / time; if (k <= 0 || c === " ") return; const b = pop(k), cx = x + pos[i] + wide[i] / 2, z = lerp(0.55, 1, b), up = hang?.[i] ?? 0; X.save(); X.translate(cx, y + dy - size * 0.34 - (1 - b) * size * jump - up * size); X.rotate(r * (2 - b) + up * 0.55 * (i % 2 ? 1 : -1)); X.scale(z, z); X.globalAlpha = alpha * clamp(k * 4); fn(c, -wide[i] / 2, size * 0.34); X.restore(); }); };
+  if (shadow) pass((c, a, b) => { X.shadowColor = `rgba(35,22,12,${0.5 * shadow})`; X.shadowBlur = size * 0.12; X.shadowOffsetY = size * 0.05; X.strokeStyle = ink; X.lineWidth = size * line; X.strokeText(c, a, b); });
+  pass((c, a, b) => { X.strokeStyle = ink; X.lineWidth = size * line; X.strokeText(c, a, b); });
+  pass((c, a, b) => { if (hollow) { X.globalCompositeOperation = "destination-out"; X.fillText(c, a, b); X.globalCompositeOperation = "source-over"; X.fillStyle = "rgba(255,255,255,.16)"; X.fillText(c, a, b); } else { X.fillStyle = typeof fill === "function" ? fill(c) : fill; X.fillText(c, a, b); } });
+  X.restore();
+}
+const width = (s, size, weight = 800) => { X.save(); X.font = `${weight} ${size}px Grandstander`; X.letterSpacing = `${-0.01 * size}px`; const w = X.measureText(s).width; X.restore(); return w; };
+/** A name on a pull of paint. x: left edge (or the right edge when negative), y: the middle of the paint. */
+function label(o, t) {
+  const S = o.size ?? 128, sub = o.sub ?? "", s2 = o.small ?? Math.round(S * 0.37), tail = /[gjpyq]/.test(o.name) && sub ? S * 0.15 : 0, wn = width(o.name, S), ws = sub ? width(sub, s2, 600) : 0, w = Math.max(wn + S * 0.7, ws + S * 1.05), x = o.x < 0 ? 1920 + o.x - w : o.x, h = S * (sub ? 1.3 : 0.95) + tail, y = o.y, seed = hash(o.name);
+  const k = o.scale?.(t) ?? 1, tw = o.time?.(t) ?? t, m = o.move?.(t) ?? [0, 0, 0], base = y + (sub ? S * 0.05 - tail * 0.5 : S * 0.32);
+  X.save(); X.translate(x + w * (o.pivot ?? 0.5) + m[0], y + m[1]); X.rotate(m[2]); X.scale(k, k); X.translate(-x - w * (o.pivot ?? 0.5), -y);
+  paint(x, y, w, h, o.color, tw / 8, seed, { alpha: o.alpha ?? 0.97 });
+  word(o.name, x + S * 0.27, base, S, { t: tw - 3, seed, hollow: o.hollow, hang: o.hang });
+  if (sub) { X.save(); X.globalAlpha = ease((t - 9) / 5); X.font = `600 ${s2}px Grandstander`; X.fillStyle = "#38220f"; X.fillText(sub, x + S * 0.33, base + s2 * 1.12 + tail - (1 - out((t - 9) / 6)) * -12); X.restore(); }
+  X.restore();
+}
+/** Big words in the middle, one on every beat. words: [[text, colour, picture], …] */
+function caption(o, t) {
+  const S = o.size ?? 190, space = S * 0.26, ws = o.words.map((q) => width(q[0], S)), all = ws.reduce((a, b) => a + b, 0) + space * (ws.length - 1); let x = (o.x ?? 960) - all / 2;
+  o.words.forEach(([s, color, from], i) => { word(s, x, o.y ?? 930, S, { t: t - from, gap: 0.6, fill: color, seed: hash(s) + 3, line: 0.095, time: 10, jump: 0.6 }); x += ws[i] + space; });
+}
+/** The grey man fills in a form. */
+function form(o, t) {
+  const { x, y } = o, w = o.w ?? 830, h = 206, k = out(t / 7);
+  X.save(); X.translate(x - (1 - k) * (w + 160), y); X.shadowColor = "rgba(20,20,24,.5)"; X.shadowBlur = 22; X.shadowOffsetY = 8; X.fillStyle = "#e9e9ea"; X.fillRect(0, 0, w, h); X.shadowColor = "transparent"; X.strokeStyle = "#3b3b40"; X.lineWidth = 5; X.strokeRect(10, 10, w - 20, h - 20); X.lineWidth = 2; X.strokeRect(19, 19, w - 38, h - 38); X.beginPath(); X.moveTo(19, h / 2); X.lineTo(w - 19, h / 2); X.stroke();
+  X.textBaseline = "middle"; const typed = (s, a, b, n) => X.fillText(s.slice(0, Math.max(0, Math.floor(n))), a, b);
+  X.fillStyle = "#77777c"; X.font = "700 36px 'Liberation Mono', 'DejaVu Sans Mono', monospace"; o.rows.forEach(([a], i) => X.fillText(a, 44, h * (0.3 + 0.41 * i)));
+  X.fillStyle = "#26262a"; X.font = "700 62px 'Liberation Mono', 'DejaVu Sans Mono', monospace"; o.rows.forEach(([, b, from], i) => typed(b, o.tab, h * (0.3 + 0.41 * i) + 3, (t - from) / 1.6 + 1));
+  X.restore();
+}
+function logo(o, t) {
+  const S = 288, parts = [["Pote", "#ff8fc4", 0, -0.055, 1], ["&", "#ffd23c", 4, 0.12, 0.66], ["Magi", "#7ccdf0", 8, 0.045, 1]], ws = parts.map((q) => width(q[0], S * q[4])), sp = S * 0.17, all = ws.reduce((a, b) => a + b, 0) + 2 * sp; let x = 960 - all / 2; const y = o.y;
+  // a little evening in the sky behind it, so that it can be read against clouds
+  const g = X.createRadialGradient(960, y - 90, 80, 960, y - 90, 900), a = 0.34 * ease(t / 12); g.addColorStop(0, `rgba(18,46,110,${a})`); g.addColorStop(0.55, `rgba(18,46,110,${a * 0.6})`); g.addColorStop(1, "rgba(18,46,110,0)"); X.save(); X.translate(0, (y - 90) * 0.45); X.scale(1, 0.55); X.fillStyle = g; X.fillRect(0, -900, 1920, 3000); X.restore();
+  parts.forEach(([s, c, d, r, k], i) => {
+    const q = (t - d) / 13, b = pop(q, 2.1); if (q > 0) { X.save(); X.translate(x + ws[i] / 2, y - S * 0.33 - (1 - b) * S * 0.55); X.rotate(r); const z = lerp(0.6, 1, b); X.scale(z * (1 + 0.05 * Math.sin(clamp((t - d - 6) / 9) * Math.PI)), z); X.globalAlpha = clamp(q * 5); X.font = `800 ${S * k}px Grandstander`; X.letterSpacing = `${-0.02 * S * k}px`; X.lineJoin = "round"; X.textBaseline = "alphabetic"; X.shadowColor = "rgba(40,26,16,.55)"; X.shadowOffsetY = S * 0.05; X.shadowBlur = 5; X.strokeStyle = INK; X.lineWidth = S * k * 0.1; X.strokeText(s, -ws[i] / 2, S * 0.33 * (k < 1 ? 0.75 : 1)); X.shadowColor = "transparent"; X.fillStyle = c; X.fillText(s, -ws[i] / 2, S * 0.33 * (k < 1 ? 0.75 : 1)); // a gleam at the top of every letter
+      X.globalCompositeOperation = "source-atop"; X.restore(); }
+    x += ws[i] + sp;
+  });
+  const u = t - 34; if (u > 0) { const s = o.tag, z = 84, w = width(s, z); word(s, 960 - w / 2, y + 152, z, { t: u, gap: 0.55, seed: 5, wild: 0.6, line: 0.12, time: 8 }); }
+  const v = t - 62; if (v > 0) { X.save(); X.globalAlpha = ease(v / 10); X.font = "600 43px Grandstander"; X.textAlign = "center"; X.lineJoin = "round"; X.shadowColor = "rgba(20,30,60,.6)"; X.shadowBlur = 12; X.strokeStyle = "rgba(38,44,80,.75)"; X.lineWidth = 7; X.strokeText(o.where, 960, y + 232); X.shadowColor = "transparent"; X.fillStyle = "#fff6de"; X.fillText(o.where, 960, y + 232); X.restore(); }
+}
+const KIND = { label, caption, form, logo };
+window.draw = (list) => { X.setTransform(1, 0, 0, 1, 0, 0); X.globalAlpha = 1; X.clearRect(0, 0, 1920, 1080); for (const [o, t] of list) KIND[o.kind](o, t); };
+window.png = () => C.toDataURL("image/png").split(",")[1];
+document.fonts.load("800 40px Grandstander", "Åøæ&").then(() => document.fonts.load("600 40px Grandstander", "Åøæ&")).then(() => (window.ready = true));
+</script>
