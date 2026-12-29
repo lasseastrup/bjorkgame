@@ -130,6 +130,7 @@ src/story     every scene, land and mini game, as generators on game time
 src/ui        the book, the buttons, the camera, the title page
 src/content   every Danish line; the hats
 tools/        what makes the figures, buildings, music, sounds and voices
+tools/trailer the trailer, filmed in the game itself, picture by picture
 tests/        unit tests, and the robot
 docs/         DESIGN (what and why), MODELS and AUDIO (how things are made)
 ```

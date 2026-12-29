@@ -20,10 +20,15 @@ go((function* () {
     G2.stop?.(); a.lookAt(null); s.door?.(0);
   }
   if (want("c2")) {
-    F.look((t) => ({ pos: [k.x + 0.42 - 0.06 * t, k.y + 0.34, k.z + 1.02 - 0.12 * t], look: [k.x - 0.02, k.y + 0.2, k.z], fov: 34 }));
+    F.look((t) => ({ pos: [k.x + 0.42 - 0.06 * t, k.y + 0.34, k.z + 1.02 - 0.12 * t], look: [k.x - 0.04, k.y + 0.225, k.z], fov: 36 }));
+    kp.next = 99, (kp.fid = null); // nobody preens their feathers while they are telling on somebody
     yield* F.skip(0.8);
-    kp?.feel?.("sly");
-    yield* F.roll("c2", 2.0, (t, q, i) => { if (i === 3) S_("parrot_squawk_1", { pos: k, gain: 0.7 }), kp.gesture?.("squawk"); if (i === 8) F.speak(kp, "ins_4", { from: 2.2, mood: "joy" }); });
+    kp.feel("sly");
+    yield* F.roll("c2", 2.0, (t, q, i) => {
+      if (i === 3) S_("parrot_squawk_1", { pos: k, gain: 0.7 }), kp.feel("surprised");
+      if (i === 3 || i === 20 || i === 37) kp.cryT = 0, kp.crestUp.kick(7); // the wings help
+      if (i === 8) F.speak(kp, "ins_4", { from: 2.2 });
+    });
   }
   if (want("c3")) {
     F.free(); graa(rug.x + 0.6, rug.z + 1.7, -2.4); a.lookAt(null);

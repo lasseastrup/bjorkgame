@@ -80,6 +80,10 @@ contrabass, horns, timpani.
 | `nytaar` | one-shot ≈ 50 s | Midnight on New Year's Eve: "Skuld gammel venskab", hand in hand. 108 bpm, 4/4. The clock strikes twelve while a fiddle begins, everybody joins in a fourth higher, and the call of colour has the last word. Markers: `verse`, `chorus`, `tag`, `end`. |
 | `sting_friend` ≈ 5 s, `sting_wave` ≈ 6 s, `sting_nisse` ≈ 2.5 s, `sting_quest` ≈ 2.5 s, `sting_seen` ≈ 1.5 s, `sting_power` ≈ 4 s, `sting_title` ≈ 4 s | one-shots | Caught a friend; the colour wave; found a nisse; new goal; spotted by a drone; learned a new power; region title card. |
 
+The trailer has a score of its own, which is not in the game: six pieces in `tools/audio/music/tracks/trailer.py`, written bar by bar
+to the cuts in `tools/trailer/edit.py`. They are made of the same themes: the brush comes with Farvesangen, Hr. Grå with his four notes,
+and the last six notes of the verse are not written, because Prut plays them himself.
+
 ## Sound effects
 
 Mono MP3 (loops and ambiences may be stereo), 44.1 kHz, peak-normalised by category so the game can
