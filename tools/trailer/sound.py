@@ -120,7 +120,7 @@ class Table:
         x = sample('voice', name)[int(skip * SR):int(to * SR)]
         x = faded(panned(x, pan * 0.5), 0.012, 0.05) * db(SPEAKER - spoken_level(x) + gain)
         self.put('voice', x, t)
-        self.put('wet_' + room, x * ROOMS[room][3] * {'cellar': 0.55, 'grey': 0.6}.get(room, 0.35), t)
+        self.put('wet_' + room, x * ROOMS[room][3] * {'cellar': 0.36, 'grey': 0.5}.get(room, 0.32), t)
         self.said.append((t, t + to - skip, name, skip))
 
     def music(self, path, t, gain=0.0, ride=((0, 0),)):

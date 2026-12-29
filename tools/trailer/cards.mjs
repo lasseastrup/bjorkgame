@@ -9,7 +9,7 @@ export const CARDS = [
   { kind: "caption", ...on("b0p", 2), b: AT.b0b[1], words: [["Én", Y, 0], ["pensel.", W, 6]], y: 1000 },
   { kind: "caption", ...on("b0c", 68), words: [["Syv", Y, 0], ["venner.", W, 10]], y: 250 },
   { kind: "label", ...on("b1", 6), name: "Muffin", sub: "Er ikke en kage", color: "#ff8fc4", x: 70, y: 880 },
-  { kind: "label", ...on("b2", 22), name: "Boble", sub: "Glemmer lidt undervejs", color: "#6fdcdc", x: 90, y: 250 },
+  { kind: "label", ...on("b2", 13), name: "Boble", sub: "Glemmer lidt undervejs", color: "#6fdcdc", x: 90, y: 250 },
   { kind: "label", ...on("b3", 8), name: "Mos", sub: "Bedst til gemmeleg", color: "#a8d957", x: 64, y: 142 },
   { kind: "label", ...on("b4", 14), name: "Sol", sub: "Kan ikke sidde stille", color: "#ffcf33", x: 80, y: 880 },
   { kind: "label", ...on("b5", 12), name: "Fnug", sub: "Stor og meget genert", color: "#a9d4f7", x: 80, y: 890 },

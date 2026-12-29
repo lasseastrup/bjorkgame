@@ -81,7 +81,7 @@ function logo(o, t) {
     x += ws[i] + sp;
   });
   const u = t - 34; if (u > 0) { const s = o.tag, z = 84, w = width(s, z); word(s, 960 - w / 2, y + 152, z, { t: u, gap: 0.55, seed: 5, wild: 0.6, line: 0.12, time: 8 }); }
-  const v = t - 62; if (v > 0) { X.save(); X.globalAlpha = ease(v / 10); X.font = "600 43px Grandstander"; X.textAlign = "center"; X.lineJoin = "round"; X.shadowColor = "rgba(20,30,60,.6)"; X.shadowBlur = 12; X.strokeStyle = "rgba(38,44,80,.75)"; X.lineWidth = 7; X.strokeText(o.where, 960, y + 232); X.shadowColor = "transparent"; X.fillStyle = "#fff6de"; X.fillText(o.where, 960, y + 232); X.restore(); }
+  const v = t - 62; if (v > 0) { X.save(); X.globalAlpha = ease(v / 10); X.font = "700 53px Grandstander"; X.textAlign = "center"; X.lineJoin = "round"; X.shadowColor = "rgba(20,30,60,.6)"; X.shadowBlur = 12; X.strokeStyle = INK; X.lineWidth = 10; X.strokeText(o.where, 960, y + 240); X.shadowColor = "transparent"; X.fillStyle = "#fff6de"; X.fillText(o.where, 960, y + 240); X.restore(); }
 }
 const KIND = { label, caption, form, logo };
 window.draw = (list) => { X.setTransform(1, 0, 0, 1, 0, 0); X.globalAlpha = 1; X.clearRect(0, 0, 1920, 1080); for (const [o, t] of list) KIND[o.kind](o, t); };

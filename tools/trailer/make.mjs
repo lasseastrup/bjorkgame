@@ -6,9 +6,10 @@
 //   node tools/trailer/make.mjs --jobs 3           three cameras at a time (otherwise two)
 //   node tools/trailer/make.mjs --list             only tell what is missing
 //   node tools/trailer/make.mjs --sound            mix the sound again and put it under the film that is there
+//   node tools/trailer/make.mjs --patch 962-1022   put these pictures of the film together again (a new label, say), and leave the rest
 //
 // It needs ffmpeg, a Python with numpy, scipy and Pillow (PYTHON=…), and for the music what tools/audio/music needs (VSCO_DIR=…).
-import { spawn } from "node:child_process";
+import { execFileSync, spawn } from "node:child_process";
 import { createWriteStream, existsSync, mkdirSync, renameSync, rmSync, writeFileSync } from "node:fs";
 import { cpus } from "node:os";
 import { join } from "node:path";
@@ -65,6 +66,24 @@ if (A.includes("--sound")) {
   process.exit();
 }
 
+const compose = (what, to, a, b) => run(what, PYTHON, [join(HERE, "comp.py"), to, `${a}`, `${b}`, "--crf", opt("crf", "17"), "--preset", "slow"]);
+const list = (files) => (writeFileSync(`${WORK}/parts.txt`, files.map((f) => `file '${f}'\n`).join("")), ["-f", "concat", "-safe", "0", "-i", `${WORK}/parts.txt`]);
+
+if (A.includes("--patch")) {
+  // the film can be cut without loss wherever a whole picture is stored: at every cut, and every two seconds
+  const keys = execFileSync("ffprobe", ["-v", "error", "-select_streams", "v", "-show_entries", "packet=pts_time,flags", "-of", "csv=p=0", FILM], { encoding: "utf8", maxBuffer: 1e8 })
+    .split("\n").filter((l) => l.includes("K")).map((l) => Math.round(parseFloat(l) * 30)).sort((a, b) => a - b);
+  const want = opt("patch").split(",").map((r) => r.split("-").map(Number)).map(([a, b]) => [keys.findLast((k) => k <= a), keys.find((k) => k >= b) ?? EDIT.end]);
+  const at = [...new Set(want.flat())].filter((f) => f > 0 && f < EDIT.end).sort((a, b) => a - b), edges = [0, ...at, EDIT.end], piece = (i) => `${WORK}/piece_${i}.mp4`;
+  await run("words", "node", [join(HERE, "titles.mjs")]);
+  await run("cut up", "ffmpeg", ["-v", "error", "-y", "-i", FILM, "-map", "0:v", "-c", "copy", "-f", "segment", "-segment_frames", at.join(","), "-reset_timestamps", "1", `${WORK}/piece_%d.mp4`]);
+  await together(3, at.concat(EDIT.end).map((b, i) => [i, edges[i], b]).filter(([, a, b]) => want.some(([p, q]) => a >= p && b <= q)).map(([i, a, b]) => () => compose(`pictures ${a} to ${b}`, piece(i), a, b)));
+  await run("sound", PYTHON, [join(HERE, "mix.py")]);
+  await lay("join", ...list(edges.slice(1).map((_, i) => piece(i))));
+  edges.slice(1).forEach((_, i) => rmSync(piece(i)));
+  process.exit();
+}
+
 // 1. the pictures
 const need = Object.fromEntries(EDIT.cuts.filter((c) => c.name).map((c) => [c.name, c.need])), again = (opt("again", "") || "").split(",");
 const missing = (clip) => { const [a, b] = need[clip], gone = []; for (let i = a; i < b; i++) if (again.includes(clip) || !existsSync(`${WORK}/full/${clip}/${String(i).padStart(5, "0")}.jpg`)) gone.push(i); return gone; };
@@ -82,8 +101,7 @@ await run("sound", PYTHON, [join(HERE, "mix.py")]);
 
 // 3. the film: put together in as many parts as there are heads in the computer, then joined, and the sound laid under it
 const parts = Math.max(1, Math.min(6, cpus().length - 1)), name = (i) => `${WORK}/part_${i}.mp4`, edge = (i) => (i === parts ? EDIT.end : Math.round((EDIT.end * i) / parts / 60) * 60);
-await together(parts, Array.from({ length: parts }, (_, i) => () => run(`part ${i}`, PYTHON, [join(HERE, "comp.py"), name(i), `${edge(i)}`, `${edge(i + 1)}`, "--crf", opt("crf", "17"), "--preset", "slow"])));
-writeFileSync(`${WORK}/parts.txt`, Array.from({ length: parts }, (_, i) => `file '${name(i)}'\n`).join(""));
-await lay("join", "-f", "concat", "-safe", "0", "-i", `${WORK}/parts.txt`);
+await together(parts, Array.from({ length: parts }, (_, i) => () => compose(`part ${i}`, name(i), edge(i), edge(i + 1))));
+await lay("join", ...list(Array.from({ length: parts }, (_, i) => name(i))));
 for (let i = 0; i < parts; i++) rmSync(name(i));
 console.log(FILM);
