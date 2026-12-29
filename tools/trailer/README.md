@@ -22,7 +22,8 @@ The music needs the sample orchestra, see `tools/audio/music/README.md`.
 | `film.mjs` | the camera. `film.mjs b2 --look 6` gives a small contact sheet in about a minute, for trying things out |
 | `cards.mjs`, `titles.html` | what is written in the picture and when, and how the letters and the paint behind them move |
 | `comp.py` | cuts, light, fades and words, put together. `comp.py x.jpg 0 900 --sheet 25 8` for a contact sheet of the first half minute |
-| `mix.py` | the sound: what the game played by itself in each shot, the storyteller, what a cutting room adds, the score, and who has to be quiet when somebody speaks |
+| `mix.py` | the sound: what the game played by itself in each shot (`logs.py` lists it), the storyteller, what a cutting room adds, the score, and who steps back when somebody speaks |
+| `sound.py` | the mixing table itself: left and right, rooms, faders, and a master at −14 LUFS |
 | `hear.py` | a speech recogniser (faster-whisper) listens to the finished sound and writes down what it understands of every line |
 
 A few things that are good to know:

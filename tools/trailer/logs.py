@@ -1,31 +1,42 @@
-"""Which sound log belongs to which shot (the log of the full-size run when there is one), and what is heard in the part that is used."""
+"""The sounds the game played while it was filmed. Every run of the camera leaves a list of them (*.sound.json); the newest one from
+the big pictures counts, or from a quick look if a shot has not been filmed in full size yet.
+
+python tools/trailer/logs.py  → what is heard in each shot of the film, and on which picture"""
 import glob, json, os
-import edit
+from edit import CUTS, WORK
+
+
 def logs():
+    """shot → { log, t0: when the shot began in it }"""
     best = {}
-    for d, rank in (('look', 0), ('full', 1)):
-        for f in glob.glob(f'{edit.WORK}/{d}/*.sound.json'):
-            j = json.load(open(f))
-            for c, v in j['clips'].items():
-                k = (rank, os.path.getmtime(f))
-                if c not in best or k > best[c][0]: best[c] = (k, f, j, v)
-    return {c: dict(file=os.path.basename(q[1]), rank=q[0][0], log=q[2]['log'], t0=q[3]['t0'], n=q[3]['n']) for c, q in best.items()}
-def used(L=None):
-    """[(cut, event, seconds from the cut's first picture)] for everything that begins inside a cut or is still going on."""
-    L = L or logs(); out = []
-    for c in edit.CUTS:
-        if not c['name']: continue
-        q = L.get(c['name'])
-        if not q: print('no log for', c['name']); continue
-        s0 = q['t0'] + c['src'] / 30; n = (c['b'] - c['a']) / 30
-        for e in q['log']:
-            t = e['t'] - s0
-            out.append((c, e, t, n))
-    return out
+    for folder, rank in (('look', 0), ('full', 1)):
+        for path in glob.glob(f'{WORK}/{folder}/*.sound.json'):
+            run, age = json.load(open(path)), (rank, os.path.getmtime(path))
+            for shot, clip in run['clips'].items():
+                if shot not in best or age > best[shot][0]:
+                    best[shot] = (age, dict(log=run['log'], t0=clip['t0']))
+    return {shot: found for shot, (_, found) in best.items()}
+
+
+def used():
+    """(cut, sound, seconds after the cut, length of the cut) for every sound in the log of every shot"""
+    known = logs()
+    for cut in CUTS:
+        if not cut['name']:
+            continue
+        if cut['name'] not in known:
+            print('no sounds known for', cut['name'])
+            continue
+        found = known[cut['name']]
+        begin = found['t0'] + cut['src'] / 30
+        for e in found['log']:
+            yield cut, e, e['t'] - begin, (cut['b'] - cut['a']) / 30
+
+
 if __name__ == '__main__':
-    last = None; line = ''
-    for c, e, t, n in used():
-        if e['k'] == 'music' or t < -0.4 or t > n: continue
-        if c['name'] != last: print(line[:420]); line = f"{c['name']:4s} "; last = c['name']
-        line += f"{e['id']}@{t * 30:.0f}" + (f"x{e['g']:.2f}" if e['k'] != 'voice' else 'V') + ('L' if e['k'] == 'loop' else '') + ' '
-    print(line[:420])
+    heard = {}
+    for cut, e, t, long in used():
+        if e['k'] in ('sfx', 'loop', 'voice') and -0.4 <= t <= long:
+            heard.setdefault(cut['name'], []).append(f"{t * 30:.0f} {e['id']}" + ('' if e['k'] == 'voice' else f" ×{e.get('g', 0):.2f}"))
+    for shot, what in heard.items():
+        print(f'{shot:4s}', ', '.join(what))

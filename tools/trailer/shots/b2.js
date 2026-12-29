@@ -22,7 +22,7 @@ go((function* () {
     clear(); hour(14.6); g.brush.away = true;
     const D = { x: -94, z: -106 }, y = hgt(D.x, D.z), w = -0.35, b = here("fnug", D.x, D.z, w), a = b.actor, at = round(D.x, y, D.z, w);
     const c = at(2.0, 1.35, 0); child(c[0], c[2], yawTo({ x: c[0], z: c[2] }, D)); hero.feel("surprised"); mu.actor.shown = false;
-    a.shy = 1; a.peek = 0; a.hill = 0;
+    a.shy = 1; a.peek = 0; a.hill = 0; a.puppet.dense(60); // his fur is so long that one can count the layers from here
     F.look((t) => ({ pos: at(4.2 - 0.4 * F.ease(t / 3), -0.7 + 0.15 * t, 0.85), look: at(0, 0.42, 1.3), fov: 48 }));
     yield* F.skip(1.6);
     yield* F.roll("b5", 3.6, (t, k, i) => { if (i === 3) F.speak(a, "fnug_1", { mood: "sad" }); if (i === 34) a.peek = 1; if (i === 80) a.peek = 0, S_("fnug_rustle_1", { pos: b.pos }); if (i === 42) hero.feel("love"), hero.gesture("wave"); });
