@@ -21,7 +21,7 @@ go((function* () {
   if (want("e1b")) {
     // What it really is
     a.shown = true; horn.place(R.x, R.z - 2, 0, null, "island"); a.curl = 1; a.tremble = 1; glow = 0.75; child(R.x + 1.2, R.z + 3.6, Math.PI + 0.3); muffin(R.x + 2.1, R.z + 3.9, Math.PI + 0.4); mu.actor.stopGestures(); hero.stopGestures(); hero.lookAt(() => a.pos.clone().setY(R.y + 1)); a.lookAt(null); a.feel("scared");
-    F.look((t) => ({ pos: [R.x + 3.6 - 0.1 * t, R.y + 1.3, R.z + 6.3 - 0.12 * t], look: [R.x + 0.1, R.y + 1.0, R.z - 1.6], fov: 42 }));
+    F.look((t) => ({ pos: [R.x + 3.6 - 0.1 * t, R.y + 1.3, R.z + 6.3 - 0.12 * t], look: [R.x + 0.1, R.y + 1.0, R.z - 1.6], fov: lerp(42, 30, F.ease(clamp((t - 1.1) / 2.1))) })); // closer, when he dares to look
     yield* F.skip(1.4);
     yield* F.roll("e1b", 3.4, (t, k, i) => { if (i === 0) F.speak(a, "dar_5", { from: 1.2, mood: null }); if (i === 42) a.lookAt(() => hero.pos.clone().setY(hero.pos.y + 0.7)), a.feel("sad"), (a.tremble = 0.3); if (i === 60) hero.feel("happy"); });
   }

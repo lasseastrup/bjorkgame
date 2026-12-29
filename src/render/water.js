@@ -4,6 +4,13 @@ import { shader, G, GLSL_RAIN } from "./globals.js";
 import { SIZE, HALF, PLACES, REGIONS, STREAM, OUTLET, BOG_WATER, coastDistance } from "../world/map.js";
 import { clamp, smooth, TAU, noise2 } from "../core/math.js";
 
+// The height of the bed. Where the map of it ends it slopes on down into the deep: a step there would draw a straight
+// line across the sea for everybody who flies over it.
+const GLSL_BED = /* glsl */ `float bedAt(vec2 uv){
+  float off = max(abs(uv.x - 0.5), abs(uv.y - 0.5)) - 0.499;
+  return mix(texture2D(uHeightTex, clamp(uv, 0.001, 0.999)).r, -9.0, smoothstep(0.0, 0.25, off));
+}`;
+
 export class Water {
   constructor(scene, ground) {
     this.u = {
@@ -25,14 +32,14 @@ export class Water {
       vertex: /* glsl */ `
         attribute vec4 aFlow; // stream coordinates (across, along), speed, kind: 0 sea, 1 still, 2 stream, 3 bog
         uniform vec2 uCentre; uniform float uStorm; uniform sampler2D uHeightTex;
+        ${GLSL_BED}
         varying vec3 vW; varying vec4 vFlow;
         void main(){
           vec3 p = position;
           if (aFlow.w < 0.5) {
             p.xz += uCentre;
             vec2 uv = worldUV(p.xz);
-            float inside = step(abs(uv.x - 0.5), 0.5) * step(abs(uv.y - 0.5), 0.5);
-            float depth = mix(8.0, -texture2D(uHeightTex, clamp(uv, 0.001, 0.999)).r, inside);
+            float depth = -bedAt(uv);
             float amp = smoothstep(0.1, 4.0, depth) * (0.16 + 0.75 * uStorm);
             p.y += amp * (sin(p.x * 0.21 + uTime * 0.9) * 0.6 + sin(p.z * 0.17 - uTime * 0.75 + p.x * 0.07) * 0.6 + sin((p.x + p.z) * 0.43 + uTime * 1.7) * 0.25);
             // The tide breathes in and out over the sand.
@@ -43,6 +50,7 @@ export class Water {
         }`,
       fragment: GLSL_RAIN + /* glsl */ `
         uniform sampler2D uHeightTex; uniform vec3 uZenith, uHorizon; uniform vec4 uRipples[6]; uniform float uStorm;
+        ${GLSL_BED}
         varying vec3 vW; varying vec4 vFlow;
         vec2 slope(vec2 p, float s){ // gradient of the noise, used as a normal
           float e = 0.012; float a = texture2D(uNoise, p * s).r;
@@ -50,8 +58,7 @@ export class Water {
         }
         void main(){
           vec2 xz = vW.xz; vec2 uv = worldUV(xz);
-          float inside = step(abs(uv.x - 0.5), 0.499) * step(abs(uv.y - 0.5), 0.499);
-          float ground = mix(-9.0, texture2D(uHeightTex, clamp(uv, 0.001, 0.999)).r, inside);
+          float ground = bedAt(uv);
           float kind = vFlow.w;
           float depth = vW.y - ground;
           if (depth < -0.02) discard;

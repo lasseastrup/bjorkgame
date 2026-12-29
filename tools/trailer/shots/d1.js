@@ -78,7 +78,8 @@ go((function* () {
     const birds = ["hen0", "hen1", "hen2"].map((n, i) => { const h = f([-0.9, -1.2, 0.4][i], [0.1, -1.9, -1.7][i], 0), c = g.cast[n].body; c.stop?.(); c.brain = null; c.place(h[0], h[2], i * 2, null, "island"); c.actor.shown = true; c.always = true; return c; });
     yield* F.skip(1.0);
     yield* F.roll("d6", 2.8, (t, k, i) => {
-      if (i === 0) up[0].hop(6.4), up[0].actor.gesture("cheer"), hero.gesture("brush", { speed: 1.8 }); if (i === 1) birds.forEach((c, j) => c.hop?.(4.2 + j)), up[1].hop(5.6), up[1].actor.gesture("cheer");
+      if (i === 0) up[0].hop(6.4), up[0].actor.gesture("cheer"), hero.gesture("brush", { speed: 1.8 }), g.audio.sfx("brush_swing_2", { gain: 0.9 }); if (i === 1) birds.forEach((c, j) => c.hop?.(4.2 + j)), up[1].hop(5.6), up[1].actor.gesture("cheer");
+      if (i === 5) g.audio.sfx("paint_splash_1", { gain: 0.9 });
       if (i === 5) for (let n = 0; n < 120; n++) { // paint that will hang in the air: up and away, never between the lens and a face
         const w = Math.random() * 6.283, v = 1.2 + 3.4 * Math.random(), m = up[0].pos;
         g.fx.add({ x: m.x + Math.cos(w) * 0.3, y: m.y + 0.7 + 0.6 * Math.random(), z: m.z - 0.2, vx: Math.cos(w) * v * 1.7, vy: 4 * Math.random(), vz: -Math.abs(Math.sin(w)) * v, g: 4, drag: 1.4, life: 9, size: 0.11 + 0.17 * Math.random() ** 2,

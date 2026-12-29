@@ -21,9 +21,12 @@ go((function* () {
   if (want("e2a")) {
     // Low over the sea at sunrise, and there is the island
     hour(8.3); const s = fly([[-40, 6, 330], [-10, 3.2, 285], [10, 4.5, 235], [6, 16, 190], [-6, 30, 150], [-10, 36, 110]], 4.9, 0.7);
-    F.look((t) => { const k = F.ease(clamp(t / 4.2)), A = side(6.4, 7.4, 1.2), B = side(-11.5, 2.6, 3.4), m = side(lerp(1.5, 12, k), 0, lerp(1.4, 1.2, k)); return { pos: [0, 1, 2].map((i) => lerp(A[i], B[i], k)), look: m, fov: lerp(46, 58, k) }; });
+    // From his happy face, up over the wings where one sees who is riding him, and down behind them with the island ahead
+    F.look((t) => { const k = F.ease(clamp(t / 4.1)), A = side(11.5, 5.4, 1.2), O = side(3.5, 6.2, 13), B = side(-12, 1.6, 3.2), m = side(lerp(2.6, 12, k * k), 0, lerp(1.5, 1.2, k)), u = 1 - k; return { pos: [0, 1, 2].map((i) => u * u * A[i] + 2 * u * k * O[i] + k * k * B[i]), look: m, fov: lerp(48, 58, k) }; });
+    const ring = g.fx.ring; g.fx.ring = () => {}; a.feel("happy"); // seen from above the rings on the water are hard white hoops
     yield* F.skip(0.7, (t) => (s.t = t - 0.7));
-    yield* F.roll("e2a", 4.8, (t, k, i) => { s.t = t; beatWings(i); if (i === 40) hero.gesture("cheer"); });
+    yield* F.roll("e2a", 4.8, (t, k, i) => { s.t = t; beatWings(i); if (i === 30) hero.gesture("cheer"), a.feel("joy"); });
+    g.fx.ring = ring;
   }
   if (want("e2b")) {
     // Through the rainbow
